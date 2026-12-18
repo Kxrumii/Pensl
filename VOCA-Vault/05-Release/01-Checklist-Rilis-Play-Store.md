@@ -27,8 +27,8 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 - [ ] Edge-to-edge: semua layar Compose menangani `WindowInsets`.
 - [ ] Predictive Back: `enableOnBackInvokedCallback` aktif (sudah di manifest); konfirmasi keluar saat merekam memakai `BackHandler` (#12).
 - [ ] Adaptive icon dengan layer monochrome (sudah dideklarasikan di `mipmap-anydpi/ic_launcher.xml`; verifikasi tampilannya di #12) dan Splash Screen API (`installSplashScreen` sudah dipakai di `MainActivity`).
-- [ ] R8: build release R8 lolos di CI. Verifikasi bahwa tidak ada fitur yang rusak pada AAB hasil R8 dan simpan `mapping.txt` (#13).
-- [ ] 16 KB page size: `check_sherpa_16kb.sh` lolos di CI. Periksa AAB per ABI lalu uji pada lingkungan 16 KB (#13).
+- [x] R8 aktif pada build release dan alur inti berjalan di emulator (lihat [[#Catatan verifikasi #13 R8 dan 16 KB]]). Belum: `mapping.txt` disimpan per rilis (#14).
+- [x] 16 KB page size pada APK release: `check_sherpa_16kb.sh` (kini memeriksa APK debug dan release) lolos, dan build release jalan di emulator 16 KB. Belum: pemeriksaan pada AAB per ABI (#16).
 - [ ] Ukuran AAB dan unduhan per ABI diukur dengan `bundletool` (#16).
 - [x] Backup: semua domain dikecualikan dari cloud backup dan device transfer (D-009). Uji backup dan restore belum dilakukan.
 
@@ -83,3 +83,30 @@ Sumber dan tanggal pemeriksaan ada di [[99-References/01-Referensi-Teknis-dan-Ke
 - Biaya pendaftaran dan lama review.
 - Jumlah screenshot yang diminta (cocokkan dengan Console saat submit).
 - Klaim privasi absolut ("100% privat", "tidak pernah meninggalkan perangkat").
+
+## Catatan verifikasi #13 R8 dan 16 KB
+
+Dijalankan 18 Des 2026 pada `main` (commit `15a61f2`), build `assembleRelease`, APK universal tanpa tanda tangan.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Shrink dan obfuskasi | Satu `classes.dex` 5,0 MB, `mapping.txt` 45 MB, nama kelas dan lambda diobfuskasi; kelas titik masuk (mis. `MainActivity`) tetap |
+| Resource shrinking | Berjalan (`resources.txt` terisi), `resources.arsc` 170 KB |
+| Ukuran APK universal | 135.645.985 byte (4 ABI: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`). `libonnxruntime.so` per ABI 15 sampai 26 MB. Ukuran unduhan per ABI diukur di #16 |
+| Alignment 16 KB | Semua `.so` di AAR dan di APK debug dan release `0x4000`; `zipalign -c -P 16 4` lulus |
+| Jalan di emulator | Pixel_10a, API 37.2, x86_64, `PAGE_SIZE` 16384. APK release ditandatangani dengan keystore sementara di luar repo |
+
+Alur yang dijalankan pada build release di emulator, tanpa crash dan tanpa `ClassNotFound`, `NoSuchMethod`, atau `UnsatisfiedLink`:
+
+- Room: preset bawaan ter-seed dan tampil, sesi rekaman tersimpan dan tampil di Riwayat.
+- sherpa-onnx dan ONNX Runtime (JNI): unduh paket GTCRN, lalu Studio memproses rekaman dengan hasil "GTCRN aktif (mix 100%, 573 ms)".
+- Media3: A/B Player memutar audio hasil Studio.
+
+Batas pengujian:
+
+- Hanya x86_64 di emulator; `arm64-v8a` dan `armeabi-v7a` belum dijalankan.
+- Input mikrofon emulator hening, jadi hasil audio (LUFS `-∞`) tidak bisa dinilai kualitasnya. Yang dibuktikan hanya kode tidak rusak oleh R8.
+- Belum diuji pada R8: DPDFNet dan MossFormer2, pemutar di layar Review, render PDF dan gambar referensi, ekspor `.m4a`, pembuatan proyek. Aturan keep yang ada (sherpa, onnxruntime, Room, Media3) tampak cukup untuk jalur yang dicoba.
+- Unduhan paket gagal pada percobaan pertama lalu berhasil pada percobaan kedua tanpa perubahan; penyebabnya belum diketahui (belum ada log yang menjelaskan).
+- Perangkat fisik belum dipakai.
+
