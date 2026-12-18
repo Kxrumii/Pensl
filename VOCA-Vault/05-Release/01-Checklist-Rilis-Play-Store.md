@@ -28,8 +28,8 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 - [ ] Predictive Back: `enableOnBackInvokedCallback` aktif (sudah di manifest); konfirmasi keluar saat merekam memakai `BackHandler` (#12).
 - [ ] Adaptive icon dengan layer monochrome (sudah dideklarasikan di `mipmap-anydpi/ic_launcher.xml`; verifikasi tampilannya di #12) dan Splash Screen API (`installSplashScreen` sudah dipakai di `MainActivity`).
 - [x] R8 aktif pada build release dan alur inti berjalan di emulator (lihat [[#Catatan verifikasi #13 R8 dan 16 KB]]). Belum: `mapping.txt` disimpan per rilis (#14).
-- [x] 16 KB page size pada APK release: `check_sherpa_16kb.sh` (kini memeriksa APK debug dan release) lolos, dan build release jalan di emulator 16 KB. Belum: pemeriksaan pada AAB per ABI (#16).
-- [ ] Ukuran AAB dan unduhan per ABI diukur dengan `bundletool` (#16).
+- [x] 16 KB page size pada APK release: `check_sherpa_16kb.sh` (kini memeriksa APK debug dan release) lolos, dan build release jalan di emulator 16 KB. Pemeriksaan pada AAB per ABI ada di catatan #16.
+- [x] Ukuran AAB dan unduhan per ABI diukur dengan `bundletool` (lihat [[#Catatan verifikasi #16 ukuran AAB dan kebijakan konten AI]]).
 - [x] Backup: semua domain dikecualikan dari cloud backup dan device transfer (D-009). Uji backup dan restore belum dilakukan.
 
 ## 3. Izin manifest dan Data Safety
@@ -130,4 +130,21 @@ Dijalankan 18 Des 2026 pada branch `issue/14-signing-ci-manifest` (bertumpuk di 
 Cara membuat `.aab` bertanda tangan di mesin pemilik kunci: salin `keystore.properties.example` jadi `keystore.properties`, isi, lalu jalankan `./gradlew :app:bundleRelease`. Hasilnya di `app/build/outputs/bundle/release/`.
 
 Batas: kunci rilis yang sebenarnya belum ada di mesin ini, jadi penandatanganan hanya diuji dengan keystore sementara. Kunci rilis perlu dibuat dan disimpan aman oleh pemilik akun, dan bila memakai Play App Signing, kunci unggah yang didaftarkan ke Play Console.
+
+## Catatan verifikasi #16 ukuran AAB dan kebijakan konten AI
+
+Dijalankan 18 Des 2026 pada branch `issue/16-aab-kesiapan-play` (bertumpuk di atas #14), `bundleRelease` ditandatangani keystore sementara.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Ukuran `.aab` | 58.496.215 byte (batas ukuran basis Play 200 MB) |
+| Perkiraan unduhan per ABI (`bundletool` 1.18.3, `get-size total`) | `arm64-v8a` 15.056.646 byte, `armeabi-v7a` 14.020.392, `x86_64` 16.556.038, `x86` 16.768.766. Jauh di bawah APK universal 135,6 MB karena Play hanya mengirim ABI perangkat |
+| 16 KB pada AAB | 28 berkas `.so` di `base/lib/*` semuanya lolos; tiga split APK arm64 lolos `zipalign -c -P 16 4` |
+| Cara mengulang | `BUNDLETOOL_JAR=/jalur/bundletool.jar ./scripts/measure_aab_size.sh` |
+
+Kebijakan konten AI Google Play (diperiksa 18 Des 2026 lewat pencarian; teks kebijakan terbaru tetap perlu dibaca langsung di Policy Center sebelum submit): kebijakan itu mengatur aplikasi yang **menghasilkan** konten dari prompt teks, suara, atau gambar (chatbot, text-to-image, atau suara dan video orang nyata buatan AI), dan mewajibkan fitur pelaporan konten di dalam aplikasi. Peredam Noise VOCA membersihkan rekaman milik pengguna sendiri secara lokal, tidak menerima prompt, dan tidak membuat konten baru, jadi kemungkinan besar di luar cakupan. Deskripsi listing sebaiknya menyebutnya "peredam noise" (bukan "AI") sesuai D-034 dan tidak menjanjikan kemampuan generatif.
+
+Sumber: [Understanding Google Play's AI-Generated Content policy](https://support.google.com/googleplay/android-developer/answer/14094294).
+
+Belum bisa diperiksa dari sini dan tetap terbuka: izin akun di Play Console (unggah dan rilis ke track pengujian dan Production), bukti jenis dan tanggal pembuatan akun, serta unggahan build ke track pengujian (butuh izin eksplisit dan akun yang punya akses).
 

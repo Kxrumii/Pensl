@@ -19,7 +19,7 @@
 - [x] **R8 aktif di release** (`optimization { enable = true }`): dex menyusut ke satu `classes.dex` 5,0 MB, nama kelas diobfuskasi, resource shrinking berjalan. Rincian dan batas uji ada di [catatan verifikasi #13](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-13-r8-dan-16-kb).
 - [ ] **`mapping.txt` disimpan per rilis** dan log debug dipastikan hilang dari build release (disimpan sebagai artifact CI di #14).
 - [x] **Kompatibilitas 16 KB (APK release):** semua `.so` di APK debug dan release lolos alignment ELF 16 KB dan `zipalign -P 16`, dan build release berjalan di emulator 16 KB (`PAGE_SIZE` 16384).
-- [ ] **Kompatibilitas 16 KB (AAB per ABI):** pemeriksaan pada `.aab` hasil `bundleRelease` (dikerjakan di #16).
+- [x] **Kompatibilitas 16 KB (AAB per ABI):** 28 `.so` di `.aab` hasil `bundleRelease` lolos alignment ELF 16 KB dan split APK arm64 lolos `zipalign -P 16`. Ukuran: `.aab` 58,5 MB, unduhan sekitar 14 sampai 17 MB per ABI ([catatan verifikasi #16](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-16-ukuran-aab-dan-kebijakan-konten-ai)).
 
 ## 3. Privasi, Backup & Data Safety
 - [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
