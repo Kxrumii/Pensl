@@ -20,8 +20,8 @@ Satu issue satu branch satu PR ([[03-Execution/04-Git-Workflow-dan-Standar-Kode]
 |---|---|---|
 | 7 | Ketahanan rekaman: pemulihan WAV terputus, error FGS terlihat, interupsi | bug, audio |
 | 8 | Guard memori Studio dan pengukuran puncak heap | core, audio |
-| 9 | Dua bahasa (Indonesia, English) dan istilah Peredam Noise | ui-ux, feature |
-| 10 | Distribusi paket Peredam Noise: mirror, lisensi, peringatan jaringan | data, security |
+| 9 | Dua bahasa (Indonesia, English) dan istilah Noise Reduction | ui-ux, feature |
+| 10 | Distribusi model Noise Reduction: mirror, lisensi, peringatan jaringan | data, security |
 | 12 | Adaptive icon (monochrome), Splash Screen API, dan Predictive Back | ui-ux, playstore |
 | 13 | Verifikasi R8 dan 16 KB page size pada build release | playstore, release |
 | 14 | Signing rilis, CI build release, dan audit manifest (termasuk versi GitHub Actions) | release, security |
@@ -72,8 +72,8 @@ Semua PR berikut di-merge dengan squash ke `main`. PR yang bertumpuk di-rebase k
 
 | Issue | PR | Isi |
 |---|---|---|
-| #9 | #30 | Dua bahasa dan istilah Peredam Noise |
-| #10 | #36 | Mirror paket, atribusi lisensi, peringatan jaringan |
+| #9 | #30 | Dua bahasa dan istilah Noise Reduction |
+| #10 | #36 | Mirror model, atribusi lisensi, peringatan jaringan |
 | #27 | #37 | Studio streaming |
 | #1 | #38 | Skema v2, migrasi, halaman |
 | #2 | #39 | Workspace canvas dan Session ke Take |
@@ -94,7 +94,7 @@ Ruleset `main`: syarat branch harus up to date dengan `main` (strict) dimatikan 
 
 ## Hasil uji gabungan (#17, sebagian)
 
-Sebelum di-merge, seluruh branch digabung di branch lokal sementara (tidak di-push) dan dibangun: unit test (dsp dan app), lint 0 error dengan 16 warning, `assembleDebug`, `assembleRelease`, dan `check_sherpa_16kb.sh` lulus. Di emulator Pixel_10a (API 37, 16 KB) dengan data baru: Home, preset Cepat, timer dan rekam satu take, Ringkasan sesi, Review take, Riwayat, Quick Record, layar Paket Peredam Noise, dan English tampil tanpa crash. Yang belum: perangkat fisik, panggilan masuk, penyimpanan penuh, proses dimatikan saat merekam, uji dengar hasil streaming, dan `.aab` hasil unggahan. Kriteria #17 karena itu belum terpenuhi.
+Sebelum di-merge, seluruh branch digabung di branch lokal sementara (tidak di-push) dan dibangun: unit test (dsp dan app), lint 0 error dengan 16 warning, `assembleDebug`, `assembleRelease`, dan `check_sherpa_16kb.sh` lulus. Di emulator Pixel_10a (API 37, 16 KB) dengan data baru: Home, preset Cepat, timer dan rekam satu take, Ringkasan sesi, Review take, Riwayat, Quick Record, layar Model Noise Reduction, dan English tampil tanpa crash. Yang belum: perangkat fisik, panggilan masuk, penyimpanan penuh, proses dimatikan saat merekam, uji dengar hasil streaming, dan `.aab` hasil unggahan. Kriteria #17 karena itu belum terpenuhi.
 
 ## Urutan
 

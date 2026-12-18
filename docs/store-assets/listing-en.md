@@ -20,7 +20,7 @@ Practice Mode
 
 Record Studio Mode
 - Record 48 kHz mono audio
-- Noise Reduction to cut background sound, with several packs to choose from
+- Noise Reduction to cut background sound, with several models to choose from
 - Ready-made presets: natural, podcast, and voiceover
 - Compare before and after processing
 - Export to WAV or M4A in a folder you choose
@@ -28,6 +28,6 @@ Record Studio Mode
 Privacy
 - No account and no ads
 - Recordings, scripts, and notes stay on your device
-- The internet is only used to download Noise Reduction packs, and the download is optional
+- The internet is only used to download Noise Reduction models, and the download is optional
 
-A Noise Reduction pack is downloaded once and then works without internet. Results depend on the original recording, so very loud background sound may not disappear completely.
+Each Noise Reduction model is downloaded once and then works without internet. Results depend on the original recording, so very loud background sound may not disappear completely.

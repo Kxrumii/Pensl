@@ -1,6 +1,6 @@
 # VOCA — Studio Vokal & Ruang Latihan Audio Lokal
 
-Aplikasi Android native (**Kotlin**, **Jetpack Compose Material 3**) untuk merekam, berlatih, dan membersihkan suara sepenuhnya di perangkat. Dua mode utama berbagi satu mesin audio: **Mode Latihan** (ruang latihan modular) dan **Mode Record Studio** (rekam, Peredam Noise, efek studio, ekspor).
+Aplikasi Android native (**Kotlin**, **Jetpack Compose Material 3**) untuk merekam, berlatih, dan membersihkan suara sepenuhnya di perangkat. Dua mode utama berbagi satu mesin audio: **Mode Latihan** (ruang latihan modular) dan **Mode Record Studio** (rekam, Noise Reduction, efek studio, ekspor).
 
 - **Package / applicationId:** `app.project.kel2` (namespace kode `id.voca.audio`)
 - **Platform:** `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, Java `17`
@@ -15,7 +15,7 @@ Tim Pengembang VOCA — LABKOMIF UIN Bandung.
 
 Rilis v1 dikerjakan bertahap supaya tenggat tetap aman:
 
-1. **Build pengaman:** aplikasi dua mode yang sudah ada, ditambah perbaikan ketahanan rekaman, guard memori dan `largeHeap` untuk Studio, distribusi paket Peredam Noise, dan dua bahasa. Dikirim lebih dulu ke track pengujian.
+1. **Build pengaman:** aplikasi dua mode yang sudah ada, ditambah perbaikan ketahanan rekaman, guard memori dan `largeHeap` untuk Studio, distribusi model Noise Reduction, dan dua bahasa. Dikirim lebih dulu ke track pengujian.
 2. **Streaming Studio:** rekaman panjang diproses per potongan supaya memori tetap kecil. Tidak menahan build pengaman; bila belum siap, batas durasi dari guard dijelaskan di listing.
 3. **Canvas ringkas:** Mode Latihan diganti ruang latihan modular. Project terdiri dari beberapa halaman, tiap halaman berisi alat di grid (Timer, Text, PDF, Gambar, Audio, Monitoring), dengan Layout Lock, Practice Mode, preset halaman bawaan, serta Sesi yang berisi satu atau lebih Take. Masuk Production bila lolos pengujian di perangkat fisik; jika terlambat, build pengaman tetap terbit dan canvas menjadi v1.1.
 
@@ -26,10 +26,10 @@ Daftar pekerjaan lengkap ada di [Issues](../../issues). Fitur yang sengaja ditun
 - **Shared core (`id.voca.audio.core` dan modul `:dsp`):**
   - `AudioCaptureEngine` + `MicrophoneRecordingService`: perekaman **48 kHz mono PCM 16-bit** ke `.wav` di `filesDir/recordings/` dengan Foreground Service (`FOREGROUND_SERVICE_MICROPHONE`), mendukung pause/resume; durasi dihitung dari frame PCM aktif.
   - **Modul `:dsp` (`id.voca.dsp`):** `HighPassFilter`, `SoftExpander`, `ParametricEq3Band`, `DeEsser`, `DynamicRangeCompressor`, `LoudnessNormalizer`, `PeakLimiter`, `NoiseFloorAnalyzer`, `AudioMixer`, `MossFormer2Frontend`, `PracticeAudioAnalyzer`, `StudioDspChain`, dan `WavCodec`. Pembungkus model peredam noise (`SherpaSpeechDenoiser`) ada di `:app` (`core/audio`).
-  - **Peredam Noise:** jaringan saraf (neural network) yang berjalan di perangkat, bukan layanan cloud. Paket model (`GTCRN`, `DPDFNet Base`, `DPDFNet2 48k`, `DPDFNet8`, `MossFormer2 INT8`) diunduh sesuai kebutuhan ke `filesDir/models/` dan diverifikasi SHA-256. Pengunduhan paket adalah satu-satunya penggunaan jaringan; izin `INTERNET` hanya untuk itu. Rencana distribusi dan atribusi lisensi: [#10](../../issues/10).
+  - **Noise Reduction:** jaringan saraf (neural network) yang berjalan di perangkat, bukan layanan cloud. Model (`GTCRN`, `DPDFNet Base`, `DPDFNet2 48k`, `DPDFNet8`, `MossFormer2 INT8`) diunduh sesuai kebutuhan ke `filesDir/models/` dan diverifikasi SHA-256. Pengunduhan model adalah satu-satunya penggunaan jaringan; izin `INTERNET` hanya untuk itu. Rencana distribusi dan atribusi lisensi: [#10](../../issues/10).
   - **Room (`VocaDatabase`) dan `AudioFileManager`:** data tersimpan lokal tanpa backup cloud (`allowBackup="false"` dan `dataExtractionRules` exclude-all).
 - **Mode Latihan (saat ini):** preset bawaan, editor proyek dan teks, lampiran referensi (PDF, gambar, audio), timer, rekam 48 kHz, dan layar Review dengan Media3 ExoPlayer, marker, dan catatan timestamp. Akan digantikan canvas ringkas ([#1](../../issues/1), [#2](../../issues/2)).
-- **Mode Record Studio:** `Rekam 48 kHz → Peredam Noise → efek studio DSP → pemutar A/B tersinkron → ekspor (.wav / .m4a lewat SAF)`.
+- **Mode Record Studio:** `Rekam 48 kHz → Noise Reduction → efek studio DSP → pemutar A/B tersinkron → ekspor (.wav / .m4a lewat SAF)`.
 
 ## Alur Kerja GitHub
 

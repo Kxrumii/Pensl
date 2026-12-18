@@ -47,10 +47,10 @@ Rincian ada di [[01-Product/04-Canvas-Halaman-dan-Preset]], [[02-Architecture/05
 | D-014 | `minSdk 26`, `compileSdk` dan `targetSdk` 36 | IMPLEMENTED | Sesuai target API Play |
 | D-031 | Batas v1: canvas ringkas ditambah build pengaman | ACCEPTED | Build pengaman (aplikasi yang ada dengan perbaikan) lebih dulu ke Play. Canvas menyusul. Bila canvas terlambat, ia menjadi v1.1. Lihat [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] |
 | D-032 | Syarat tugas UAS: aplikasi memiliki CRUD dan dirilis di Google Play | ACCEPTED | Tidak ada demo, tidak ada kriteria perangkat uji minimum, dan tidak ada rubrik tambahan yang diketahui. Jalur kritis adalah rilis, canvas adalah nilai tambah |
-| D-033 | Fitur peredam derau dinamai "Peredam Noise" | ACCEPTED | Tidak memakai "AI" atau "Model AI" di UI, listing atau dokumen publik. Fiturnya neural network yang berjalan di perangkat. Dokumen teknis tetap boleh menyebut model neural network |
 | D-034 | Dukung Indonesia dan English, mengikuti bahasa sistem | ACCEPTED | `values/` untuk English (bahasa default), `values-in/` untuk Indonesia, `localeConfig` ditambahkan. Indonesia dibuat eksplisit di `values-in/` (qualifier `in`, bukan `id`) karena resource tanpa qualifier kalah oleh `values-en` pada perangkat berbahasa English, sehingga locale aplikasi Indonesia tidak terpakai. Terbukti di emulator. Tidak ada pemilih bahasa di dalam aplikasi pada v1. Teks yang tersimpan di database disimpan sebagai kunci atau diterjemahkan saat ditampilkan |
 | D-035 | Repo `Kxrumii/VOCA` dengan riwayat bersih, nomor issue GitHub sebagai acuan backlog, vault di repo sebagai versi kanonis | ACCEPTED | Repo sebelumnya tidak dapat dibersihkan riwayatnya. Tidak ada ID internal `VOCA-xx` |
-| D-036 | Studio: guard memori dan `largeHeap` sebagai pengaman, pemrosesan per potongan (streaming) masuk v1.0 | ACCEPTED | Hasil ukur di emulator (batas heap 192 MB): puncak heap 32 sampai 44 byte per sampel. Desain yang memuat seluruh rekaman hanya muat sekitar 1 menit, dan sekitar 3 menit dengan `largeHeap`. Rekaman 10 menit butuh sekitar 0,9 sampai 1,3 GB. Streaming dikerjakan di #27. Bila belum lolos pada 30 Des, build pengaman dengan guard dan `largeHeap` tetap terbit lebih dulu. Hasil #27: DSP saja, GTCRN, dan DPDFNet sudah per potongan dengan puncak heap Java 3 sampai 27 MB untuk rekaman 1 sampai 20 menit. MossFormer2 sementara tetap di jalur lama dengan guard. Detail di [[02-Architecture/04-Spesifikasi-DSP-dan-Peredam-Noise]] |
+| D-036 | Studio: guard memori dan `largeHeap` sebagai pengaman, pemrosesan per potongan (streaming) masuk v1.0 | ACCEPTED | Hasil ukur di emulator (batas heap 192 MB): puncak heap 32 sampai 44 byte per sampel. Desain yang memuat seluruh rekaman hanya muat sekitar 1 menit, dan sekitar 3 menit dengan `largeHeap`. Rekaman 10 menit butuh sekitar 0,9 sampai 1,3 GB. Streaming dikerjakan di #27. Bila belum lolos pada 30 Des, build pengaman dengan guard dan `largeHeap` tetap terbit lebih dulu. Hasil #27: DSP saja, GTCRN, dan DPDFNet sudah per potongan dengan puncak heap Java 3 sampai 27 MB untuk rekaman 1 sampai 20 menit. MossFormer2 sementara tetap di jalur lama dengan guard. Detail di [[02-Architecture/04-Spesifikasi-DSP-dan-Noise-Reduction]] |
+| D-047 | Fitur peredam derau dinamai "Noise Reduction" di kedua bahasa, dan unduhan modelnya "Noise Reduction models" (bukan "Peredam Noise" atau "paket") | ACCEPTED | Istilah "Peredam Noise" dan "Paket Peredam Noise" terdengar janggal dan tidak lazim. Tetap tidak memakai "AI" atau "Model AI" di UI, listing atau dokumen publik. Kalimat berbahasa Indonesia memakai urutan "model Noise Reduction". Tag Release `models-v1` tidak berubah supaya URL unduhan tetap sama; judulnya diganti terpisah |
 
 ## Keputusan sementara selama pengerjaan (18 Desember 2026)
 
@@ -58,7 +58,7 @@ Diambil saat pengerjaan mandiri dan dicatat di bagian "Keputusan sementara" tiap
 
 | ID | Keputusan | PR | Alasan dan cara membalik |
 |---|---|---|---|
-| D-037 | Kelima model Peredam Noise di-mirror ke GitHub Release `models-v1` (bukan "Latest"), katalog mengarah ke sana | #36 | Tidak bergantung pada tag rilis pihak lain yang bisa berubah. Salinan (sekitar 129 MB) jadi tanggung jawab repo ini. Tag `v1.0.0` tetap belum dibuat |
+| D-037 | Kelima model Noise Reduction di-mirror ke GitHub Release `models-v1` (bukan "Latest"), katalog mengarah ke sana | #36 | Tidak bergantung pada tag rilis pihak lain yang bisa berubah. Salinan (sekitar 129 MB) jadi tanggung jawab repo ini. Tag `v1.0.0` tetap belum dibuat |
 | D-038 | Peringatan jaringan berbayar juga muncul bila status jaringan tidak terbaca | #36 | Lebih aman bagi pengguna. Bisa dilonggarkan tanpa mengubah data |
 | D-039 | MossFormer2 tetap di jalur lama dengan guard memori. Overlap Sherpa 1 detik. Toleransi tes kesetaraan: LUFS 0,5 LU, puncak 0,5 dB, noise floor 1,5 dB, level p95 8 dB | #37 | MossFormer2 butuh RAM 6 GB sehingga tidak bisa diukur di emulator. Overlap 5 detik tidak memperbaiki selisih level dan menambah komputasi sekitar 26% |
 | D-040 | Pemrosesan Studio berjalan di foreground service dengan notifikasi progres dan tombol batal. Tipe `mediaProcessing\|dataSync` di manifest (Android 15 ke atas memakai mediaProcessing, di bawahnya dataSync). Hasil sementara ditulis ke `.tmp` lalu di-rename, dan dihapus bila dibatalkan | #46 | Sebelumnya proses jalan di `viewModelScope`. Setelah rekaman berhenti, VOCA yang ditinggal ke browser dibekukan Android sehingga proses 23 menit tidak selesai. Di emulator Android 17, `mediaProcessing` sendirian ditolak dan kombinasi kedua tipe tercatat sebagai `dataSync`, jadi perilaku mediaProcessing belum teruji. Menambah permission `FOREGROUND_SERVICE_MEDIA_PROCESSING` dan `FOREGROUND_SERVICE_DATA_SYNC`, serta deklarasi di Play Console |
@@ -83,7 +83,8 @@ Keputusan di bawah berasal dari rancangan awal (pelatih presentasi dengan analis
 | D-005 | Monotone score | SUPERSEDED | Sama dengan D-004 |
 | D-006 | WPM fallback | SUPERSEDED | Sama dengan D-004. Tanpa STT tidak ada WPM |
 | D-007 | STT, runtime dan model | SUPERSEDED | Ditunda ke v1.1 atau lebih. Tidak ada model STT di build |
-| D-008 | Distribusi model | SUPERSEDED | Kini berlaku untuk paket Peredam Noise dan dilacak di issue #10 |
+| D-008 | Distribusi model | SUPERSEDED | Kini berlaku untuk model Noise Reduction dan dilacak di issue #10 |
+| D-033 | Fitur dinamai "Peredam Noise" | SUPERSEDED | Digantikan D-047, istilahnya menjadi "Noise Reduction" |
 | D-011 | Pembagian tim | SUPERSEDED | Tidak ada pembagian jalur. Pekerjaan dilacak per issue |
 | D-015 | Ambang lulus PoC STT | SUPERSEDED | PoC STT tidak dilakukan pada v1 |
 
@@ -91,7 +92,7 @@ Keputusan di bawah berasal dari rancangan awal (pelatih presentasi dengan analis
 
 - Android native dengan Kotlin dan Jetpack Compose (Material 3), Room, Media3, DataStore, DI manual lewat `AppContainer`.
 - Audio capture lewat `AudioRecord` 48 kHz mono PCM 16-bit ke WAV di `filesDir/recordings/`.
-- Data lokal tanpa akun dan tanpa backend. Peredam Noise berjalan di perangkat; satu-satunya akses jaringan adalah mengunduh paketnya.
+- Data lokal tanpa akun dan tanpa backend. Noise Reduction berjalan di perangkat; satu-satunya akses jaringan adalah mengunduh modelnya.
 - Detail ada di [[02-Architecture/02-Tech-Stack-dan-Modul]] dan [[02-Architecture/01-Arsitektur-Core-Audio-dan-Mode]].
 
 ## Cara menyetujui keputusan

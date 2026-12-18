@@ -8,13 +8,13 @@
     <string name="practice_projects_empty">Belum ada proyek latihan. Ketuk Buat Proyek untuk menambahkan materi latihan Anda.</string>
 
     <string name="record_title">Record Studio</string>
-    <string name="record_subtitle">Perekaman 48 kHz offline dengan Peredam Noise, efek Studio, dan export.</string>
+    <string name="record_subtitle">Perekaman 48 kHz offline dengan Noise Reduction, efek Studio, dan export.</string>
     <string name="record_solo_title">Solo Vocal (Rekam Jernih)</string>
-    <string name="record_solo_desc">Alur Studio: rekam 48 kHz → Peredam Noise → efek DSP → A/B Player → export (.wav / .m4a).</string>
+    <string name="record_solo_desc">Alur Studio: rekam 48 kHz → Noise Reduction → efek DSP → A/B Player → export (.wav / .m4a).</string>
     <string name="record_mix_title">Mix Lagu (Fase 2)</string>
     <string name="record_mix_desc">Rekam vokal sambil memutar backing track dengan kalibrasi Sync Offset ±200 ms. Dijadwalkan pada Fase 2.</string>
-    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d paket Peredam Noise siap di perangkat.</string>
-    <string name="record_open_models_cta">Kelola Paket Peredam Noise</string>
+    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d model Noise Reduction siap di perangkat.</string>
+    <string name="record_open_models_cta">Kelola model Noise Reduction</string>
 
     <string name="history_title">Riwayat Sesi</string>
     <string name="history_storage_fmt">Penyimpanan audio lokal terpakai: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="history_filter_record">Record</string>
     <string name="history_empty">Belum ada rekaman sesi yang tersimpan di perangkat ini.</string>
 
-    <string name="models_title">Paket Peredam Noise</string>
+    <string name="models_title">Model Noise Reduction</string>
     <string name="models_subtitle" tools:ignore="PluralsCandidate">Unduh model sesuai kebutuhan agar ukuran aplikasi tetap ringan. Pemrosesan audio berjalan 100% offline.</string>
     <string name="models_device_spec_fmt" tools:ignore="PluralsCandidate">Perangkat: RAM %1$.1f GB · %2$d core CPU · %3$s</string>
     <string name="models_status_ready">Siap dipakai</string>
@@ -55,13 +55,13 @@
     <string name="studio_back_confirm_body">Jika Anda keluar sekarang, rekaman yang sedang berjalan akan dibatalkan dan dihapus.</string>
     <string name="studio_back_confirm_discard">Batalkan &amp; Hapus</string>
     <string name="studio_back_confirm_keep">Lanjut Merekam</string>
-    <string name="studio_step_denoiser">2. Peredam Noise Offline</string>
-    <string name="studio_denoiser_none">Tanpa Peredam Noise (DSP saja)</string>
-    <string name="studio_denoiser_manage_cta">Unduh / Kelola Paket Peredam Noise</string>
+    <string name="studio_step_denoiser">2. Noise Reduction offline</string>
+    <string name="studio_denoiser_none">Tanpa Noise Reduction (DSP saja)</string>
+    <string name="studio_denoiser_manage_cta">Unduh / Kelola model Noise Reduction</string>
     <string name="studio_atten_limit_fmt">Batas Redaman DPDFNet: %1$d dB</string>
-    <string name="studio_wet_mix_fmt">Campuran Peredam Noise (Wet Mix): %1$d%%</string>
+    <string name="studio_wet_mix_fmt">Campuran Noise Reduction (Wet Mix): %1$d%%</string>
     <string name="studio_step_dsp">3. Efek Studio DSP</string>
-    <string name="studio_auto_expander">Auto Expander setelah Peredam Noise</string>
+    <string name="studio_auto_expander">Auto Expander setelah Noise Reduction</string>
     <string name="studio_apply_dsp">Terapkan efek DSP</string>
     <string name="studio_apply_dsp_off_hint">DSP mati: hanya Noise Reduction yang diterapkan, tanpa EQ, kompresor, atau normalisasi loudness.</string>
     <string name="studio_need_model_or_dsp">Pilih model Noise Reduction atau nyalakan efek DSP untuk memproses.</string>
@@ -138,7 +138,7 @@
     <string name="review_speed_label">Kecepatan Putar</string>
     <string name="models_action_cancel_download">Batal</string>
     <string name="models_info_title">Informasi Aplikasi &amp; Penyimpanan</string>
-    <string name="models_info_storage_fmt">Audio: %1$s · Paket Peredam Noise: %2$s</string>
+    <string name="models_info_storage_fmt">Audio: %1$s · Model Noise Reduction: %2$s</string>
     <string name="models_info_version_fmt">Versi %1$s · 100%% pemrosesan offline · Backup cloud/transfer dinonaktifkan</string>
     <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Terputus</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
@@ -158,7 +158,7 @@
     <!-- Pesan status dan error (dulu string literal di ViewModel dan core) -->
     <string name="recording_init_failed">Perekam audio 48 kHz mono gagal disiapkan.</string>
     <string name="recording_failed_fmt">Rekaman gagal: %1$s</string>
-    <string name="studio_recording_saved">Rekaman 48 kHz disimpan. Pilih Peredam Noise lalu proses di Studio.</string>
+    <string name="studio_recording_saved">Rekaman 48 kHz disimpan. Pilih model Noise Reduction lalu proses di Studio.</string>
     <string name="studio_processing_failed_fmt">Studio gagal memproses rekaman: %1$s</string>
     <string name="studio_export_wav_ok">Ekspor WAV berhasil disimpan.</string>
     <string name="studio_export_m4a_converting">Mengonversi ke M4A…</string>
@@ -175,9 +175,9 @@
     <string name="denoise_active_limit_fmt">%1$s aktif (batas %2$s, mix %3$d%%, %4$d ms)</string>
     <string name="denoise_limit_max">Maks</string>
     <string name="denoise_limit_db_fmt">%1$d dB</string>
-    <string name="denoise_disabled">Peredam Noise dimatikan (hanya DSP)</string>
+    <string name="denoise_disabled">Noise Reduction dimatikan (hanya DSP)</string>
 
-    <!-- Paket Peredam Noise -->
+    <!-- Model Noise Reduction -->
     <string name="model_gtcrn_level">Level 1 · Ultra Cepat</string>
     <string name="model_gtcrn_subtitle">0,5 MB · 16 kHz · Sangat cepat, cocok untuk noise yang konstan</string>
     <string name="model_dpdfnet_base_level">Level 2 · Cepat dan Alami</string>
@@ -193,13 +193,13 @@
     <string name="model_dpdfnet2_48k_rtf">~0,45x (48 kHz penuh)</string>
     <string name="model_dpdfnet8_rtf">~0,94x (paling halus)</string>
     <string name="model_mossformer2_int8_rtf">~0,64–0,81x (mode Pro outdoor, jendela 4 detik)</string>
-    <string name="model_warn_title">Peringatan Ukuran dan Performa Paket</string>
+    <string name="model_warn_title">Peringatan Ukuran dan Performa Model</string>
     <string name="model_warn_32bit">Perangkat ini terdeteksi 32-bit; model yang berat bisa kehabisan memori.</string>
     <string name="model_warn_ram_fmt">RAM terdeteksi %1$.1f GB, di bawah rekomendasi %2$d GB.</string>
-    <string name="model_warn_heavy_fmt">Paket ini berukuran %1$.1f MB dan butuh komputasi yang berat (%2$s).</string>
+    <string name="model_warn_heavy_fmt">Model ini berukuran %1$.1f MB dan butuh komputasi yang berat (%2$s).</string>
     <string name="model_warn_device_fmt">Spesifikasi perangkat: RAM %1$.1f GB, %2$d core CPU (%3$s).</string>
-    <string name="models_error_checksum">Verifikasi checksum paket gagal. Coba unduh lagi.</string>
-    <string name="models_error_save">Paket gagal disimpan di perangkat.</string>
+    <string name="models_error_checksum">Verifikasi checksum model gagal. Coba unduh lagi.</string>
+    <string name="models_error_save">Model gagal disimpan di perangkat.</string>
     <string name="models_error_download_fmt">Unduhan gagal: %1$s</string>
     <string name="models_spec_fmt">%1$d kHz · RTF %2$s</string>
     <string name="session_title_studio_fmt">Rekaman Studio %1$s</string>
@@ -208,7 +208,7 @@
     <string name="history_mode_practice">Mode Latihan</string>
     <string name="history_mode_record">Mode Record</string>
     <string name="history_meta_fmt">%1$s · %2$s · %3$d Hz</string>
-    <string name="history_denoiser_fmt">Peredam Noise: %1$s</string>
+    <string name="history_denoiser_fmt">Noise Reduction: %1$s</string>
     <string name="preset_presentation_name">Presentasi</string>
     <string name="preset_presentation_desc">Latihan presentasi atau sidang dengan timer target, skrip, materi referensi, dan rekaman.</string>
     <string name="preset_voice_acting_name">Voice Acting</string>
@@ -260,11 +260,11 @@
     <string name="models_license_line_fmt">%1$s · Lisensi: %2$s</string>
     <string name="models_license_cta">Lisensi model</string>
     <string name="models_license_title">Lisensi dan atribusi</string>
-    <string name="models_license_intro">Paket Peredam Noise memakai model buatan pihak ketiga. Pembuat asli dan lisensinya tercantum di bawah. Teks lengkap lisensi terlampir di rilis tempat paket diunduh.</string>
+    <string name="models_license_intro">Noise Reduction memakai model buatan pihak ketiga. Pembuat asli dan lisensinya tercantum di bawah. Teks lengkap lisensi terlampir di rilis tempat model diunduh.</string>
     <string name="models_license_open">Buka lisensi</string>
     <string name="models_license_close">Tutup</string>
     <string name="models_metered_title">Koneksi berbayar</string>
-    <string name="models_metered_body_fmt">Paket ini berukuran %1$s. Koneksi saat ini sepertinya berbayar (misalnya data seluler), jadi unduhan bisa memakai kuota.</string>
+    <string name="models_metered_body_fmt">Model ini berukuran %1$s. Koneksi saat ini sepertinya berbayar (misalnya data seluler), jadi unduhan bisa memakai kuota.</string>
     <string name="action_cancel">Batal</string>
     <string name="action_save">Simpan</string>
     <string name="tool_timer">Timer</string>
@@ -361,8 +361,8 @@
     <string name="home_continue">Lanjutkan</string>
     <string name="home_quick_record">Quick Record</string>
     <string name="home_record_studio">Record Studio</string>
-    <string name="home_noise_title">Paket Peredam Noise</string>
-    <string name="home_noise_status_fmt">%1$d dari %2$d paket siap di perangkat ini</string>
+    <string name="home_noise_title">Model Noise Reduction</string>
+    <string name="home_noise_status_fmt">%1$d dari %2$d model siap di perangkat ini</string>
     <string name="preset_quick_name">Cepat</string>
     <string name="page_preset_presentation_desc">Timer hitung mundur, slide (PDF), catatan, dan indikator level suara.</string>
     <string name="page_preset_voice_acting_desc">Timer singkat, indikator level suara, teks naskah, dan referensi audio.</string>

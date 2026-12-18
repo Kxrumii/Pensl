@@ -18,10 +18,10 @@ Batas v1 diputuskan di D-031: canvas ringkas ditambah build pengaman. Syarat tug
 |---|---|
 | CRUD | Project, preset pribadi dan sesi: tambah, ubah, hapus, daftar. Terlihat jelas dan teruji |
 | Latihan | Timer, naskah, referensi (PDF, gambar, audio), rekam |
-| Studio | DSP studio, Peredam Noise, perbandingan A/B, ekspor WAV dan M4A |
+| Studio | DSP studio, Noise Reduction, perbandingan A/B, ekspor WAV dan M4A |
 | Riwayat | Daftar sesi, filter, marker jeda panjang dan catatan manual |
 | Ketahanan | Rekaman yang terputus dipulihkan (#7). Studio menolak rekaman yang terlalu panjang dengan pesan yang jelas, bukan crash OOM (#8, batas sekitar 3 menit dengan `largeHeap`) |
-| Bahasa | Indonesia dan English, istilah "Peredam Noise" (#9) |
+| Bahasa | Indonesia dan English, istilah "Noise Reduction" (#9, D-047) |
 | Rilis | Ikon adaptif dan splash (#12), R8 dan 16 KB (#13), signing dan CI release (#14), AAB dan track pengujian (#16) |
 
 ## 1.1 Masuk streaming Studio (menyusul build pengaman)
@@ -46,5 +46,5 @@ Hybrid Home (3 tab), project dengan banyak halaman, grid berbasis template denga
 ## 4. Batas klaim
 
 - Fitur yang bersyarat pengujian tidak boleh dipasarkan sebagai kemampuan yang sudah akurat.
-- Peredam Noise adalah fitur pemrosesan audio. Jangan menyebutnya "AI" di UI, listing atau dokumen publik (D-033).
+- Noise Reduction adalah fitur pemrosesan audio. Jangan menyebutnya "AI" di UI, listing atau dokumen publik (D-033, D-047).
 - Grafik progres dan metrik lain baru masuk setelah definisinya stabil dan datanya bisa diuji.

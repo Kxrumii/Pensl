@@ -366,7 +366,7 @@ class AiModelManager(
 }
 
 /**
- * Penyebab unduhan paket gagal. Di database disimpan sebagai kode (bukan kalimat) supaya bahasanya
+ * Penyebab unduhan model gagal. Di database disimpan sebagai kode (bukan kalimat) supaya bahasanya
  * mengikuti bahasa sistem saat ditampilkan.
  */
 sealed interface ModelDownloadError {

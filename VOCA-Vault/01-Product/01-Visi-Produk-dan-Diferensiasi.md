@@ -20,12 +20,12 @@ VOCA adalah **ruang latihan vokal modular**. Pengguna menyusun layar latihan dar
 
 Yang membedakan VOCA. Dua butir pertama sudah ada di kode; dua berikutnya adalah rencana v1:
 
-- **Berjalan di perangkat.** Rekaman dan pemrosesan tidak dikirim ke server. Tidak ada akun dan tidak ada backend. Satu-satunya akses jaringan adalah mengunduh paket Peredam Noise sekali.
-- **Peredam Noise dan Studio.** Peredam derau berbasis neural network, rantai DSP (EQ, kompresor, de-esser, limiter), perbandingan A/B dan ekspor.
+- **Berjalan di perangkat.** Rekaman dan pemrosesan tidak dikirim ke server. Tidak ada akun dan tidak ada backend. Satu-satunya akses jaringan adalah mengunduh model Noise Reduction sekali.
+- **Noise Reduction dan Studio.** Peredam derau berbasis neural network, rantai DSP (EQ, kompresor, de-esser, limiter), perbandingan A/B dan ekspor.
 - **Susunan latihan yang bisa diatur (rencana).** Satu project, banyak halaman, alat yang bisa ditautkan (satu timer di banyak halaman).
 - **Dua bahasa (rencana).** Indonesia dan English mengikuti bahasa sistem (D-034).
 
-Klaim "sepenuhnya offline" dan "audio tidak pernah meninggalkan perangkat" hanya boleh dipakai setelah aliran data diverifikasi pada build final (manifest gabungan, SDK, backup, unduhan paket). Lihat [[05-Release/01-Checklist-Rilis-Play-Store]].
+Klaim "sepenuhnya offline" dan "audio tidak pernah meninggalkan perangkat" hanya boleh dipakai setelah aliran data diverifikasi pada build final (manifest gabungan, SDK, backup, unduhan model). Lihat [[05-Release/01-Checklist-Rilis-Play-Store]].
 
 ## 3. Yang tidak dijanjikan
 

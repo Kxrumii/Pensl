@@ -20,7 +20,7 @@ Mode Latihan
 
 Mode Record Studio
 - Rekam suara dengan kualitas 48 kHz mono
-- Peredam Noise untuk mengurangi suara latar, dengan beberapa pilihan paket
+- Noise Reduction untuk mengurangi suara latar, dengan beberapa pilihan model
 - Preset siap pakai: natural, podcast, dan voiceover
 - Bandingkan hasil sebelum dan sesudah diproses
 - Ekspor ke WAV atau M4A ke folder yang dipilih sendiri
@@ -28,6 +28,6 @@ Mode Record Studio
 Privasi
 - Tanpa akun dan tanpa iklan
 - Rekaman, naskah, dan catatan hanya tersimpan di perangkat
-- Internet hanya dipakai saat mengunduh paket Peredam Noise, dan unduhan itu opsional
+- Internet hanya dipakai saat mengunduh model Noise Reduction, dan unduhan itu opsional
 
-Paket Peredam Noise diunduh sekali, lalu bisa dipakai tanpa internet. Hasilnya bergantung pada kondisi rekaman asli, jadi suara latar yang sangat keras mungkin tidak hilang sepenuhnya.
+Model Noise Reduction diunduh sekali, lalu bisa dipakai tanpa internet. Hasilnya bergantung pada kondisi rekaman asli, jadi suara latar yang sangat keras mungkin tidak hilang sepenuhnya.

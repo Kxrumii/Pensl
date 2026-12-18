@@ -22,11 +22,11 @@ Nilai versi diambil dari `gradle/libs.versions.toml` dan `app/build.gradle.kts` 
 | Arsitektur | MVVM dengan `StateFlow`, DI manual lewat `AppContainer` | Tanpa Hilt |
 | Audio capture | `AudioRecord` 48 kHz mono PCM 16-bit, Foreground Service `microphone` | Lihat [[02-Architecture/01-Arsitektur-Core-Audio-dan-Mode]] |
 | DSP | Modul `:dsp`, Kotlin murni | Tanpa dependency Android |
-| Peredam Noise | sherpa-onnx 2.0.3 dan onnxruntime-android 1.28.2 (AAR) | Diambil lewat `scripts/fetch_native_aars.sh`, diperiksa `scripts/check_sherpa_16kb.sh` di CI |
+| Noise Reduction | sherpa-onnx 2.0.3 dan onnxruntime-android 1.28.2 (AAR) | Diambil lewat `scripts/fetch_native_aars.sh`, diperiksa `scripts/check_sherpa_16kb.sh` di CI |
 | Playback | AndroidX Media3 ExoPlayer 1.11.1 | Pemutar A/B tersinkron di Studio |
 | Database | Room 2.8.5 (KSP), skema diekspor ke `app/schemas/` | Versi database saat ini 1 |
 | Preferensi | DataStore Preferences 1.3.0 | |
-| Jaringan | Unduhan paket Peredam Noise saja | Permission `INTERNET` hanya untuk ini |
+| Jaringan | Unduhan model Noise Reduction saja | Permission `INTERNET` hanya untuk ini |
 | Tes | JUnit, kotlinx-coroutines-test, `room-testing` | Tes unit di `:app` dan `:dsp`; belum ada tes instrumentasi yang bermakna |
 
 ## 2. Struktur modul
@@ -37,7 +37,7 @@ Dua modul Gradle: `:app` (namespace `id.voca.audio`) dan `:dsp`.
 id.voca.audio/
 ├── core/
 │   ├── audio/        # capture, service, pipeline Studio, denoiser, pemutar A/B, ekspor
-│   │   └── model/    # katalog dan manajer paket Peredam Noise
+│   │   └── model/    # katalog dan manajer model Noise Reduction
 │   └── data/
 │       ├── local/    # entity, DAO, database, preset bawaan
 │       ├── repository/
@@ -50,12 +50,12 @@ id.voca.audio/
     ├── record/       # Studio
     ├── review/       # review hasil latihan
     ├── history/      # riwayat
-    ├── models/       # pengelola paket Peredam Noise
+    ├── models/       # pengelola model Noise Reduction
     ├── common/
     └── theme/
 ```
 
-Navigasi saat ini memiliki empat tab: Latihan, Studio, Riwayat dan Model. Redesign mengubahnya menjadi tiga tab dengan Hybrid Home ([[01-Product/04-Canvas-Halaman-dan-Preset]]); tab Model menjadi pengaturan Peredam Noise (issue #3 dan #9).
+Navigasi saat ini memiliki empat tab: Latihan, Studio, Riwayat dan Model. Redesign mengubahnya menjadi tiga tab dengan Hybrid Home ([[01-Product/04-Canvas-Halaman-dan-Preset]]); tab Model menjadi pengaturan Noise Reduction (issue #3 dan #9).
 
 ## 3. Kompatibilitas platform
 
@@ -69,4 +69,4 @@ Navigasi saat ini memiliki empat tab: Latihan, Studio, Riwayat dan Model. Redesi
 
 - Struktur penyimpanan canvas (tabel baru dan migrasi Room v1 ke v2): issue #1.
 - Alat PDF di canvas: `ReferenceViewer` sudah memakai `android.graphics.pdf.PdfRenderer`, jadi tidak perlu dependency baru kecuali kebutuhan zoom atau seleksi teks menuntutnya (issue #2).
-- Strategi distribusi paket Peredam Noise dan hosting: issue #10.
+- Strategi distribusi model Noise Reduction dan hosting: issue #10.

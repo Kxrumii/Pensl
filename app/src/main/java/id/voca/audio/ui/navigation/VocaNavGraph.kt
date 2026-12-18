@@ -44,7 +44,7 @@ import id.voca.audio.ui.review.SessionReviewScreen
 import id.voca.audio.ui.workspace.WorkspaceScreen
 
 object VocaRoutes {
-    // Tab utama: Home, Studio, dan Riwayat. Paket Peredam Noise (MODELS) dibuka dari Home dan Studio.
+    // Tab utama: Home, Studio, dan Riwayat. Layar model Noise Reduction (MODELS) dibuka dari Home dan Studio.
     const val HOME = "home"
     const val RECORD_STUDIO = "record_studio"
     const val HISTORY = "history"
