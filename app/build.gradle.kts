@@ -65,6 +65,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    sourceSets {
+        // Skema Room yang diekspor dipakai MigrationTestHelper di tes instrumented.
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = false
@@ -82,6 +87,16 @@ kotlin {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.generateKotlin", "true")
+}
+
+// room-testing butuh kotlinx-serialization 1.8+, tetapi BOM dari dependency tes lain menariknya ke 1.7.3
+// sehingga MigrationTestHelper gagal dengan AbstractMethodError. Hanya berlaku di classpath tes instrumented.
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx" && requested.name.startsWith("kotlinx-serialization")) {
+            useVersion("1.8.1")
+        }
+    }
 }
 
 dependencies {
@@ -121,6 +136,7 @@ dependencies {
     testImplementation(libs.androidx.room.testing)
 
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

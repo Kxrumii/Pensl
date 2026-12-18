@@ -49,12 +49,28 @@ CRUD yang ada: project (buat, ubah, hapus, daftar), preset pribadi, sesi (rekam,
 - Rekaman yang dibatalkan atau berdurasi di bawah 1 detik dihapus langsung.
 - **Risiko yang sudah ditangani (#7, PR #25):** WAV yang tidak punya sesi karena proses mati saat merekam tidak lagi dihapus. `recoverOrphanRecordings` memperbaiki header dari panjang file dan membuat sesi "Rekaman dipulihkan" (mode Latihan, tanpa proyek, analisis `PENDING`) bila durasinya minimal 1 detik. WAV di bawah 1 detik dan file yang lebih kecil dari satu header dihapus, file yang bukan WAV PCM 16-bit dibiarkan. Skema tidak berubah.
 
-## 3. Rencana v2 untuk canvas
+## 3. Skema v2 untuk canvas (issue #1)
 
-Canvas membutuhkan tabel baru dan migrasi dari v1 (issue #1): halaman, tampilan alat, Media Library per project, dan relasi Session→Take. Rancangannya ada di:
+Migrasi v1 ke v2 additive: tidak ada tabel atau kolom lama yang diubah atau dihapus. Skema diekspor ke `app/schemas/.../2.json` dan diuji dengan `MigrationTestHelper` (`VocaMigrationTest`).
+
+| Tabel | Isi | Relasi |
+|---|---|---|
+| `project_pages` | Halaman project: urutan (`position`) dan judul. Judul kosong berarti judul bawaan "Halaman N" yang dirender dari resource | Project dihapus: halaman ikut terhapus (CASCADE) |
+| `page_tools` | Alat di halaman: jenis, urutan slot, ukuran (S, M, L, Penuh), dan state per jenis di kolom bertipe: teks dan ukuran font, target dan mode timer, nama berkas media dan nama tampilnya, tautan ke Timer sumber | Halaman dihapus: alat ikut terhapus (CASCADE) |
+| `practice_sessions` | Sesi latihan: project, halaman, snapshot target durasi, waktu mulai dan selesai. Judul tidak disimpan | Project dihapus: `projectId` menjadi null |
+| `recording_sessions` (kolom baru) | `sessionId` dan `takeIndex`, keduanya nullable. Satu baris `recording_sessions` adalah satu take | Rekaman lama, Studio, dan Quick Record tetap berdiri sendiri (`sessionId` null) |
+
+Keputusan desain:
+
+- State alat memakai kolom bertipe, bukan JSON, supaya migrasi cukup SQL dan tidak bergantung pada JSON1 SQLite di API rendah.
+- Tiap project lama dipetakan ke satu halaman bawaan berisi Timer (dari target durasi), Text (dari naskah), dan alat referensi (PDF, Gambar, atau Audio). Referensi video belum punya alat di v1 sehingga tidak dipetakan; kolom lamanya di `projects` tetap utuh.
+- Media alat selalu salinan di `filesDir/references/` milik alat itu sendiri (mode Copy). Menghapus alat atau halaman menghapus berkasnya. Menduplikat halaman menyalin berkasnya. Link dan Relink ditunda ke v1.1.
+- Halaman terakhir project tidak bisa dihapus: project selalu punya minimal satu halaman.
+- Linked Timer: satu Timer sumber boleh dilihat oleh beberapa tampilan di halaman yang sama. Tidak ada rantai (sumber tidak boleh ikut menaut).
+- DAO project dan preset memakai `@Upsert`, bukan `REPLACE`. REPLACE menghapus baris lama dulu sehingga aksi foreign key ikut jalan: menyimpan ulang project dari editor sempat menghapus halaman dan melepas `projectId` rekaman. Ada tes yang menjaganya (`CanvasRepositoryTest`).
+
+Rancangan lengkap canvas ada di:
 
 - [[02-Architecture/06-Project-dan-Media-Library|Project dan Media Library]]: hybrid storage, Copy dan Link, identitas file terpisah dari tampilan.
 - [[02-Architecture/05-Tool-Tampilan-dan-Sinkronisasi|Alat, tampilan dan sinkronisasi]]: Tool Registry, Linked Tool.
 - [[01-Product/05-Sesi-Rekaman-dan-Studio|Sesi, rekaman dan Studio]]: Project → Session → Take.
-
-Syarat migrasi: skema v1 diekspor dan diuji lewat `room-testing` (issue #11), sesi lama menjadi sesi dengan satu take, dan tidak ada data pengguna yang hilang.

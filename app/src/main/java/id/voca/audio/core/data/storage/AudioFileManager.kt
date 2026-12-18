@@ -89,6 +89,18 @@ class AudioFileManager(rootFilesDir: File) {
         }
     }
 
+    /** Menyalin berkas referensi yang sudah ada ke berkas baru (dipakai saat menduplikat halaman). */
+    suspend fun duplicateReferenceFile(fileName: String): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val source = resolveReferenceFile(fileName)
+            if (!source.exists()) return@runCatching null
+            val extension = source.extension.ifBlank { "bin" }
+            val target = resolveReferenceFile(createReferenceFileName(extension))
+            source.copyTo(target, overwrite = false)
+            target
+        }.getOrNull()
+    }
+
     fun deleteReferenceFileSafely(fileName: String?): Boolean {
         if (fileName.isNullOrBlank()) return false
         return runCatching {

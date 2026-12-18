@@ -45,3 +45,30 @@ enum class ModelDownloadStatus {
     READY,
     FAILED,
 }
+
+/**
+ * Jenis alat di halaman canvas. Daftar ini sekaligus Tool Registry v1: urutannya dipakai
+ * pada menu tambah alat, dan tiap jenis punya ukuran awal sendiri (lihat [ToolRegistry]).
+ */
+enum class ToolType {
+    TIMER,
+    TEXT,
+    PDF,
+    IMAGE,
+    AUDIO,
+    MONITORING,
+}
+
+/** Ukuran alat di grid halaman. Arti tiap ukuran ada di [id.voca.audio.core.canvas.CanvasGridLayout]. */
+enum class ToolSize {
+    S,
+    M,
+    L,
+    FULL,
+}
+
+/** Mode alat Timer. */
+enum class TimerMode {
+    COUNTDOWN,
+    STOPWATCH,
+}

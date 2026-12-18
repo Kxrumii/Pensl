@@ -50,7 +50,8 @@ class PracticePresetRepository(
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
         )
-        return presetDao.upsert(entity)
+        val rowId = presetDao.upsert(entity)
+        return if (rowId == -1L) entity.id else rowId
     }
 
     suspend fun deleteCustomPreset(id: Long): Boolean = presetDao.deleteCustomById(id) > 0

@@ -10,6 +10,7 @@ import id.voca.audio.core.audio.StudioProcessingPipeline
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.DeviceCapabilityChecker
 import id.voca.audio.core.data.local.VocaDatabase
+import id.voca.audio.core.data.repository.CanvasRepository
 import id.voca.audio.core.data.repository.PracticePresetRepository
 import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.repository.RecordingSessionRepository
@@ -36,6 +37,14 @@ class AppContainer(context: Context) {
     val projectRepository: ProjectRepository by lazy {
         ProjectRepository(
             projectDao = database.projectDao(),
+            audioFileManager = audioFileManager,
+            toolDao = database.pageToolDao(),
+        )
+    }
+    val canvasRepository: CanvasRepository by lazy {
+        CanvasRepository(
+            pageDao = database.projectPageDao(),
+            toolDao = database.pageToolDao(),
             audioFileManager = audioFileManager,
         )
     }

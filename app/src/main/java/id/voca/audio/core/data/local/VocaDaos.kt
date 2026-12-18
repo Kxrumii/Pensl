@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -18,7 +19,12 @@ interface PracticePresetDao {
     @Query("SELECT * FROM practice_presets WHERE code = :code LIMIT 1")
     suspend fun getByCode(code: String): PracticePresetEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    /**
+     * Insert atau update di tempat. Tidak memakai REPLACE: REPLACE menghapus baris lama dulu sehingga
+     * aksi foreign key (SET_NULL, CASCADE) pada baris anak ikut jalan. Mengembalikan id baris bila
+     * baru disisipkan dan -1 bila yang terjadi update; gunakan lewat repository.
+     */
+    @Upsert
     suspend fun upsert(preset: PracticePresetEntity): Long
 
     @Query("DELETE FROM practice_presets WHERE id = :id AND isBuiltIn = 0")
@@ -36,7 +42,8 @@ interface ProjectDao {
     @Query("SELECT * FROM projects WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): ProjectEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    /** Lihat catatan di [PracticePresetDao.upsert]: tanpa REPLACE supaya halaman dan rekaman project tidak ikut terhapus. */
+    @Upsert
     suspend fun upsert(project: ProjectEntity): Long
 
     @Query("DELETE FROM projects WHERE id = :id")
@@ -65,6 +72,15 @@ interface RecordingSessionDao {
 
     @Query("DELETE FROM recording_sessions WHERE id = :id")
     suspend fun deleteById(id: Long): Int
+
+    @Query("SELECT * FROM recording_sessions WHERE sessionId = :sessionId ORDER BY takeIndex ASC, id ASC")
+    suspend fun getTakesOfSession(sessionId: Long): List<RecordingSessionEntity>
+
+    @Query("SELECT * FROM recording_sessions WHERE sessionId = :sessionId ORDER BY takeIndex ASC, id ASC")
+    fun observeTakesOfSession(sessionId: Long): Flow<List<RecordingSessionEntity>>
+
+    @Query("SELECT COALESCE(MAX(takeIndex), 0) FROM recording_sessions WHERE sessionId = :sessionId")
+    suspend fun maxTakeIndex(sessionId: Long): Int
 
     @Query("SELECT rawAudioFileName FROM recording_sessions")
     suspend fun getAllRawAudioFileNames(): List<String>
@@ -104,4 +120,88 @@ interface DownloadedModelDao {
 
     @Query("DELETE FROM downloaded_models WHERE modelId = :modelId")
     suspend fun deleteById(modelId: String)
+}
+
+@Dao
+interface ProjectPageDao {
+    @Query("SELECT * FROM project_pages WHERE projectId = :projectId ORDER BY position ASC, id ASC")
+    fun observeByProject(projectId: Long): Flow<List<ProjectPageEntity>>
+
+    @Query("SELECT * FROM project_pages WHERE projectId = :projectId ORDER BY position ASC, id ASC")
+    suspend fun getByProject(projectId: Long): List<ProjectPageEntity>
+
+    @Query("SELECT * FROM project_pages WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): ProjectPageEntity?
+
+    @Query("SELECT COUNT(*) FROM project_pages WHERE projectId = :projectId")
+    suspend fun countByProject(projectId: Long): Int
+
+    @Insert
+    suspend fun insert(page: ProjectPageEntity): Long
+
+    @Update
+    suspend fun update(page: ProjectPageEntity)
+
+    @Update
+    suspend fun updateAll(pages: List<ProjectPageEntity>)
+
+    @Query("DELETE FROM project_pages WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
+}
+
+@Dao
+interface PageToolDao {
+    @Query("SELECT * FROM page_tools WHERE pageId = :pageId ORDER BY slotIndex ASC, id ASC")
+    fun observeByPage(pageId: Long): Flow<List<PageToolEntity>>
+
+    @Query("SELECT * FROM page_tools WHERE pageId = :pageId ORDER BY slotIndex ASC, id ASC")
+    suspend fun getByPage(pageId: Long): List<PageToolEntity>
+
+    @Query(
+        "SELECT t.* FROM page_tools t JOIN project_pages p ON p.id = t.pageId " +
+            "WHERE p.projectId = :projectId ORDER BY p.position ASC, t.slotIndex ASC, t.id ASC",
+    )
+    suspend fun getByProject(projectId: Long): List<PageToolEntity>
+
+    @Query("SELECT * FROM page_tools WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): PageToolEntity?
+
+    @Insert
+    suspend fun insert(tool: PageToolEntity): Long
+
+    @Update
+    suspend fun update(tool: PageToolEntity)
+
+    @Update
+    suspend fun updateAll(tools: List<PageToolEntity>)
+
+    @Query("DELETE FROM page_tools WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
+
+    @Query("UPDATE page_tools SET linkedTimerToolId = NULL WHERE linkedTimerToolId = :toolId")
+    suspend fun clearLinksTo(toolId: Long)
+
+    @Query("SELECT mediaFileName FROM page_tools WHERE mediaFileName IS NOT NULL")
+    suspend fun getAllMediaFileNames(): List<String>
+}
+
+@Dao
+interface PracticeSessionDao {
+    @Query("SELECT * FROM practice_sessions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): PracticeSessionEntity?
+
+    @Query("SELECT * FROM practice_sessions WHERE id = :id LIMIT 1")
+    fun observeById(id: Long): Flow<PracticeSessionEntity?>
+
+    @Query("SELECT * FROM practice_sessions ORDER BY startedAt DESC, id DESC")
+    fun observeAll(): Flow<List<PracticeSessionEntity>>
+
+    @Insert
+    suspend fun insert(session: PracticeSessionEntity): Long
+
+    @Update
+    suspend fun update(session: PracticeSessionEntity)
+
+    @Query("DELETE FROM practice_sessions WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
 }
