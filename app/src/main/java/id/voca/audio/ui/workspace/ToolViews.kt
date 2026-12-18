@@ -45,6 +45,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.voca.audio.R
+import id.voca.audio.ui.components.LevelMeter
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
+import id.voca.audio.ui.theme.VocaTokens
 import id.voca.audio.core.audio.CaptureState
 import id.voca.audio.core.canvas.TimerState
 import id.voca.audio.core.canvas.ToolRegistry
@@ -79,7 +84,7 @@ fun ToolCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val type = tool.toolType() ?: return
-    OutlinedCard(modifier = modifier) {
+    VocaPanel(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (editing) {
                 var menuOpen by remember { mutableStateOf(false) }
@@ -92,7 +97,7 @@ fun ToolCard(
                     Text(
                         text = stringResource(type.labelRes()),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     Box {
@@ -198,7 +203,7 @@ fun TimerToolContent(
         }
         Text(
             text = display,
-            fontSize = if (compact) 28.sp else 44.sp,
+            style = VocaTokens.extras.numeric.copy(fontSize = if (compact) 28.sp else 44.sp),
             color = if (finished) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
         if (finished) {
@@ -214,7 +219,7 @@ fun TimerToolContent(
         ) {
             // Padding horizontal dikecilkan supaya Start dan Reset muat sebaris di sel S (sekitar 176 dp).
             val padding = PaddingValues(horizontal = 12.dp)
-            Button(
+            VocaButton(
                 onClick = onToggle,
                 enabled = !finished,
                 contentPadding = padding,
@@ -222,7 +227,7 @@ fun TimerToolContent(
             ) {
                 Text(stringResource(if (state.isRunning) R.string.timer_pause else R.string.timer_start))
             }
-            OutlinedButton(onClick = onReset, contentPadding = padding, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+            VocaOutlinedButton(onClick = onReset, contentPadding = padding, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
                 Text(stringResource(R.string.timer_reset))
             }
         }
@@ -243,7 +248,7 @@ fun TextToolContent(
             TextButton(onClick = onSmaller, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A−") }
             TextButton(onClick = onLarger, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A+") }
             if (editing) {
-                OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+                VocaOutlinedButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
                     Text(stringResource(R.string.text_edit_title))
                 }
             }
@@ -305,7 +310,7 @@ fun MediaToolContent(
             }
         }
         if (editing) {
-            OutlinedButton(onClick = onPick, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+            VocaOutlinedButton(onClick = onPick, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
                 Text(stringResource(if (fileName == null) R.string.media_pick else R.string.media_replace))
             }
         }
@@ -319,8 +324,8 @@ fun MonitoringToolContent(capture: CaptureState) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LinearProgressIndicator(
-            progress = { if (capture.isRecording && !capture.isPaused) capture.levelNormalized.coerceIn(0f, 1f) else 0f },
+        LevelMeter(
+            level = if (capture.isRecording && !capture.isPaused) capture.levelNormalized.coerceIn(0f, 1f) else 0f,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
@@ -353,7 +358,7 @@ fun TextEditDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> U
                 maxLines = 12,
             )
         },
-        confirmButton = { Button(onClick = { onSave(text) }) { Text(stringResource(R.string.action_save)) } },
+        confirmButton = { VocaButton(onClick = { onSave(text) }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -442,7 +447,7 @@ fun TimerSettingsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
+            VocaButton(onClick = {
                 val total = (minutes.toIntOrNull() ?: 0) * 60 + (seconds.toIntOrNull() ?: 0).coerceIn(0, 59)
                 onSave(TimerMode.valueOf(mode), total, startsWithRecording)
             }) { Text(stringResource(R.string.action_save)) }

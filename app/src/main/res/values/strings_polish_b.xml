@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_mode_label">Process mode</string>
+    <string name="pb_mode_nr_dsp">Noise Reduction + DSP</string>
+    <string name="pb_mode_dsp">DSP only</string>
+    <string name="pb_mode_nr">Noise Reduction only</string>
+    <string name="pb_level_desc">Input mic level</string>
+    <string name="pb_seek_desc">Playback position</string>
+    <string name="pb_waveform_desc_fmt">Recording waveform with %1$d markers</string>
+    <string name="pb_metric_duration">Duration</string>
+    <string name="pb_metric_target">Target</string>
+    <string name="pb_metric_speaking">Active speaking</string>
+    <string name="pb_metric_pause_ratio">Pause ratio</string>
+    <string name="pb_metric_long_pauses">Long pauses</string>
+    <string name="pb_metric_takes">Takes</string>
+    <string name="pb_metric_longest">Longest take</string>
+    <string name="pb_metric_rating">Average self rating</string>
+    <string name="pb_marker_count_fmt">%1$d markers</string>
+    <string name="pb_rating_value_fmt">%1$.1f / 5</string>
+</resources>

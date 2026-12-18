@@ -59,6 +59,7 @@ fun VocaButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     Button(
@@ -66,7 +67,7 @@ fun VocaButton(
         modifier = modifier.heightIn(min = MinTouch),
         enabled = enabled,
         shape = VocaTokens.extras.buttonShape,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = contentPadding,
         content = content,
     )
 }
@@ -77,6 +78,7 @@ fun VocaOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val extras = VocaTokens.extras
@@ -91,7 +93,7 @@ fun VocaOutlinedButton(
         enabled = enabled,
         shape = extras.buttonShape,
         border = BorderStroke(1.dp, borderColor.copy(alpha = if (enabled) 1f else 0.38f)),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = contentPadding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
         content = content,
     )
@@ -212,7 +214,8 @@ fun RecordButton(
             modifier = Modifier
                 .size(12.dp)
                 .clip(if (recording) RoundedCornerShape(2.dp) else CircleShape)
-                .background(extras.record),
+                .background(extras.record)
+                .border(1.5.dp, MaterialTheme.colorScheme.onPrimary, if (recording) RoundedCornerShape(2.dp) else CircleShape),
         )
         Spacer(Modifier.width(10.dp))
         Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -260,12 +263,26 @@ fun VocaTopBar(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
         modifier = modifier,
         windowInsets = WindowInsets(0),
-        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = {
+            Column {
+                Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        },
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {

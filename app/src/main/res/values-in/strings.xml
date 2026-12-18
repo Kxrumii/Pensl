@@ -11,8 +11,6 @@
     <string name="record_subtitle">Perekaman 48 kHz offline dengan Noise Reduction, efek Studio, dan export.</string>
     <string name="record_solo_title">Solo Vocal (Rekam Jernih)</string>
     <string name="record_solo_desc">Alur Studio: rekam 48 kHz → Noise Reduction → efek DSP → A/B Player → export (.wav / .m4a).</string>
-    <string name="record_mix_title">Mix Lagu (Fase 2)</string>
-    <string name="record_mix_desc">Rekam vokal sambil memutar backing track dengan kalibrasi Sync Offset ±200 ms. Dijadwalkan pada Fase 2.</string>
     <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d model Noise Reduction siap di perangkat.</string>
     <string name="record_open_models_cta">Kelola model Noise Reduction</string>
 
@@ -70,7 +68,6 @@
     <string name="studio_processing">Memproses audio…</string>
     <string name="studio_processing_busy">Rekaman lain masih diproses.</string>
     <string name="studio_processing_hint">Boleh pindah aplikasi. Progres juga tampil di notifikasi.</string>
-    <string name="studio_processing_progress_fmt">%1$s · %2$d%%</string>
     <string name="studio_processing_cancel">Batalkan proses</string>
     <string name="studio_processing_cancelled">Pemrosesan dibatalkan.</string>
     <string name="studio_processing_timeout">Pemrosesan dihentikan oleh batas waktu sistem. Coba lagi.</string>
@@ -223,9 +220,6 @@
     <string name="reference_type_video">Video</string>
     <string name="marker_long_pause_fmt">Jeda panjang (%1$.1f dtk)</string>
     <string name="marker_section_fmt">Bagian %1$d</string>
-    <string name="review_duration_fmt">Durasi Rekaman: %1$s (Target: %2$s)</string>
-    <string name="review_speaking_fmt">Bicara Aktif: %1$s · Rasio Jeda: %2$d%%</string>
-    <string name="review_long_pauses_fmt">Jeda Panjang (≥ 1,5 dtk): %1$d</string>
     <string name="studio_ready">Studio siap</string>
     <string name="studio_raw_48">Raw 48 kHz</string>
     <string name="studio_report_fmt">Noise Floor: %1$s → %2$s dBFS · Output: %3$s LUFS · Peak: %4$s dBFS · Total: %5$d ms</string>
@@ -336,16 +330,11 @@
     <string name="take_row_fmt">Take %1$d · %2$s</string>
     <string name="session_review_title">Review Sesi</string>
     <string name="session_review_missing">Sesi ini tidak ditemukan. Mungkin sudah dihapus.</string>
-    <string name="session_review_takes_fmt">Jumlah take: %1$d</string>
-    <string name="session_review_longest_fmt">Take terpanjang: %1$s</string>
-    <string name="session_review_rating_fmt">Rata-rata penilaian diri: %1$.1f / 5</string>
-    <string name="session_review_target_fmt">Target durasi: %1$s</string>
     <string name="session_review_over_fmt">Lebih %1$s dari target</string>
     <string name="session_review_under_fmt">Kurang %1$s dari target</string>
     <string name="session_review_on_target">Pas dengan target</string>
     <string name="session_review_no_takes">Sesi ini tidak punya rekaman. Hanya timer yang dipakai.</string>
     <string name="session_review_take_fmt">Take %1$d</string>
-    <string name="session_review_take_duration_fmt">Durasi %1$s</string>
     <string name="session_review_take_rating_fmt">Penilaian diri: %1$d / 5</string>
     <string name="session_review_open_take">Review take</string>
     <string name="session_review_open">Ringkasan sesi</string>

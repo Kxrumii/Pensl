@@ -6,26 +6,21 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,8 +40,11 @@ import id.voca.audio.ui.common.descriptionRes
 import id.voca.audio.ui.common.nameRes
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.common.labelRes
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
+import id.voca.audio.ui.components.VocaTopBar
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageOverviewScreen(
     projectId: Long,
@@ -93,7 +91,7 @@ fun PageOverviewScreen(
             title = { Text(stringResource(R.string.pages_delete_title)) },
             text = { Text(stringResource(R.string.pages_delete_body, row.displayTitle())) },
             confirmButton = {
-                Button(onClick = {
+                VocaButton(onClick = {
                     viewModel.delete(row.id)
                     deleting = null
                 }) { Text(stringResource(R.string.pages_delete_confirm)) }
@@ -105,28 +103,9 @@ fun PageOverviewScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopAppBar(
-            windowInsets = WindowInsets(0),
-            title = {
-                Column {
-                    Text(stringResource(R.string.pages_title))
-                    state.project?.let {
-                        Text(
-                            text = it.title,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.studio_back_desc),
-                    )
-                }
-            },
+        VocaTopBar(
+            title = stringResource(R.string.pages_title),
+            onBack = onNavigateBack,
             actions = {
                 IconButton(onClick = viewModel::addPage) {
                     Icon(
@@ -142,6 +121,15 @@ fun PageOverviewScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            state.project?.let { project ->
+                item(key = "project_title") {
+                    Text(
+                        text = project.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             items(state.pages, key = { it.id }) { row ->
                 PageCard(
                     row = row,
@@ -156,12 +144,12 @@ fun PageOverviewScreen(
                 )
             }
             item {
-                OutlinedButton(onClick = { presetTarget = -1L }, modifier = Modifier.fillMaxWidth()) {
+                VocaOutlinedButton(onClick = { presetTarget = -1L }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.pages_add_from_preset))
                 }
             }
             item {
-                OutlinedButton(onClick = viewModel::addPage, modifier = Modifier.fillMaxWidth()) {
+                VocaOutlinedButton(onClick = viewModel::addPage, modifier = Modifier.fillMaxWidth()) {
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
@@ -191,8 +179,8 @@ private fun PageCard(
     onDelete: () -> Unit,
     onApplyPreset: () -> Unit,
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    VocaPanel(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = row.displayTitle(), style = MaterialTheme.typography.titleMedium)
             if (row.tools.isEmpty()) {
                 Text(
@@ -200,7 +188,7 @@ private fun PageCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(onClick = onApplyPreset) { Text(stringResource(R.string.pages_preset_apply)) }
+                VocaOutlinedButton(onClick = onApplyPreset) { Text(stringResource(R.string.pages_preset_apply)) }
             } else {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -216,16 +204,16 @@ private fun PageCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onMoveUp, enabled = !row.isFirst) { Text(stringResource(R.string.pages_move_up)) }
-                TextButton(onClick = onMoveDown, enabled = !row.isLast) { Text(stringResource(R.string.pages_move_down)) }
+                TextButton(onClick = onMoveUp, enabled = !row.isFirst, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pages_move_up)) }
+                TextButton(onClick = onMoveDown, enabled = !row.isLast, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pages_move_down)) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onOpen != null) {
-                    Button(onClick = onOpen) { Text(stringResource(R.string.pages_open)) }
+                    VocaButton(onClick = onOpen) { Text(stringResource(R.string.pages_open)) }
                 }
-                OutlinedButton(onClick = onRename) { Text(stringResource(R.string.pages_rename)) }
-                OutlinedButton(onClick = onDuplicate) { Text(stringResource(R.string.pages_duplicate)) }
-                OutlinedButton(onClick = onDelete, enabled = canDelete) { Text(stringResource(R.string.pages_delete)) }
+                VocaOutlinedButton(onClick = onRename) { Text(stringResource(R.string.pages_rename)) }
+                VocaOutlinedButton(onClick = onDuplicate) { Text(stringResource(R.string.pages_duplicate)) }
+                VocaOutlinedButton(onClick = onDelete, enabled = canDelete) { Text(stringResource(R.string.pages_delete)) }
             }
         }
     }
@@ -250,7 +238,7 @@ private fun RenamePageDialog(
                 singleLine = true,
             )
         },
-        confirmButton = { Button(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) } },
+        confirmButton = { VocaButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -271,8 +259,12 @@ private fun PresetPickerDialog(
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 PagePresets.all.forEach { preset ->
-                    OutlinedCard(onClick = { onPick(preset.code) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    VocaPanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onPick(preset.code) },
+                        contentPadding = PaddingValues(12.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(text = stringResource(preset.nameRes()), style = MaterialTheme.typography.titleSmall)
                             Text(
                                 text = stringResource(preset.descriptionRes()),

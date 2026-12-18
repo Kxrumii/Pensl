@@ -11,8 +11,6 @@
     <string name="record_subtitle">Offline 48 kHz recording with Noise Reduction, Studio effects, and export.</string>
     <string name="record_solo_title">Solo Vocal (Clean Recording)</string>
     <string name="record_solo_desc">Studio flow: record 48 kHz → Noise Reduction → DSP effects → A/B Player → export (.wav / .m4a).</string>
-    <string name="record_mix_title">Song Mix (Phase 2)</string>
-    <string name="record_mix_desc">Record vocals while playing a backing track, with ±200 ms Sync Offset calibration. Planned for Phase 2.</string>
     <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d of %2$d Noise Reduction models are ready on this device.</string>
     <string name="record_open_models_cta">Manage Noise Reduction models</string>
 
@@ -70,7 +68,6 @@
     <string name="studio_processing">Processing audio…</string>
     <string name="studio_processing_busy">Another recording is still being processed.</string>
     <string name="studio_processing_hint">You can switch apps. Progress also shows in the notification.</string>
-    <string name="studio_processing_progress_fmt">%1$s · %2$d%%</string>
     <string name="studio_processing_cancel">Cancel processing</string>
     <string name="studio_processing_cancelled">Processing cancelled.</string>
     <string name="studio_processing_timeout">Processing was stopped by the system time limit. Try again.</string>
@@ -225,9 +222,6 @@
     <string name="reference_type_video">Video</string>
     <string name="marker_long_pause_fmt">Long pause (%1$.1f s)</string>
     <string name="marker_section_fmt">Section %1$d</string>
-    <string name="review_duration_fmt">Recording Duration: %1$s (Target: %2$s)</string>
-    <string name="review_speaking_fmt">Active Speaking: %1$s · Pause Ratio: %2$d%%</string>
-    <string name="review_long_pauses_fmt">Long Pauses (≥ 1.5 s): %1$d</string>
     <string name="studio_ready">Studio ready</string>
     <string name="studio_raw_48">Raw 48 kHz</string>
     <string name="studio_report_fmt">Noise Floor: %1$s → %2$s dBFS · Output: %3$s LUFS · Peak: %4$s dBFS · Total: %5$d ms</string>
@@ -338,16 +332,11 @@
     <string name="take_row_fmt">Take %1$d · %2$s</string>
     <string name="session_review_title">Session Review</string>
     <string name="session_review_missing">This session was not found. It may have been deleted.</string>
-    <string name="session_review_takes_fmt">Takes: %1$d</string>
-    <string name="session_review_longest_fmt">Longest take: %1$s</string>
-    <string name="session_review_rating_fmt">Average self rating: %1$.1f / 5</string>
-    <string name="session_review_target_fmt">Target duration: %1$s</string>
     <string name="session_review_over_fmt">%1$s over the target</string>
     <string name="session_review_under_fmt">%1$s under the target</string>
     <string name="session_review_on_target">Right on the target</string>
     <string name="session_review_no_takes">No recording in this session. Only the timer was used.</string>
     <string name="session_review_take_fmt">Take %1$d</string>
-    <string name="session_review_take_duration_fmt">Duration %1$s</string>
     <string name="session_review_take_rating_fmt">Self rating: %1$d / 5</string>
     <string name="session_review_open_take">Review take</string>
     <string name="session_review_open">Session summary</string>

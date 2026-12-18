@@ -1,6 +1,5 @@
 package id.voca.audio.ui.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,13 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +46,10 @@ import id.voca.audio.core.history.HistoryEntries
 import id.voca.audio.core.history.HistoryEntry
 import id.voca.audio.core.history.HistoryMode
 import id.voca.audio.ui.common.displayTitle
+import id.voca.audio.ui.components.SectionLabel
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaPanel
+import id.voca.audio.ui.theme.VocaTokens
 import java.text.DateFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -116,7 +116,7 @@ fun HistoryScreen(
                 )
             },
             confirmButton = {
-                Button(
+                VocaButton(
                     onClick = {
                         pendingDelete = null
                         scope.launch {
@@ -141,7 +141,7 @@ fun HistoryScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = stringResource(R.string.history_title), style = MaterialTheme.typography.headlineSmall)
+                Text(text = stringResource(R.string.history_title), style = MaterialTheme.typography.headlineMedium)
                 Text(
                     text = pluralStringResource(R.plurals.history_summary_fmt, summary.entryCount, summary.entryCount, formatElapsedMs(summary.totalDurationMs)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -205,23 +205,24 @@ fun HistoryScreen(
 
         if (filtered.isEmpty()) {
             item {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(if (everything.isEmpty()) R.string.history_empty else R.string.history_no_results),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    )
+                VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(if (everything.isEmpty()) R.string.history_empty else R.string.history_no_results),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(if (everything.isEmpty()) R.string.pa_history_empty_hint else R.string.pa_history_no_results_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         } else {
             groups.forEach { (date, entries) ->
                 item(key = "header_$date") {
-                    Text(
-                        text = formatDay(date),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    SectionLabel(text = formatDay(date), modifier = Modifier.padding(top = 8.dp))
                 }
                 items(entries, key = { entryKey(it) }) { entry ->
                     when (entry) {
@@ -261,7 +262,7 @@ private fun PracticeCard(entry: HistoryEntry.Practice, onClick: () -> Unit, onDe
             } else {
                 pluralStringResource(R.plurals.history_practice_meta_fmt, entry.takes.size, modeLabel, entry.takes.size, formatElapsedMs(entry.durationMs))
             },
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.merge(VocaTokens.extras.numeric),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -274,7 +275,7 @@ private fun RecordingCard(entry: HistoryEntry.Recording, onClick: () -> Unit, on
         val modeLabel = stringResource(if (entry.isPracticeMode) R.string.history_mode_practice else R.string.history_mode_record)
         Text(
             text = stringResource(R.string.history_meta_fmt, modeLabel, formatElapsedMs(session.recordedAudioDurationMs), session.sampleRateHz),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.merge(VocaTokens.extras.numeric),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         entry.projectTitle?.let {
@@ -297,9 +298,9 @@ private fun EntryCard(
     onDelete: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    VocaPanel(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

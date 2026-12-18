@@ -5,6 +5,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import id.voca.audio.core.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,13 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,11 +48,16 @@ import id.voca.audio.core.audio.model.ModelDeviceWarning
 import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.ui.components.SectionLabel
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ModelManagerScreen(
     modelManager: AiModelManager,
@@ -120,7 +123,7 @@ fun ModelManagerScreen(
                 Text(text = parts.joinToString(separator = "\n\n"))
             },
             confirmButton = {
-                Button(
+                VocaButton(
                     onClick = {
                         pendingDownload = null
                         modelManager.startDownload(pending.model)
@@ -148,10 +151,6 @@ fun ModelManagerScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.models_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
                 Text(
                     text = stringResource(R.string.models_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
@@ -196,15 +195,9 @@ fun ModelManagerScreen(
         }
 
         item {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.models_info_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+            VocaPanel(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionLabel(text = stringResource(R.string.models_info_title))
                     Text(
                         text = stringResource(
                             R.string.models_info_storage_fmt,
@@ -225,12 +218,16 @@ fun ModelManagerScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    OutlinedButton(onClick = { showLicenses = true }) {
-                        Text(text = stringResource(R.string.models_license_cta))
-                    }
                     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
                     val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
-                    OutlinedButton(
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                    VocaOutlinedButton(onClick = { showLicenses = true }) {
+                        Text(text = stringResource(R.string.models_license_cta))
+                    }
+                    VocaOutlinedButton(
                         onClick = {
                             scope.launch {
                                 val result = withContext(Dispatchers.IO) {
@@ -251,6 +248,7 @@ fun ModelManagerScreen(
                         },
                     ) {
                         Text(text = stringResource(R.string.models_cleanup_orphans_cta))
+                    }
                     }
                 }
             }
@@ -318,9 +316,8 @@ private fun ModelItemCard(
 ) {
     val spec = item.spec
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    VocaPanel(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -406,7 +403,7 @@ private fun ModelItemCard(
             ) {
                 when (item.status) {
                     ModelDownloadStatus.READY -> {
-                        OutlinedButton(onClick = onDeleteClick) {
+                        VocaOutlinedButton(onClick = onDeleteClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_delete),
                                 contentDescription = null,
@@ -421,7 +418,7 @@ private fun ModelItemCard(
                     ModelDownloadStatus.NOT_DOWNLOADED,
                     ModelDownloadStatus.FAILED,
                     -> {
-                        Button(onClick = onDownloadClick) {
+                        VocaButton(onClick = onDownloadClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_download),
                                 contentDescription = null,
@@ -440,7 +437,7 @@ private fun ModelItemCard(
                         }
                     }
                     ModelDownloadStatus.DOWNLOADING -> {
-                        OutlinedButton(onClick = onCancelClick) {
+                        VocaOutlinedButton(onClick = onCancelClick) {
                             Text(text = stringResource(R.string.models_action_cancel_download))
                         }
                     }
