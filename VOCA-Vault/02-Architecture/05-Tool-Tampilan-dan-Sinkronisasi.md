@@ -86,3 +86,15 @@ Linked Tool menampilkan alat yang sama. Integrasi menghubungkan kejadian pada sa
 | Voice command | Perintah dikenali | Bedakan “slide berikutnya” dan “canvas berikutnya” |
 
 Klasifikasikan kemampuan tiap fungsi. Jam bisa berdiri sendiri, timer bisa menerima koneksi opsional, penanda kata terucap membutuhkan sumber ucapan, sedangkan gambar statis tidak menerima perintah pause audio. Dalam Connection Mode, tampilkan input dan output kompatibel, arah hubungan, sumber yang hilang dan kesalahan. Gunakan ikon serta keterangan bersama warna. Cegah siklus pemicu dan sembunyikan detail koneksi selama latihan. Tampilan node dan daftar aturan dapat memakai model yang sama.
+
+## Yang masuk v1 (issue #2)
+
+Workspace v1 sengaja lebih kecil dari rancangan di atas. Yang dikerjakan:
+
+- Grid per halaman dengan 2 kolom di portrait dan 4 di landscape. Ukuran alat S, M, L, dan Penuh diatur dari menu alat, urutan dipindah lewat menu (tanpa drag bebas). Aturan ukuran dan penempatan ada di `CanvasGridLayout` dan diuji sebagai fungsi murni.
+- Alat: Timer (hitung mundur dan stopwatch), Text (gulir manual, ukuran font), PDF, Gambar, Audio, dan Monitoring (level meter dari `RecordingSessionController`).
+- Linked Timer: tampilan Timer bisa mengikuti Timer lain di halaman yang sama. Satu state dan satu alarm dipakai bersama. Tidak ada rantai: sumber tidak boleh ikut menaut. Alarm berupa getaran haptic dan tanda merah di layar, bukan suara, supaya tidak terekam mikrofon.
+- Layout Lock mengunci ukuran, urutan, tambah, dan hapus alat; isi alat tetap bisa diubah. Practice Mode menyembunyikan toolbar dan menu editor, dan menjaga layar tetap menyala.
+- Session ke Take: sesi dibuat saat aktivitas pertama (timer jalan atau mulai merekam). Pause dan Resume melanjutkan take yang sama, Stop menutup take, Start berikutnya membuat take baru. Perekaman tidak pernah mulai otomatis.
+
+Ditunda ke v1.1: drag dan resize bebas, Configurable Sync (termasuk rekam otomatis saat timer jalan), Smart Replace, Link dan Relink media, Undo dan Redo, Focus Mode, teleprompter otomatis, dan video.

@@ -32,11 +32,11 @@ import id.voca.audio.ui.history.HistoryScreen
 import id.voca.audio.ui.models.ModelManagerScreen
 import id.voca.audio.ui.pages.PageOverviewScreen
 import id.voca.audio.ui.practice.PracticeHomeScreen
-import id.voca.audio.ui.practice.PracticeSessionScreen
 import id.voca.audio.ui.practice.ProjectEditorScreen
 import id.voca.audio.ui.record.RecordStudioHomeScreen
 import id.voca.audio.ui.record.RecordStudioSessionScreen
 import id.voca.audio.ui.review.PracticeReviewScreen
+import id.voca.audio.ui.workspace.WorkspaceScreen
 
 object VocaRoutes {
     // Top-level tabs (2 Mode Utama + Riwayat + Model AI)
@@ -57,13 +57,14 @@ object VocaRoutes {
 
     const val PRACTICE_PROJECT_EDITOR_PATTERN = "$PRACTICE_PROJECT_EDITOR/{$ARG_PROJECT_ID}"
     const val PROJECT_PAGES_PATTERN = "$PROJECT_PAGES/{$ARG_PROJECT_ID}"
-    const val PRACTICE_SESSION_PATTERN = "$PRACTICE_SESSION/{$ARG_PROJECT_ID}"
+    const val ARG_PAGE_ID = "pageId"
+    const val PRACTICE_SESSION_PATTERN = "$PRACTICE_SESSION/{$ARG_PROJECT_ID}?$ARG_PAGE_ID={$ARG_PAGE_ID}"
     const val PRACTICE_REVIEW_PATTERN = "$PRACTICE_REVIEW/{$ARG_SESSION_ID}"
     const val RECORD_SESSION_STUDIO_PATTERN = "$RECORD_SESSION_STUDIO/{$ARG_SESSION_ID}"
 
     fun practiceProjectEditor(projectId: Long = 0L): String = "$PRACTICE_PROJECT_EDITOR/$projectId"
     fun projectPages(projectId: Long): String = "$PROJECT_PAGES/$projectId"
-    fun practiceSession(projectId: Long): String = "$PRACTICE_SESSION/$projectId"
+    fun practiceSession(projectId: Long, pageId: Long = 0L): String = "$PRACTICE_SESSION/$projectId?$ARG_PAGE_ID=$pageId"
     fun practiceReview(sessionId: Long): String = "$PRACTICE_REVIEW/$sessionId"
     fun recordSessionStudio(sessionId: Long = 0L): String = "$RECORD_SESSION_STUDIO/$sessionId"
 }
@@ -237,29 +238,27 @@ fun VocaNavGraph(
                     projectId = projectId,
                     container = container,
                     onNavigateBack = { navController.popBackStack() },
-                    onOpenPage = null,
+                    onOpenPage = { pageId -> navController.navigate(VocaRoutes.practiceSession(projectId, pageId)) },
                 )
             }
             composable(
                 route = VocaRoutes.PRACTICE_SESSION_PATTERN,
                 arguments = listOf(
-                    navArgument(VocaRoutes.ARG_PROJECT_ID) {
+                    navArgument(VocaRoutes.ARG_PROJECT_ID) { type = NavType.LongType },
+                    navArgument(VocaRoutes.ARG_PAGE_ID) {
                         type = NavType.LongType
+                        defaultValue = 0L
                     },
                 ),
             ) { backStackEntry ->
                 val projectId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PROJECT_ID) ?: 0L
-                PracticeSessionScreen(
+                val pageId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PAGE_ID)?.takeIf { it > 0L }
+                WorkspaceScreen(
                     projectId = projectId,
+                    pageId = pageId,
                     container = container,
                     onNavigateBack = { navController.popBackStack() },
-                    onSessionCompleted = { sessionId ->
-                        navController.navigate(VocaRoutes.practiceReview(sessionId)) {
-                            popUpTo(VocaRoutes.PRACTICE_HOME) {
-                                inclusive = false
-                            }
-                        }
-                    },
+                    onOpenTake = { recordingId -> navController.navigate(VocaRoutes.practiceReview(recordingId)) },
                 )
             }
             composable(

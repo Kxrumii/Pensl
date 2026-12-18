@@ -1,0 +1,495 @@
+package id.voca.audio.ui.workspace
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.voca.audio.R
+import id.voca.audio.core.canvas.CanvasGridLayout
+import id.voca.audio.core.canvas.ToolContent
+import id.voca.audio.core.canvas.ToolRegistry
+import id.voca.audio.core.canvas.formatElapsedMs
+import id.voca.audio.core.data.local.PageToolEntity
+import id.voca.audio.core.data.local.ToolType
+import id.voca.audio.core.text.asString
+import id.voca.audio.di.AppContainer
+import id.voca.audio.ui.common.KeepScreenOn
+import id.voca.audio.ui.common.labelRes
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun WorkspaceScreen(
+    projectId: Long,
+    pageId: Long?,
+    container: AppContainer,
+    onNavigateBack: () -> Unit,
+    onOpenTake: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: WorkspaceViewModel = viewModel(
+        key = "workspace_${projectId}_${pageId ?: 0L}",
+        factory = WorkspaceViewModel.factory(projectId, pageId, container),
+    ),
+) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val capture by viewModel.recordingController.state.collectAsStateWithLifecycle()
+    val timers by viewModel.timers.collectAsStateWithLifecycle()
+    val nowMs by viewModel.nowMs.collectAsStateWithLifecycle()
+
+    var showBackConfirm by remember { mutableStateOf(false) }
+    var addMenuOpen by remember { mutableStateOf(false) }
+    var editingText by remember { mutableStateOf<PageToolEntity?>(null) }
+    var timerSettings by remember { mutableStateOf<PageToolEntity?>(null) }
+    var pickingFor by remember { mutableStateOf<PageToolEntity?>(null) }
+    var deleting by remember { mutableStateOf<PageToolEntity?>(null) }
+
+    KeepScreenOn(enabled = state.practiceMode || capture.isRecording || timers.values.any { it.isRunning })
+
+    LaunchedEffect(viewModel) {
+        viewModel.timerAlarms.collect { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    }
+
+    var hasRecordPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val recordPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasRecordPermission = granted
+        if (granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val tool = pickingFor
+        pickingFor = null
+        if (uri != null && tool != null) viewModel.attachMedia(context, tool, uri)
+    }
+
+    BackHandler(enabled = capture.isRecording) { showBackConfirm = true }
+
+    if (showBackConfirm) {
+        AlertDialog(
+            onDismissRequest = { showBackConfirm = false },
+            title = { Text(stringResource(R.string.session_back_confirm_title)) },
+            text = { Text(stringResource(R.string.session_back_confirm_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showBackConfirm = false
+                    viewModel.cancelRecording(onNavigateBack)
+                }) { Text(stringResource(R.string.studio_back_confirm_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackConfirm = false }) { Text(stringResource(R.string.studio_back_confirm_keep)) }
+            },
+        )
+    }
+    editingText?.let { tool ->
+        TextEditDialog(
+            initial = tool.textContent,
+            onDismiss = { editingText = null },
+            onSave = {
+                viewModel.setText(tool.id, it)
+                editingText = null
+            },
+        )
+    }
+    timerSettings?.let { tool ->
+        val timerTools = state.tools.filter { it.type == ToolType.TIMER.name }
+        val numbered = timerTools.mapIndexed { index, t -> (index + 1) to t }
+        val sources = numbered.filter { (_, t) -> t.id != tool.id && t.linkedTimerToolId == null }
+        val isSourceForOthers = state.tools.any { it.linkedTimerToolId == tool.id }
+        TimerSettingsDialog(
+            tool = tool,
+            sources = sources,
+            canBeLinked = !isSourceForOthers && sources.isNotEmpty(),
+            onDismiss = { timerSettings = null },
+            onSave = { mode, sec ->
+                viewModel.setTimer(tool.id, mode, sec)
+                timerSettings = null
+            },
+            onLink = {
+                viewModel.setLinkedTimer(tool.id, it)
+                timerSettings = null
+            },
+        )
+    }
+    deleting?.let { tool ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.tool_menu_delete)) },
+            text = { Text(stringResource(R.string.workspace_delete_tool_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    viewModel.deleteTool(tool.id)
+                    deleting = null
+                }) { Text(stringResource(R.string.pages_delete_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        TopAppBar(
+            windowInsets = WindowInsets(0),
+            title = {
+                Column {
+                    Text(state.project?.title.orEmpty(), maxLines = 1)
+                    val selected = state.pages.indexOfFirst { it.id == state.selectedPageId }
+                    if (selected >= 0) {
+                        val page = state.pages[selected]
+                        Text(
+                            text = page.title.ifBlank { stringResource(R.string.pages_default_title_fmt, selected + 1) },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = { if (capture.isRecording) showBackConfirm = true else onNavigateBack() }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.studio_back_desc),
+                    )
+                }
+            },
+            actions = {
+                TextButton(onClick = { viewModel.setPracticeMode(!state.practiceMode) }) {
+                    Text(stringResource(if (state.practiceMode) R.string.workspace_edit_mode else R.string.workspace_practice_mode))
+                }
+            },
+        )
+
+        if (state.pages.size > 1) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(state.pages, key = { it.id }) { page ->
+                    val index = state.pages.indexOf(page)
+                    FilterChip(
+                        selected = page.id == state.selectedPageId,
+                        onClick = { viewModel.selectPage(page.id) },
+                        label = { Text(page.title.ifBlank { stringResource(R.string.pages_default_title_fmt, index + 1) }) },
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (!state.practiceMode) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    androidx.compose.foundation.layout.Box {
+                        OutlinedButton(onClick = { addMenuOpen = true }, enabled = !state.layoutLocked) {
+                            Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.workspace_add_tool), modifier = Modifier.padding(start = 6.dp))
+                        }
+                        DropdownMenu(expanded = addMenuOpen, onDismissRequest = { addMenuOpen = false }) {
+                            ToolRegistry.all.forEach { spec ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(spec.type.labelRes())) },
+                                    onClick = {
+                                        addMenuOpen = false
+                                        viewModel.addTool(spec.type)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.workspace_layout_lock), style = MaterialTheme.typography.labelLarge)
+                        Switch(
+                            checked = state.layoutLocked,
+                            onCheckedChange = viewModel::setLayoutLocked,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+
+            state.statusNotice?.let { notice ->
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = notice.asString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).padding(12.dp),
+                        )
+                        TextButton(onClick = viewModel::dismissNotice) { Text(stringResource(R.string.models_license_close)) }
+                    }
+                }
+            }
+            val tools = state.tools.filter { it.toolType() != null }
+            if (tools.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.workspace_empty_page),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                CanvasGrid(tools = tools) { tool, toolModifier ->
+                    val type = tool.toolType() ?: return@CanvasGrid
+                    val spec = ToolRegistry.spec(type)
+                    val size = ToolRegistry.sanitizeSize(type, tool.size)
+                    ToolCard(
+                        tool = tool,
+                        editing = !state.practiceMode,
+                        layoutLocked = state.layoutLocked,
+                        hasSettings = spec.content == ToolContent.TIMER || spec.content == ToolContent.TEXT || spec.content == ToolContent.MEDIA,
+                        onSize = { viewModel.setToolSize(tool.id, it) },
+                        onMove = { viewModel.moveTool(tool.id, it) },
+                        onSettings = {
+                            when (spec.content) {
+                                ToolContent.TIMER -> timerSettings = tool
+                                ToolContent.TEXT -> editingText = tool
+                                ToolContent.MEDIA -> {
+                                    pickingFor = tool
+                                    mediaPicker.launch(spec.mediaMimeTypes.toTypedArray())
+                                }
+                                ToolContent.NONE -> Unit
+                            }
+                        },
+                        onDelete = { deleting = tool },
+                        modifier = toolModifier,
+                    ) {
+                        when (type) {
+                            ToolType.TIMER -> {
+                                val source = viewModel.timerSourceOf(tool)
+                                TimerToolContent(
+                                    tool = tool,
+                                    state = timers[source],
+                                    nowMs = nowMs,
+                                    compact = size == id.voca.audio.core.data.local.ToolSize.S ||
+                                        (size == id.voca.audio.core.data.local.ToolSize.M && !state.practiceMode),
+                                    onToggle = { viewModel.toggleTimer(source) },
+                                    onReset = { viewModel.resetTimer(source) },
+                                )
+                            }
+                            ToolType.TEXT -> TextToolContent(
+                                tool = tool,
+                                onSmaller = { viewModel.changeFontSize(tool, -2) },
+                                onLarger = { viewModel.changeFontSize(tool, 2) },
+                                onEdit = { editingText = tool },
+                                editing = !state.practiceMode,
+                            )
+                            ToolType.PDF, ToolType.IMAGE, ToolType.AUDIO -> MediaToolContent(
+                                tool = tool,
+                                type = type,
+                                files = container.audioFileManager,
+                                editing = !state.practiceMode,
+                                onPick = {
+                                    pickingFor = tool
+                                    mediaPicker.launch(spec.mediaMimeTypes.toTypedArray())
+                                },
+                            )
+                            ToolType.MONITORING -> MonitoringToolContent(capture)
+                        }
+                    }
+                }
+            }
+
+            if (state.takes.isNotEmpty()) {
+                Text(stringResource(R.string.takes_title), style = MaterialTheme.typography.titleSmall)
+                state.takes.forEach { take ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(stringResource(R.string.take_row_fmt, take.takeIndex, formatElapsedMs(take.durationMs)))
+                        TextButton(onClick = { onOpenTake(take.recordingId) }) { Text(stringResource(R.string.take_open)) }
+                    }
+                }
+            }
+        }
+
+        RecordingBar(
+            hasPermission = hasRecordPermission,
+            capture = capture,
+            nextTakeNumber = state.nextTakeNumber,
+            saving = state.isSavingTake,
+            canRecord = state.project != null,
+            onRequestPermission = { recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+            onOpenSettings = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
+            },
+            onStart = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                viewModel.startRecording()
+            },
+            onPauseResume = viewModel::togglePauseResume,
+            onMark = viewModel::markSection,
+            onStop = { viewModel.stopRecording() },
+        )
+    }
+}
+
+/** Grid halaman: posisi dihitung oleh [CanvasGridLayout], tinggi baris tetap, dan seluruhnya digulir oleh induk. */
+@Composable
+private fun CanvasGrid(
+    tools: List<PageToolEntity>,
+    toolContent: @Composable (PageToolEntity, Modifier) -> Unit,
+) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val columns = if (landscape) CanvasGridLayout.COLUMNS_LANDSCAPE else CanvasGridLayout.COLUMNS_PORTRAIT
+    val rowHeight = 152.dp
+    val gap = 8.dp
+    val sizes = tools.map { ToolRegistry.sanitizeSize(it.toolType() ?: ToolType.TEXT, it.size) }
+    val layout = remember(sizes, columns) { CanvasGridLayout.place(sizes, columns) }
+    val totalHeight = rowHeight * layout.rowCount + gap * (layout.rowCount - 1).coerceAtLeast(0)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(totalHeight)) {
+        val cellWidth = (maxWidth - gap * (columns - 1)) / columns
+        layout.placements.forEach { p ->
+            val tool = tools[p.index]
+            androidx.compose.runtime.key(tool.id) {
+                toolContent(
+                    tool,
+                    Modifier
+                        .offset(x = (cellWidth + gap) * p.column, y = (rowHeight + gap) * p.row)
+                        .width(cellWidth * p.columnSpan + gap * (p.columnSpan - 1))
+                        .height(rowHeight * p.rowSpan + gap * (p.rowSpan - 1)),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecordingBar(
+    hasPermission: Boolean,
+    capture: id.voca.audio.core.audio.CaptureState,
+    nextTakeNumber: Int,
+    saving: Boolean,
+    canRecord: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onStart: () -> Unit,
+    onPauseResume: () -> Unit,
+    onMark: () -> Unit,
+    onStop: () -> Unit,
+) {
+    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!hasPermission) {
+                Text(stringResource(R.string.studio_permission_rationale), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onRequestPermission) { Text(stringResource(R.string.studio_permission_grant)) }
+                    OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.studio_permission_settings)) }
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!capture.isRecording) {
+                        Button(onClick = onStart, enabled = canRecord && !saving) {
+                            Icon(painter = painterResource(R.drawable.ic_mic), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.studio_action_record), modifier = Modifier.padding(start = 6.dp))
+                        }
+                        Text(
+                            text = stringResource(if (saving) R.string.record_saving else R.string.record_take_fmt, nextTakeNumber),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    } else {
+                        Text(
+                            text = "${stringResource(R.string.record_take_fmt, nextTakeNumber)} · ${formatElapsedMs(capture.elapsedMs)}",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        OutlinedButton(onClick = onPauseResume) {
+                            Text(stringResource(if (capture.isPaused) R.string.studio_action_resume else R.string.studio_action_pause))
+                        }
+                        OutlinedButton(onClick = onMark) { Text(stringResource(R.string.session_mark_section)) }
+                        Button(onClick = onStop) {
+                            Icon(painter = painterResource(R.drawable.ic_stop), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.record_stop), modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
