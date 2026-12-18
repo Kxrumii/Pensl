@@ -45,7 +45,7 @@ object StreamingStudioDspChain {
         var sampleCount = 0L
         run {
             val hpf = hpfOrNull(sampleRate, config)
-            forEachBlock(source, blockSamples) { block ->
+            source.forEachBlock(blockSamples) { block ->
                 sampleCount += block.size
                 inputMeter.add(block)
                 val work = block.copyOf()
@@ -81,7 +81,7 @@ object StreamingStudioDspChain {
         if (config.expander.enabled && config.autoExpanderThreshold) {
             val floorMeter = StreamingNoiseFloorMeter(sampleRate)
             val front = FrontStages(sampleRate, config, linearPreGain, expanderThresholdDb = null)
-            forEachBlock(source, blockSamples) { block -> floorMeter.add(front.run(block)) }
+            source.forEachBlock(blockSamples) { block -> floorMeter.add(front.run(block)) }
             effectiveExpanderThresholdDb =
                 NoiseFloorAnalyzer.computePostAiExpanderThresholdDb(floorMeter.noiseFloorDb())
         }
@@ -90,7 +90,7 @@ object StreamingStudioDspChain {
         val preNormMeter = StreamingLoudnessMeter(sampleRate)
         run {
             val stages = FrontStages(sampleRate, config, linearPreGain, effectiveExpanderThresholdDb)
-            forEachBlock(source, blockSamples) { block -> preNormMeter.add(stages.run(block)) }
+            source.forEachBlock(blockSamples) { block -> preNormMeter.add(stages.run(block)) }
         }
         val preNormLufs = preNormMeter.integratedLufs()
         val appliedGainDb = if (preNormLufs.isFinite()) {
@@ -155,18 +155,6 @@ object StreamingStudioDspChain {
 
     private fun hpfOrNull(sampleRate: Int, config: StudioDspConfig): HighPassFilter? =
         if (config.hpfEnabled) HighPassFilter(sampleRate = sampleRate, cutoffHz = config.hpfCutoffHz) else null
-
-    private inline fun forEachBlock(source: SampleSource, blockSamples: Int, action: (FloatArray) -> Unit) {
-        val buffer = FloatArray(blockSamples)
-        source.open().use { reader ->
-            while (true) {
-                val n = reader.read(buffer)
-                if (n < 0) break
-                if (n == 0) continue
-                action(if (n == buffer.size) buffer.copyOf() else buffer.copyOf(n))
-            }
-        }
-    }
 
     /** Tahap 1 sampai 5 rantai (HPF, pre-gain, expander, EQ, de-esser, kompresor) dengan state per lintasan. */
     private class FrontStages(

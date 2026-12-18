@@ -111,6 +111,7 @@ class StudioHeapProfileTest {
             file.delete()
             File(context.cacheDir, "probe_${m}_studio.wav").delete()
             File(context.cacheDir, "probe_${m}_denoised.wav").delete()
+            File(context.cacheDir, "probe_${m}_denoised.f32").delete()
             forceGc()
         }
     }

@@ -1,7 +1,10 @@
 package id.voca.audio.core.audio
 
 /**
- * Cek awal sebelum Studio memuat rekaman ke memori. Pipeline menyimpan audio sebagai `FloatArray`
+ * Cek awal sebelum Studio memuat rekaman ke memori. Sejak pemrosesan per potongan (#27), guard hanya
+ * dipakai di jalur lama yang masih memuat seluruh rekaman (MossFormer2).
+ *
+ * Jalur lama menyimpan audio sebagai `FloatArray`
  * dan beberapa salinannya hidup bersamaan (mentah, hasil denoiser, salinan kerja DSP, cache), jadi
  * rekaman panjang bisa memicu OutOfMemoryError di perangkat dengan heap kecil.
  *

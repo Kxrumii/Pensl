@@ -22,6 +22,19 @@ interface SampleSink {
     fun write(samples: FloatArray)
 }
 
+/** Membaca seluruh sumber dari awal per potongan sepanjang [blockSamples]; tiap potongan berukuran persis isinya. */
+inline fun SampleSource.forEachBlock(blockSamples: Int, action: (FloatArray) -> Unit) {
+    val buffer = FloatArray(blockSamples)
+    open().use { reader ->
+        while (true) {
+            val n = reader.read(buffer)
+            if (n < 0) break
+            if (n == 0) continue
+            action(if (n == buffer.size) buffer.copyOf() else buffer.copyOf(n))
+        }
+    }
+}
+
 class ArraySampleSource(
     private val samples: FloatArray,
     override val sampleRate: Int,
