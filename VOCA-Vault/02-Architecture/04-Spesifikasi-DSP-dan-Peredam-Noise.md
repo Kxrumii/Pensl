@@ -54,12 +54,35 @@ Hal yang masih harus diselesaikan (issue #10):
 - Tangani unduhan parsial, batal, ulang dan penyimpanan penuh.
 - Ganti istilah "AI" dan "Model AI" di UI dengan "Peredam Noise" dan "Paket Peredam Noise" (issue #9, D-033).
 
-## 3. Catatan validitas
+## 3. Memori dan pemrosesan per potongan
+
+`StudioProcessingPipeline` menyimpan audio sebagai `FloatArray` dan beberapa salinannya hidup bersamaan (mentah, hasil denoiser, salinan kerja DSP, cache). Hasil ukur `StudioHeapProfileTest` di emulator Pixel_10a (Android 37, batas heap 192 MB, WAV sintetis 48 kHz mono):
+
+| Mode | Rekaman | Puncak heap Java | Per sampel | Native | Hasil |
+|---|---|---|---|---|---|
+| DSP saja | 1 menit | 87 MB | 32 B | 0 | ok |
+| DSP saja | 2 menit | 175 MB | 32 B | 0 | ok |
+| DSP saja | 4 menit | - | - | - | OOM |
+| DPDFNet 48 kHz | 1 menit | 98 MB | 36 B | 100 MB | ok |
+| DPDFNet 48 kHz | 2 menit | - | - | - | OOM |
+| GTCRN | 1 menit | 120 MB | 44 B | 33 MB | ok |
+| GTCRN | 2 menit | - | - | - | OOM |
+
+Dengan `largeHeap` (batas 576 MB), GTCRN memproses rekaman 3 menit (puncak 362 MB) dan guard menolak rekaman 4 menit. MossFormer2 tidak diukur karena membutuhkan RAM 6 GB dan emulator hanya punya 2 GB. Hasil ini dari emulator, bukan HP fisik; guard membaca `maxMemory()` tiap perangkat.
+
+Syarat untuk pemrosesan per potongan (#27, D-036):
+
+- Tahap yang butuh statistik seluruh rekaman: auto pre-gain (LUFS dan puncak), ambang expander otomatis (noise floor), normalisasi loudness (LUFS terintegrasi), dan pengukuran akhir. Karena itu pemrosesan memakai dua lintasan: lintasan pertama membaca per potongan untuk menghitung statistik global, lintasan kedua memproses per potongan dan langsung menulis ke file.
+- Filter di tengah rantai (HPF, EQ, de-esser, kompresor, limiter) punya state yang harus dibawa antar potongan, atau potongan dibuat overlap, supaya tidak ada bunyi klik di sambungan.
+- `SherpaSpeechDenoiser` sekarang menerima seluruh array dan perlu diubah jadi per jendela dengan overlap-add. `MossFormerSpeechDenoiser` sudah memakai jendela 4 detik di dalam, tetapi masih menerima dan mengembalikan seluruh array.
+- Hasil mode per potongan harus setara dengan mode lama (selisih LUFS, puncak, dan noise floor dalam toleransi) dan didengar langsung di perangkat.
+
+## 4. Catatan validitas
 
 - Ambang DSP dan preset adalah nilai awal. Dengarkan hasil pada rekaman nyata di beberapa perangkat sebelum menyebutnya baik.
 - dBFS dan LUFS yang tampil adalah level digital. Perangkat, gain mikrofon dan AGC membuat nilai antarperangkat tidak sebanding.
 - Pembacaan audio, penulisan WAV, DSP dan pembaruan UI dipisahkan. Jangan mengirim event UI per sampel tanpa pembatasan laju.
 
-## 4. Ditunda ke v1.1 atau lebih
+## 5. Ditunda ke v1.1 atau lebih
 
 Analisis ucapan yang ada di rancangan awal tidak masuk v1: STT (Whisper melalui sherpa-onnx), WPM, kandidat filler, skor monoton dan pitch (YIN). Alasannya ada di D-004 sampai D-007 pada [[06-Project-Management/02-Decision-Log|Decision Log]]. Bila dikerjakan kemudian, mulai dari PoC dengan ambang numerik yang ditetapkan sebelum pengujian (WER/CER, recall, RTF, peak RAM, perangkat minimum), dan jangan menyebutnya akurat sebelum lulus ambang itu.

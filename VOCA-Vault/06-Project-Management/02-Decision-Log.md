@@ -50,6 +50,7 @@ Rincian ada di [[01-Product/04-Canvas-Halaman-dan-Preset]], [[02-Architecture/05
 | D-033 | Fitur peredam derau dinamai "Peredam Noise" | ACCEPTED | Tidak memakai "AI" atau "Model AI" di UI, listing atau dokumen publik. Fiturnya neural network yang berjalan di perangkat. Dokumen teknis tetap boleh menyebut model neural network |
 | D-034 | Dukung Indonesia dan English, mengikuti bahasa sistem | ACCEPTED | `values/` untuk Indonesia, `values-en/` untuk English, `localeConfig` ditambahkan. Tidak ada pemilih bahasa di dalam aplikasi pada v1. Teks yang tersimpan di database disimpan sebagai kunci atau diterjemahkan saat ditampilkan |
 | D-035 | Repo `Kxrumii/VOCA` dengan riwayat bersih, nomor issue GitHub sebagai acuan backlog, vault di repo sebagai versi kanonis | ACCEPTED | Repo sebelumnya tidak dapat dibersihkan riwayatnya. Tidak ada ID internal `VOCA-xx` |
+| D-036 | Studio: guard memori dan `largeHeap` sebagai pengaman, pemrosesan per potongan (streaming) masuk v1.0 | ACCEPTED | Hasil ukur di emulator (batas heap 192 MB): puncak heap 32 sampai 44 byte per sampel. Desain yang memuat seluruh rekaman hanya muat sekitar 1 menit, dan sekitar 3 menit dengan `largeHeap`. Rekaman 10 menit butuh sekitar 0,9 sampai 1,3 GB. Streaming dikerjakan di #27. Bila belum lolos pada 30 Des, build pengaman dengan guard dan `largeHeap` tetap terbit lebih dulu. Detail di [[02-Architecture/04-Spesifikasi-DSP-dan-Peredam-Noise]] |
 
 ## Keputusan lama yang tidak berlaku
 

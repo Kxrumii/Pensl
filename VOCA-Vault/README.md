@@ -54,7 +54,7 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[02-Architecture/06-Project-dan-Media-Library]] — project, Media Library dan storage canvas.
 
 ### 03 — Execution
-- [[03-Execution/02-Daftar-Issue-VOCA]] — peta backlog (#1 sampai #22).
+- [[03-Execution/02-Daftar-Issue-VOCA]] — peta backlog (#1 sampai #28).
 - [[03-Execution/03-Roadmap-Timeline-dan-Gate]] — gate, fallback dan risiko jadwal.
 - [[03-Execution/04-Git-Workflow-dan-Standar-Kode]] — branching, commit, PR dan keamanan repo.
 - [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] — strategi dua lapis, batas v1 dan skenario penerimaan.

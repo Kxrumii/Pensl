@@ -20,7 +20,7 @@ Dijalankan lewat CI "Build, Lint & Unit Tests" dan lokal dengan `./gradlew :dsp:
 - [x] Data: `RecordingSessionRepositoryTest`, `PracticePresetRepositoryTest`, `BuiltInPresetsTest`, `AudioFileManagerTest`.
 - [x] Peredam Noise: `AiModelCatalogTest`, `AiModelManagerTest`, `DeviceCapabilityCheckerTest` (nama kelas belum diganti, #9).
 - [ ] Migrasi Room v1 ke v2 dengan skema terekspor (#11).
-- [ ] Ketahanan rekaman: sesi tercatat sejak mulai, pembersihan file yatim tidak menghapus rekaman yang sedang berjalan (#7, #11).
+- [ ] Ketahanan rekaman: rekaman terputus dipulihkan jadi sesi, dan pembersihan tidak menghapus rekaman yang sedang berjalan (#7, #11).
 - [ ] Session ke Take: sesi lama menjadi satu take (#11).
 - [ ] Kelengkapan terjemahan: setiap kunci di `values/` ada di `values-en/`, tidak ada teks literal di UI (#11).
 
@@ -37,7 +37,7 @@ Pasang dari track pengujian atau dari APK hasil `bundletool`. Gunakan perangkat 
 | UAT-05 | Matikan proses saat merekam, buka lagi | Rekaman tidak hilang atau ditandai tidak lengkap | `[ ]` |
 | UAT-06 | Review: playback, marker jeda, catatan manual | Marker membawa ke waktu yang benar pada WAV | `[ ]` |
 | UAT-07 | Studio: unduh paket Peredam Noise, proses, bandingkan A/B, ekspor | Verifikasi checksum, hasil dapat diputar dan diekspor | `[ ]` |
-| UAT-08 | Studio dengan rekaman 10 dan 20 menit | Tidak OOM. Catat puncak heap | `[ ]` |
+| UAT-08 | Studio dengan rekaman 10 dan 20 menit | Tidak OOM dan puncak heap hampir konstan terhadap durasi (#27). Sebelum streaming selesai: rekaman yang melewati batas ditolak dengan pesan batas durasi, bukan crash (#8, sudah dicoba di emulator) | `[ ]` |
 | UAT-09 | Ganti bahasa sistem Indonesia ↔ English | Semua teks mengikuti, termasuk yang dibentuk dari data | `[ ]` |
 | UAT-10 | Riwayat: filter, buka, hapus | Hasil sesuai, record dan file ikut terhapus | `[ ]` |
 

@@ -104,14 +104,14 @@ Belum diterapkan: syarat PR dengan approval (menunggu kolaborator). Penegakan ru
 
 ## 6. Format commit
 
-Gunakan Conventional Commits agar maksud perubahan mudah dibaca. Gunakan scope yang menunjuk area perubahan, dan judul dalam bahasa Indonesia:
+Gunakan Conventional Commits agar maksud perubahan mudah dibaca. Gunakan scope yang menunjuk area perubahan, dan judul dalam bahasa Indonesia yang santai tetapi masuk akal. Judul menyebut apa perubahannya, bukan menyuruh. Istilah Inggris yang lazim (play, mute, notif) boleh dipakai. Tidak ada kata ganti orang pertama.
 
 ```text
-fix(audio): pulihkan rekaman yatim saat aplikasi dimulai
-feat(i18n): tambah values-en dan localeConfig
-test(data): cakup migrasi Room v1 ke v2
-chore(ci): perbarui versi GitHub Actions
-docs(vault): sinkronkan dokumen dengan arah desain
+fix(audio): fitur memulihkan rekaman terputus saat aplikasi dibuka
+feat(i18n): dukungan values-en dan localeConfig
+test(data): tes migrasi Room v1 ke v2
+chore(ci): pembaruan versi GitHub Actions
+docs(vault): sinkronisasi dokumen dengan arah desain
 ```
 
 Hindari commit dengan pesan generik seperti `update`, `fix`, atau `changes`. Riwayat final `main` akan dirapikan oleh Squash and Merge; tulis squash commit title/description yang mewakili seluruh perubahan dalam issue.

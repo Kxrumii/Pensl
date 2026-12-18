@@ -18,7 +18,7 @@ Satu issue satu branch satu PR ([[03-Execution/04-Git-Workflow-dan-Standar-Kode]
 
 | # | Judul | Label |
 |---|---|---|
-| 7 | Ketahanan rekaman: pemulihan WAV yatim, error FGS terlihat, interupsi | bug, audio |
+| 7 | Ketahanan rekaman: pemulihan WAV terputus, error FGS terlihat, interupsi | bug, audio |
 | 8 | Guard memori Studio dan pengukuran puncak heap | core, audio |
 | 9 | Dua bahasa (Indonesia, English) dan istilah Peredam Noise | ui-ux, feature |
 | 10 | Distribusi paket Peredam Noise: mirror, lisensi, peringatan jaringan | data, security |
@@ -26,6 +26,14 @@ Satu issue satu branch satu PR ([[03-Execution/04-Git-Workflow-dan-Standar-Kode]
 | 13 | Verifikasi R8 dan 16 KB page size pada build release | playstore, release |
 | 14 | Signing rilis, CI build release, dan audit manifest (termasuk versi GitHub Actions) | release, security |
 | 16 | Kesiapan rilis Play: ukuran AAB, bukti akun, dan track pengujian | playstore, release |
+
+Per 18 Des 2026: #7 selesai lewat PR #25, #8 selesai lewat PR #26. Yang belum tercentang di #7: kegagalan Foreground Service dan panggilan masuk belum dicoba di perangkat.
+
+## Streaming Studio (target G1.5)
+
+| # | Judul | Label |
+|---|---|---|
+| 27 | Studio streaming: proses audio per potongan untuk rekaman panjang | core, audio, dsp, feature |
 
 ## Canvas ringkas (target G2)
 
@@ -55,8 +63,9 @@ Satu issue satu branch satu PR ([[03-Execution/04-Git-Workflow-dan-Standar-Kode]
 | # | Judul | Status |
 |---|---|---|
 | 18 | Hygiene repo: template, ruleset `main`, label, dan `.idea` | Selesai |
-| 19 | Sinkronisasi VOCA-Vault dan README dengan arah desain terbaru | Dikerjakan (dokumen ini bagiannya) |
+| 19 | Sinkronisasi VOCA-Vault dan README dengan arah desain terbaru | Selesai |
+| 28 | Sinkronisasi vault: keputusan streaming Studio di v1.0 dan jadwal baru | Dikerjakan (dokumen ini bagiannya) |
 
 ## Urutan
 
-Vault (#19) lebih dulu, lalu build pengaman, lalu canvas. Tiap issue canvas harus dwibahasa sejak dibuat (D-034). Jadwal dan gate ada di [[03-Execution/03-Roadmap-Timeline-dan-Gate]].
+Vault lebih dulu, lalu build pengaman, lalu streaming Studio (#27), lalu canvas. Tiap issue canvas harus dwibahasa sejak dibuat (D-034). Jadwal dan gate ada di [[03-Execution/03-Roadmap-Timeline-dan-Gate]].

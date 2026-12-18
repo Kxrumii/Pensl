@@ -47,7 +47,7 @@ CRUD yang ada: project (buat, ubah, hapus, daftar), preset pribadi, sesi (rekam,
 - Backup: `android:allowBackup="false"`, ditambah `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) yang mengecualikan semua domain dari cloud backup dan device transfer (D-009). Uji backup dan restore belum dilakukan.
 - `ON DELETE CASCADE` hanya menghapus baris di Room, bukan file. `AudioFileManager` dan repository harus menghapus file setelah transaksi berhasil.
 - Rekaman yang dibatalkan atau berdurasi di bawah 1 detik dihapus langsung.
-- **Risiko yang diketahui:** `cleanupOrphanRecordingFiles` berjalan saat inisialisasi dan menghapus WAV yang tidak ada di database. Bila aplikasi dimatikan saat merekam sebelum sesi tercatat, rekaman itu hilang. Perbaikannya (issue #7) adalah mencatat sesi sejak mulai merekam dan memberi status pemulihan, dan hanya membersihkan file yang jelas yatim.
+- **Risiko yang sudah ditangani (#7, PR #25):** WAV yang tidak punya sesi karena proses mati saat merekam tidak lagi dihapus. `recoverOrphanRecordings` memperbaiki header dari panjang file dan membuat sesi "Rekaman dipulihkan" (mode Latihan, tanpa proyek, analisis `PENDING`) bila durasinya minimal 1 detik. WAV di bawah 1 detik dan file yang lebih kecil dari satu header dihapus, file yang bukan WAV PCM 16-bit dibiarkan. Skema tidak berubah.
 
 ## 3. Rencana v2 untuk canvas
 

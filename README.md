@@ -13,10 +13,11 @@ Tim Pengembang VOCA — LABKOMIF UIN Bandung.
 
 ## Arah v1
 
-Rilis v1 dikerjakan dalam dua lapis supaya tenggat tetap aman:
+Rilis v1 dikerjakan bertahap supaya tenggat tetap aman:
 
-1. **Build pengaman:** aplikasi dua mode yang sudah ada, ditambah perbaikan ketahanan rekaman, guard memori Studio, distribusi paket Peredam Noise, dan dua bahasa. Dikirim lebih dulu ke track pengujian.
-2. **Canvas ringkas:** Mode Latihan diganti ruang latihan modular. Project terdiri dari beberapa halaman, tiap halaman berisi alat di grid (Timer, Text, PDF, Gambar, Audio, Monitoring), dengan Layout Lock, Practice Mode, preset halaman bawaan, serta Sesi yang berisi satu atau lebih Take. Masuk Production bila lolos pengujian di perangkat fisik; jika terlambat, build pengaman tetap terbit dan canvas menjadi v1.1.
+1. **Build pengaman:** aplikasi dua mode yang sudah ada, ditambah perbaikan ketahanan rekaman, guard memori dan `largeHeap` untuk Studio, distribusi paket Peredam Noise, dan dua bahasa. Dikirim lebih dulu ke track pengujian.
+2. **Streaming Studio:** rekaman panjang diproses per potongan supaya memori tetap kecil. Tidak menahan build pengaman; bila belum siap, batas durasi dari guard dijelaskan di listing.
+3. **Canvas ringkas:** Mode Latihan diganti ruang latihan modular. Project terdiri dari beberapa halaman, tiap halaman berisi alat di grid (Timer, Text, PDF, Gambar, Audio, Monitoring), dengan Layout Lock, Practice Mode, preset halaman bawaan, serta Sesi yang berisi satu atau lebih Take. Masuk Production bila lolos pengujian di perangkat fisik; jika terlambat, build pengaman tetap terbit dan canvas menjadi v1.1.
 
 Daftar pekerjaan lengkap ada di [Issues](../../issues). Fitur yang sengaja ditunda ke v1.1 dicatat di issue terkait (mis. Smart Replace, Configurable Sync, Link/Relink, Undo/Redo, pemilih bahasa di dalam aplikasi).
 

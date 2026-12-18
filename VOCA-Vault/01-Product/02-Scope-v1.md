@@ -20,9 +20,13 @@ Batas v1 diputuskan di D-031: canvas ringkas ditambah build pengaman. Syarat tug
 | Latihan | Timer, naskah, referensi (PDF, gambar, audio), rekam |
 | Studio | DSP studio, Peredam Noise, perbandingan A/B, ekspor WAV dan M4A |
 | Riwayat | Daftar sesi, filter, marker jeda panjang dan catatan manual |
-| Ketahanan | Rekaman tidak hilang saat proses mati (#7), Studio tidak OOM pada rekaman panjang (#8) |
+| Ketahanan | Rekaman yang terputus dipulihkan (#7). Studio menolak rekaman yang terlalu panjang dengan pesan yang jelas, bukan crash OOM (#8, batas sekitar 3 menit dengan `largeHeap`) |
 | Bahasa | Indonesia dan English, istilah "Peredam Noise" (#9) |
 | Rilis | Ikon adaptif dan splash (#12), R8 dan 16 KB (#13), signing dan CI release (#14), AAB dan track pengujian (#16) |
+
+## 1.1 Masuk streaming Studio (menyusul build pengaman)
+
+Studio memproses rekaman per potongan sehingga pemakaian memori tetap kecil berapa pun durasinya (#27, D-036). Syarat selesainya: rekaman 10 dan 20 menit diproses tanpa OOM dan hasilnya setara dengan mode lama. Bila belum lolos gate, v1.0 tetap terbit dengan batas durasi dari guard dan batas itu dijelaskan di listing.
 
 ## 2. Masuk canvas ringkas
 
