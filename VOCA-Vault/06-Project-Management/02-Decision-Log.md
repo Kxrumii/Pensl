@@ -52,6 +52,23 @@ Rincian ada di [[01-Product/04-Canvas-Halaman-dan-Preset]], [[02-Architecture/05
 | D-035 | Repo `Kxrumii/VOCA` dengan riwayat bersih, nomor issue GitHub sebagai acuan backlog, vault di repo sebagai versi kanonis | ACCEPTED | Repo sebelumnya tidak dapat dibersihkan riwayatnya. Tidak ada ID internal `VOCA-xx` |
 | D-036 | Studio: guard memori dan `largeHeap` sebagai pengaman, pemrosesan per potongan (streaming) masuk v1.0 | ACCEPTED | Hasil ukur di emulator (batas heap 192 MB): puncak heap 32 sampai 44 byte per sampel. Desain yang memuat seluruh rekaman hanya muat sekitar 1 menit, dan sekitar 3 menit dengan `largeHeap`. Rekaman 10 menit butuh sekitar 0,9 sampai 1,3 GB. Streaming dikerjakan di #27. Bila belum lolos pada 30 Des, build pengaman dengan guard dan `largeHeap` tetap terbit lebih dulu. Hasil #27: DSP saja, GTCRN, dan DPDFNet sudah per potongan dengan puncak heap Java 3 sampai 27 MB untuk rekaman 1 sampai 20 menit. MossFormer2 sementara tetap di jalur lama dengan guard. Detail di [[02-Architecture/04-Spesifikasi-DSP-dan-Peredam-Noise]] |
 
+## Keputusan sementara selama pengerjaan (18 Desember 2026)
+
+Diambil saat pengerjaan mandiri dan dicatat di bagian "Keputusan sementara" tiap PR. Kodenya sudah di `main`, tetapi keputusannya berstatus **PROPOSED**: dipilih yang paling konservatif dan mudah dibalik, dan belum disetujui secara terpisah. Tidak ada yang mengubah cakupan v1 atau jadwal.
+
+| ID | Keputusan | PR | Alasan dan cara membalik |
+|---|---|---|---|
+| D-037 | Kelima model Peredam Noise di-mirror ke GitHub Release `models-v1` (bukan "Latest"), katalog mengarah ke sana | #36 | Tidak bergantung pada tag rilis pihak lain yang bisa berubah. Salinan (sekitar 129 MB) jadi tanggung jawab repo ini. Tag `v1.0.0` tetap belum dibuat |
+| D-038 | Peringatan jaringan berbayar juga muncul bila status jaringan tidak terbaca | #36 | Lebih aman bagi pengguna. Bisa dilonggarkan tanpa mengubah data |
+| D-039 | MossFormer2 tetap di jalur lama dengan guard memori. Overlap Sherpa 1 detik. Toleransi tes kesetaraan: LUFS 0,5 LU, puncak 0,5 dB, noise floor 1,5 dB, level p95 8 dB | #37 | MossFormer2 butuh RAM 6 GB sehingga tidak bisa diukur di emulator. Overlap 5 detik tidak memperbaiki selisih level dan menambah komputasi sekitar 26% |
+| D-040 | State alat disimpan di kolom bertipe, bukan JSON. Halaman terakhir project tidak bisa dihapus. `practice_sessions` tidak menyimpan judul | #38 | Migrasi cukup SQL dan tidak bergantung JSON1 SQLite di API 26 sampai 29. Judul dibentuk di UI supaya mengikuti bahasa perangkat |
+| D-041 | Alarm Timer berupa getaran dan tanda merah, tanpa suara. Rekam selalu manual. Sesi dibuat saat Timer atau rekaman pertama dimulai. Layout Lock hanya mengunci tata letak | #39 | Suara alarm bisa terekam mikrofon. Rekam otomatis masuk Configurable Sync di v1.1 |
+| D-042 | Quick Record memakai layar rekam Studio dengan sesi baru tanpa project. Riwayat tetap tab bawah. Tab kedua tetap berlabel "Record" | #40 | Tidak menggandakan logika rekam dan analisis. Bisa diganti layar ringan nanti |
+| D-043 | Preset halaman bawaan didefinisikan di kode, nama dan deskripsi dirender dari kode per bahasa. Project dari preset memakai nama preset (sesuai bahasa saat dibuat) sebagai judul dan target durasi bawaan preset (5, 2, 3,5, dan 1 menit) | #41 | Tidak ada data baru di database. Angka target perkiraan dan ada di `PagePresets.kt`. Smart Replace dan Merge ditunda ke v1.1 |
+| D-044 | Review Sesi membandingkan take terpanjang dengan target. "Pas" bila selisih dalam 5% target atau 5 detik. Pemutar tetap di review per take | #42 | Take yang diulang bukan bagian dari durasi yang sama. Angka toleransi ada di `SessionSummary` |
+| D-045 | Riwayat dikelompokkan per tanggal, project jadi filter dan label di kartu. Sesi latihan tampil satu kartu berisi take-nya | #43 | Pengelompokan dua tingkat membuat daftar panjang di layar HP |
+| D-046 | Rilis: ikon vector sementara dan splash hijau (#35). Target audiens 13 tahun ke atas, kontak developer lewat halaman Play (#34). `ACCESS_NETWORK_STATE` dan `WAKE_LOCK` dibiarkan (#32). `bundletool` hanya diunduh ke luar repo (#33). Kunci rilis belum ada | #32 sampai #35 | Semuanya bisa diganti di Play Console atau satu berkas. Kunci rilis harus dibuat dan disimpan pemilik akun |
+
 ## Keputusan lama yang tidak berlaku
 
 Keputusan di bawah berasal dari rancangan awal (pelatih presentasi dengan analisis ucapan). Dicatat agar alasan perubahan arah tetap bisa dijelaskan.

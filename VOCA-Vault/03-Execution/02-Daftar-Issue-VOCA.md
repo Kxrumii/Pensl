@@ -64,7 +64,37 @@ Per 18 Des 2026: #7 selesai lewat PR #25, #8 selesai lewat PR #26. Yang belum te
 |---|---|---|
 | 18 | Hygiene repo: template, ruleset `main`, label, dan `.idea` | Selesai |
 | 19 | Sinkronisasi VOCA-Vault dan README dengan arah desain terbaru | Selesai |
-| 28 | Sinkronisasi vault: keputusan streaming Studio di v1.0 dan jadwal baru | Dikerjakan (dokumen ini bagiannya) |
+| 28 | Sinkronisasi vault: keputusan streaming Studio di v1.0 dan jadwal baru | Selesai (PR #29) |
+
+## Riwayat merge per 18 Desember 2026 (malam)
+
+Semua PR berikut di-merge dengan squash ke `main`. PR yang bertumpuk di-rebase ke `main` hanya dengan commit miliknya sebelum di-merge.
+
+| Issue | PR | Isi |
+|---|---|---|
+| #9 | #30 | Dua bahasa dan istilah Peredam Noise |
+| #10 | #36 | Mirror paket, atribusi lisensi, peringatan jaringan |
+| #27 | #37 | Studio streaming |
+| #1 | #38 | Skema v2, migrasi, halaman |
+| #2 | #39 | Workspace canvas dan Session ke Take |
+| #3 | #40 | Hybrid Home dan 3 tab |
+| #4 | #41 | Preset halaman |
+| #5 | #42 | Review Sesi |
+| #6 | #43 | History global |
+| #11 | #44 | Tes inti |
+| #13 | #31 | Verifikasi R8 dan 16 KB |
+| #14 | #32 | Signing, CI rilis, audit manifest |
+| #16 | #33 | Ukuran AAB dan kesiapan Play |
+| #15 | #34 | Privacy policy, jawaban Play Console, listing |
+| #12 | #35 | Ikon, splash, dan Predictive Back |
+
+PR memakai `Refs`, bukan `Closes`, bila ada kriteria yang belum terpenuhi (umumnya uji di perangkat fisik), jadi issue-nya sengaja masih terbuka. Konflik saat merge hanya terjadi di dua berkas checklist rilis antara #31 dan #35, diselesaikan dengan mempertahankan hasil verifikasi dari #31 dan #33 serta catatan ikon dan Predictive Back dari #35.
+
+Ruleset `main`: syarat branch harus up to date dengan `main` (strict) dimatikan agar PR bertumpuk bisa di-merge berurutan. Check CI "Build, Lint & Unit Tests" tetap wajib dan jumlah approval tetap 0. Syarat strict bisa dinyalakan lagi dari pengaturan ruleset.
+
+## Hasil uji gabungan (#17, sebagian)
+
+Sebelum di-merge, seluruh branch digabung di branch lokal sementara (tidak di-push) dan dibangun: unit test (dsp dan app), lint 0 error dengan 16 warning, `assembleDebug`, `assembleRelease`, dan `check_sherpa_16kb.sh` lulus. Di emulator Pixel_10a (API 37, 16 KB) dengan data baru: Home, preset Cepat, timer dan rekam satu take, Ringkasan sesi, Review take, Riwayat, Quick Record, layar Paket Peredam Noise, dan English tampil tanpa crash. Yang belum: perangkat fisik, panggilan masuk, penyimpanan penuh, proses dimatikan saat merekam, uji dengar hasil streaming, dan `.aab` hasil unggahan. Kriteria #17 karena itu belum terpenuhi.
 
 ## Urutan
 

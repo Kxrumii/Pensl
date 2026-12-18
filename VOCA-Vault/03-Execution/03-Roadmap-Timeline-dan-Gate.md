@@ -23,6 +23,10 @@ Tenggat tetap **8 Januari 2027** (D-012). Tanggal gate di bawah adalah usulan pe
 | **G2** | ~31 Des | Canvas ringkas siap: #1 sampai #6 dan #11 selesai, lolos skenario penerimaan di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] |
 | **G3** | ≤ ~4 Jan | Listing dan privacy policy siap (#15), E2E di perangkat (#17), build disubmit ke Production |
 
+## Status gate per 18 Desember 2026 (malam)
+
+Kode isi G1, G1.5, dan G2 sudah di `main` dan CI hijau, tetapi **belum ada gate yang lolos penuh**: belum ada AAB bertanda tangan yang diunggah ke track pengujian, dan uji di perangkat fisik belum dilakukan. Yang menentukan sekarang adalah kunci rilis dan unggahan oleh pemilik akun, lalu uji di HP.
+
 ## Aturan fallback
 
 - Build pengaman yang lolos G1 dikirim ke Production lebih awal (sekitar 29 Des) supaya review Google sudah berjalan. Streaming dan canvas menyusul sebagai pembaruan.

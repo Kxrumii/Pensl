@@ -21,13 +21,16 @@ Nilai probabilitas dan dampak adalah estimasi awal, bukan hasil kuantitatif. Das
 | R-05 | Foreground Service gagal mulai tanpa umpan balik | Sedang | Tinggi | Tampilkan galat ke pengguna; uji API 26, 33, 34, 36 | #7 |
 | R-06 | OOM pada Studio untuk rekaman panjang | Tinggi | Tinggi | Guard memori dan `largeHeap` sudah ada (PR #26, batas sekitar 3 menit). Akarnya diselesaikan dengan pemrosesan per potongan | #8, #27 |
 | R-07 | Lisensi atau hosting model Peredam Noise bermasalah | Sedang | Tinggi | Verifikasi LICENSE tiap model; pindahkan hosting; sediakan mirror | #10 |
-| R-08 | Native `.so` tidak lolos 16 KB di artefak release | Rendah–sedang | Tinggi | Periksa AAB per ABI, bukan hanya CI | #13 |
+| R-08 | Native `.so` tidak lolos 16 KB di artefak release | Rendah | Tinggi | `check_sherpa_16kb.sh` lulus pada hasil build release (PR #31). Ulangi pada `.aab` yang benar-benar diunggah | #13 |
 | R-09 | Dua bahasa tidak lengkap atau teks membeku di database | Sedang | Sedang | Kerjakan #9 sebelum layar baru; uji `en-XA` | #9, #11 |
 | R-10 | Canvas tidak selesai sebelum tenggat | Sedang–tinggi | Sedang | Aturan fallback: 30 Des, kirim build pengaman saja | #1–#6 |
-| R-11 | Migrasi Room v1 ke v2 merusak data lama | Rendah–sedang | Tinggi | Tes migrasi dengan skema terekspor; sesi lama menjadi satu take | #1, #11 |
+| R-11 | Migrasi Room v1 ke v2 merusak data lama | Rendah | Tinggi | Tes migrasi dengan skema terekspor lulus di emulator (PR #38). Belum dicoba dengan data nyata dari HP | #1, #11 |
 | R-12 | Klaim privasi tidak cocok dengan aliran data nyata | Sedang | Tinggi | Audit merged manifest dan SDK sebelum menjawab Data Safety | #15 |
 | R-13 | `main` tidak benar-benar terlindungi | Sedang | Sedang | Buktikan penegakan ruleset; aktifkan approval saat ada kolaborator | #18 |
 | R-14 | Streaming Studio memakan jadwal atau menurunkan kualitas suara (klik di sambungan, volume tidak konsisten) | Sedang–tinggi | Tinggi | Dua lintasan untuk statistik global, overlap di sambungan, tes kesetaraan dengan mode lama, uji dengar di perangkat. Fallback: v1.0 terbit dengan batas durasi dari guard | #27 |
+| R-15 | Penyimpanan project dengan `REPLACE` menghapus data turunan lewat FK (edit project menghapus halaman, alat, dan menautkan rekaman jadi kosong) | Terjadi, sudah diperbaiki | Tinggi | Ditemukan lewat tes saat mengerjakan #1. Diganti `@Upsert`, dan ada tes regresi (PR #38). Periksa ulang bila ada DAO baru yang memakai `OnConflictStrategy.REPLACE` pada tabel induk | #1 |
+| R-16 | Kunci rilis hilang atau belum dibuat | Sedang | Sangat tinggi | Pemilik akun membuat dan menyimpannya; pakai Play App Signing. Repo hanya membaca `keystore.properties` lokal yang tidak di-commit | #14 |
+| R-17 | Belum ada uji di perangkat fisik (panggilan masuk, penyimpanan penuh, proses dimatikan, uji dengar streaming) | Tinggi | Sedang–tinggi | Sisihkan waktu sebelum G3. Hasil emulator sudah ada tetapi tidak menggantikan HP | #17 |
 
 ## Aturan pengelolaan
 
