@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import id.voca.audio.core.canvas.LegacyProjectMapper
 import id.voca.audio.core.canvas.PageOrdering
+import id.voca.audio.core.canvas.PagePreset
+import id.voca.audio.core.canvas.PagePresets
 import id.voca.audio.core.canvas.ToolContent
 import id.voca.audio.core.canvas.ToolRegistry
 import id.voca.audio.core.data.local.PageToolDao
@@ -66,6 +68,65 @@ class CanvasRepository(
             )
         }
         return pageId
+    }
+
+    /** Halaman baru berisi alat dari preset [code] (Apply as New). Null bila preset tidak dikenal. */
+    suspend fun addPageFromPreset(projectId: Long, code: String): Long? {
+        val preset = PagePresets.byCode(code) ?: return null
+        val pageId = addPage(projectId)
+        insertPresetTools(pageId, preset)
+        return pageId
+    }
+
+    /**
+     * Menerapkan preset ke halaman yang masih kosong. Halaman yang sudah punya alat ditolak
+     * (mengembalikan false) supaya isi pengguna tidak tertimpa; Smart Replace dan Merge ada di v1.1.
+     */
+    suspend fun applyPresetToEmptyPage(pageId: Long, code: String): Boolean {
+        val preset = PagePresets.byCode(code) ?: return false
+        if (pageDao.getById(pageId) == null) return false
+        if (toolDao.getByPage(pageId).isNotEmpty()) return false
+        insertPresetTools(pageId, preset)
+        return true
+    }
+
+    private suspend fun insertPresetTools(pageId: Long, preset: PagePreset) {
+        val now = clock()
+        preset.tools.forEachIndexed { index, tool ->
+            toolDao.insert(
+                PageToolEntity(
+                    pageId = pageId,
+                    type = tool.type.name,
+                    slotIndex = index,
+                    size = tool.size.name,
+                    timerMode = tool.timerMode.name,
+                    timerTargetSec = tool.timerTargetSec,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+        }
+    }
+
+    /** Project baru dari preset: satu halaman berisi alat preset, tanpa halaman bawaan dari kolom project. */
+    suspend fun createProjectFromPreset(
+        projects: ProjectRepository,
+        title: String,
+        code: String,
+    ): Long? {
+        val preset = PagePresets.byCode(code) ?: return null
+        val now = clock()
+        val projectId = projects.saveProject(
+            ProjectEntity(
+                presetId = null,
+                title = title.trim(),
+                targetDurationSec = preset.defaultTargetSec,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        addPageFromPreset(projectId, code)
+        return projectId
     }
 
     suspend fun addPage(projectId: Long): Long {

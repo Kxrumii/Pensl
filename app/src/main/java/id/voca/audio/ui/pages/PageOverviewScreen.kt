@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
+import id.voca.audio.core.canvas.PagePresets
+import id.voca.audio.ui.common.descriptionRes
+import id.voca.audio.ui.common.nameRes
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.common.labelRes
 
@@ -59,6 +62,20 @@ fun PageOverviewScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<PageRow?>(null) }
     var deleting by remember { mutableStateOf<PageRow?>(null) }
+    // null = tertutup; -1 = tambah halaman baru; selain itu = id halaman kosong yang diberi preset.
+    var presetTarget by remember { mutableStateOf<Long?>(null) }
+
+    presetTarget?.let { target ->
+        PresetPickerDialog(
+            title = stringResource(if (target < 0) R.string.pages_preset_title else R.string.pages_preset_apply),
+            hint = if (target < 0) null else stringResource(R.string.pages_preset_apply_hint),
+            onDismiss = { presetTarget = null },
+            onPick = { code ->
+                if (target < 0) viewModel.addPageFromPreset(code) else viewModel.applyPreset(target, code)
+                presetTarget = null
+            },
+        )
+    }
 
     renaming?.let { row ->
         RenamePageDialog(
@@ -135,7 +152,13 @@ fun PageOverviewScreen(
                     onMoveDown = { viewModel.move(row.id, 1) },
                     onDuplicate = { viewModel.duplicate(row.id) },
                     onDelete = { deleting = row },
+                    onApplyPreset = { presetTarget = row.id },
                 )
+            }
+            item {
+                OutlinedButton(onClick = { presetTarget = -1L }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.pages_add_from_preset))
+                }
             }
             item {
                 OutlinedButton(onClick = viewModel::addPage, modifier = Modifier.fillMaxWidth()) {
@@ -166,6 +189,7 @@ private fun PageCard(
     onMoveDown: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onApplyPreset: () -> Unit,
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,6 +200,7 @@ private fun PageCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                OutlinedButton(onClick = onApplyPreset) { Text(stringResource(R.string.pages_preset_apply)) }
             } else {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -226,6 +251,40 @@ private fun RenamePageDialog(
             )
         },
         confirmButton = { Button(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun PresetPickerDialog(
+    title: String,
+    hint: String?,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                hint?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                PagePresets.all.forEach { preset ->
+                    OutlinedCard(onClick = { onPick(preset.code) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(text = stringResource(preset.nameRes()), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = stringResource(preset.descriptionRes()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

@@ -80,6 +80,10 @@ class PageOverviewViewModel(
 
     fun addPage() = viewModelScope.launch { canvasRepository.addPage(projectId) }
 
+    fun addPageFromPreset(code: String) = viewModelScope.launch { canvasRepository.addPageFromPreset(projectId, code) }
+
+    fun applyPreset(pageId: Long, code: String) = viewModelScope.launch { canvasRepository.applyPresetToEmptyPage(pageId, code) }
+
     fun rename(pageId: Long, title: String) = viewModelScope.launch { canvasRepository.renamePage(pageId, title) }
 
     fun move(pageId: Long, delta: Int) = viewModelScope.launch { canvasRepository.movePage(pageId, delta) }

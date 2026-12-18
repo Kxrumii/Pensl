@@ -152,8 +152,12 @@ fun VocaNavGraph(
             composable(route = VocaRoutes.HOME) {
                 HomeScreen(
                     projectRepository = container.projectRepository,
+                    canvasRepository = container.canvasRepository,
                     sessionRepository = container.practiceSessionRepository,
                     modelManager = container.modelManager,
+                    onProjectFromPreset = { projectId ->
+                        navController.navigate(VocaRoutes.practiceSession(projectId))
+                    },
                     onCreateProject = {
                         navController.navigate(VocaRoutes.practiceProjectEditor(0L))
                     },
