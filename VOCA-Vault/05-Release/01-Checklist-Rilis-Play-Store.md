@@ -40,6 +40,8 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` | Ya | Menjaga rekaman saat layar mati atau aplikasi berpindah |
 | `POST_NOTIFICATIONS` | Opsional | Notifikasi service tetap wajib. Penolakannya tidak boleh memblokir rekaman |
 | `INTERNET` | Ya, terbatas | Hanya untuk mengunduh paket Peredam Noise. Jelaskan di privacy policy |
+| `ACCESS_NETWORK_STATE` | Ya (dari pustaka) | Ditambahkan media3; juga dipakai peringatan unduhan lewat jaringan berbayar (#10) |
+| `WAKE_LOCK` | Dari pustaka | Ditambahkan media3 ExoPlayer; aplikasi tidak mengaktifkan wake mode sendiri |
 | Storage eksternal, lokasi, kontak | Tidak | Jangan ditambahkan |
 
 Data Safety dijawab setelah audit merged manifest dan seluruh SDK. Data yang diproses lokal dan tidak dikirim ke luar perangkat tidak dihitung sebagai collection, tetapi unduhan paket, hosting model dan SDK tetap harus ditinjau. Jangan menyatakan audio "tidak pernah meninggalkan perangkat" sebelum aliran data diverifikasi (#15).
@@ -109,4 +111,23 @@ Batas pengujian:
 - Belum diuji pada R8: DPDFNet dan MossFormer2, pemutar di layar Review, render PDF dan gambar referensi, ekspor `.m4a`, pembuatan proyek. Aturan keep yang ada (sherpa, onnxruntime, Room, Media3) tampak cukup untuk jalur yang dicoba.
 - Unduhan paket gagal pada percobaan pertama lalu berhasil pada percobaan kedua tanpa perubahan; penyebabnya belum diketahui (belum ada log yang menjelaskan).
 - Perangkat fisik belum dipakai.
+
+## Catatan verifikasi #14 signing, CI, dan manifest
+
+Dijalankan 18 Des 2026 pada branch `issue/14-signing-ci-manifest` (bertumpuk di atas #13).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Signing | `app/build.gradle.kts` membaca `keystore.properties` (tidak di-commit; contoh di `keystore.properties.example`). Berkas yang ada tapi tidak lengkap sekarang menghentikan build dengan pesan jelas. `bundleRelease` dengan keystore sementara di luar repo menghasilkan `.aab` 58.496.215 byte yang lolos `jarsigner -verify` |
+| Tanpa keystore | `assembleRelease` tetap menghasilkan APK tanpa tanda tangan (dipakai CI) |
+| CI | `:dsp:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleRelease`, cek 16 KB, dan audit manifest jalan di tiap PR. `mapping.txt`, `usage.txt`, dan `configuration.txt` R8 diunggah sebagai artifact (30 hari) |
+| Versi Actions | `checkout` v7, `setup-java` v6, `setup-gradle` v6, `cache` v6 (menggantikan v4 yang memunculkan peringatan Node.js 20), plus `upload-artifact` v7. Hijau atau tidaknya dicek dari run CI PR |
+| Izin (merged manifest) | 5 izin dari aplikasi (`RECORD_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, `INTERNET`) ditambah 3 dari pustaka (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) |
+| Komponen exported | `MainActivity` (launcher) dan `ProfileInstallReceiver` (pustaka, dilindungi izin DUMP). `FileProvider` dan `MicrophoneRecordingService` tidak diekspor; service bertipe `microphone` |
+
+`scripts/check_manifest.sh` gagal bila muncul izin atau komponen eksport di luar daftar, jadi perubahan izin tidak lolos tanpa disengaja. Pengujian negatif (daftar dikurangi dua izin) memang gagal dengan pesan yang jelas.
+
+Cara membuat `.aab` bertanda tangan di mesin pemilik kunci: salin `keystore.properties.example` jadi `keystore.properties`, isi, lalu jalankan `./gradlew :app:bundleRelease`. Hasilnya di `app/build/outputs/bundle/release/`.
+
+Batas: kunci rilis yang sebenarnya belum ada di mesin ini, jadi penandatanganan hanya diuji dengan keystore sementara. Kunci rilis perlu dibuat dan disimpan aman oleh pemilik akun, dan bila memakai Play App Signing, kunci unggah yang didaftarkan ke Play Console.
 

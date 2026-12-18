@@ -23,7 +23,8 @@
 
 ## 3. Privasi, Backup & Data Safety
 - [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
-- [ ] **Audit Merged Manifest & SDK:** Tidak ada izin storage eksternal/lokasi/kontak yang tidak relevan; izin `INTERNET` hanya untuk mengunduh paket Peredam Noise dan dijelaskan di privacy policy.
+- [x] **Audit merged manifest:** izin, komponen yang diekspor, dan tipe foreground service diperiksa otomatis oleh `scripts/check_manifest.sh` di CI (hasil di [catatan verifikasi #14](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-14-signing-ci-dan-manifest)). Tidak ada izin storage eksternal, lokasi, atau kontak.
+- [ ] **Audit SDK dan aliran data:** `INTERNET` hanya untuk mengunduh paket Peredam Noise dan dijelaskan di privacy policy; SDK pihak ketiga ditinjau untuk Data Safety (#15).
 - [ ] **Privacy Policy Publik:** Aktif pada URL HTTPS publik tanpa login (ID & EN), dapat diakses dari dalam aplikasi dan Play Console, serta 100% selaras dengan hasil audit implementasi final.
 - [ ] **Form Data Safety & Content Rating (IARC):** Diisi berdasarkan audit aliran data aktual kode dan seluruh SDK; target audience sesuai pengguna sasaran.
 
