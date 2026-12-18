@@ -144,7 +144,7 @@ class RecordingSessionRepositoryTest {
             ),
         )
 
-        val result = repo.recoverOrphanRecordings(excludedFileNames = setOf(activeFile.name)) { "Dipulihkan $it" }
+        val result = repo.recoverOrphanRecordings(excludedFileNames = setOf(activeFile.name))
 
         assertEquals(1, result.recoveredCount)
         assertEquals(2, result.deletedCount)
@@ -164,7 +164,7 @@ class RecordingSessionRepositoryTest {
         assertEquals(48_000, session.sampleRateHz)
         assertEquals(3_000L, session.recordedAudioDurationMs)
         assertEquals(AnalysisStatus.PENDING.name, session.analysisStatus)
-        assertEquals("Dipulihkan ${session.endedAt}", session.title)
+        assertEquals("", session.title)
         assertEquals(session.endedAt - 3_000L, session.startedAt)
 
         // Header sudah diperbaiki sehingga WAV dapat dibaca.
@@ -177,8 +177,8 @@ class RecordingSessionRepositoryTest {
         val repo = RecordingSessionRepository(FakeSessionDao(), FakeMarkerDao(), fileManager)
         writeUnfinalizedWav(fileManager.resolveRecordingFile("voca_a_raw.wav"), 48_000, 48_000 * 2 * 2)
 
-        val first = repo.recoverOrphanRecordings { "Dipulihkan" }
-        val second = repo.recoverOrphanRecordings { "Dipulihkan" }
+        val first = repo.recoverOrphanRecordings()
+        val second = repo.recoverOrphanRecordings()
 
         assertEquals(1, first.recoveredCount)
         assertEquals(0, second.recoveredCount)

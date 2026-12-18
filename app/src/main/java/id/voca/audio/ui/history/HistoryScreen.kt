@@ -1,5 +1,6 @@
 package id.voca.audio.ui.history
 
+import id.voca.audio.ui.common.displayTitle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -184,19 +185,21 @@ private fun SessionHistoryCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = session.title,
+                    text = session.displayTitle(),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                val modeLabel = if (session.mode == SessionMode.PRACTICE.name) "Mode Latihan" else "Mode Record"
+                val modeLabel = stringResource(
+                    if (session.mode == SessionMode.PRACTICE.name) R.string.history_mode_practice else R.string.history_mode_record,
+                )
                 val durationSec = session.recordedAudioDurationMs / 1000L
                 Text(
-                    text = "$modeLabel · ${formatDurationSec(durationSec)} · ${session.sampleRateHz} Hz",
+                    text = stringResource(R.string.history_meta_fmt, modeLabel, formatDurationSec(durationSec), session.sampleRateHz),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (session.appliedDenoiserModelId != null) {
                     Text(
-                        text = "Denoiser: ${session.appliedDenoiserModelId}",
+                        text = stringResource(R.string.history_denoiser_fmt, session.appliedDenoiserModelId.orEmpty()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -222,7 +225,7 @@ private fun formatDurationSec(totalSec: Long): String {
 private fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
+    if (kb < 1024.0) return String.format(Locale.getDefault(), "%.1f KB", kb)
     val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
+    return String.format(Locale.getDefault(), "%.1f MB", mb)
 }

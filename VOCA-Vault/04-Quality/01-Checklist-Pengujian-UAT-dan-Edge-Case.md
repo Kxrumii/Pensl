@@ -22,7 +22,7 @@ Dijalankan lewat CI "Build, Lint & Unit Tests" dan lokal dengan `./gradlew :dsp:
 - [ ] Migrasi Room v1 ke v2 dengan skema terekspor (#11).
 - [ ] Ketahanan rekaman: rekaman terputus dipulihkan jadi sesi, dan pembersihan tidak menghapus rekaman yang sedang berjalan (#7, #11).
 - [ ] Session ke Take: sesi lama menjadi satu take (#11).
-- [ ] Kelengkapan terjemahan: setiap kunci di `values/` ada di `values-en/`, tidak ada teks literal di UI (#11).
+- [ ] Kelengkapan terjemahan: setiap kunci di `values/` (English) ada di `values-in/` (Indonesia), tidak ada teks literal di UI (#11).
 
 ## 2. UAT build release di perangkat fisik
 

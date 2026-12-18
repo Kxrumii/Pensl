@@ -1,5 +1,6 @@
 package id.voca.audio.ui.practice
 
+import id.voca.audio.core.text.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -43,7 +44,7 @@ data class PracticeSessionUiState(
     val timerOnlyElapsedMs: Long = 0L,
     val pendingSectionMarkers: List<Long> = emptyList(),
     val isSavingAnalysis: Boolean = false,
-    val statusNotice: String? = null,
+    val statusNotice: UiText? = null,
     val completedSessionId: Long? = null,
 )
 
@@ -54,7 +55,6 @@ class PracticeSessionViewModel(
     private val sessionRepository: RecordingSessionRepository,
     private val audioFileManager: AudioFileManager,
     val recordingController: RecordingSessionController,
-    private val interruptedTooShortNotice: String,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PracticeSessionUiState())
@@ -98,7 +98,7 @@ class PracticeSessionViewModel(
                 capture.errorMessage?.let { msg -> _uiState.update { it.copy(statusNotice = msg) } }
                 val stoppedByItself = wasRecording && !capture.isRecording && capture.lastRecordedFile != null
                 if (stoppedByItself && ownsRecording) {
-                    stopAndAnalyze(interruptedTooShortNotice)
+                    stopAndAnalyze(UiText.of(R.string.recording_interrupted_too_short))
                 }
                 wasRecording = capture.isRecording
             }
@@ -154,7 +154,9 @@ class PracticeSessionViewModel(
         _uiState.update { it.copy(pendingSectionMarkers = it.pendingSectionMarkers + elapsed) }
     }
 
-    fun stopAndAnalyze(shortRecordingNotice: String) {
+    fun stopAndAnalyze(
+        shortRecordingNotice: UiText = UiText.of(R.string.studio_short_recording_discarded),
+    ) {
         val proj = _uiState.value.project ?: return
         if (_uiState.value.isSavingAnalysis) return
         ownsRecording = false
@@ -215,15 +217,11 @@ class PracticeSessionViewModel(
                         durationMs = pause.durationMs,
                         type = ValidatedMarkerType.LONG_PAUSE.name,
                         source = MarkerSource.SYSTEM.name,
-                        label = String.format(
-                            Locale.US,
-                            "Jeda panjang (%.1f dtk)",
-                            pause.durationMs / 1000.0,
-                        ),
+                        label = "",
                     )
                 }
                 sessionRepository.replaceSystemMarkers(id, systemPauseMarkers)
-                markersSnapshot.forEachIndexed { idx, ts ->
+                markersSnapshot.forEach { ts ->
                     sessionRepository.addMarker(
                         TimelineMarkerEntity(
                             sessionId = id,
@@ -231,7 +229,7 @@ class PracticeSessionViewModel(
                             durationMs = 0L,
                             type = ValidatedMarkerType.SECTION_MARKER.name,
                             source = MarkerSource.USER.name,
-                            label = "Bagian ${idx + 1}",
+                            label = "",
                         ),
                     )
                 }
@@ -276,8 +274,6 @@ class PracticeSessionViewModel(
                         sessionRepository = container.sessionRepository,
                         audioFileManager = container.audioFileManager,
                         recordingController = container.recordingController,
-                        interruptedTooShortNotice =
-                            container.appContext.getString(R.string.recording_interrupted_too_short),
                     ) as T
             }
     }

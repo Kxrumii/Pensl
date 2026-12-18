@@ -1,5 +1,8 @@
 package id.voca.audio.ui.practice
 
+import id.voca.audio.ui.common.labelRes
+import id.voca.audio.ui.common.displayName
+import id.voca.audio.core.text.asString
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -128,7 +131,7 @@ fun ProjectEditorScreen(
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = msg,
+                            text = msg.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(12.dp),
                         )
@@ -149,7 +152,7 @@ fun ProjectEditorScreen(
                         FilterChip(
                             selected = uiState.selectedPresetId == preset.id,
                             onClick = { viewModel.selectPreset(preset) },
-                            label = { Text(preset.name) },
+                            label = { Text(preset.displayName()) },
                         )
                     }
                 }
@@ -228,7 +231,11 @@ fun ProjectEditorScreen(
 
                         if (uiState.referenceType != ReferenceType.NONE && uiState.referenceFileName != null) {
                             Text(
-                                text = "${uiState.referenceType.name}: ${uiState.referenceDisplayName ?: uiState.referenceFileName}",
+                                text = stringResource(
+                                    R.string.project_ref_item_fmt,
+                                    stringResource(uiState.referenceType.labelRes()),
+                                    uiState.referenceDisplayName ?: uiState.referenceFileName.orEmpty(),
+                                ),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                             )

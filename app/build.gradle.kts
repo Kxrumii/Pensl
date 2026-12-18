@@ -50,6 +50,11 @@ android {
         }
     }
 
+    androidResources {
+        // Qualifier resource Indonesia adalah "in" (kode lama), bukan "id": filter "id" membuang values-in.
+        localeFilters += listOf("in", "en")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

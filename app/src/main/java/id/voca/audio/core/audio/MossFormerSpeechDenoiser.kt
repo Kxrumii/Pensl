@@ -1,5 +1,7 @@
 package id.voca.audio.core.audio
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -30,7 +32,7 @@ class MossFormerSpeechDenoiser(private val context: Context) {
         if (sampleRate != MossFormer2Frontend.SAMPLE_RATE) {
             return@withContext DenoiseResult.FallbackDspOnly(
                 samples = samples,
-                reason = "MossFormer2 hanya mendukung 48 kHz (input: $sampleRate Hz) — fallback ke DSP-only.",
+                reason = UiText.of(R.string.denoise_moss_rate_fmt, sampleRate),
             )
         }
         if (samples.isEmpty()) {
@@ -48,7 +50,7 @@ class MossFormerSpeechDenoiser(private val context: Context) {
             val expected = DenoiserModelStorage.privateModelFile(context, options.model).absolutePath
             return@withContext DenoiseResult.FallbackDspOnly(
                 samples = samples,
-                reason = "Model ${options.model.fileName} belum tersedia di $expected — fallback ke DSP-only.",
+                reason = UiText.of(R.string.denoise_model_missing_fmt, options.model.fileName, expected),
             )
         }
 
@@ -190,7 +192,7 @@ class MossFormerSpeechDenoiser(private val context: Context) {
             Log.e(TAG, "MossFormer2 failed model=${options.model.fileName}", t)
             DenoiseResult.FallbackDspOnly(
                 samples = samples,
-                reason = "MossFormer2 gagal dijalankan (${t.javaClass.simpleName}: ${t.message}) — fallback ke DSP-only.",
+                reason = UiText.of(R.string.denoise_failed_fmt, "MossFormer2", "${t.javaClass.simpleName}: ${t.message}"),
                 elapsedMs = elapsedMs,
             )
         } finally {

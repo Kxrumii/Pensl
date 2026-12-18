@@ -1,5 +1,7 @@
 package id.voca.audio.core.audio.model
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import android.content.Context
 import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.data.local.DownloadedModelDao
@@ -31,7 +33,7 @@ data class ManagedModelState(
     val status: ModelDownloadStatus,
     val downloadProgress: Float?,
     val actualSizeBytes: Long,
-    val lastError: String?,
+    val lastError: ModelDownloadError?,
 )
 
 /**
@@ -65,7 +67,7 @@ class AiModelManager(
                     status = status,
                     downloadProgress = progress,
                     actualSizeBytes = row?.actualSizeBytes ?: 0L,
-                    lastError = row?.lastError,
+                    lastError = ModelDownloadError.decode(row?.lastError),
                 )
             }
         }
@@ -213,16 +215,16 @@ class AiModelManager(
             val actualSha = digest.digest().joinToString(separator = "") { "%02x".format(Locale.US, it) }
             if (!actualSha.equals(spec.sha256, ignoreCase = true)) {
                 tmpFile.delete()
-                val msg = "Verifikasi SHA-256 gagal untuk ${spec.model.fileName}."
-                markFailed(spec, msg)
-                return@withContext Result.failure(IllegalStateException(msg))
+                markFailed(spec, ModelDownloadError.ChecksumMismatch)
+                return@withContext Result.failure(IllegalStateException("SHA-256 mismatch for ${spec.model.fileName}"))
             }
 
             if (targetFile.exists()) {
                 targetFile.delete()
             }
-            check(tmpFile.renameTo(targetFile)) {
-                "Gagal menyimpan file model ke ${targetFile.name}."
+            if (!tmpFile.renameTo(targetFile)) {
+                markFailed(spec, ModelDownloadError.SaveFailed)
+                return@withContext Result.failure(IllegalStateException("Failed to save model file ${targetFile.name}"))
             }
 
             modelDao.upsert(
@@ -244,8 +246,7 @@ class AiModelManager(
             throw ce
         } catch (t: Throwable) {
             tmpFile.delete()
-            val reason = t.message ?: t.javaClass.simpleName
-            markFailed(spec, reason)
+            markFailed(spec, ModelDownloadError.Technical(t.message ?: t.javaClass.simpleName))
             Result.failure(t)
         } finally {
             connection?.disconnect()
@@ -295,7 +296,7 @@ class AiModelManager(
         )
     }
 
-    private suspend fun markFailed(spec: AiModelSpec, message: String) {
+    private suspend fun markFailed(spec: AiModelSpec, error: ModelDownloadError) {
         modelDao.upsert(
             DownloadedModelEntity(
                 modelId = spec.model.name,
@@ -305,7 +306,7 @@ class AiModelManager(
                 sha256 = spec.sha256,
                 status = ModelDownloadStatus.FAILED.name,
                 downloadedAt = null,
-                lastError = message,
+                lastError = error.encode(),
             ),
         )
     }
@@ -350,5 +351,45 @@ class AiModelManager(
         private const val READ_TIMEOUT_MS = 60_000
         private const val HTTP_TEMPORARY_REDIRECT = 307
         private const val HTTP_PERMANENT_REDIRECT = 308
+    }
+}
+
+/**
+ * Penyebab unduhan paket gagal. Di database disimpan sebagai kode (bukan kalimat) supaya bahasanya
+ * mengikuti bahasa sistem saat ditampilkan.
+ */
+sealed interface ModelDownloadError {
+    data object ChecksumMismatch : ModelDownloadError
+
+    data object SaveFailed : ModelDownloadError
+
+    /** Pesan teknis dari sistem atau jaringan; ditampilkan apa adanya setelah label. */
+    data class Technical(val detail: String) : ModelDownloadError
+
+    fun encode(): String = when (this) {
+        ChecksumMismatch -> CODE_CHECKSUM
+        SaveFailed -> CODE_SAVE
+        is Technical -> TECH_PREFIX + detail
+    }
+
+    fun toUiText(): UiText = when (this) {
+        ChecksumMismatch -> UiText.of(R.string.models_error_checksum)
+        SaveFailed -> UiText.of(R.string.models_error_save)
+        is Technical -> UiText.of(R.string.models_error_download_fmt, detail)
+    }
+
+    companion object {
+        private const val CODE_CHECKSUM = "checksum"
+        private const val CODE_SAVE = "save"
+        private const val TECH_PREFIX = "tech:"
+
+        /** Nilai lama yang berupa kalimat dibaca sebagai pesan teknis. */
+        fun decode(raw: String?): ModelDownloadError? = when {
+            raw.isNullOrBlank() -> null
+            raw == CODE_CHECKSUM -> ChecksumMismatch
+            raw == CODE_SAVE -> SaveFailed
+            raw.startsWith(TECH_PREFIX) -> Technical(raw.removePrefix(TECH_PREFIX))
+            else -> Technical(raw)
+        }
     }
 }

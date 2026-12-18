@@ -1,5 +1,7 @@
 package id.voca.audio.ui.review
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -26,7 +28,7 @@ data class PracticeReviewUiState(
     val generalNotesInput: String = "",
     val selfRatingInput: Int? = null,
     val playbackSpeed: Float = 1.0f,
-    val statusNotice: String? = null,
+    val statusNotice: UiText? = null,
 )
 
 class PracticeReviewViewModel(
@@ -107,7 +109,7 @@ class PracticeReviewViewModel(
         }
     }
 
-    fun saveEvaluation(savedNotice: String) {
+    fun saveEvaluation(savedNotice: UiText = UiText.of(R.string.review_notes_saved)) {
         val currentSession = _uiState.value.session ?: return
         val state = _uiState.value
         viewModelScope.launch {

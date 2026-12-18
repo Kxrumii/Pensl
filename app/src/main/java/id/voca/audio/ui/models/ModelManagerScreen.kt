@@ -1,5 +1,7 @@
 package id.voca.audio.ui.models
 
+import androidx.compose.ui.platform.LocalContext
+import id.voca.audio.core.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,8 +49,6 @@ import id.voca.audio.core.data.storage.AudioFileManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -89,8 +89,14 @@ fun ModelManagerScreen(
                     contentDescription = null,
                 )
             },
-            title = { Text(text = warning.title) },
-            text = { Text(text = warning.message) },
+            title = { Text(text = stringResource(R.string.model_warn_title)) },
+            text = {
+                val context = LocalContext.current
+                Text(
+                    text = warning.reasons.joinToString(separator = "\n") { it.asString(context) } +
+                        "\n\n" + warning.deviceSummary.asString(context),
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -194,18 +200,13 @@ fun ModelManagerScreen(
                     }
                     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
                     val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
-                    val recoveredTitleFmt = stringResource(R.string.session_recovered_title_fmt)
                     OutlinedButton(
                         onClick = {
                             scope.launch {
                                 val result = withContext(Dispatchers.IO) {
                                     sessionRepository.recoverOrphanRecordings(
                                         excludedFileNames = recordingController.inUseFileNames(),
-                                    ) { endedAtMs ->
-                                        val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
-                                            .format(Date(endedAtMs))
-                                        String.format(Locale.getDefault(), recoveredTitleFmt, stamp)
-                                    }
+                                    )
                                 }
                                 storageRefreshTrigger++
                                 cleanupMessage = buildList {
@@ -252,7 +253,7 @@ private fun ModelItemCard(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "${spec.sampleRateHz / 1000} kHz · RTF ${spec.estimatedRtfNote}",
+                        text = stringResource(R.string.models_spec_fmt, spec.sampleRateHz / 1000, stringResource(spec.estimatedRtfNoteRes)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -269,7 +270,7 @@ private fun ModelItemCard(
             }
 
             Text(
-                text = spec.model.subtitle,
+                text = stringResource(spec.model.subtitleRes),
                 style = MaterialTheme.typography.bodySmall,
             )
 
@@ -288,7 +289,7 @@ private fun ModelItemCard(
                 }
                 ModelDownloadStatus.FAILED -> {
                     Text(
-                        text = item.lastError ?: stringResource(R.string.models_status_failed),
+                        text = item.lastError?.toUiText()?.asString() ?: stringResource(R.string.models_status_failed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -362,7 +363,7 @@ private fun ModelItemCard(
 private fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
+    if (kb < 1024.0) return String.format(Locale.getDefault(), "%.1f KB", kb)
     val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
+    return String.format(Locale.getDefault(), "%.1f MB", mb)
 }

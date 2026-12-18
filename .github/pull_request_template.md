@@ -31,7 +31,7 @@ Jelaskan perubahan yang benar-benar dibuat dan alasannya.
 ## Checklist Standar Tim & Keamanan Repo
 - [ ] Branch dibuat dari `main` terbaru dengan format `issue/<nomor-issue>-<deskripsi-singkat>`
 - [ ] Scope PR hanya mencakup satu issue terkait
-- [ ] Semua teks UI lewat resource dan kuncinya ada di `values/` dan `values-en/` (tidak ada teks literal di Compose)
+- [ ] Semua teks UI lewat resource dan kuncinya ada di `values/` (English) dan `values-in/` (Indonesia) (tidak ada teks literal di Compose)
 - [ ] Istilah fitur denoiser di UI dan dokumen publik adalah "Peredam Noise" (bukan "AI" atau "Model AI")
 - [ ] Tidak ada file rahasia, model besar, atau audio uji pribadi yang ikut ter-commit (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, `*.onnx`, `*.bin`, `*.tflite`, `*.wav`, `.idea/`)
 - [ ] Tampilan Compose aman terhadap *Edge-to-Edge* (`WindowInsets`: status bar, cutout, navigation bar, IME)

@@ -1,5 +1,8 @@
 package id.voca.audio.ui.review
 
+import androidx.compose.ui.text.intl.Locale as ComposeLocale
+import id.voca.audio.ui.common.displayLabel
+import id.voca.audio.core.text.asString
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -84,7 +87,6 @@ fun PracticeReviewScreen(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val markers by viewModel.markersFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val savedNotice = stringResource(R.string.review_notes_saved)
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -188,7 +190,7 @@ fun PracticeReviewScreen(
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = msg,
+                            text = msg.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(12.dp),
                         )
@@ -258,7 +260,7 @@ fun PracticeReviewScreen(
                                             positionMs = target
                                         },
                                     ) {
-                                        Text(text = "-5 dtk")
+                                        Text(text = stringResource(R.string.review_seek_back_5s))
                                     }
                                     Button(
                                         onClick = {
@@ -280,7 +282,7 @@ fun PracticeReviewScreen(
                                             modifier = Modifier.size(18.dp),
                                         )
                                         Text(
-                                            text = if (isPlaying) "Pause" else "Putar",
+                                            text = stringResource(if (isPlaying) R.string.studio_ab_pause else R.string.review_play),
                                             modifier = Modifier.padding(start = 6.dp),
                                         )
                                     }
@@ -292,7 +294,7 @@ fun PracticeReviewScreen(
                                             positionMs = target
                                         },
                                     ) {
-                                        Text(text = "+5 dtk")
+                                        Text(text = stringResource(R.string.review_seek_forward_5s))
                                     }
                                 }
 
@@ -300,12 +302,13 @@ fun PracticeReviewScreen(
                                     text = stringResource(R.string.review_speed_label),
                                     style = MaterialTheme.typography.labelMedium,
                                 )
+                                val numberLocale = ComposeLocale.current.platformLocale
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     PracticeReviewViewModel.PLAYBACK_SPEEDS.forEach { speed ->
                                         val speedLabel = if ((speed * 100f).toInt() % 10 == 0) {
-                                            String.format(Locale.US, "%.1fx", speed)
+                                            String.format(numberLocale, "%.1fx", speed)
                                         } else {
-                                            String.format(Locale.US, "%.2fx", speed)
+                                            String.format(numberLocale, "%.2fx", speed)
                                         }
                                         FilterChip(
                                             selected = uiState.playbackSpeed == speed,
@@ -335,18 +338,18 @@ fun PracticeReviewScreen(
                             )
                             val targetLabel = targetSec?.let { formatDurationMs(it * 1_000L) } ?: "-"
                             Text(
-                                text = "Durasi Rekaman: ${formatDurationMs(actualSec * 1_000L)} (Target: $targetLabel)",
+                                text = stringResource(R.string.review_duration_fmt, formatDurationMs(actualSec * 1_000L), targetLabel),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             activeSession.activeSpeakingDurationMs?.let { speakingMs ->
                                 val ratioPct = ((activeSession.pauseRatio ?: 0f) * 100f).toInt()
                                 Text(
-                                    text = "Bicara Aktif: ${formatDurationMs(speakingMs)} · Rasio Jeda: $ratioPct%",
+                                    text = stringResource(R.string.review_speaking_fmt, formatDurationMs(speakingMs), ratioPct),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
                             Text(
-                                text = "Jeda Panjang (≥ 1,5 dtk): $longPauseCount",
+                                text = stringResource(R.string.review_long_pauses_fmt, longPauseCount),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -393,9 +396,15 @@ fun PracticeReviewScreen(
                     }
                 }
 
+                val sectionNumberById = markers
+                    .filter { it.type == ValidatedMarkerType.SECTION_MARKER.name }
+                    .sortedBy { it.timestampMs }
+                    .mapIndexed { index, m -> m.id to index + 1 }
+                    .toMap()
                 items(markers, key = { it.id }) { marker ->
                     MarkerItemRow(
                         marker = marker,
+                        sectionNumber = sectionNumberById[marker.id],
                         onSeek = {
                             player?.seekTo(marker.timestampMs)
                             positionMs = marker.timestampMs
@@ -432,7 +441,7 @@ fun PracticeReviewScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
-                            Button(onClick = { viewModel.saveEvaluation(savedNotice) }) {
+                            Button(onClick = { viewModel.saveEvaluation() }) {
                                 Text(text = stringResource(R.string.review_save_notes_cta))
                             }
                         }
@@ -511,6 +520,7 @@ private fun WaveformWithMarkersCanvas(
 @Composable
 private fun MarkerItemRow(
     marker: TimelineMarkerEntity,
+    sectionNumber: Int?,
     onSeek: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -528,7 +538,7 @@ private fun MarkerItemRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${formatDurationMs(marker.timestampMs)} · ${marker.label}",
+                    text = "${formatDurationMs(marker.timestampMs)} · ${marker.displayLabel(sectionNumber)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 val typeLabel = when (marker.type) {

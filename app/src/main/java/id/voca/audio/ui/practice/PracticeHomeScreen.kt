@@ -1,5 +1,9 @@
 package id.voca.audio.ui.practice
 
+import androidx.compose.ui.platform.LocalContext
+import id.voca.audio.ui.common.labelRes
+import id.voca.audio.ui.common.displayDescription
+import id.voca.audio.ui.common.displayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -61,7 +65,8 @@ fun PracticeHomeScreen(
 ) {
     val presets by presetRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val projects by projectRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val presetNameById = remember(presets) { presets.associate { it.id to it.name } }
+    val context = LocalContext.current
+    val presetNameById = remember(presets) { presets.associate { it.id to it.displayName(context) } }
     val scope = rememberCoroutineScope()
 
     var showCreatePresetDialog by remember { mutableStateOf(false) }
@@ -253,10 +258,10 @@ private fun CreateCustomPresetDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                PresetToggleRow("Timer Target", enableTimer) { enableTimer = it }
-                PresetToggleRow("Tampilan Teks", enableText) { enableText = it }
-                PresetToggleRow("Tampilan Referensi", enableReference) { enableReference = it }
-                PresetToggleRow("Rekam Sambil Latihan", enableRecord) { enableRecord = it }
+                PresetToggleRow(stringResource(R.string.preset_toggle_timer), enableTimer) { enableTimer = it }
+                PresetToggleRow(stringResource(R.string.preset_toggle_text), enableText) { enableText = it }
+                PresetToggleRow(stringResource(R.string.preset_toggle_reference), enableReference) { enableReference = it }
+                PresetToggleRow(stringResource(R.string.preset_toggle_record), enableRecord) { enableRecord = it }
             }
         },
         confirmButton = {
@@ -318,7 +323,7 @@ private fun PresetCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = preset.name,
+                    text = preset.displayName(),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
@@ -354,9 +359,9 @@ private fun PresetCard(
                 }
             }
 
-            if (preset.description.isNotBlank()) {
+            if (preset.displayDescription().isNotBlank()) {
                 Text(
-                    text = preset.description,
+                    text = preset.displayDescription(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -367,16 +372,16 @@ private fun PresetCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (preset.enableTimer) {
-                    ModuleChip(label = "Timer (${formatDurationSec(preset.defaultTargetDurationSec)})")
+                    ModuleChip(label = stringResource(R.string.chip_timer_fmt, formatDurationSec(preset.defaultTargetDurationSec)))
                 }
                 if (preset.enableText) {
-                    ModuleChip(label = "Teks")
+                    ModuleChip(label = stringResource(R.string.chip_text))
                 }
                 if (preset.enableReference) {
-                    ModuleChip(label = "Referensi")
+                    ModuleChip(label = stringResource(R.string.chip_reference))
                 }
                 if (preset.enableRecordWhilePractice) {
-                    ModuleChip(label = "Rekam 48 kHz")
+                    ModuleChip(label = stringResource(R.string.chip_record_48k))
                 }
             }
         }
@@ -420,11 +425,11 @@ private fun ProjectCard(
                     )
                     val meta = buildList {
                         presetName?.let { add(it) }
-                        add("Target ${formatDurationSec(project.targetDurationSec)}")
+                        add(stringResource(R.string.project_target_fmt, formatDurationSec(project.targetDurationSec)))
                         val refType = runCatching { ReferenceType.valueOf(project.referenceType) }
                             .getOrDefault(ReferenceType.NONE)
                         if (refType != ReferenceType.NONE) {
-                            add("Ref: ${refType.name}")
+                            add(stringResource(R.string.project_ref_fmt, stringResource(refType.labelRes())))
                         }
                     }.joinToString(separator = " · ")
                     Text(

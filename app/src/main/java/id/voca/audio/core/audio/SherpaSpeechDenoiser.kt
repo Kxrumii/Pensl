@@ -1,5 +1,8 @@
 package id.voca.audio.core.audio
 
+import androidx.annotation.StringRes
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import android.content.Context
 import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiser
@@ -37,49 +40,49 @@ enum class DenoiserBackend {
 
 enum class DenoiserModel(
     val displayName: String,
-    val levelLabel: String,
+    @StringRes val levelLabelRes: Int,
     val fileName: String,
-    val subtitle: String,
+    @StringRes val subtitleRes: Int,
     val family: DenoiserFamily,
     val backend: DenoiserBackend,
 ) {
     GTCRN_SIMPLE(
         displayName = "GTCRN",
-        levelLabel = "Level 1 · Ultra Cepat",
+        levelLabelRes = R.string.model_gtcrn_level,
         fileName = "gtcrn_simple.onnx",
-        subtitle = "0.5 MB · 16 kHz · Super cepat, cocok noise konstan",
+        subtitleRes = R.string.model_gtcrn_subtitle,
         family = DenoiserFamily.SHERPA_ONNX,
         backend = DenoiserBackend.SHERPA_GTCRN,
     ),
     DPDFNET_BASELINE(
         displayName = "DPDFNet Base",
-        levelLabel = "Level 2 · Cepat & Alami",
+        levelLabelRes = R.string.model_dpdfnet_base_level,
         fileName = "dpdfnet_baseline.onnx",
-        subtitle = "8.4 MB · 16 kHz · Cepat & distorsi vokal rendah",
+        subtitleRes = R.string.model_dpdfnet_base_subtitle,
         family = DenoiserFamily.SHERPA_ONNX,
         backend = DenoiserBackend.SHERPA_DPDFNET,
     ),
     DPDFNET2_48K(
         displayName = "DPDFNet2 48k",
-        levelLabel = "Level 3 · 48 kHz Penuh",
+        levelLabelRes = R.string.model_dpdfnet2_48k_level,
         fileName = "dpdfnet2_48khz_hr.onnx",
-        subtitle = "10.1 MB · 48 kHz penuh · Detail vokal paling jernih",
+        subtitleRes = R.string.model_dpdfnet2_48k_subtitle,
         family = DenoiserFamily.SHERPA_ONNX,
         backend = DenoiserBackend.SHERPA_DPDFNET,
     ),
     DPDFNET8_16K(
         displayName = "DPDFNet8",
-        levelLabel = "Level 4 · Paling Halus",
+        levelLabelRes = R.string.model_dpdfnet8_level,
         fileName = "dpdfnet8.onnx",
-        subtitle = "13.9 MB · 16 kHz · Vokal paling bulat & mulus",
+        subtitleRes = R.string.model_dpdfnet8_subtitle,
         family = DenoiserFamily.SHERPA_ONNX,
         backend = DenoiserBackend.SHERPA_DPDFNET,
     ),
     MF2_48K_INT8(
         displayName = "MossFormer2 INT8",
-        levelLabel = "Pro · 48 kHz Outdoor (94 MB)",
+        levelLabelRes = R.string.model_mossformer2_int8_level,
         fileName = "mossformer2_se_48k_int8.onnx",
-        subtitle = "94.3 MB · Window 4 dtk · Noise berat/outdoor · Min RAM 6 GB",
+        subtitleRes = R.string.model_mossformer2_int8_subtitle,
         family = DenoiserFamily.MOSSFORMER2,
         backend = DenoiserBackend.MOSSFORMER2,
     );
@@ -113,7 +116,7 @@ sealed interface DenoiseResult {
 
     data class FallbackDspOnly(
         val samples: FloatArray,
-        val reason: String,
+        val reason: UiText,
         val elapsedMs: Long = 0L,
     ) : DenoiseResult
 }
@@ -180,7 +183,7 @@ class SherpaSpeechDenoiser(private val context: Context) {
             val expected = DenoiserModelStorage.privateModelFile(context, options.model).absolutePath
             return DenoiseResult.FallbackDspOnly(
                 samples = samples,
-                reason = "Model ${options.model.fileName} belum tersedia di $expected — fallback ke DSP-only.",
+                reason = UiText.of(R.string.denoise_model_missing_fmt, options.model.fileName, expected),
             )
         }
 
@@ -238,7 +241,7 @@ class SherpaSpeechDenoiser(private val context: Context) {
             Log.e(TAG, "Sherpa failed model=${options.model.fileName}", t)
             DenoiseResult.FallbackDspOnly(
                 samples = samples,
-                reason = "sherpa-onnx gagal dijalankan (${t.javaClass.simpleName}: ${t.message}) — fallback ke DSP-only.",
+                reason = UiText.of(R.string.denoise_failed_fmt, "sherpa-onnx", "${t.javaClass.simpleName}: ${t.message}"),
                 elapsedMs = elapsedMs,
             )
         } finally {

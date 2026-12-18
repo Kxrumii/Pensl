@@ -1,5 +1,7 @@
 package id.voca.audio.ui.practice
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -34,7 +36,7 @@ data class ProjectEditorUiState(
     val referenceType: ReferenceType = ReferenceType.NONE,
     val referenceFileName: String? = null,
     val referenceDisplayName: String? = null,
-    val statusNotice: String? = null,
+    val statusNotice: UiText? = null,
     val isCompleted: Boolean = false,
 )
 
@@ -133,7 +135,7 @@ class ProjectEditorViewModel(
             }
             if (resolved == null) {
                 _uiState.update {
-                    it.copy(statusNotice = "Tipe file referensi tidak didukung. Gunakan PDF, Gambar, atau Audio.")
+                    it.copy(statusNotice = UiText.of(R.string.project_ref_unsupported))
                 }
                 return@launch
             }
@@ -151,11 +153,11 @@ class ProjectEditorViewModel(
                         referenceType = type,
                         referenceFileName = importedFile.name,
                         referenceDisplayName = displayName,
-                        statusNotice = "Referensi tersimpan lokal: $displayName",
+                        statusNotice = UiText.of(R.string.project_ref_saved_fmt, displayName),
                     )
                 }
             }.onFailure { err ->
-                _uiState.update { it.copy(statusNotice = "Gagal menyalin referensi: ${err.message}") }
+                _uiState.update { it.copy(statusNotice = UiText.of(R.string.project_ref_copy_failed_fmt, err.message ?: "")) }
             }
         }
     }

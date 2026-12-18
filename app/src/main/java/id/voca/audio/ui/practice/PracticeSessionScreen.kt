@@ -1,5 +1,6 @@
 package id.voca.audio.ui.practice
 
+import id.voca.audio.core.text.asString
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -76,7 +77,6 @@ fun PracticeSessionScreen(
     val captureState by viewModel.recordingController.state.collectAsStateWithLifecycle()
 
     var showBackConfirm by remember { mutableStateOf(false) }
-    val shortRecordingNotice = stringResource(R.string.studio_short_recording_discarded)
 
     KeepScreenOn(enabled = captureState.isRecording || uiState.isTimerOnlyRunning)
 
@@ -178,7 +178,7 @@ fun PracticeSessionScreen(
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = notice,
+                            text = notice.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(12.dp),
                         )
@@ -316,7 +316,7 @@ fun PracticeSessionScreen(
 
                                         Button(
                                             enabled = !uiState.isSavingAnalysis,
-                                            onClick = { viewModel.stopAndAnalyze(shortRecordingNotice) },
+                                            onClick = { viewModel.stopAndAnalyze() },
                                         ) {
                                             Text(text = stringResource(R.string.session_finish_analyze))
                                         }
@@ -325,7 +325,7 @@ fun PracticeSessionScreen(
 
                                 if (uiState.pendingSectionMarkers.isNotEmpty()) {
                                     Text(
-                                        text = "Bagian ditandai: ${uiState.pendingSectionMarkers.size}",
+                                        text = stringResource(R.string.markers_marked_fmt, uiState.pendingSectionMarkers.size),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )

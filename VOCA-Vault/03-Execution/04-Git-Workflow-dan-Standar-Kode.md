@@ -108,7 +108,7 @@ Gunakan Conventional Commits agar maksud perubahan mudah dibaca. Gunakan scope y
 
 ```text
 fix(audio): fitur memulihkan rekaman terputus saat aplikasi dibuka
-feat(i18n): dukungan values-en dan localeConfig
+feat(i18n): terjemahan English dan localeConfig
 test(data): tes migrasi Room v1 ke v2
 chore(ci): pembaruan versi GitHub Actions
 docs(vault): sinkronisasi dokumen dengan arah desain
