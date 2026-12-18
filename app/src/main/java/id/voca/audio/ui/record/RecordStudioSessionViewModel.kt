@@ -43,6 +43,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 data class RecordStudioUiState(
+    /** True setelah rekaman yang dibuka dari Riwayat selesai dimuat (langsung true untuk rekaman baru). */
+    val loaded: Boolean = false,
     val activeSession: RecordingSessionEntity? = null,
     val rawFile: File? = null,
     val studioFile: File? = null,
@@ -70,7 +72,7 @@ class RecordStudioSessionViewModel(
     private val appContext: Context,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RecordStudioUiState())
+    private val _uiState = MutableStateFlow(RecordStudioUiState(loaded = sessionId <= 0L))
     val uiState: StateFlow<RecordStudioUiState> = _uiState.asStateFlow()
 
     val abPlayer = SyncedAbAudioPlayer(viewModelScope)
@@ -101,9 +103,10 @@ class RecordStudioSessionViewModel(
                         runCatching { StudioPreset.valueOf(presetName) }.getOrDefault(StudioPreset.NATURAL_CLEAN)
                     } ?: StudioPreset.NATURAL_CLEAN
 
-                    if (loadedRaw != null && loadedStudio != null) {
+                    // Tanpa hasil Studio, pemutar memuat rekaman mentah di kedua sisi supaya bisa langsung diputar.
+                    if (loadedRaw != null) {
                         withContext(Dispatchers.IO) {
-                            runCatching { abPlayer.load(loadedRaw, loadedStudio) }
+                            runCatching { abPlayer.load(loadedRaw, loadedStudio ?: loadedRaw) }
                         }
                     }
 
@@ -115,8 +118,11 @@ class RecordStudioSessionViewModel(
                             selectedModel = loadedModel,
                             selectedPreset = loadedPreset,
                             applyDsp = loaded.appliedDspPreset != StudioProcessingCoordinator.DSP_NONE,
+                            loaded = true,
                         )
                     }
+                } else {
+                    _uiState.update { it.copy(loaded = true) }
                 }
             }
         }
@@ -251,6 +257,7 @@ class RecordStudioSessionViewModel(
                 endedAt = endedAt,
             )
             val insertedId = withContext(Dispatchers.IO) { sessionRepository.insertSession(entity) }
+            withContext(Dispatchers.IO) { runCatching { abPlayer.load(result.file, result.file) } }
             _uiState.update {
                 it.copy(
                     activeSession = entity.copy(id = insertedId),

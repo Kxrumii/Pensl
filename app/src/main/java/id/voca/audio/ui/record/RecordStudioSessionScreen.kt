@@ -9,6 +9,25 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ManagedActivityResultLauncher
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.State
+import androidx.compose.runtime.saveable.rememberSaveable
+import id.voca.audio.core.audio.CaptureState
+import id.voca.audio.ui.components.RecordHeroButton
+import id.voca.audio.ui.theme.VocaMotion
+import id.voca.audio.ui.theme.VocaTokens
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +93,13 @@ import id.voca.dsp.StudioPreset
 import java.util.Locale
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+private enum class RecordStep { RECORD, ENHANCE, RESULT }
+
+/**
+ * Satu layar untuk seluruh alur rekaman, dengan tiga langkah di dalamnya: rekam (siap, merekam,
+ * selesai), perbaiki suara, dan hasil. Langkah berpindah di tempat tanpa mengganti rute, dan
+ * pemutar serta ekspor tersedia sejak rekaman selesai.
+ */
 @Composable
 fun RecordStudioSessionScreen(
     sessionId: Long,
@@ -90,19 +115,36 @@ fun RecordStudioSessionScreen(
     )
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val captureState by viewModel.recordingController.state.collectAsStateWithLifecycle()
+    // Hanya status merekam yang dibaca di sini. Waktu dan level dibaca oleh panel yang menampilkannya,
+    // supaya seluruh layar tidak dikomposisi ulang tiap pembaruan level.
+    val isRecording by remember(viewModel) {
+        viewModel.recordingController.state.map { it.isRecording }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
     val modelStates by viewModel.modelsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val readyModels = remember(modelStates) {
         modelStates.filter { it.status == ModelDownloadStatus.READY }.map { it.spec.model }
     }
-    val abState by viewModel.abPlayer.state.collectAsStateWithLifecycle()
 
+    var step by rememberSaveable { mutableStateOf(RecordStep.RECORD) }
+    var routed by rememberSaveable { mutableStateOf(false) }
     var showBackConfirmDialog by remember { mutableStateOf(false) }
 
-    KeepScreenOn(enabled = captureState.isRecording)
+    KeepScreenOn(enabled = isRecording)
 
     LaunchedEffect(readyModels) {
         viewModel.syncReadyModels(readyModels)
+    }
+
+    // Rekaman yang dibuka dari Riwayat dan sudah punya hasil Studio langsung membuka Hasil.
+    LaunchedEffect(uiState.loaded) {
+        if (uiState.loaded && !routed) {
+            routed = true
+            if (sessionId > 0L && uiState.studioFile != null) step = RecordStep.RESULT
+        }
+    }
+    // Setelah pemrosesan selesai, tampilkan hasilnya.
+    LaunchedEffect(uiState.processingReport) {
+        if (uiState.processingReport != null && step == RecordStep.ENHANCE) step = RecordStep.RESULT
     }
 
     var hasRecordPermission by remember {
@@ -117,6 +159,19 @@ fun RecordStudioSessionScreen(
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { _ -> }
+
+    fun startRecordingWithNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notifGranted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!notifGranted) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        viewModel.startRecording()
+    }
 
     val recordPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -145,9 +200,10 @@ fun RecordStudioSessionScreen(
         if (uri != null) viewModel.exportM4a(uri)
     }
 
-    BackHandler(enabled = captureState.isRecording) {
-        showBackConfirmDialog = true
-    }
+    // Back: saat merekam minta konfirmasi, di langkah dalam kembali satu langkah.
+    BackHandler(enabled = isRecording) { showBackConfirmDialog = true }
+    BackHandler(enabled = !isRecording && step == RecordStep.RESULT) { step = RecordStep.ENHANCE }
+    BackHandler(enabled = !isRecording && step == RecordStep.ENHANCE) { step = RecordStep.RECORD }
 
     if (showBackConfirmDialog) {
         AlertDialog(
@@ -172,168 +228,313 @@ fun RecordStudioSessionScreen(
         )
     }
 
+    val baseName = (uiState.activeSession?.displayTitle() ?: "voca_studio")
+        .lowercase(Locale.US)
+        .replace(Regex("[^a-z0-9]+"), "_")
+        .trim('_')
+        .ifBlank { "voca_studio" }
+    val canExport = (uiState.studioFile?.exists() == true) || (uiState.rawFile?.exists() == true)
+
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(
-            title = uiState.activeSession?.displayTitle() ?: stringResource(R.string.studio_title),
+            title = when (step) {
+                RecordStep.RECORD -> uiState.activeSession?.displayTitle() ?: stringResource(R.string.studio_title)
+                RecordStep.ENHANCE -> stringResource(R.string.record_stage_enhance_title)
+                RecordStep.RESULT -> stringResource(R.string.record_stage_result_title)
+            },
             onBack = {
-                if (captureState.isRecording) {
-                    showBackConfirmDialog = true
-                } else {
-                    onNavigateBack()
+                when {
+                    isRecording -> showBackConfirmDialog = true
+                    step == RecordStep.RESULT -> step = RecordStep.ENHANCE
+                    step == RecordStep.ENHANCE -> step = RecordStep.RECORD
+                    else -> onNavigateBack()
                 }
             },
         )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+        uiState.statusNotice?.let { notice ->
+            VocaPanel(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(12.dp),
+            ) {
+                Text(text = notice.asString(), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        if (uiState.loaded) {
+            AnimatedContent(
+                targetState = step,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    (fadeIn(VocaMotion.enter(VocaMotion.Medium)) + scaleIn(VocaMotion.enter(VocaMotion.Medium), initialScale = 0.97f))
+                        .togetherWith(fadeOut(VocaMotion.exit()))
+                },
+                label = "recordStep",
+            ) { current ->
+                when (current) {
+                    RecordStep.RECORD -> RecordStage(
+                        viewModel = viewModel,
+                        uiState = uiState,
+                        isRecording = isRecording,
+                        hasRecordPermission = hasRecordPermission,
+                        onRequestPermission = { recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                        onStartRecording = ::startRecordingWithNotificationPermission,
+                        onEnhance = { step = RecordStep.ENHANCE },
+                        canExport = canExport,
+                        onSaveM4a = { exportM4aLauncher.launch("$baseName.m4a") },
+                        onSaveWav = { exportWavLauncher.launch("$baseName.wav") },
+                    )
+                    RecordStep.ENHANCE -> EnhanceStage(
+                        viewModel = viewModel,
+                        uiState = uiState,
+                        isRecording = isRecording,
+                        readyModels = readyModels,
+                        onOpenModelManager = onOpenModelManager,
+                    )
+                    RecordStep.RESULT -> ResultStage(
+                        viewModel = viewModel,
+                        uiState = uiState,
+                        canExport = canExport,
+                        baseName = baseName,
+                        exportWavLauncher = exportWavLauncher,
+                        exportM4aLauncher = exportM4aLauncher,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Langkah rekam: siap merekam, sedang merekam, atau rekaman selesai dengan pemutar dan ekspor. */
+@Composable
+private fun RecordStage(
+    viewModel: RecordStudioSessionViewModel,
+    uiState: RecordStudioUiState,
+    isRecording: Boolean,
+    hasRecordPermission: Boolean,
+    onRequestPermission: () -> Unit,
+    onStartRecording: () -> Unit,
+    onEnhance: () -> Unit,
+    canExport: Boolean,
+    onSaveM4a: () -> Unit,
+    onSaveWav: () -> Unit,
+) {
+    val context = LocalContext.current
+    val phase = when {
+        isRecording -> 1
+        uiState.rawFile != null -> 2
+        else -> 0
+    }
+    AnimatedContent(
+        targetState = phase,
+        transitionSpec = {
+            (fadeIn(VocaMotion.enter(VocaMotion.Medium)) + scaleIn(VocaMotion.enter(VocaMotion.Medium), initialScale = 0.96f))
+                .togetherWith(fadeOut(VocaMotion.exit()))
+        },
+        label = "recordPhase",
+    ) { current ->
+        when (current) {
+            1 -> RecordingPhase(viewModel = viewModel)
+            2 -> DonePhase(
+                viewModel = viewModel,
+                uiState = uiState,
+                hasRecordPermission = hasRecordPermission,
+                onRequestPermission = onRequestPermission,
+                onStartRecording = onStartRecording,
+                onEnhance = onEnhance,
+                canExport = canExport && !uiState.isProcessing,
+                onSaveM4a = onSaveM4a,
+                onSaveWav = onSaveWav,
+            )
+            else -> Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (!hasRecordPermission) PermissionPanel(onRequestPermission = onRequestPermission, context = context)
+                Spacer(Modifier.height(24.dp))
+                NumericText(text = formatClock(0L), style = MaterialTheme.typography.displaySmall)
+                Spacer(Modifier.height(16.dp))
+                RecordHeroButton(
+                    label = stringResource(R.string.studio_action_record),
+                    onClick = if (hasRecordPermission) onStartRecording else onRequestPermission,
+                    size = 168.dp,
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.record_idle_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = stringResource(R.string.record_idle_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionPanel(onRequestPermission: () -> Unit, context: android.content.Context) {
+    VocaPanel(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.studio_permission_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.studio_permission_rationale),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VocaButton(onClick = onRequestPermission) {
+                    Text(text = stringResource(R.string.studio_permission_grant))
+                }
+                VocaOutlinedButton(
+                    onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        )
+                        context.startActivity(intent)
+                    },
+                ) {
+                    Text(text = stringResource(R.string.studio_permission_settings))
+                }
+            }
+        }
+    }
+}
+
+/** Sedang merekam: waktu, level, jeda atau lanjut, dan berhenti. Hanya panel ini yang membaca waktu dan level. */
+@Composable
+private fun RecordingPhase(viewModel: RecordStudioSessionViewModel) {
+    val capture by viewModel.recordingController.state.collectAsStateWithLifecycle()
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.record_recording_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = VocaTokens.extras.recordText,
+        )
+        NumericText(text = formatClock(capture.elapsedMs), style = MaterialTheme.typography.displayMedium)
+        if (capture.audioSourceLabel.isNotBlank()) {
+            Text(
+                text = capture.audioSourceLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        val levelDesc = stringResource(R.string.pb_level_desc)
+        LevelMeter(
+            level = capture.levelNormalized,
+            modifier = Modifier.semantics { contentDescription = levelDesc },
+        )
+        capture.errorMessage?.let { err ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = err.asString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Spacer(Modifier.height(32.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!hasRecordPermission) {
-                item {
-                    VocaPanel(modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(R.string.studio_permission_title),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = stringResource(R.string.studio_permission_rationale),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                VocaButton(
-                                    onClick = {
-                                        recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    },
-                                ) {
-                                    Text(text = stringResource(R.string.studio_permission_grant))
-                                }
-                                VocaOutlinedButton(
-                                    onClick = {
-                                        val intent = Intent(
-                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                            Uri.fromParts("package", context.packageName, null),
-                                        )
-                                        context.startActivity(intent)
-                                    },
-                                ) {
-                                    Text(text = stringResource(R.string.studio_permission_settings))
-                                }
-                            }
-                        }
-                    }
-                }
+            VocaOutlinedButton(onClick = viewModel::togglePauseResume) {
+                Icon(
+                    painter = painterResource(if (capture.isPaused) R.drawable.ic_play else R.drawable.ic_pause),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(if (capture.isPaused) R.string.studio_action_resume else R.string.studio_action_pause),
+                    modifier = Modifier.padding(start = 6.dp),
+                )
             }
+            RecordButton(
+                recording = true,
+                label = stringResource(R.string.studio_action_stop_save),
+                onClick = { viewModel.stopAndSaveRecording() },
+            )
+        }
+    }
+}
 
-            uiState.statusNotice?.let { notice ->
-                item {
-                    VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
-                        Text(
-                            text = notice.asString(),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
+/** Rekaman selesai: pemutar, lalu Perbaiki suara sebagai aksi utama, simpan langsung, dan rekam ulang. */
+@Composable
+private fun DonePhase(
+    viewModel: RecordStudioSessionViewModel,
+    uiState: RecordStudioUiState,
+    hasRecordPermission: Boolean,
+    onRequestPermission: () -> Unit,
+    onStartRecording: () -> Unit,
+    onEnhance: () -> Unit,
+    canExport: Boolean,
+    onSaveM4a: () -> Unit,
+    onSaveWav: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = stringResource(R.string.record_done_title), style = MaterialTheme.typography.titleLarge)
+            NumericText(
+                text = formatClock(uiState.activeSession?.recordedAudioDurationMs ?: 0L),
+                style = MaterialTheme.typography.displaySmall,
+            )
+        }
+        RecordPlayer(player = viewModel.abPlayer, waveformPeaksCsv = uiState.activeSession?.waveformPeaksCsv)
+
+        VocaButton(onClick = onEnhance, enabled = !uiState.isProcessing, modifier = Modifier.fillMaxWidth()) {
+            Text(text = stringResource(R.string.record_enhance_cta), textAlign = TextAlign.Center)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            VocaOutlinedButton(onClick = onSaveM4a, enabled = canExport, modifier = Modifier.weight(1f)) {
+                Icon(painter = painterResource(R.drawable.ic_export), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(text = stringResource(R.string.record_save_m4a), modifier = Modifier.padding(start = 6.dp), textAlign = TextAlign.Center)
             }
-
-            // Bagian 1: rekam 48 kHz
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionLabel(text = stringResource(R.string.studio_step_record))
-
-                    val displayedMs = when {
-                        captureState.isRecording -> captureState.elapsedMs
-                        uiState.activeSession != null -> uiState.activeSession!!.recordedAudioDurationMs
-                        else -> 0L
-                    }
-                    NumericText(
-                        text = formatDurationMs(displayedMs),
-                        style = MaterialTheme.typography.displaySmall,
-                    )
-
-                    if (captureState.audioSourceLabel.isNotBlank()) {
-                        Text(
-                            text = captureState.audioSourceLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    val levelDesc = stringResource(R.string.pb_level_desc)
-                    LevelMeter(
-                        level = if (captureState.isRecording) captureState.levelNormalized else 0f,
-                        modifier = Modifier.semantics { contentDescription = levelDesc },
-                    )
-
-                    captureState.errorMessage?.let { err ->
-                        Text(
-                            text = err.asString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (!captureState.isRecording) {
-                            RecordButton(
-                                recording = false,
-                                label = stringResource(R.string.studio_action_record),
-                                enabled = hasRecordPermission && !uiState.isProcessing,
-                                onClick = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        val notifGranted = ContextCompat.checkSelfPermission(
-                                            context,
-                                            Manifest.permission.POST_NOTIFICATIONS,
-                                        ) == PackageManager.PERMISSION_GRANTED
-                                        if (!notifGranted) {
-                                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        }
-                                    }
-                                    viewModel.startRecording()
-                                },
-                            )
-                        } else {
-                            VocaOutlinedButton(onClick = viewModel::togglePauseResume) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (captureState.isPaused) R.drawable.ic_play else R.drawable.ic_pause,
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = stringResource(
-                                        if (captureState.isPaused) {
-                                            R.string.studio_action_resume
-                                        } else {
-                                            R.string.studio_action_pause
-                                        },
-                                    ),
-                                    modifier = Modifier.padding(start = 6.dp),
-                                )
-                            }
-
-                            RecordButton(
-                                recording = true,
-                                label = stringResource(R.string.studio_action_stop_save),
-                                onClick = { viewModel.stopAndSaveRecording() },
-                            )
-                        }
-                    }
-                }
+            VocaOutlinedButton(onClick = onSaveWav, enabled = canExport, modifier = Modifier.weight(1f)) {
+                Icon(painter = painterResource(R.drawable.ic_export), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(text = stringResource(R.string.record_save_wav), modifier = Modifier.padding(start = 6.dp), textAlign = TextAlign.Center)
             }
+        }
+        TextButton(
+            onClick = if (hasRecordPermission) onStartRecording else onRequestPermission,
+            enabled = !uiState.isProcessing,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Text(text = stringResource(R.string.record_again))
+        }
+    }
+}
 
-            // Bagian 2: pilihan model Noise Reduction (hanya yang sudah diunduh)
-            item {
+/** Langkah Perbaiki suara. Isinya masih kontrol lama dan didesain ulang di issue berikutnya. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EnhanceStage(
+    viewModel: RecordStudioSessionViewModel,
+    uiState: RecordStudioUiState,
+    isRecording: Boolean,
+    readyModels: List<id.voca.audio.core.audio.DenoiserModel>,
+    onOpenModelManager: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionLabel(text = stringResource(R.string.studio_step_denoiser))
 
@@ -385,10 +586,8 @@ fun RecordStudioSessionScreen(
                         )
                     }
                 }
-            }
-
-            // Bagian 3: efek DSP dan tombol proses
-            item {
+        }
+        item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel(text = stringResource(R.string.studio_step_dsp))
 
@@ -453,7 +652,7 @@ fun RecordStudioSessionScreen(
                     VocaButton(
                         enabled = currentRaw != null &&
                             currentRaw.exists() &&
-                            !captureState.isRecording &&
+                            !isRecording &&
                             !uiState.isProcessing &&
                             (uiState.applyDsp || uiState.selectedModel != null),
                         onClick = viewModel::processStudioAudio,
@@ -543,10 +742,28 @@ fun RecordStudioSessionScreen(
                         }
                     }
                 }
-            }
+        }
+    }
+}
 
-            // Bagian 4: A/B player dan export
-            item {
+/** Langkah Hasil: A/B dan ekspor. Isinya masih kontrol lama dan didesain ulang di issue berikutnya. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResultStage(
+    viewModel: RecordStudioSessionViewModel,
+    uiState: RecordStudioUiState,
+    canExport: Boolean,
+    baseName: String,
+    exportWavLauncher: ManagedActivityResultLauncher<String, Uri?>,
+    exportM4aLauncher: ManagedActivityResultLauncher<String, Uri?>,
+) {
+    val abState by viewModel.abPlayer.state.collectAsStateWithLifecycle()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel(text = stringResource(R.string.studio_step_ab_export))
 
@@ -677,7 +894,6 @@ fun RecordStudioSessionScreen(
                         }
                     }
                 }
-            }
         }
     }
 }
@@ -744,9 +960,4 @@ private fun formatDb(value: Double, pattern: String): String {
     return String.format(Locale.getDefault(), pattern, value)
 }
 
-private fun formatDurationMs(ms: Long): String {
-    val totalSec = (ms / 1_000L).coerceAtLeast(0L)
-    val minutes = totalSec / 60L
-    val seconds = totalSec % 60L
-    return String.format(Locale.US, "%02d:%02d", minutes, seconds)
-}
+private fun formatDurationMs(ms: Long): String = formatClock(ms)
