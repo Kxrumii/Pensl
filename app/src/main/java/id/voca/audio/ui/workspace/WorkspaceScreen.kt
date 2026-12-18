@@ -229,7 +229,7 @@ fun WorkspaceScreen(
                     modifier = Modifier.widthIn(max = 140.dp),
                 ) {
                     Text(
-                        text = stringResource(if (state.practiceMode) R.string.workspace_edit_mode else R.string.workspace_practice_mode),
+                        text = stringResource(if (state.practiceMode) R.string.workspace_edit_mode else R.string.workspace_edit_done),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )
@@ -315,6 +315,11 @@ fun WorkspaceScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (state.practiceMode) {
+                    VocaOutlinedButton(onClick = { viewModel.setPracticeMode(false) }) {
+                        Text(stringResource(R.string.workspace_edit_mode))
+                    }
+                }
             } else {
                 CanvasGrid(
                     tools = tools,

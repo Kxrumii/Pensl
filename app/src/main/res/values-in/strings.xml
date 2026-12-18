@@ -235,7 +235,6 @@
     <string name="pages_delete_title">Hapus halaman?</string>
     <string name="pages_delete_body">\"%1$s\" beserta alatnya akan dihapus, termasuk berkas salinannya. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="pages_delete_confirm">Hapus</string>
-    <string name="workspace_practice_mode">Mode berlatih</string>
     <string name="workspace_edit_mode">Edit</string>
     <string name="workspace_layout_lock">Kunci layout</string>
     <string name="workspace_add_tool">Tambah alat</string>
@@ -399,4 +398,5 @@
     <string name="settings_model_licenses_desc">Pembuat dan lisensi model Noise Reduction.</string>
     <string name="recording_failed">Rekaman gagal. Coba lagi.</string>
     <string name="models_error_download">Unduhan gagal. Periksa koneksi lalu coba lagi.</string>
+    <string name="workspace_edit_done">Selesai</string>
 </resources>

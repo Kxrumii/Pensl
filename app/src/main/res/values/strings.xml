@@ -237,7 +237,6 @@
     <string name="pages_delete_title">Delete page?</string>
     <string name="pages_delete_body">\"%1$s\" and its tools will be deleted, including copied files. This cannot be undone.</string>
     <string name="pages_delete_confirm">Delete</string>
-    <string name="workspace_practice_mode">Practice mode</string>
     <string name="workspace_edit_mode">Edit</string>
     <string name="workspace_layout_lock">Lock layout</string>
     <string name="workspace_add_tool">Add tool</string>
@@ -404,4 +403,5 @@
     <string name="settings_model_licenses_desc">Authors and licenses of the Noise Reduction models.</string>
     <string name="recording_failed">Recording failed. Try again.</string>
     <string name="models_error_download">Download failed. Check your connection and try again.</string>
+    <string name="workspace_edit_done">Done</string>
 </resources>
