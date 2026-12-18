@@ -39,6 +39,7 @@ Hybrid Home (3 tab), project dengan banyak halaman, grid berbasis template denga
 | STT, WPM, kandidat filler, skor monotone, pitch | Perlu PoC dengan ambang numerik dan korpus berlabel. D-004 sampai D-007 SUPERSEDED |
 | Drag/resize bebas, Split, Freeform, Undo/Redo | Terlalu besar untuk tenggat. v1.1 atau lebih |
 | Smart Replace, Configurable Sync, mode Link dengan Relink, Tool/Project Preset | v1.1 |
+| Import audio dan konverter format, riwayat versi hasil Studio | v1.1 (D-057). Butuh decoder multi-format dan pilihan codec, serta tabel hasil baru dengan migrasi Room |
 | Video, A–B loop, voice command, pelacakan naskah | v1.3 atau lebih |
 | Akun, cloud sync, backend, leaderboard | Bertentangan dengan arah berjalan di perangkat |
 | Analisis kamera, kontak mata, gestur | Di luar produk |

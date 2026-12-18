@@ -2,7 +2,7 @@
 title: "Decision Log VOCA"
 type: decision-log
 status: active
-updated: 2026-12-18
+updated: 2026-12-19
 tags: [voca, decisions, governance]
 ---
 
@@ -73,6 +73,20 @@ Diambil saat pengerjaan mandiri dan dicatat di bagian "Keputusan sementara" tiap
 | D-049 | Studio punya tiga mode proses: Noise Reduction + DSP (bawaan), DSP saja, dan Noise Reduction saja. Pada mode terakhir hasil denoise hanya dipotong puncaknya ke ±1,0 lalu ditulis WAV 16-bit, tanpa HPF, gain, expander, EQ, kompresor, normalisasi, dan limiter. Pilihan disimpan lewat penanda `NONE` pada `appliedDspPreset`, bukan kolom baru | #48 (PR #49) | Menjadi alat diagnosis desis MossFormer2 pada suara pelan (perbaikannya belum dikerjakan, menunggu sampel rekaman ruang tenang) sekaligus pilihan pengguna. Tanpa migrasi Room. Di laporan, `inputLufs` disamakan dengan `outputLufs` dan `effectiveExpanderThresholdDb` berisi NaN, dan keduanya tidak ditampilkan. Kontrol DSP manual tetap v1.1 |
 | D-050 | Tinggi baris canvas mengikuti font scale (152 dp dikali 1,0 sampai 2,0). Alat disusun ulang dengan tahan lama lalu geser, menu ⋮ tetap jadi cadangan aksesibilitas. Timer dan Stopwatch punya opsi "Mulai bersama rekaman" (default nyala, kolom `timerStartsWithRecording`, Room versi 3). Timer yang tertaut tidak punya opsi ini | #50 (PR #51) | Tinggi tetap memotong kontrol di layar kecil dan font besar. Tidak ada auto-scroll saat geser, jarak jauh memakai menu ⋮. Saat rekaman dimulai, timer yang mengikuti di-reset lalu dijalankan supaya tiap take mulai dari awal |
 | D-051 | Identitas visual v1.0 memakai dua tema, Studio (gelap hangat, aksen amber) dan Paper (terang editorial, aksen teal), masing-masing terang dan gelap. Pengguna memilih Mode (System, Light, Dark) dan Tema (Auto, Studio, Paper) di Settings. Auto memakai Paper saat terang dan Studio saat gelap. Dynamic color dimatikan, tanpa color picker bebas. Font dibundel (Space Grotesk, JetBrains Mono, Newsreader, Instrument Sans, lisensi SIL OFL 1.1). Pilihan disimpan di DataStore dan dibaca sebelum layar pertama tampil | #54 (PR #55) | Tema bawaan Material 3 membuat tampilan seperti aplikasi sistem. Kontras empat skema dijaga `PaletteContrastTest` (teks 4,5:1, garis tepi 3:1). Color picker bebas berisiko kontras, aksen terpilih yang sudah diuji menyusul di v1.1. Studio terang dan Paper gelap diturunkan dari token yang sama tanpa mockup sendiri. Bisa dikunci ke satu tema tanpa mengubah data
+
+## Redesign UI/UX v1.0 (19 Desember 2026)
+
+Hasil audit tampilan di HP: Home dan Studio terlalu padat, ada istilah teknis yang tampil ke pengguna, dan tidak ada transisi antarlayar. Semua baris berstatus **ACCEPTED** sebagai keputusan produk dan belum diimplementasikan. Mockup arah visual ada di artifact privat yang dibagikan terpisah. D-042 sebagian digantikan oleh D-053 dan D-054 (tidak ada tab bawah lagi).
+
+| ID | Keputusan | Status | Alasan dan dampak |
+|---|---|---|---|
+| D-053 | Home berupa hub tanpa navbar dan tanpa scroll. Tombol Rekam dominan, "Lanjutkan latihan" satu kartu, lalu dua baris penuh lebar untuk Latihan dan Riwayat (judul, ringkasan, angka, dan panah). Pengaturan lewat ikon di pojok | ACCEPTED | Satu aksi utama per layar lebih mudah dipahami daripada tiga tombol sejajar. Baris dengan panah dan angka terasa bisa diketuk tanpa dijadikan kartu. Home dihitung dengan query `COUNT` dan satu project terakhir, bukan daftar penuh |
+| D-054 | Record satu layar dengan tiga state: Menunggu, Merekam, Selesai. Setelah rekaman, pemutar dan ekspor langsung (M4A atau WAV) ada di layar yang sama, plus tombol "Perbaiki suara". Quick Record polos tanpa alat latihan. Project tetap memakai alat latihan | ACCEPTED | Berkas mentah bisa diekspor tanpa pemrosesan karena ekspor memakai hasil Studio atau berkas mentah. Rekaman sudah otomatis ada di Riwayat, jadi tidak ada tombol "Simpan" tambahan |
+| D-055 | "Perbaiki suara" dipisah per tahap dengan default Auto. Pilihan model, mix, dan preset ada di Advanced yang terlipat. Model belum diunduh: unduh inline. Offline atau gagal: jatuh ke "Poles saja". Teks teknis (ID model, Hz, RTF, pesan exception) tidak tampil ke pengguna | ACCEPTED | Pengguna umum tidak perlu memilih model. Kontrol DSP manual tetap v1.1, mengikuti D-049 |
+| D-056 | Settings jadi hub empat baris (Tampilan, Noise Reduction, Penyimpanan, Tentang), tiap baris membuka sub-layar singkat. Model Noise Reduction bawaan bisa diubah di sana dan default-nya DPDFNet8 | ACCEPTED | Menghindari scroll panjang. Pemulihan file terputus pindah dari layar Models ke Penyimpanan. Satu kunci DataStore, tanpa migrasi |
+| D-057 | Latihan punya pencarian dan filter tipe preset seperti Riwayat. Riwayat versi hasil dan import audio ditunda ke v1.1 | ACCEPTED | Pola filter sudah ada di Riwayat dan tanpa perubahan skema. Riwayat versi butuh tabel baru (Room v4), batas jumlah versi, dan UI pager. Import butuh decoder multi-format, resampling, dan pilihan codec yang bisa menambah dependency. Layar Record Selesai dan layar Hasil dibuat supaya nanti bisa menerima sumber lain dan beberapa versi |
+| D-058 | Motion memakai token satu berkas (150, 280, 400 ms), menghormati skala animasi sistem, dan memakai API native Compose. Anggaran performa: cold start 1,2 detik atau kurang, jank 5% atau kurang, dan Baseline Profile dengan plugin `androidx.baselineprofile` | ACCEPTED | Transisi menunjukkan hubungan antarlayar dan bisa dibatalkan. Bila profil gagal dibuat atau tidak ada hasil berarti, tidak dipakai dan dicatat apa adanya. Plugin dicatat di Tech Stack |
+| D-059 | Ikon launcher sementara memakai aset stok Canva dan tidak boleh ikut rilis. Nama aplikasi dan logo final diputuskan menjelang rilis | ACCEPTED | Logo final dibuat sendiri. Mengganti nama murah karena `applicationId` tetap `app.project.kel2` |
 
 ## Keputusan lama yang tidak berlaku
 
