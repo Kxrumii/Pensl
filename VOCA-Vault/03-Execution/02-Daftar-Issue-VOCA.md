@@ -87,6 +87,11 @@ Semua PR berikut di-merge dengan squash ke `main`. PR yang bertumpuk di-rebase k
 | #16 | #33 | Ukuran AAB dan kesiapan Play |
 | #15 | #34 | Privacy policy, jawaban Play Console, listing |
 | #12 | #35 | Ikon, splash, dan Predictive Back |
+| #46 | #47 | Pemrosesan Studio di foreground service |
+| #48 | #49 | Mode Noise Reduction saja |
+| #50 | #51 | Mekanik canvas dan Timer mulai bersama rekaman |
+| #52 | #53 | Istilah Noise Reduction |
+| #54 | #55 | Art direction Studio dan Paper |
 
 PR memakai `Refs`, bukan `Closes`, bila ada kriteria yang belum terpenuhi (umumnya uji di perangkat fisik), jadi issue-nya sengaja masih terbuka. Konflik saat merge hanya terjadi di dua berkas checklist rilis antara #31 dan #35, diselesaikan dengan mempertahankan hasil verifikasi dari #31 dan #33 serta catatan ikon dan Predictive Back dari #35.
 
