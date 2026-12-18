@@ -79,7 +79,8 @@ object LoudnessNormalizer {
         return NormalizationResult(out, inputLufs, gainDb)
     }
 
-    private fun applyKWeighting(samples: FloatArray, sampleRate: Int): DoubleArray {
+    /** Dua tahap K-weighting BS.1770-4. Dipakai juga oleh pengukur streaming. */
+    internal fun createKWeightingFilters(sampleRate: Int): Pair<BiquadFilter, BiquadFilter> {
         val stage1: BiquadFilter
         val stage2: BiquadFilter
 
@@ -113,7 +114,11 @@ object LoudnessNormalizer {
                 q = 0.5003270373238773,
             )
         }
+        return stage1 to stage2
+    }
 
+    private fun applyKWeighting(samples: FloatArray, sampleRate: Int): DoubleArray {
+        val (stage1, stage2) = createKWeightingFilters(sampleRate)
         val out = DoubleArray(samples.size)
         for (i in samples.indices) {
             val s1 = stage1.processSample(samples[i].toDouble())

@@ -4,6 +4,17 @@ import id.voca.audio.R
 import id.voca.audio.core.text.UiText
 import android.util.Log
 import id.voca.dsp.NoiseFloorAnalyzer
+import id.voca.dsp.RawFloatFileSink
+import id.voca.dsp.RawFloatFileSource
+import id.voca.dsp.SampleSource
+import id.voca.dsp.StreamingNoiseFloorMeter
+import id.voca.dsp.StreamingStudioDspChain
+import id.voca.dsp.Wav16StreamSink
+import id.voca.dsp.WavStreamSource
+import id.voca.dsp.forEachBlock
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import id.voca.dsp.StudioDspChain
 import id.voca.dsp.StudioDspConfig
 import id.voca.dsp.StudioPreset
@@ -96,12 +107,23 @@ class StudioProcessingPipeline(
         val diagnosticNote: String?,
     )
 
+    private data class CachedStreamingDenoise(
+        val key: DenoiseCacheKey,
+        val file: File,
+        val diagnosticNote: String?,
+    )
+
     @Volatile
     private var cachedDenoise: CachedDenoise? = null
+
+    @Volatile
+    private var cachedStreamingDenoise: CachedStreamingDenoise? = null
 
     fun clearCache() {
         cachedDenoise?.diskFile?.delete()
         cachedDenoise = null
+        cachedStreamingDenoise?.file?.delete()
+        cachedStreamingDenoise = null
     }
 
     suspend fun processRecording(
@@ -112,6 +134,19 @@ class StudioProcessingPipeline(
         autoPostAiExpander: Boolean = true,
     ): ProcessingReport = withContext(Dispatchers.Default) {
         val totalStartNanos = System.nanoTime()
+        // Jalur streaming (memori tetap kecil): DSP-only dan denoiser Sherpa (GTCRN, DPDFNet).
+        // MossFormer2 masih memuat seluruh rekaman, jadi tetap dibatasi guard memori.
+        if (denoiseOptions == null || denoiseOptions.model.backend != DenoiserBackend.MOSSFORMER2) {
+            return@withContext processRecordingStreaming(
+                rawWavFile = rawWavFile,
+                preset = preset,
+                dspConfig = dspConfig,
+                denoiseOptions = denoiseOptions,
+                autoPostAiExpander = autoPostAiExpander,
+                totalStartNanos = totalStartNanos,
+                job = coroutineContext[Job],
+            )
+        }
         ensureFitsInMemory(rawWavFile)
         val wavData = WavCodec.readMono16Bit(rawWavFile)
         val rawSamples = wavData.samples
@@ -240,6 +275,187 @@ class StudioProcessingPipeline(
             peakAfterLimitDb = dspResult.peakAfterLimitDb,
             durationMs = durationMs,
         )
+    }
+
+    /**
+     * Pemrosesan per potongan: audio dibaca dari berkas dan ditulis ke berkas, jadi puncak heap tidak
+     * bergantung pada durasi rekaman. Hasilnya setara dengan jalur lama (lihat tes kesetaraan di `:dsp`).
+     * Denoiser Sherpa jalan per jendela dengan overlap-add, dan hasil antaranya disimpan sebagai berkas
+     * float32 (cache) supaya penyetelan DSP berikutnya tidak mengulang denoiser.
+     */
+    private fun processRecordingStreaming(
+        rawWavFile: File,
+        preset: StudioPreset,
+        dspConfig: StudioDspConfig,
+        denoiseOptions: DenoiseOptions?,
+        autoPostAiExpander: Boolean,
+        totalStartNanos: Long,
+        job: Job?,
+    ): ProcessingReport {
+        val rawSource = WavStreamSource(rawWavFile)
+        val sampleRate = rawSource.sampleRate
+        val rawNoiseFloorDb = noiseFloorOf(rawSource)
+        var workingSource: SampleSource = rawSource
+
+        var aiUsed = false
+        var aiCacheHit = false
+        var denoiseMs = 0L
+        var aiDiagnosticNote: String? = null
+        val aiStatusMessage: UiText
+
+        if (denoiseOptions != null) {
+            val supportsAttenLimit = denoiseOptions.model.backend == DenoiserBackend.SHERPA_DPDFNET
+            val effectiveLimit = if (supportsAttenLimit) denoiseOptions.attenuationLimitDb else 0f
+            val cacheKey = DenoiseCacheKey(
+                rawPath = rawWavFile.absolutePath,
+                rawLastModified = rawWavFile.lastModified(),
+                rawLength = rawWavFile.length(),
+                model = denoiseOptions.model,
+                attenuationLimitDb = effectiveLimit,
+                wetMix = denoiseOptions.wetMix,
+            )
+
+            val cached = cachedStreamingDenoise?.takeIf { it.key == cacheKey && it.file.exists() }
+            if (cached != null) {
+                workingSource = RawFloatFileSource(cached.file, sampleRate)
+                aiDiagnosticNote = cached.diagnosticNote
+                aiUsed = true
+                aiCacheHit = true
+                aiStatusMessage = UiText.of(R.string.denoise_cache_hit_fmt, denoiseOptions.model.displayName)
+            } else {
+                cachedStreamingDenoise?.file?.delete()
+                cachedStreamingDenoise = null
+                val denoisedFile = File(
+                    rawWavFile.parentFile,
+                    rawWavFile.nameWithoutExtension.removeSuffix("_raw") + "_denoised.f32",
+                )
+                val tmpFile = File(denoisedFile.parentFile, denoisedFile.name + ".tmp")
+                val result = try {
+                    RawFloatFileSink(tmpFile).use { sink ->
+                        sherpaDenoiser.denoiseStreaming(rawSource, sink, denoiseOptions) { job?.ensureActive() }
+                    }
+                } catch (e: Throwable) {
+                    tmpFile.delete()
+                    throw e
+                }
+
+                when (result) {
+                    is StreamingDenoiseResult.Success -> {
+                        denoisedFile.delete()
+                        if (!tmpFile.renameTo(denoisedFile)) {
+                            tmpFile.copyTo(denoisedFile, overwrite = true)
+                            tmpFile.delete()
+                        }
+                        workingSource = RawFloatFileSource(denoisedFile, sampleRate)
+                        denoiseMs = result.elapsedMs
+                        aiDiagnosticNote = result.diagnosticNote
+                        aiUsed = true
+                        cachedStreamingDenoise = CachedStreamingDenoise(cacheKey, denoisedFile, result.diagnosticNote)
+                        val mixPct = (denoiseOptions.wetMix * 100f).toInt()
+                        aiStatusMessage = if (!supportsAttenLimit) {
+                            UiText.of(R.string.denoise_active_mix_fmt, result.model.displayName, mixPct, result.elapsedMs)
+                        } else {
+                            val limit = if (denoiseOptions.attenuationLimitDb <= 0f) {
+                                UiText.of(R.string.denoise_limit_max)
+                            } else {
+                                UiText.of(R.string.denoise_limit_db_fmt, denoiseOptions.attenuationLimitDb.toInt())
+                            }
+                            UiText.of(R.string.denoise_active_limit_fmt, result.model.displayName, limit, mixPct, result.elapsedMs)
+                        }
+                    }
+                    is StreamingDenoiseResult.Failure -> {
+                        tmpFile.delete()
+                        denoiseMs = result.elapsedMs
+                        aiStatusMessage = result.reason
+                    }
+                }
+            }
+        } else {
+            aiStatusMessage = UiText.of(R.string.denoise_disabled)
+        }
+
+        val postAiNoiseFloorDb = if (aiUsed) noiseFloorOf(workingSource) else rawNoiseFloorDb
+        val aiDiffRatioDb = if (aiUsed) diffRatioDb(rawSource, workingSource) else null
+        Log.i(
+            TAG,
+            "Pipeline (streaming) summary: aiUsed=$aiUsed status=\"${aiStatusMessage}\" " +
+                "noiseFloor=${String.format(Locale.US, "%.1f->%.1f", rawNoiseFloorDb, postAiNoiseFloorDb)}dBFS " +
+                "aiDelta=${aiDiffRatioDb?.let { String.format(Locale.US, "%.1f dB", it) } ?: "N/A"} " +
+                "diag=${aiDiagnosticNote ?: "none"}",
+        )
+
+        val effectiveConfig = dspConfig.copy(autoExpanderThreshold = autoPostAiExpander)
+        val studioFile = File(
+            rawWavFile.parentFile,
+            rawWavFile.nameWithoutExtension.removeSuffix("_raw") + "_studio.wav",
+        )
+        val dspResult = Wav16StreamSink(studioFile, sampleRate).use { sink ->
+            StreamingStudioDspChain.process(workingSource, sink, effectiveConfig)
+        }
+
+        val totalMs = (System.nanoTime() - totalStartNanos) / 1_000_000L
+        val durationMs = (dspResult.sampleCount * 1000L) / sampleRate
+
+        return ProcessingReport(
+            rawFile = rawWavFile,
+            studioFile = studioFile,
+            preset = preset,
+            aiDenoiserRequested = denoiseOptions != null,
+            aiDenoiserUsed = aiUsed,
+            aiCacheHit = aiCacheHit,
+            aiStatusMessage = aiStatusMessage,
+            aiDiagnosticNote = aiDiagnosticNote,
+            aiDiffRatioDb = aiDiffRatioDb,
+            rawNoiseFloorDb = rawNoiseFloorDb,
+            postAiNoiseFloorDb = postAiNoiseFloorDb,
+            preGainDb = dspResult.preGainDb,
+            effectiveExpanderThresholdDb = dspResult.effectiveExpanderThresholdDb,
+            denoiseMs = denoiseMs,
+            dspMs = dspResult.elapsedMs,
+            totalMs = totalMs,
+            inputLufs = dspResult.inputLufs,
+            outputLufs = dspResult.outputLufs,
+            peakAfterLimitDb = dspResult.peakAfterLimitDb,
+            durationMs = durationMs,
+        )
+    }
+
+    private fun noiseFloorOf(source: SampleSource): Double {
+        val meter = StreamingNoiseFloorMeter(source.sampleRate)
+        source.forEachBlock(STREAM_BLOCK_SAMPLES) { meter.add(it) }
+        return meter.noiseFloorDb()
+    }
+
+    /** Sama dengan [computeDiffRatioDb] tetapi membaca dua sumber per potongan. */
+    private fun diffRatioDb(raw: SampleSource, processed: SampleSource): Double {
+        var count = 0L
+        var rawSq = 0.0
+        var diffSq = 0.0
+        val a = FloatArray(STREAM_BLOCK_SAMPLES)
+        val b = FloatArray(STREAM_BLOCK_SAMPLES)
+        raw.open().use { ra ->
+            processed.open().use { rb ->
+                while (true) {
+                    val na = ra.read(a)
+                    val nb = rb.read(b)
+                    if (na < 0 || nb < 0) break
+                    val n = minOf(na, nb)
+                    for (i in 0 until n) {
+                        val r = a[i].toDouble()
+                        val d = b[i].toDouble() - r
+                        rawSq += r * r
+                        diffSq += d * d
+                    }
+                    count += n
+                }
+            }
+        }
+        if (count == 0L) return -96.0
+        val rawRms = sqrt(rawSq / count)
+        val diffRms = sqrt(diffSq / count)
+        val ratio = diffRms / max(rawRms, 1e-12)
+        if (ratio <= 1e-12) return -96.0
+        return (20.0 * log10(ratio)).coerceIn(-96.0, 24.0)
     }
 
     suspend fun runBatchBenchmark(
@@ -554,5 +770,6 @@ class StudioProcessingPipeline(
     companion object {
         private const val TAG = "VocaDenoiser"
         private const val MAX_IN_MEMORY_CACHE_SAMPLES = 48_000 * 180
+        private const val STREAM_BLOCK_SAMPLES = 48_000
     }
 }

@@ -35,52 +35,78 @@ class PeakLimiter(
     }
 
     fun processInPlace(samples: FloatArray) {
-        val n = samples.size
-        if (n == 0) return
+        if (samples.isEmpty()) return
+        val out = Stream().process(samples, last = true)
+        System.arraycopy(out, 0, samples, 0, samples.size)
+    }
 
-        val requiredGain = DoubleArray(n) { i ->
-            val mag = abs(samples[i].toDouble())
-            if (mag > ceilingLinear) ceilingLinear / mag else 1.0
-        }
+    /**
+     * Versi streaming: menerima sinyal per potongan dan menghasilkan keluaran yang sama persis dengan
+     * [processInPlace] pada sinyal utuh. Karena limiter melihat [lookaheadSamples] ke depan, sampel
+     * terakhir tiap potongan ditahan sampai potongan berikutnya datang. Potongan terakhir harus
+     * dipanggil dengan `last = true` untuk mengeluarkan sisanya.
+     */
+    fun newStream(): Stream = Stream()
 
-        // Sliding-window minimum over [i .. min(n - 1, i + lookaheadSamples)] in O(n)
-        val lookaheadMinGain = DoubleArray(n)
-        val deque = IntArray(n)
-        var head = 0
-        var tail = 0
+    inner class Stream internal constructor() {
+        private var carry = FloatArray(0)
+        private var smoothedGain = 1.0
 
-        for (j in 0 until min(lookaheadSamples, n)) {
-            while (tail > head && requiredGain[deque[tail - 1]] >= requiredGain[j]) {
-                tail--
+        fun process(input: FloatArray, last: Boolean): FloatArray {
+            val local = if (carry.isEmpty()) input else carry + input
+            val n = local.size
+            val emit = if (last) n else (n - lookaheadSamples).coerceAtLeast(0)
+            if (emit == 0) {
+                carry = local.copyOf()
+                return FloatArray(0)
             }
-            deque[tail++] = j
-        }
 
-        for (i in 0 until n) {
-            val windowEnd = i + lookaheadSamples
-            if (windowEnd < n) {
-                while (tail > head && requiredGain[deque[tail - 1]] >= requiredGain[windowEnd]) {
+            val requiredGain = DoubleArray(n) { i ->
+                val mag = abs(local[i].toDouble())
+                if (mag > ceilingLinear) ceilingLinear / mag else 1.0
+            }
+
+            // Sliding-window minimum over [i .. min(n - 1, i + lookaheadSamples)] in O(n)
+            val lookaheadMinGain = DoubleArray(emit)
+            val deque = IntArray(n)
+            var head = 0
+            var tail = 0
+
+            for (j in 0 until min(lookaheadSamples, n)) {
+                while (tail > head && requiredGain[deque[tail - 1]] >= requiredGain[j]) {
                     tail--
                 }
-                deque[tail++] = windowEnd
+                deque[tail++] = j
             }
-            while (head < tail && deque[head] < i) {
-                head++
-            }
-            lookaheadMinGain[i] = requiredGain[deque[head]]
-        }
 
-        var smoothedGain = 1.0
-        for (i in 0 until n) {
-            val targetGain = lookaheadMinGain[i]
-            smoothedGain = if (targetGain < smoothedGain) {
-                attackCoeff * smoothedGain + (1.0 - attackCoeff) * targetGain
-            } else {
-                releaseCoeff * smoothedGain + (1.0 - releaseCoeff) * targetGain
+            for (i in 0 until emit) {
+                val windowEnd = i + lookaheadSamples
+                if (windowEnd < n) {
+                    while (tail > head && requiredGain[deque[tail - 1]] >= requiredGain[windowEnd]) {
+                        tail--
+                    }
+                    deque[tail++] = windowEnd
+                }
+                while (head < tail && deque[head] < i) {
+                    head++
+                }
+                lookaheadMinGain[i] = requiredGain[deque[head]]
             }
-            val effectiveGain = min(smoothedGain, requiredGain[i])
-            val limited = (samples[i].toDouble() * effectiveGain).coerceIn(-ceilingLinear, ceilingLinear)
-            samples[i] = limited.toFloat()
+
+            val out = FloatArray(emit)
+            for (i in 0 until emit) {
+                val targetGain = lookaheadMinGain[i]
+                smoothedGain = if (targetGain < smoothedGain) {
+                    attackCoeff * smoothedGain + (1.0 - attackCoeff) * targetGain
+                } else {
+                    releaseCoeff * smoothedGain + (1.0 - releaseCoeff) * targetGain
+                }
+                val effectiveGain = min(smoothedGain, requiredGain[i])
+                val limited = (local[i].toDouble() * effectiveGain).coerceIn(-ceilingLinear, ceilingLinear)
+                out[i] = limited.toFloat()
+            }
+            carry = if (emit < n) local.copyOfRange(emit, n) else FloatArray(0)
+            return out
         }
     }
 

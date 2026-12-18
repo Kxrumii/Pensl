@@ -81,12 +81,21 @@ Semua berkas sudah dicocokkan dengan SHA-256 di katalog sebelum diunggah ke `mod
 
 Dengan `largeHeap` (batas 576 MB), GTCRN memproses rekaman 3 menit (puncak 362 MB) dan guard menolak rekaman 4 menit. MossFormer2 tidak diukur karena membutuhkan RAM 6 GB dan emulator hanya punya 2 GB. Hasil ini dari emulator, bukan HP fisik; guard membaca `maxMemory()` tiap perangkat.
 
-Syarat untuk pemrosesan per potongan (#27, D-036):
+Pemrosesan per potongan (#27, D-036) sudah diterapkan untuk DSP saja, GTCRN, dan DPDFNet:
 
-- Tahap yang butuh statistik seluruh rekaman: auto pre-gain (LUFS dan puncak), ambang expander otomatis (noise floor), normalisasi loudness (LUFS terintegrasi), dan pengukuran akhir. Karena itu pemrosesan memakai dua lintasan: lintasan pertama membaca per potongan untuk menghitung statistik global, lintasan kedua memproses per potongan dan langsung menulis ke file.
-- Filter di tengah rantai (HPF, EQ, de-esser, kompresor, limiter) punya state yang harus dibawa antar potongan, atau potongan dibuat overlap, supaya tidak ada bunyi klik di sambungan.
-- `SherpaSpeechDenoiser` sekarang menerima seluruh array dan perlu diubah jadi per jendela dengan overlap-add. `MossFormerSpeechDenoiser` sudah memakai jendela 4 detik di dalam, tetapi masih menerima dan mengembalikan seluruh array.
-- Hasil mode per potongan harus setara dengan mode lama (selisih LUFS, puncak, dan noise floor dalam toleransi) dan didengar langsung di perangkat.
+- Rantai DSP berjalan dalam empat lintasan atas sumber dan tujuan sampel: statistik masukan (LUFS, puncak), noise floor untuk ambang expander otomatis, LUFS setelah kompresor, lalu normalisasi, limiter lookahead, dan penulisan WAV. Filter membawa state antar potongan, dan limiter menahan ekor lookahead di sambungan.
+- Peredam Noise Sherpa memproses jendela sekitar 19,2 detik dengan overlap 1 detik dan crossfade cosine. Hasil perantara disimpan sebagai berkas float32 (`*_denoised.f32`) yang sekaligus menjadi cache.
+- MossFormer2 tetap memakai jalur lama yang memuat seluruh rekaman dan dijaga `StudioMemoryGuard`. Keputusan sementara yang konservatif; jalur per potongan untuk model ini ditunda karena tidak bisa diukur di emulator (butuh RAM 6 GB).
+
+Hasil ukur di emulator (batas heap 576 MB dengan `largeHeap`, puncak heap Java):
+
+| Mode | Rekaman | Puncak heap Java | Native | Waktu |
+|---|---|---|---|---|
+| DSP saja | 1 / 10 / 20 menit | 3 / 5 / 6 MB | 0 | 3,7 / 33 / 66 detik |
+| GTCRN | 1 / 10 / 20 menit | 23 / 25 / 27 MB | 19 / 14 / 22 MB | 5,8 / 59 / 116 detik |
+| DPDFNet 48 kHz | 10 menit | 24 MB | 51 MB | 2 menit |
+
+Heap hampir tetap terhadap durasi. Kesetaraan dengan rantai lama diuji pada sinyal sintetis 70 sampai 90 detik: selisih LUFS keluaran 0,32 LU, puncak sama, noise floor selisih 0,2 dB, tidak ada klik di sambungan jendela. Dari jendela kedua, level per detik hasil Sherpa bisa berbeda sampai sekitar 6 dB dari pemrosesan utuh (state rekuren mulai ulang tiap jendela). Pada sinyal uji ini belum jelas seberapa besar pengaruhnya ke ucapan asli, jadi perlu didengar langsung di perangkat dengan ucapan nyata sebelum rilis.
 
 ## 4. Catatan validitas
 
