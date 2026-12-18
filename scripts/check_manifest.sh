@@ -19,15 +19,18 @@ if [[ ! -f "$APK_FILE" ]]; then
     exit 1
 fi
 
-# Izin yang boleh ada. Lima yang pertama dideklarasikan aplikasi, sisanya ditambahkan pustaka.
+# Izin yang boleh ada. Yang dideklarasikan aplikasi: mikrofon, notifikasi, internet, foreground service
+# (mikrofon, mediaProcessing, dataSync), dan WAKE_LOCK untuk pemrosesan Studio. Sisanya ditambahkan pustaka.
 ALLOWED_PERMISSIONS=(
     android.permission.RECORD_AUDIO
     android.permission.FOREGROUND_SERVICE
     android.permission.FOREGROUND_SERVICE_MICROPHONE
+    android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING  # pemrosesan Studio, Android 15+
+    android.permission.FOREGROUND_SERVICE_DATA_SYNC         # pemrosesan Studio, Android 14 ke bawah
     android.permission.POST_NOTIFICATIONS
     android.permission.INTERNET
     android.permission.ACCESS_NETWORK_STATE   # media3; juga dipakai peringatan jaringan berbayar (#10)
-    android.permission.WAKE_LOCK              # media3 ExoPlayer
+    android.permission.WAKE_LOCK              # pemrosesan Studio dan media3 ExoPlayer
     "$APP_ID.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"  # androidx.core
 )
 # Komponen yang boleh diekspor (exported=true).
@@ -78,6 +81,13 @@ if printf '%s\n' "$MANIFEST_TREE" | grep -q 'foregroundServiceType(0x01010599)=0
     echo "  OK    MicrophoneRecordingService bertipe microphone (0x80)"
 else
     echo "  GAGAL foregroundServiceType microphone tidak ditemukan"
+    FAIL=$((FAIL + 1))
+fi
+# mediaProcessing (0x2000) | dataSync (0x1) untuk StudioProcessingService.
+if printf '%s\n' "$MANIFEST_TREE" | grep -q 'foregroundServiceType(0x01010599)=0x00002001'; then
+    echo "  OK    StudioProcessingService bertipe mediaProcessing|dataSync (0x2001)"
+else
+    echo "  GAGAL foregroundServiceType mediaProcessing|dataSync tidak ditemukan"
     FAIL=$((FAIL + 1))
 fi
 

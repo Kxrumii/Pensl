@@ -282,6 +282,8 @@ class SherpaSpeechDenoiser(private val context: Context) {
         source: SampleSource,
         sink: SampleSink,
         options: DenoiseOptions = DenoiseOptions(),
+        totalSamples: Long = 0L,
+        onProgress: (Float) -> Unit = {},
         beforeWindow: () -> Unit = {},
     ): StreamingDenoiseResult {
         val modelFile = DenoiserModelStorage.resolveModelFile(context, options.model)
@@ -309,6 +311,9 @@ class SherpaSpeechDenoiser(private val context: Context) {
             ) { window ->
                 windows++
                 val denoised = engine.run(window, sampleRate)
+                if (totalSamples > 0L) {
+                    onProgress((windows.toDouble() * stepSamples(sampleRate) / totalSamples).toFloat().coerceIn(0f, 1f))
+                }
                 modelRate = denoised.sampleRate
                 val rateMatched = if (denoised.sampleRate > 0 && denoised.sampleRate != sampleRate) {
                     resampleCubic(denoised.samples, denoised.sampleRate, sampleRate)

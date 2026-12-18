@@ -58,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
 import id.voca.audio.core.audio.AbSource
 import id.voca.audio.core.audio.DenoiserBackend
+import id.voca.audio.core.audio.labelRes
 import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.common.KeepScreenOn
@@ -90,7 +91,7 @@ fun RecordStudioSessionScreen(
 
     var showBackConfirmDialog by remember { mutableStateOf(false) }
 
-    KeepScreenOn(enabled = captureState.isRecording || uiState.isProcessing)
+    KeepScreenOn(enabled = captureState.isRecording)
 
     LaunchedEffect(readyModels) {
         viewModel.syncReadyModels(readyModels)
@@ -480,7 +481,30 @@ fun RecordStudioSessionScreen(
                         }
 
                         if (uiState.isProcessing) {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            val progress = uiState.processingProgress
+                            val fraction = progress?.fraction
+                            if (fraction != null) {
+                                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                            if (progress != null) {
+                                val stage = stringResource(progress.stage.labelRes())
+                                Text(
+                                    text = progress.percent?.let {
+                                        stringResource(R.string.studio_processing_progress_fmt, stage, it)
+                                    } ?: stage,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.studio_processing_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(onClick = viewModel::cancelProcessing) {
+                                Text(text = stringResource(R.string.studio_processing_cancel))
+                            }
                         }
 
                         uiState.processingReport?.let { report ->

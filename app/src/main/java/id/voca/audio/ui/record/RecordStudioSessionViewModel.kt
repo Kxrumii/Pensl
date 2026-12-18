@@ -1,6 +1,7 @@
 package id.voca.audio.ui.record
 
 import id.voca.audio.core.text.UiText
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -9,10 +10,14 @@ import id.voca.audio.R
 import id.voca.audio.core.audio.AudioExporter
 import id.voca.audio.core.audio.DenoiseOptions
 import id.voca.audio.core.audio.DenoiserModel
+import id.voca.audio.core.audio.ProcessingProgress
 import id.voca.audio.core.audio.ProcessingReport
 import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.audio.StudioInputTooLongException
-import id.voca.audio.core.audio.StudioProcessingPipeline
+import id.voca.audio.core.audio.StudioProcessingCoordinator
+import id.voca.audio.core.audio.StudioProcessingRequest
+import id.voca.audio.core.audio.StudioProcessingService
+import id.voca.audio.core.audio.StudioProcessingState
 import id.voca.audio.core.audio.SyncedAbAudioPlayer
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.data.local.ModelDownloadStatus
@@ -29,6 +34,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,6 +52,7 @@ data class RecordStudioUiState(
     val selectedPreset: StudioPreset = StudioPreset.NATURAL_CLEAN,
     val autoPostAiExpander: Boolean = true,
     val isProcessing: Boolean = false,
+    val processingProgress: ProcessingProgress? = null,
     val processingReport: ProcessingReport? = null,
     val statusNotice: UiText? = null,
 )
@@ -53,9 +62,10 @@ class RecordStudioSessionViewModel(
     private val sessionRepository: RecordingSessionRepository,
     private val audioFileManager: AudioFileManager,
     private val modelManager: AiModelManager,
-    private val studioPipeline: StudioProcessingPipeline,
+    private val studioProcessing: StudioProcessingCoordinator,
     private val audioExporter: AudioExporter,
     val recordingController: RecordingSessionController,
+    private val appContext: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecordStudioUiState())
@@ -71,6 +81,7 @@ class RecordStudioSessionViewModel(
 
     init {
         observeRecording()
+        observeProcessing()
         if (sessionId > 0L) {
             viewModelScope.launch {
                 val loaded = withContext(Dispatchers.IO) { sessionRepository.getById(sessionId) }
@@ -257,56 +268,108 @@ class RecordStudioSessionViewModel(
         val targetRaw = state.rawFile ?: return
         if (!targetRaw.exists() || state.isProcessing) return
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isProcessing = true, statusNotice = null) }
-            abPlayer.stop()
-            runCatching {
-                val denoiseOpts = state.selectedModel?.let {
-                    DenoiseOptions(
-                        model = it,
-                        attenuationLimitDb = state.attenuationLimitDb,
-                        wetMix = state.wetMix,
-                    )
-                }
-                val report = studioPipeline.processRecording(
-                    rawWavFile = targetRaw,
-                    preset = state.selectedPreset,
-                    dspConfig = state.selectedPreset.toDspConfig(),
-                    denoiseOptions = denoiseOpts,
-                    autoPostAiExpander = state.autoPostAiExpander,
+        abPlayer.stop()
+        val request = StudioProcessingRequest(
+            sessionId = state.activeSession?.id ?: 0L,
+            rawFile = targetRaw,
+            preset = state.selectedPreset,
+            denoise = state.selectedModel?.let {
+                DenoiseOptions(
+                    model = it,
+                    attenuationLimitDb = state.attenuationLimitDb,
+                    wetMix = state.wetMix,
                 )
-                withContext(Dispatchers.IO) {
-                    abPlayer.load(targetRaw, report.studioFile)
-                }
-                state.activeSession?.let { current ->
-                    val updated = current.copy(
-                        studioAudioFileName = report.studioFile.name,
-                        appliedDenoiserModelId = if (report.aiDenoiserUsed) state.selectedModel?.name else null,
-                        appliedDspPreset = state.selectedPreset.name,
-                        outputLufs = report.outputLufs,
-                        peakAfterLimitDb = report.peakAfterLimitDb,
-                    )
-                    withContext(Dispatchers.IO) { sessionRepository.updateSession(updated) }
-                    updated
-                } to report
-            }.onSuccess { (updatedSession, report) ->
-                _uiState.update {
-                    it.copy(
-                        activeSession = updatedSession ?: it.activeSession,
-                        studioFile = report.studioFile,
-                        processingReport = report,
-                        isProcessing = false,
-                    )
-                }
-            }.onFailure { err ->
-                _uiState.update {
-                    it.copy(
-                        isProcessing = false,
-                        statusNotice = processingFailureNotice(err),
-                    )
+            },
+            autoPostAiExpander = state.autoPostAiExpander,
+        )
+        if (!studioProcessing.start(request)) {
+            _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_processing_busy)) }
+            return
+        }
+        _uiState.update { it.copy(isProcessing = true, statusNotice = null) }
+        // Proses jalan di scope aplikasi; service menjaganya tetap hidup di latar belakang.
+        StudioProcessingService.start(appContext)
+    }
+
+    fun cancelProcessing() {
+        studioProcessing.cancel()
+    }
+
+    /** True bila hasil/state pemrosesan ini milik rekaman yang sedang dibuka di layar. */
+    private fun belongsToThisScreen(request: StudioProcessingRequest): Boolean {
+        val current = _uiState.value
+        val activeId = current.activeSession?.id
+        return if (request.sessionId > 0L) {
+            request.sessionId == activeId
+        } else {
+            current.rawFile?.absolutePath == request.rawFile.absolutePath
+        }
+    }
+
+    private fun observeProcessing() {
+        viewModelScope.launch {
+            combine(
+                studioProcessing.state,
+                _uiState.map { it.activeSession?.id to it.rawFile?.absolutePath }.distinctUntilChanged(),
+            ) { state, _ -> state }.collect { state ->
+                when (state) {
+                    StudioProcessingState.Idle ->
+                        if (_uiState.value.isProcessing) {
+                            _uiState.update { it.copy(isProcessing = false, processingProgress = null) }
+                        }
+                    is StudioProcessingState.Running ->
+                        if (belongsToThisScreen(state.request)) {
+                            _uiState.update { it.copy(isProcessing = true, processingProgress = state.progress) }
+                        }
+                    is StudioProcessingState.Done ->
+                        if (belongsToThisScreen(state.request)) onProcessingDone(state)
+                    is StudioProcessingState.Failed ->
+                        if (belongsToThisScreen(state.request)) {
+                            _uiState.update {
+                                it.copy(
+                                    isProcessing = false,
+                                    processingProgress = null,
+                                    statusNotice = processingFailureNotice(state.error),
+                                )
+                            }
+                            studioProcessing.acknowledge(state.request)
+                        }
+                    is StudioProcessingState.Cancelled ->
+                        if (belongsToThisScreen(state.request)) {
+                            _uiState.update {
+                                it.copy(
+                                    isProcessing = false,
+                                    processingProgress = null,
+                                    statusNotice = UiText.of(
+                                        if (state.byTimeout) R.string.studio_processing_timeout else R.string.studio_processing_cancelled,
+                                    ),
+                                )
+                            }
+                            studioProcessing.acknowledge(state.request)
+                        }
                 }
             }
         }
+    }
+
+    private suspend fun onProcessingDone(done: StudioProcessingState.Done) {
+        val report = done.report
+        withContext(Dispatchers.IO) { runCatching { abPlayer.load(done.request.rawFile, report.studioFile) } }
+        val refreshed = if (done.request.sessionId > 0L) {
+            withContext(Dispatchers.IO) { sessionRepository.getById(done.request.sessionId) }
+        } else {
+            null
+        }
+        _uiState.update {
+            it.copy(
+                activeSession = refreshed ?: it.activeSession,
+                studioFile = report.studioFile,
+                processingReport = report,
+                isProcessing = false,
+                processingProgress = null,
+            )
+        }
+        studioProcessing.acknowledge(done.request)
     }
 
     private fun processingFailureNotice(err: Throwable): UiText = when (err) {
@@ -355,9 +418,10 @@ class RecordStudioSessionViewModel(
                         sessionRepository = container.sessionRepository,
                         audioFileManager = container.audioFileManager,
                         modelManager = container.modelManager,
-                        studioPipeline = container.studioPipeline,
+                        studioProcessing = container.studioProcessing,
                         audioExporter = container.audioExporter,
                         recordingController = container.recordingController,
+                        appContext = container.appContext,
                     ) as T
             }
     }

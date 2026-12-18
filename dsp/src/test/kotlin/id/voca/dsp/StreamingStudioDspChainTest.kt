@@ -163,4 +163,62 @@ class StreamingStudioDspChainTest {
         assertEquals(NoiseFloorAnalyzer.measureNoiseFloorDb(input, sampleRate), floor.noiseFloorDb(), 1e-9)
         assertEquals(NoiseFloorAnalyzer.measureRoomToneDb(input, sampleRate), room.noiseFloorDb(), 1e-9)
     }
+
+    @Test
+    fun progressReportsEveryPassFromZeroToOneInOrder() {
+        val input = synthesizeSpeechLike(durationSec = 5.0, seed = 11L)
+        val config = StudioPreset.NATURAL_CLEAN.toDspConfig()
+        val seen = ArrayList<Triple<Int, Int, Float>>()
+        val progress = StreamingProgress(
+            totalSamples = input.size.toLong(),
+            onProgress = { pass, count, fraction -> seen += Triple(pass, count, fraction) },
+        )
+        StreamingStudioDspChain.process(
+            ArraySampleSource(input, sampleRate), ArraySampleSink(), config, blockSamples = 12_000, progress = progress,
+        )
+
+        val passes = seen.map { it.first }.distinct()
+        assertEquals("lintasan harus berurutan dari 0", passes.indices.toList(), passes)
+        assertEquals(seen.first().second, passes.size)
+        for (pass in passes) {
+            val fractions = seen.filter { it.first == pass }.map { it.third }
+            assertEquals("lintasan $pass mulai dari 0", 0f, fractions.first(), 0f)
+            assertEquals("lintasan $pass selesai di 1", 1f, fractions.last(), 1e-4f)
+            assertTrue("lintasan $pass tidak turun", fractions.zipWithNext().all { (a, b) -> b >= a })
+        }
+    }
+
+    @Test
+    fun cancelCallbackStopsProcessingAndNothingMoreIsWritten() {
+        val input = synthesizeSpeechLike(durationSec = 5.0, seed = 12L)
+        val config = StudioPreset.NATURAL_CLEAN.toDspConfig()
+        var checks = 0
+        val sink = ArraySampleSink()
+        val progress = StreamingProgress(
+            totalSamples = input.size.toLong(),
+            checkCancelled = { if (++checks > 6) throw IllegalStateException("dibatalkan") },
+        )
+        val error = runCatching {
+            StreamingStudioDspChain.process(
+                ArraySampleSource(input, sampleRate), sink, config, blockSamples = 12_000, progress = progress,
+            )
+        }.exceptionOrNull()
+        assertTrue("harus berhenti oleh pembatalan", error is IllegalStateException)
+        assertEquals("tidak ada sampel yang sempat ditulis", 0, sink.toFloatArray().size)
+    }
+
+    @Test
+    fun skippedExpanderPassReducesPassCount() {
+        val input = synthesizeSpeechLike(durationSec = 3.0, seed = 13L)
+        val config = StudioPreset.NATURAL_CLEAN.toDspConfig().copy(autoExpanderThreshold = false)
+        var passCount = 0
+        val progress = StreamingProgress(
+            totalSamples = input.size.toLong(),
+            onProgress = { _, count, _ -> passCount = count },
+        )
+        StreamingStudioDspChain.process(
+            ArraySampleSource(input, sampleRate), ArraySampleSink(), config, blockSamples = 12_000, progress = progress,
+        )
+        assertEquals(3, passCount)
+    }
 }
