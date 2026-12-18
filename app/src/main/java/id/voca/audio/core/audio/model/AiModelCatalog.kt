@@ -1,5 +1,7 @@
 package id.voca.audio.core.audio.model
 
+import id.voca.audio.R
+import androidx.annotation.StringRes
 import id.voca.audio.core.audio.DenoiserModel
 
 data class AiModelSpec(
@@ -10,7 +12,7 @@ data class AiModelSpec(
     val sampleRateHz: Int,
     val minRecommendedRamGb: Int,
     val requiresHeavyDeviceWarning: Boolean,
-    val estimatedRtfNote: String,
+    @StringRes val estimatedRtfNoteRes: Int,
 )
 
 /**
@@ -26,7 +28,7 @@ object AiModelCatalog {
             sampleRateHz = 16_000,
             minRecommendedRamGb = 2,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNote = "~0.08x (ultra cepat)",
+            estimatedRtfNoteRes = R.string.model_gtcrn_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.DPDFNET_BASELINE,
@@ -36,7 +38,7 @@ object AiModelCatalog {
             sampleRateHz = 16_000,
             minRecommendedRamGb = 2,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNote = "~0.17x (cepat & alami)",
+            estimatedRtfNoteRes = R.string.model_dpdfnet_base_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.DPDFNET2_48K,
@@ -46,7 +48,7 @@ object AiModelCatalog {
             sampleRateHz = 48_000,
             minRecommendedRamGb = 4,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNote = "~0.45x (48 kHz penuh)",
+            estimatedRtfNoteRes = R.string.model_dpdfnet2_48k_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.DPDFNET8_16K,
@@ -56,7 +58,7 @@ object AiModelCatalog {
             sampleRateHz = 16_000,
             minRecommendedRamGb = 4,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNote = "~0.94x (paling halus)",
+            estimatedRtfNoteRes = R.string.model_dpdfnet8_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.MF2_48K_INT8,
@@ -66,7 +68,7 @@ object AiModelCatalog {
             sampleRateHz = 48_000,
             minRecommendedRamGb = 6,
             requiresHeavyDeviceWarning = true,
-            estimatedRtfNote = "~0.64–0.81x (Mode Pro outdoor, window 4 dtk)",
+            estimatedRtfNoteRes = R.string.model_mossformer2_int8_rtf,
         ),
     )
 

@@ -485,7 +485,7 @@ fun RecordStudioSessionScreen(
                         uiState.processingReport?.let { report ->
                             HorizontalDivider()
                             Text(
-                                text = report.aiStatusMessage,
+                                text = report.aiStatusMessage.asString(),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                             )

@@ -1,9 +1,10 @@
 package id.voca.audio.core.audio.model
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
-import java.util.Locale
 
 data class DeviceSpec(
     val totalRamBytes: Long,
@@ -15,8 +16,8 @@ data class DeviceSpec(
 }
 
 data class ModelDeviceWarning(
-    val title: String,
-    val message: String,
+    val reasons: List<UiText>,
+    val deviceSummary: UiText,
     val isHardRecommendedLimit: Boolean,
 )
 
@@ -44,28 +45,23 @@ class DeviceCapabilityChecker {
         if (!needsWarning) return null
 
         val sizeMb = spec.expectedSizeBytes.toDouble() / (1024.0 * 1024.0)
-        val deviceRamFormatted = String.format(Locale.US, "%.1f GB", device.totalRamGb)
         val archLabel = if (device.is64Bit) "64-bit" else "32-bit"
 
         val reasons = buildList {
             if (!device.is64Bit) {
-                add("Perangkat ini terdeteksi $archLabel; model berat dapat kehabisan memori.")
+                add(UiText.of(R.string.model_warn_32bit))
             }
             if (ramBelowMinimum) {
-                add("RAM terdeteksi $deviceRamFormatted, di bawah rekomendasi ${spec.minRecommendedRamGb} GB.")
+                add(UiText.of(R.string.model_warn_ram_fmt, device.totalRamGb, spec.minRecommendedRamGb))
             }
             if (spec.requiresHeavyDeviceWarning) {
-                add(
-                    "Model ini berukuran ${String.format(Locale.US, "%.1f MB", sizeMb)} " +
-                        "dan membutuhkan komputasi intensif (${spec.estimatedRtfNote}).",
-                )
+                add(UiText.of(R.string.model_warn_heavy_fmt, sizeMb, UiText.of(spec.estimatedRtfNoteRes)))
             }
         }
 
         return ModelDeviceWarning(
-            title = "Peringatan Ukuran & Performa Model",
-            message = reasons.joinToString(separator = "\n") +
-                "\n\nSpesifikasi perangkat: RAM $deviceRamFormatted, ${device.cpuCores} core CPU ($archLabel).",
+            reasons = reasons,
+            deviceSummary = UiText.of(R.string.model_warn_device_fmt, device.totalRamGb, device.cpuCores, archLabel),
             isHardRecommendedLimit = ramBelowMinimum || !device.is64Bit,
         )
     }

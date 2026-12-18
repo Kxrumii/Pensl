@@ -1,5 +1,7 @@
 package id.voca.audio.core.audio
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import android.util.Log
 import id.voca.dsp.NoiseFloorAnalyzer
 import id.voca.dsp.StudioDspChain
@@ -23,7 +25,7 @@ data class ProcessingReport(
     val aiDenoiserRequested: Boolean,
     val aiDenoiserUsed: Boolean,
     val aiCacheHit: Boolean,
-    val aiStatusMessage: String,
+    val aiStatusMessage: UiText,
     val aiDiagnosticNote: String? = null,
     val aiDiffRatioDb: Double? = null,
     val rawNoiseFloorDb: Double,
@@ -121,7 +123,7 @@ class StudioProcessingPipeline(
         var aiCacheHit = false
         var denoiseMs = 0L
         var aiDiagnosticNote: String? = null
-        val aiStatusMessage: String
+        val aiStatusMessage: UiText
 
         if (denoiseOptions != null) {
             val supportsAttenLimit = denoiseOptions.model.backend == DenoiserBackend.SHERPA_DPDFNET
@@ -142,7 +144,7 @@ class StudioProcessingPipeline(
                 aiDiagnosticNote = cached.second
                 aiUsed = true
                 aiCacheHit = true
-                aiStatusMessage = "${denoiseOptions.model.displayName} (cache hit — instan)"
+                aiStatusMessage = UiText.of(R.string.denoise_cache_hit_fmt, denoiseOptions.model.displayName)
             } else {
                 val result = when (denoiseOptions.model.backend) {
                     DenoiserBackend.SHERPA_GTCRN,
@@ -161,14 +163,14 @@ class StudioProcessingPipeline(
                         saveToCache(cacheKey, rawWavFile, result.samples, sampleRate, result.diagnosticNote)
                         val mixPct = (denoiseOptions.wetMix * 100f).toInt()
                         aiStatusMessage = if (!supportsAttenLimit) {
-                            "${result.model.displayName} aktif (mix $mixPct%, ${result.elapsedMs} ms)"
+                            UiText.of(R.string.denoise_active_mix_fmt, result.model.displayName, mixPct, result.elapsedMs)
                         } else {
-                            val limitLabel = if (denoiseOptions.attenuationLimitDb <= 0f) {
-                                "Maks"
+                            val limit = if (denoiseOptions.attenuationLimitDb <= 0f) {
+                                UiText.of(R.string.denoise_limit_max)
                             } else {
-                                String.format(Locale.US, "%.0f dB", denoiseOptions.attenuationLimitDb)
+                                UiText.of(R.string.denoise_limit_db_fmt, denoiseOptions.attenuationLimitDb.toInt())
                             }
-                            "${result.model.displayName} aktif (batas $limitLabel, mix $mixPct%, ${result.elapsedMs} ms)"
+                            UiText.of(R.string.denoise_active_limit_fmt, result.model.displayName, limit, mixPct, result.elapsedMs)
                         }
                     }
                     is DenoiseResult.FallbackDspOnly -> {
@@ -178,7 +180,7 @@ class StudioProcessingPipeline(
                 }
             }
         } else {
-            aiStatusMessage = "AI Denoiser dimatikan (DSP-only)"
+            aiStatusMessage = UiText.of(R.string.denoise_disabled)
         }
 
         val postAiNoiseFloorDb = if (aiUsed) {
@@ -193,7 +195,7 @@ class StudioProcessingPipeline(
         }
         Log.i(
             TAG,
-            "Pipeline summary: aiUsed=$aiUsed status=\"$aiStatusMessage\" " +
+            "Pipeline summary: aiUsed=$aiUsed status=\"${aiStatusMessage.toString()}\" " +
                 "noiseFloor=${String.format(Locale.US, "%.1f->%.1f", rawNoiseFloorDb, postAiNoiseFloorDb)}dBFS " +
                 "aiDelta=${aiDiffRatioDb?.let { String.format(Locale.US, "%.1f dB", it) } ?: "N/A"} " +
                 "diag=${aiDiagnosticNote ?: "none"}",
@@ -317,7 +319,7 @@ class StudioProcessingPipeline(
             }.getOrElse { err ->
                 DenoiseResult.FallbackDspOnly(
                     samples = rawSamples,
-                    reason = "Exception ${err.javaClass.simpleName}: ${err.message}",
+                    reason = UiText.plain("Exception ${err.javaClass.simpleName}: ${err.message}"),
                     elapsedMs = (System.nanoTime() - runStartNanos) / 1_000_000L,
                 )
             }
@@ -347,7 +349,7 @@ class StudioProcessingPipeline(
                     aiUsed = false
                     workingSamples = rawSamples
                     denoiseMs = result.elapsedMs
-                    statusMsg = result.reason
+                    statusMsg = result.reason.toString()
                     diagNote = null
                     aiWavName = null
                     postAiNoiseFloorDb = rawNoiseFloorDb

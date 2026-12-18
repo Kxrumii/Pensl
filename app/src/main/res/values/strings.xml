@@ -168,4 +168,39 @@
     <string name="project_ref_unsupported">Tipe file referensi tidak didukung. Gunakan PDF, gambar, atau audio.</string>
     <string name="project_ref_saved_fmt">Referensi disimpan di perangkat: %1$s</string>
     <string name="project_ref_copy_failed_fmt">Referensi gagal disalin: %1$s</string>
+    <string name="denoise_model_missing_fmt">Model %1$s belum tersedia di %2$s. Rekaman diproses hanya dengan DSP.</string>
+    <string name="denoise_failed_fmt">%1$s gagal dijalankan (%2$s). Rekaman diproses hanya dengan DSP.</string>
+    <string name="denoise_moss_rate_fmt">MossFormer2 hanya mendukung 48 kHz (input: %1$d Hz). Rekaman diproses hanya dengan DSP.</string>
+    <string name="denoise_cache_hit_fmt">%1$s (dari cache, instan)</string>
+    <string name="denoise_active_mix_fmt">%1$s aktif (mix %2$d%%, %3$d ms)</string>
+    <string name="denoise_active_limit_fmt">%1$s aktif (batas %2$s, mix %3$d%%, %4$d ms)</string>
+    <string name="denoise_limit_max">Maks</string>
+    <string name="denoise_limit_db_fmt">%1$d dB</string>
+    <string name="denoise_disabled">Peredam Noise dimatikan (hanya DSP)</string>
+
+    <!-- Paket Peredam Noise -->
+    <string name="model_gtcrn_level">Level 1 · Ultra Cepat</string>
+    <string name="model_gtcrn_subtitle">0,5 MB · 16 kHz · Sangat cepat, cocok untuk noise yang konstan</string>
+    <string name="model_dpdfnet_base_level">Level 2 · Cepat dan Alami</string>
+    <string name="model_dpdfnet_base_subtitle">8,4 MB · 16 kHz · Cepat, distorsi vokal rendah</string>
+    <string name="model_dpdfnet2_48k_level">Level 3 · 48 kHz Penuh</string>
+    <string name="model_dpdfnet2_48k_subtitle">10,1 MB · 48 kHz penuh · Detail vokal paling jernih</string>
+    <string name="model_dpdfnet8_level">Level 4 · Paling Halus</string>
+    <string name="model_dpdfnet8_subtitle">13,9 MB · 16 kHz · Vokal paling bulat dan mulus</string>
+    <string name="model_mossformer2_int8_level">Pro · 48 kHz untuk Outdoor (94 MB)</string>
+    <string name="model_mossformer2_int8_subtitle">94,3 MB · Jendela 4 detik · Noise berat atau outdoor · RAM minimal 6 GB</string>
+    <string name="model_gtcrn_rtf">~0,08x (sangat cepat)</string>
+    <string name="model_dpdfnet_base_rtf">~0,17x (cepat dan alami)</string>
+    <string name="model_dpdfnet2_48k_rtf">~0,45x (48 kHz penuh)</string>
+    <string name="model_dpdfnet8_rtf">~0,94x (paling halus)</string>
+    <string name="model_mossformer2_int8_rtf">~0,64–0,81x (mode Pro outdoor, jendela 4 detik)</string>
+    <string name="model_warn_title">Peringatan Ukuran dan Performa Paket</string>
+    <string name="model_warn_32bit">Perangkat ini terdeteksi 32-bit; model yang berat bisa kehabisan memori.</string>
+    <string name="model_warn_ram_fmt">RAM terdeteksi %1$.1f GB, di bawah rekomendasi %2$d GB.</string>
+    <string name="model_warn_heavy_fmt">Paket ini berukuran %1$.1f MB dan butuh komputasi yang berat (%2$s).</string>
+    <string name="model_warn_device_fmt">Spesifikasi perangkat: RAM %1$.1f GB, %2$d core CPU (%3$s).</string>
+    <string name="models_error_checksum">Verifikasi checksum paket gagal. Coba unduh lagi.</string>
+    <string name="models_error_save">Paket gagal disimpan di perangkat.</string>
+    <string name="models_error_download_fmt">Unduhan gagal: %1$s</string>
+    <string name="models_spec_fmt">%1$d kHz · RTF %2$s</string>
 </resources>

@@ -1,5 +1,7 @@
 package id.voca.audio.ui.models
 
+import androidx.compose.ui.platform.LocalContext
+import id.voca.audio.core.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -89,8 +91,14 @@ fun ModelManagerScreen(
                     contentDescription = null,
                 )
             },
-            title = { Text(text = warning.title) },
-            text = { Text(text = warning.message) },
+            title = { Text(text = stringResource(R.string.model_warn_title)) },
+            text = {
+                val context = LocalContext.current
+                Text(
+                    text = warning.reasons.joinToString(separator = "\n") { it.asString(context) } +
+                        "\n\n" + warning.deviceSummary.asString(context),
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -252,7 +260,7 @@ private fun ModelItemCard(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "${spec.sampleRateHz / 1000} kHz · RTF ${spec.estimatedRtfNote}",
+                        text = stringResource(R.string.models_spec_fmt, spec.sampleRateHz / 1000, stringResource(spec.estimatedRtfNoteRes)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -269,7 +277,7 @@ private fun ModelItemCard(
             }
 
             Text(
-                text = spec.model.subtitle,
+                text = stringResource(spec.model.subtitleRes),
                 style = MaterialTheme.typography.bodySmall,
             )
 
@@ -288,7 +296,7 @@ private fun ModelItemCard(
                 }
                 ModelDownloadStatus.FAILED -> {
                     Text(
-                        text = item.lastError ?: stringResource(R.string.models_status_failed),
+                        text = item.lastError?.toUiText()?.asString() ?: stringResource(R.string.models_status_failed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
