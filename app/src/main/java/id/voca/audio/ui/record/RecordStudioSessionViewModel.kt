@@ -51,6 +51,8 @@ data class RecordStudioUiState(
     val wetMix: Float = 1.0f,
     val selectedPreset: StudioPreset = StudioPreset.NATURAL_CLEAN,
     val autoPostAiExpander: Boolean = true,
+    /** False = mode "Noise Reduction saja" (tanpa rantai DSP). */
+    val applyDsp: Boolean = true,
     val isProcessing: Boolean = false,
     val processingProgress: ProcessingProgress? = null,
     val processingReport: ProcessingReport? = null,
@@ -112,6 +114,7 @@ class RecordStudioSessionViewModel(
                             studioFile = loadedStudio,
                             selectedModel = loadedModel,
                             selectedPreset = loadedPreset,
+                            applyDsp = loaded.appliedDspPreset != StudioProcessingCoordinator.DSP_NONE,
                         )
                     }
                 }
@@ -176,6 +179,10 @@ class RecordStudioSessionViewModel(
 
     fun selectPreset(preset: StudioPreset) {
         _uiState.update { it.copy(selectedPreset = preset) }
+    }
+
+    fun setApplyDsp(enabled: Boolean) {
+        _uiState.update { it.copy(applyDsp = enabled) }
     }
 
     fun setAutoPostAiExpander(enabled: Boolean) {
@@ -267,6 +274,8 @@ class RecordStudioSessionViewModel(
         val state = _uiState.value
         val targetRaw = state.rawFile ?: return
         if (!targetRaw.exists() || state.isProcessing) return
+        // Tanpa DSP dan tanpa model tidak ada yang bisa dikerjakan.
+        if (!state.applyDsp && state.selectedModel == null) return
 
         abPlayer.stop()
         val request = StudioProcessingRequest(
@@ -281,6 +290,7 @@ class RecordStudioSessionViewModel(
                 )
             },
             autoPostAiExpander = state.autoPostAiExpander,
+            applyDsp = state.applyDsp,
         )
         if (!studioProcessing.start(request)) {
             _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_processing_busy)) }

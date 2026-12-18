@@ -3,11 +3,16 @@ package id.voca.audio.core.audio
 import id.voca.audio.R
 import id.voca.audio.core.text.UiText
 import android.util.Log
+import id.voca.dsp.DspProcessResult
+import id.voca.dsp.LoudnessNormalizer
 import id.voca.dsp.NoiseFloorAnalyzer
+import id.voca.dsp.PeakTracker
 import id.voca.dsp.RawFloatFileSink
 import id.voca.dsp.RawFloatFileSource
 import id.voca.dsp.SampleSource
+import id.voca.dsp.StreamingDspResult
 import id.voca.dsp.StreamingNoiseFloorMeter
+import id.voca.dsp.StreamingPassThrough
 import id.voca.dsp.StreamingProgress
 import id.voca.dsp.StreamingStudioDspChain
 import id.voca.dsp.Wav16StreamSink
@@ -51,6 +56,8 @@ data class ProcessingReport(
     val outputLufs: Double,
     val peakAfterLimitDb: Double,
     val durationMs: Long,
+    /** False pada mode "Noise Reduction saja": hanya pemotongan puncak, tanpa rantai DSP. */
+    val dspApplied: Boolean = true,
 )
 
 data class BenchmarkModelEntry(
@@ -133,8 +140,11 @@ class StudioProcessingPipeline(
         dspConfig: StudioDspConfig,
         denoiseOptions: DenoiseOptions?,
         autoPostAiExpander: Boolean = true,
+        applyDsp: Boolean = true,
         onProgress: (ProcessingProgress) -> Unit = {},
     ): ProcessingReport = withContext(Dispatchers.Default) {
+        // Tanpa DSP dan tanpa denoiser tidak ada yang dikerjakan; UI mencegahnya, di sini dijaga juga.
+        require(applyDsp || denoiseOptions != null) { "Mode tanpa DSP butuh model Noise Reduction" }
         val totalStartNanos = System.nanoTime()
         // Jalur streaming (memori tetap kecil): DSP-only dan denoiser Sherpa (GTCRN, DPDFNet).
         // MossFormer2 masih memuat seluruh rekaman, jadi tetap dibatasi guard memori.
@@ -145,6 +155,7 @@ class StudioProcessingPipeline(
                 dspConfig = dspConfig,
                 denoiseOptions = denoiseOptions,
                 autoPostAiExpander = autoPostAiExpander,
+                applyDsp = applyDsp,
                 totalStartNanos = totalStartNanos,
                 job = coroutineContext[Job],
                 onProgress = onProgress,
@@ -246,11 +257,15 @@ class StudioProcessingPipeline(
 
         coroutineContext.ensureActive()
         onProgress(ProcessingProgress(ProcessingStage.DSP, null))
-        val dspResult = StudioDspChain.process(
-            inputSamples = workingSamples,
-            sampleRate = sampleRate,
-            config = effectiveConfig,
-        )
+        val dspResult = if (applyDsp) {
+            StudioDspChain.process(
+                inputSamples = workingSamples,
+                sampleRate = sampleRate,
+                config = effectiveConfig,
+            )
+        } else {
+            noDspResult(workingSamples, sampleRate)
+        }
 
         val studioFile = File(
             rawWavFile.parentFile,
@@ -282,6 +297,7 @@ class StudioProcessingPipeline(
             outputLufs = dspResult.outputLufs,
             peakAfterLimitDb = dspResult.peakAfterLimitDb,
             durationMs = durationMs,
+            dspApplied = applyDsp,
         )
     }
 
@@ -297,6 +313,7 @@ class StudioProcessingPipeline(
         dspConfig: StudioDspConfig,
         denoiseOptions: DenoiseOptions?,
         autoPostAiExpander: Boolean,
+        applyDsp: Boolean,
         totalStartNanos: Long,
         job: Job?,
         onProgress: (ProcessingProgress) -> Unit,
@@ -420,18 +437,35 @@ class StudioProcessingPipeline(
         )
         // Ditulis ke berkas sementara dulu supaya hasil studio sebelumnya tetap utuh bila proses dibatalkan.
         val studioTmp = File(studioFile.parentFile, studioFile.name + ".tmp")
+        val dspProgress = StreamingProgress(
+            totalSamples = totalSamples,
+            onProgress = { pass, count, fraction -> plan.report(3, (pass + fraction) / count) },
+            checkCancelled = { job?.ensureActive() },
+        )
         val dspResult = try {
             Wav16StreamSink(studioTmp, sampleRate).use { sink ->
-                StreamingStudioDspChain.process(
-                    source = workingSource,
-                    sink = sink,
-                    config = effectiveConfig,
-                    progress = StreamingProgress(
-                        totalSamples = totalSamples,
-                        onProgress = { pass, count, fraction -> plan.report(3, (pass + fraction) / count) },
-                        checkCancelled = { job?.ensureActive() },
-                    ),
-                )
+                if (applyDsp) {
+                    StreamingStudioDspChain.process(
+                        source = workingSource,
+                        sink = sink,
+                        config = effectiveConfig,
+                        progress = dspProgress,
+                    )
+                } else {
+                    val copied = StreamingPassThrough.copy(source = workingSource, sink = sink, progress = dspProgress)
+                    Log.i(TAG, "DSP dilewati (Noise Reduction saja): dipotong=${copied.clippedSamples} sampel, puncak=${copied.peakDb} dB")
+                    StreamingDspResult(
+                        sampleCount = copied.sampleCount,
+                        inputLufs = copied.outputLufs,
+                        outputLufs = copied.outputLufs,
+                        peakBeforeLimitDb = copied.peakDb,
+                        peakAfterLimitDb = copied.peakDb,
+                        preGainDb = 0.0,
+                        effectiveExpanderThresholdDb = Double.NaN,
+                        appliedGainDb = 0.0,
+                        elapsedMs = copied.elapsedMs,
+                    )
+                }
             }
         } catch (e: Throwable) {
             studioTmp.delete()
@@ -468,6 +502,26 @@ class StudioProcessingPipeline(
             outputLufs = dspResult.outputLufs,
             peakAfterLimitDb = dspResult.peakAfterLimitDb,
             durationMs = durationMs,
+            dspApplied = applyDsp,
+        )
+    }
+
+    /** Hasil tanpa DSP untuk jalur lama (MossFormer2): hanya pemotongan puncak ke ±1.0, plus pengukuran. */
+    private fun noDspResult(samples: FloatArray, sampleRate: Int): DspProcessResult {
+        val startNanos = System.nanoTime()
+        val out = FloatArray(samples.size) { samples[it].coerceIn(-1.0f, 1.0f) }
+        val peak = PeakTracker().also { it.add(out) }.peakDb()
+        val lufs = LoudnessNormalizer.measureIntegratedLufs(out, sampleRate)
+        return DspProcessResult(
+            samples = out,
+            inputLufs = lufs,
+            outputLufs = lufs,
+            peakBeforeLimitDb = peak,
+            peakAfterLimitDb = peak,
+            preGainDb = 0.0,
+            effectiveExpanderThresholdDb = Double.NaN,
+            appliedGainDb = 0.0,
+            elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L,
         )
     }
 
