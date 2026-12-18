@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import android.net.ConnectivityManager
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -73,6 +74,16 @@ class AiModelManager(
         }
 
     fun readDeviceSpec(): DeviceSpec = deviceCapabilityChecker.readDeviceSpec(context)
+
+    /**
+     * True bila koneksi aktif berbayar (mis. data seluler) atau status jaringan tidak bisa dibaca.
+     * Dipakai untuk menampilkan peringatan beserta ukuran berkas sebelum mengunduh.
+     */
+    fun isActiveNetworkMetered(): Boolean {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return true
+        return runCatching { manager.isActiveNetworkMetered }.getOrDefault(true)
+    }
 
     fun evaluateWarning(model: DenoiserModel): ModelDeviceWarning? =
         deviceCapabilityChecker.evaluateWarning(

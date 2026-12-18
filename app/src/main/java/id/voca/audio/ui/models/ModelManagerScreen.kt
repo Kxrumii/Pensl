@@ -1,6 +1,7 @@
 package id.voca.audio.ui.models
 
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import id.voca.audio.core.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -40,6 +43,7 @@ import id.voca.audio.BuildConfig
 import id.voca.audio.R
 import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.audio.model.AiModelCatalog
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.ManagedModelState
 import id.voca.audio.core.audio.model.ModelDeviceWarning
@@ -63,7 +67,8 @@ fun ModelManagerScreen(
     val deviceSpec = remember(modelManager) { modelManager.readDeviceSpec() }
     val scope = rememberCoroutineScope()
 
-    var pendingWarning by remember { mutableStateOf<Pair<DenoiserModel, ModelDeviceWarning>?>(null) }
+    var pendingDownload by remember { mutableStateOf<PendingDownload?>(null) }
+    var showLicenses by remember { mutableStateOf(false) }
     var storageRefreshTrigger by remember { mutableIntStateOf(0) }
     var cleanupMessage by remember { mutableStateOf<String?>(null) }
 
@@ -80,39 +85,60 @@ fun ModelManagerScreen(
         }
     }
 
-    pendingWarning?.let { (model, warning) ->
+    pendingDownload?.let { pending ->
         AlertDialog(
-            onDismissRequest = { pendingWarning = null },
+            onDismissRequest = { pendingDownload = null },
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_warning),
                     contentDescription = null,
                 )
             },
-            title = { Text(text = stringResource(R.string.model_warn_title)) },
+            title = {
+                Text(
+                    text = stringResource(
+                        if (pending.warning != null) R.string.model_warn_title else R.string.models_metered_title,
+                    ),
+                )
+            },
             text = {
                 val context = LocalContext.current
-                Text(
-                    text = warning.reasons.joinToString(separator = "\n") { it.asString(context) } +
-                        "\n\n" + warning.deviceSummary.asString(context),
-                )
+                val parts = buildList {
+                    pending.warning?.let { warning ->
+                        add(warning.reasons.joinToString(separator = "\n") { it.asString(context) })
+                        add(warning.deviceSummary.asString(context))
+                    }
+                    if (pending.metered) {
+                        add(
+                            stringResource(
+                                R.string.models_metered_body_fmt,
+                                formatBytes(AiModelCatalog.specFor(pending.model).expectedSizeBytes),
+                            ),
+                        )
+                    }
+                }
+                Text(text = parts.joinToString(separator = "\n\n"))
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        pendingWarning = null
-                        modelManager.startDownload(model)
+                        pendingDownload = null
+                        modelManager.startDownload(pending.model)
                     },
                 ) {
                     Text(text = stringResource(R.string.models_dialog_continue))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingWarning = null }) {
+                TextButton(onClick = { pendingDownload = null }) {
                     Text(text = stringResource(R.string.models_dialog_cancel))
                 }
             },
         )
+    }
+
+    if (showLicenses) {
+        ModelLicensesDialog(onDismiss = { showLicenses = false })
     }
 
     LazyColumn(
@@ -150,8 +176,9 @@ fun ModelManagerScreen(
                 item = item,
                 onDownloadClick = {
                     val warning = modelManager.evaluateWarning(item.spec.model)
-                    if (warning != null) {
-                        pendingWarning = item.spec.model to warning
+                    val metered = modelManager.isActiveNetworkMetered()
+                    if (warning != null || metered) {
+                        pendingDownload = PendingDownload(item.spec.model, warning, metered)
                     } else {
                         modelManager.startDownload(item.spec.model)
                     }
@@ -198,6 +225,9 @@ fun ModelManagerScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    OutlinedButton(onClick = { showLicenses = true }) {
+                        Text(text = stringResource(R.string.models_license_cta))
+                    }
                     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
                     val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
                     OutlinedButton(
@@ -226,6 +256,57 @@ fun ModelManagerScreen(
             }
         }
     }
+}
+
+private data class PendingDownload(
+    val model: DenoiserModel,
+    val warning: ModelDeviceWarning?,
+    val metered: Boolean,
+)
+
+@Composable
+private fun ModelLicensesDialog(onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    val licenses = remember { AiModelCatalog.specs.map { it.license }.distinct() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.models_license_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.models_license_intro),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                licenses.forEach { license ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(text = license.projectName, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = license.licenseName,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = license.sourceUrl,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = { runCatching { uriHandler.openUri(license.licenseUrl) } },
+                        ) {
+                            Text(text = stringResource(R.string.models_license_open))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.models_license_close))
+            }
+        },
+    )
 }
 
 @Composable
@@ -272,6 +353,15 @@ private fun ModelItemCard(
             Text(
                 text = stringResource(spec.model.subtitleRes),
                 style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                text = stringResource(
+                    R.string.models_license_line_fmt,
+                    spec.license.projectName,
+                    spec.license.licenseName,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             when (item.status) {

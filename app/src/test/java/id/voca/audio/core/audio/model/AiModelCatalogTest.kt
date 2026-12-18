@@ -35,4 +35,29 @@ class AiModelCatalogTest {
             }
         }
     }
+
+    @Test
+    fun allModelsAreDownloadedFromProjectReleaseMirrorWithUniqueFiles() {
+        val prefix = "https://github.com/Kxrumii/VOCA/releases/download/models-v1/"
+        for (spec in AiModelCatalog.specs) {
+            assertTrue("URL harus mengarah ke mirror proyek: ${spec.downloadUrl}", spec.downloadUrl.startsWith(prefix))
+            assertTrue("URL harus berakhir .onnx: ${spec.downloadUrl}", spec.downloadUrl.endsWith(".onnx"))
+        }
+        assertEquals(
+            AiModelCatalog.specs.size,
+            AiModelCatalog.specs.map { it.downloadUrl }.toSet().size,
+        )
+    }
+
+    @Test
+    fun everyModelHasPermissiveLicenseWithHttpsLinks() {
+        val allowed = setOf("MIT", "Apache-2.0")
+        for (spec in AiModelCatalog.specs) {
+            val license = spec.license
+            assertTrue("Lisensi tidak diizinkan: ${license.licenseName}", license.licenseName in allowed)
+            assertTrue(license.projectName.isNotBlank())
+            assertTrue(license.licenseUrl.startsWith("https://"))
+            assertTrue(license.sourceUrl.startsWith("https://"))
+        }
+    }
 }
