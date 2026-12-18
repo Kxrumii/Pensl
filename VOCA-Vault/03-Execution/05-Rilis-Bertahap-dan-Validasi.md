@@ -17,12 +17,13 @@ tags: [voca, release, roadmap, quality]
 > [!warning] Status per 18 Desember 2026
 > Aplikasi "Apl Kelompok 2" sudah dibuat di Play Console oleh akun kampus. Akun developer kami hanya diundang untuk merilis dan tidak dapat membuat aplikasi baru. Package name ditetapkan saat unggahan pertama, jadi `applicationId` harus `app.project.kel2` sejak build pertama (D-013). Belum ada build yang diunggah. Izin akun kami untuk mengunggah dan merilis ke track pengujian dan Production belum diverifikasi.
 
-### Strategi dua lapis
+### Strategi bertahap
 
-1. **Build pengaman.** Aplikasi yang sudah ada (Latihan, Studio, History, Peredam Noise) dengan perbaikan ketahanan rekaman, guard memori, dua bahasa, ikon, dan R8/16 KB. CRUD sudah ada (project, preset, sesi) dan harus terlihat jelas di build ini.
-2. **Canvas ringkas.** Hybrid Home, multipage, grid berbasis template, alat Timer/Text/PDF/Gambar/Audio, Linked Timer, Layout Lock dan Practice Mode, serta Session→Take sederhana.
+1. **Build pengaman.** Aplikasi yang sudah ada (Latihan, Studio, History, Peredam Noise) dengan perbaikan ketahanan rekaman, guard memori dan `largeHeap`, dua bahasa, ikon, dan R8/16 KB. CRUD sudah ada (project, preset, sesi) dan harus terlihat jelas di build ini.
+2. **Streaming Studio (#27, D-036).** Studio memproses rekaman per potongan agar rekaman 10 dan 20 menit tidak OOM. Masuk v1.0, tetapi tidak menahan build pengaman: bila belum lolos gate, batas durasi dari guard dijelaskan di listing.
+3. **Canvas ringkas.** Hybrid Home, multipage, grid berbasis template, alat Timer/Text/PDF/Gambar/Audio, Linked Timer, Layout Lock dan Practice Mode, serta Session→Take sederhana.
 
-Build pengaman dikirim ke track pengujian lebih dulu. Bila lolos verifikasi, build itu juga bisa dikirim ke Production tanpa menunggu canvas. Canvas menyusul sebagai pembaruan bila siap sebelum tenggat, atau menjadi v1.1.
+Build pengaman dikirim ke track pengujian lebih dulu. Bila lolos verifikasi, build itu juga bisa dikirim ke Production tanpa menunggu streaming atau canvas. Keduanya menyusul sebagai pembaruan bila siap sebelum tenggat, atau menjadi v1.1.
 
 ### Jalur rilis
 

@@ -59,7 +59,6 @@ Hanya tiga jenis marker yang dipakai (`ValidatedMarkerType`): `LONG_PAUSE`, `USE
 
 ## 5. Risiko yang diketahui di jalur ini
 
-- `cleanupOrphanRecordingFiles` menghapus WAV yang tidak ada di database. Rekaman yang terputus sebelum tercatat bisa hilang. Issue #7.
-- Kegagalan memulai Foreground Service ditelan `runCatching`. Pengguna tidak mendapat umpan balik. Issue #7.
-- `StudioProcessingPipeline` memuat seluruh WAV ke memori. Rekaman panjang berisiko OOM. Issue #8.
+- Sudah ditangani di PR #25 (#7): WAV yang terputus sebelum tercatat sekarang dipulihkan jadi sesi (`recoverOrphanRecordings`), kegagalan Foreground Service ditampilkan ke pengguna, dan mikrofon yang dibisukan aplikasi lain memunculkan peringatan (`SilenceDetector`). Panggilan masuk belum dicoba di perangkat.
+- `StudioProcessingPipeline` masih memuat seluruh WAV ke memori. Puncak heap terukur 32 sampai 44 byte per sampel, jadi Studio hanya muat sekitar 1 menit di heap 192 MB dan sekitar 3 menit dengan `largeHeap`. `StudioMemoryGuard` menolak rekaman yang melewati batas (PR #26). Akarnya diselesaikan dengan pemrosesan per potongan di #27 (D-036).
 - Paket Peredam Noise MossFormer2 dihosting di repo Hugging Face pribadi, dan lisensi tiap model belum diverifikasi. Issue #10.
