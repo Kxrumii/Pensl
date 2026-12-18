@@ -53,5 +53,8 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug
 
+      - name: Build Release APK (R8, tanpa signing)
+        run: ./gradlew :app:assembleRelease
+
       - name: Verify 16 KB ELF Page-Size Alignment
         run: ./scripts/check_sherpa_16kb.sh
