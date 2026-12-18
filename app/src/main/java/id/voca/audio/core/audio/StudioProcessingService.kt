@@ -45,6 +45,8 @@ class StudioProcessingService : Service() {
     private var observeJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastNotifyAtMs = 0L
+    // Kunci notifikasi memakai per mil (0..1000) supaya bar progres bergerak tiap beberapa detik, bukan tiap 1%.
+    // Di HiOS, pembekuan aplikasi dilepas selama notifikasi progres terlihat bergerak.
     private var lastNotifiedKey: Pair<ProcessingStage, Int?>? = null
     private var lastLoggedKey: Pair<ProcessingStage, Int?>? = null
 
@@ -110,7 +112,7 @@ class StudioProcessingService : Service() {
     // Tanpa izin notifikasi (Android 13+), notify() tidak menampilkan apa pun. Proses tetap jalan.
     @SuppressLint("MissingPermission")
     private fun updateProgress(state: StudioProcessingState.Running) {
-        val key = state.progress.stage to state.progress.percent
+        val key = state.progress.stage to state.progress.permille
         val now = SystemClock.elapsedRealtime()
         val stageChanged = lastNotifiedKey?.first != key.first
         if (key == lastNotifiedKey || (!stageChanged && now - lastNotifyAtMs < MIN_NOTIFY_INTERVAL_MS)) return
@@ -201,7 +203,7 @@ class StudioProcessingService : Service() {
             .setSmallIcon(R.drawable.ic_processing)
             .setContentTitle(getString(R.string.proc_notif_title))
             .setContentText(if (percent != null) getString(R.string.proc_notif_text_fmt, stage, percent) else stage)
-            .setProgress(100, percent ?: 0, percent == null)
+            .setProgress(PROGRESS_MAX, progress.permille ?: 0, progress.permille == null)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -250,6 +252,7 @@ class StudioProcessingService : Service() {
         private const val RESULT_NOTIFICATION_ID = 4803
         private const val ACTION_CANCEL = "id.voca.audio.action.CANCEL_STUDIO_PROCESSING"
         private const val MIN_NOTIFY_INTERVAL_MS = 700L
+        private const val PROGRESS_MAX = 1000
         private const val WAKE_LOCK_TIMEOUT_MS = 3L * 60L * 60L * 1000L
 
         fun start(context: Context): Result<Unit> = runCatching {

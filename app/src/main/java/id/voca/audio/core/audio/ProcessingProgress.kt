@@ -26,6 +26,9 @@ data class ProcessingProgress(
     val fraction: Float?,
 ) {
     val percent: Int? get() = fraction?.let { (it * 100f).toInt().coerceIn(0, 100) }
+
+    /** Kemajuan dalam per mil (0..1000), untuk bar notifikasi yang lebih halus. */
+    val permille: Int? get() = fraction?.let { (it * 1000f).toInt().coerceIn(0, 1000) }
 }
 
 /**
