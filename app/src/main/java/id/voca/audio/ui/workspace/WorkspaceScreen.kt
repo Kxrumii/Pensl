@@ -83,6 +83,7 @@ fun WorkspaceScreen(
     container: AppContainer,
     onNavigateBack: () -> Unit,
     onOpenTake: (Long) -> Unit,
+    onOpenSessionReview: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkspaceViewModel = viewModel(
         key = "workspace_${projectId}_${pageId ?: 0L}",
@@ -365,7 +366,18 @@ fun WorkspaceScreen(
             }
 
             if (state.takes.isNotEmpty()) {
-                Text(stringResource(R.string.takes_title), style = MaterialTheme.typography.titleSmall)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(R.string.takes_title), style = MaterialTheme.typography.titleSmall)
+                    state.sessionId?.let { id ->
+                        TextButton(onClick = { onOpenSessionReview(id) }) {
+                            Text(stringResource(R.string.session_review_open))
+                        }
+                    }
+                }
                 state.takes.forEach { take ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),

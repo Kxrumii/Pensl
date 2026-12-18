@@ -61,6 +61,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import id.voca.audio.R
+import id.voca.audio.core.canvas.SessionSummary
+import id.voca.audio.core.canvas.TargetStatus
 import id.voca.audio.core.data.local.MarkerSource
 import id.voca.audio.core.data.local.TimelineMarkerEntity
 import id.voca.audio.core.data.local.ValidatedMarkerType
@@ -341,6 +343,22 @@ fun PracticeReviewScreen(
                                 text = stringResource(R.string.review_duration_fmt, formatDurationMs(actualSec * 1_000L), targetLabel),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
+                            val (targetStatus, targetDelta) = SessionSummary.statusFor(
+                                activeSession.recordedAudioDurationMs,
+                                targetSec,
+                            )
+                            targetDelta?.let { delta ->
+                                val amount = formatDurationMs(kotlin.math.abs(delta))
+                                Text(
+                                    text = when (targetStatus) {
+                                        TargetStatus.OVER -> stringResource(R.string.review_delta_over_fmt, amount)
+                                        TargetStatus.UNDER -> stringResource(R.string.review_delta_under_fmt, amount)
+                                        else -> stringResource(R.string.review_delta_on_target)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                             activeSession.activeSpeakingDurationMs?.let { speakingMs ->
                                 val ratioPct = ((activeSession.pauseRatio ?: 0f) * 100f).toInt()
                                 Text(
