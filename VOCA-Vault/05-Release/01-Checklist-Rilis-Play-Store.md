@@ -25,8 +25,8 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 
 - [x] `compileSdk` 36, `targetSdk` 36, `minSdk` 26.
 - [ ] Edge-to-edge: semua layar Compose menangani `WindowInsets`.
-- [ ] Predictive Back: `enableOnBackInvokedCallback` aktif (sudah di manifest); konfirmasi keluar saat merekam memakai `BackHandler` (#12).
-- [ ] Adaptive icon dengan layer monochrome (sudah dideklarasikan di `mipmap-anydpi/ic_launcher.xml`; verifikasi tampilannya di #12) dan Splash Screen API (`installSplashScreen` sudah dipakai di `MainActivity`).
+- [x] Predictive Back: `enableOnBackInvokedCallback` aktif (sudah di manifest); konfirmasi keluar saat merekam memakai `BackHandler`. Dicoba di emulator API 37.2 (back dari tab non-awal, dari layar awal, dan saat merekam). Belum dicoba di perangkat fisik (#12).
+- [ ] Adaptive icon dengan layer monochrome dan Splash Screen API. Ikon template Android (robot hijau) diganti ikon VOCA sementara (mic dan waveform), dengan drawable monokrom sendiri (`ic_launcher_monochrome`) dan splash hijau yang mengikuti mode terang dan gelap. Terlihat benar di emulator. Belum diperiksa: Themed Icons di launcher, mask selain lingkaran, perangkat fisik (#12).
 - [x] R8 aktif pada build release dan alur inti berjalan di emulator (lihat [[#Catatan verifikasi #13 R8 dan 16 KB]]). Belum: `mapping.txt` disimpan per rilis (#14).
 - [x] 16 KB page size pada APK release: `check_sherpa_16kb.sh` (kini memeriksa APK debug dan release) lolos, dan build release jalan di emulator 16 KB. Pemeriksaan pada AAB per ABI ada di catatan #16.
 - [x] Ukuran AAB dan unduhan per ABI diukur dengan `bundletool` (lihat [[#Catatan verifikasi #16 ukuran AAB dan kebijakan konten AI]]).

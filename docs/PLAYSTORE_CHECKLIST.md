@@ -12,10 +12,10 @@
 ## 2. Kepatuhan Teknis Android 16 (API 36)
 - [ ] `compileSdk = 36` dan `targetSdk = 36` (AGP minimal 8.9.1; matriks AGP/Gradle/JDK/Kotlin/Compose/KSP terkunci dan lolos CI).
 - [ ] **Edge-to-Edge Penuh:** `enableEdgeToEdge()` aktif dan seluruh layar Jetpack Compose menangani `WindowInsets` (`systemBars`, `displayCutout`, `ime`).
-- [ ] **Predictive Back:** `android:enableOnBackInvokedCallback="true"` aktif dan dialog konfirmasi saat merekam memakai `BackHandler`.
+- [x] **Predictive Back:** `android:enableOnBackInvokedCallback="true"` aktif dan dialog konfirmasi saat merekam memakai `BackHandler`. Dicoba di emulator (API 37.2): back dari tab non-awal kembali ke Latihan, back dari layar awal keluar ke launcher, back saat merekam memunculkan dialog. Belum dicoba di perangkat fisik dan belum semua rute dilihat animasinya satu per satu.
 - [ ] **Izin Mikrofon & FGS:** `RECORD_AUDIO` disertai penjelasan (*rationale*) + pintasan ke Pengaturan; `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MICROPHONE` terkonfigurasi dengan notifikasi aktif dan hanya dimulai dari Activity yang terlihat.
 - [ ] **Izin Notifikasi (`POST_NOTIFICATIONS`):** Diminta secara kontekstual (API 33+); penolakan izin notifikasi **tidak** memblokir perekaman/FGS.
-- [ ] **Adaptive Icon & Splash Screen:** Tersedia layer *foreground*, *background*, *monochrome* (Themed Icons) + AndroidX Core SplashScreen API.
+- [ ] **Adaptive Icon & Splash Screen:** ikon template Android diganti ikon VOCA (mic dan waveform) dengan layer *foreground*, *background*, dan *monochrome* tersendiri. Splash hijau dengan mic putih terlihat benar di emulator, terang dan gelap. Belum diperiksa: tampilan Themed Icons, bentuk mask launcher selain lingkaran, dan perangkat fisik. Ikon ini sementara sampai desain final ada.
 - [x] **R8 aktif di release** (`optimization { enable = true }`): dex menyusut ke satu `classes.dex` 5,0 MB, nama kelas diobfuskasi, resource shrinking berjalan. Rincian dan batas uji ada di [catatan verifikasi #13](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-13-r8-dan-16-kb).
 - [ ] **`mapping.txt` disimpan per rilis** dan log debug dipastikan hilang dari build release (disimpan sebagai artifact CI di #14).
 - [x] **Kompatibilitas 16 KB (APK release):** semua `.so` di APK debug dan release lolos alignment ELF 16 KB dan `zipalign -P 16`, dan build release berjalan di emulator 16 KB (`PAGE_SIZE` 16384).
