@@ -23,6 +23,8 @@ data class StudioProcessingRequest(
     val preset: StudioPreset,
     val denoise: DenoiseOptions?,
     val autoPostAiExpander: Boolean,
+    /** False = mode "Noise Reduction saja" (butuh [denoise]). */
+    val applyDsp: Boolean = true,
 )
 
 sealed interface StudioProcessingState {
@@ -140,6 +142,9 @@ class StudioProcessingCoordinator(
     companion object {
         private const val TAG = "VocaStudio"
 
+        /** Nilai `appliedDspPreset` untuk sesi yang diproses tanpa DSP. */
+        const val DSP_NONE = "NONE"
+
         /** Mengganti info Studio pada sesi (berkas hasil, model, preset, loudness) setelah pemrosesan selesai. */
         fun sessionPersister(
             sessionRepository: RecordingSessionRepository,
@@ -153,7 +158,7 @@ class StudioProcessingCoordinator(
                                 studioAudioFileName = report.studioFile.name,
                                 appliedDenoiserModelId =
                                     if (report.aiDenoiserUsed) request.denoise?.model?.name else null,
-                                appliedDspPreset = request.preset.name,
+                                appliedDspPreset = if (request.applyDsp) request.preset.name else DSP_NONE,
                                 outputLufs = report.outputLufs,
                                 peakAfterLimitDb = report.peakAfterLimitDb,
                             ),

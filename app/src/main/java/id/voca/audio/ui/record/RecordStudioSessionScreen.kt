@@ -437,6 +437,29 @@ fun RecordStudioSessionScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
 
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.studio_apply_dsp),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Switch(
+                                checked = uiState.applyDsp,
+                                onCheckedChange = viewModel::setApplyDsp,
+                            )
+                        }
+                        if (!uiState.applyDsp) {
+                            Text(
+                                text = stringResource(
+                                    if (uiState.selectedModel == null) R.string.studio_need_model_or_dsp else R.string.studio_apply_dsp_off_hint,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -445,6 +468,7 @@ fun RecordStudioSessionScreen(
                                 FilterChip(
                                     selected = uiState.selectedPreset == preset,
                                     onClick = { viewModel.selectPreset(preset) },
+                                    enabled = uiState.applyDsp,
                                     label = { Text(preset.displayName) },
                                 )
                             }
@@ -462,6 +486,7 @@ fun RecordStudioSessionScreen(
                             Switch(
                                 checked = uiState.autoPostAiExpander,
                                 onCheckedChange = viewModel::setAutoPostAiExpander,
+                                enabled = uiState.applyDsp,
                             )
                         }
 
@@ -470,7 +495,8 @@ fun RecordStudioSessionScreen(
                             enabled = currentRaw != null &&
                                 currentRaw.exists() &&
                                 !captureState.isRecording &&
-                                !uiState.isProcessing,
+                                !uiState.isProcessing &&
+                                (uiState.applyDsp || uiState.selectedModel != null),
                             onClick = viewModel::processStudioAudio,
                         ) {
                             Text(
@@ -526,6 +552,13 @@ fun RecordStudioSessionScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (!report.dspApplied) {
+                                Text(
+                                    text = stringResource(R.string.studio_dsp_skipped),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

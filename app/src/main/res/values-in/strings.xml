@@ -62,6 +62,10 @@
     <string name="studio_wet_mix_fmt">Campuran Peredam Noise (Wet Mix): %1$d%%</string>
     <string name="studio_step_dsp">3. Efek Studio DSP</string>
     <string name="studio_auto_expander">Auto Expander setelah Peredam Noise</string>
+    <string name="studio_apply_dsp">Terapkan efek DSP</string>
+    <string name="studio_apply_dsp_off_hint">DSP mati: hanya Noise Reduction yang diterapkan, tanpa EQ, kompresor, atau normalisasi loudness.</string>
+    <string name="studio_need_model_or_dsp">Pilih model Noise Reduction atau nyalakan efek DSP untuk memproses.</string>
+    <string name="studio_dsp_skipped">Efek DSP mati (hanya Noise Reduction)</string>
     <string name="studio_process_cta">Proses Audio Studio</string>
     <string name="studio_processing">Memproses audio…</string>
     <string name="studio_processing_busy">Rekaman lain masih diproses.</string>

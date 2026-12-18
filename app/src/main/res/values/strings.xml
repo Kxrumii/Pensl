@@ -62,6 +62,10 @@
     <string name="studio_wet_mix_fmt">Noise Reduction Mix (Wet Mix): %1$d%%</string>
     <string name="studio_step_dsp">3. Studio DSP Effects</string>
     <string name="studio_auto_expander">Auto Expander after Noise Reduction</string>
+    <string name="studio_apply_dsp">Apply DSP effects</string>
+    <string name="studio_apply_dsp_off_hint">DSP off: only Noise Reduction is applied, with no EQ, compression, or loudness normalization.</string>
+    <string name="studio_need_model_or_dsp">Select a Noise Reduction model or turn on DSP effects to process.</string>
+    <string name="studio_dsp_skipped">DSP effects off (Noise Reduction only)</string>
     <string name="studio_process_cta">Process Studio Audio</string>
     <string name="studio_processing">Processing audio…</string>
     <string name="studio_processing_busy">Another recording is still being processed.</string>

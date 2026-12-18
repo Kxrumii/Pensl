@@ -95,6 +95,7 @@ class AppContainer(context: Context) {
                     dspConfig = request.preset.toDspConfig(),
                     denoiseOptions = request.denoise,
                     autoPostAiExpander = request.autoPostAiExpander,
+                    applyDsp = request.applyDsp,
                     onProgress = onProgress,
                 )
             },
