@@ -159,7 +159,7 @@ class RecordingSessionRepositoryTest {
 
         val session = repo.getById(result.recoveredSessionIds.single())!!
         assertEquals(longOrphan.name, session.rawAudioFileName)
-        assertEquals(SessionMode.STUDIO_RECORD.name, session.mode)
+        assertEquals(SessionMode.PRACTICE.name, session.mode)
         assertEquals(null, session.projectId)
         assertEquals(48_000, session.sampleRateHz)
         assertEquals(3_000L, session.recordedAudioDurationMs)

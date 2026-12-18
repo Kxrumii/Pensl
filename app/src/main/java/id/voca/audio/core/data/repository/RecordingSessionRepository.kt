@@ -102,7 +102,9 @@ class RecordingSessionRepository(
                         sessionDao.insert(
                             RecordingSessionEntity(
                                 projectId = null,
-                                mode = SessionMode.STUDIO_RECORD.name,
+                                // Mode asal tidak bisa diketahui dari file. PRACTICE dipilih agar
+                                // History membuka Review yang punya pemutar, bukan Studio.
+                                mode = SessionMode.PRACTICE.name,
                                 title = titleFor(endedAt),
                                 rawAudioFileName = orphan.name,
                                 sampleRateHz = recovered.sampleRate,

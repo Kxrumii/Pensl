@@ -37,6 +37,8 @@ data class CaptureState(
     val lastRecordedFile: File? = null,
     val lastRecordedBytes: Long = 0L,
     val errorMessage: String? = null,
+    /** True bila sampel yang masuk nol selama beberapa detik (mikrofon dibisukan sistem). */
+    val micSilenced: Boolean = false,
 )
 
 data class CapturedAudioResult(
@@ -91,6 +93,7 @@ class AudioCaptureEngine(
                 lastRecordedFile = null,
                 lastRecordedBytes = 0L,
                 errorMessage = null,
+                micSilenced = false,
             )
         }
 
@@ -103,6 +106,7 @@ class AudioCaptureEngine(
             ).coerceAtLeast(4096)
             val buffer = ShortArray(minBufBytes / 2)
             val byteBuffer = ByteArray(buffer.size * 2)
+            val silenceDetector = SilenceDetector(SAMPLE_RATE)
 
             try {
                 BufferedOutputStream(FileOutputStream(resolvedFile)).use { out ->
@@ -131,6 +135,8 @@ class AudioCaptureEngine(
                             out.write(byteBuffer, 0, readSamples * 2)
                             dataBytesWritten += readSamples * 2L
 
+                            val silenced = silenceDetector.feed(buffer, readSamples)
+
                             val rms = sqrt(sumSq / readSamples).coerceAtLeast(1e-6)
                             val db = 20.0 * log10(rms)
                             val meter = ((db + 60.0) / 60.0).toFloat().coerceIn(0f, 1f)
@@ -140,6 +146,7 @@ class AudioCaptureEngine(
                                 it.copy(
                                     elapsedMs = elapsedMs,
                                     levelNormalized = meter,
+                                    micSilenced = silenced,
                                 )
                             }
                         } else if (readSamples < 0) {
@@ -171,6 +178,7 @@ class AudioCaptureEngine(
                             isPaused = false,
                             elapsedMs = durationMs,
                             levelNormalized = 0f,
+                            micSilenced = false,
                             activeFile = null,
                             lastRecordedFile = resolvedFile,
                             lastRecordedBytes = resolvedFile.length(),
@@ -185,6 +193,7 @@ class AudioCaptureEngine(
                             isPaused = false,
                             elapsedMs = 0L,
                             levelNormalized = 0f,
+                            micSilenced = false,
                             activeFile = null,
                             lastRecordedFile = null,
                             lastRecordedBytes = 0L,

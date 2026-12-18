@@ -88,7 +88,7 @@ class PracticeSessionViewModel(
      */
     private fun observeRecording() {
         viewModelScope.launch {
-            recordingController.serviceWarning.collect { warning ->
+            recordingController.recordingWarning.collect { warning ->
                 if (warning != null) _uiState.update { it.copy(statusNotice = warning) }
             }
         }

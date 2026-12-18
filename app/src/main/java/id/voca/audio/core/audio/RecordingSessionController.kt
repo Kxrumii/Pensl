@@ -4,8 +4,12 @@ import android.content.Context
 import id.voca.audio.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -24,10 +28,14 @@ class RecordingSessionController(
     private val _serviceWarning = MutableStateFlow<String?>(null)
 
     /**
-     * Pesan untuk pengguna bila foreground service gagal dimulai. Rekaman tetap dijalankan karena
-     * pengguna bisa saja sedang membuka layar, tetapi bisa terhenti di latar belakang.
+     * Peringatan untuk pengguna selama merekam. Dua sumbernya: foreground service gagal dimulai
+     * (rekaman tetap berjalan selama layar terbuka, tetapi bisa terhenti di latar belakang), dan
+     * mikrofon dibisukan sistem karena dipakai aplikasi lain (rekaman tetap jalan, tetapi hening).
      */
-    val serviceWarning: StateFlow<String?> = _serviceWarning.asStateFlow()
+    val recordingWarning: StateFlow<String?> =
+        combine(_serviceWarning, state.map { it.micSilenced }.distinctUntilChanged()) { service, silenced ->
+            service ?: if (silenced) appContext.getString(R.string.recording_mic_silenced) else null
+        }.stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
         scope.launch {

@@ -145,6 +145,7 @@
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
     <string name="session_recovered_title_fmt">Rekaman dipulihkan %1$s</string>
     <string name="recording_service_start_failed">Layanan perekaman latar belakang tidak bisa dimulai. Rekaman tetap berjalan selama layar ini terbuka, tetapi bisa terhenti bila aplikasi dipindah ke latar belakang atau layar dikunci.</string>
+    <string name="recording_mic_silenced">Mikrofon sepertinya sedang dipakai aplikasi lain (panggilan atau aplikasi perekam), jadi suara yang masuk hening. Tutup aplikasi itu, lalu rekam lagi bila bagian ini penting.</string>
     <string name="recording_interrupted_too_short">Rekaman terhenti dan terlalu singkat untuk disimpan.</string>
     <string name="recording_interrupted_saved">Rekaman terhenti di tengah jalan. Bagian yang sudah terekam disimpan.</string>
     <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d file audio yatim dibersihkan.</string>
