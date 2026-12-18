@@ -62,8 +62,11 @@ data class WorkspaceUiState(
     val pages: List<ProjectPageEntity> = emptyList(),
     val selectedPageId: Long? = null,
     val tools: List<PageToolEntity> = emptyList(),
-    /** Practice Mode: toolbar editor disembunyikan dan layar tetap menyala. */
-    val practiceMode: Boolean = false,
+    /**
+     * Mode berlatih: toolbar editor disembunyikan dan layar tetap menyala. Menjadi tampilan awal supaya
+     * layar bersih; mode Edit dibuka dari bar atas.
+     */
+    val practiceMode: Boolean = true,
     /** Layout Lock: ukuran, urutan, tambah, dan hapus alat dikunci. Isi alat tetap bisa diubah. */
     val layoutLocked: Boolean = false,
     val sessionId: Long? = null,
