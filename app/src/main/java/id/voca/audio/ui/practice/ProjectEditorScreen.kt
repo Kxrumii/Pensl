@@ -132,25 +132,6 @@ fun ProjectEditorScreen(
             }
 
             item {
-                Text(
-                    text = stringResource(R.string.project_preset_label),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    uiState.presets.forEach { preset ->
-                        FilterChip(
-                            selected = uiState.selectedPresetId == preset.id,
-                            onClick = { viewModel.selectPreset(preset) },
-                            label = { Text(preset.displayName()) },
-                        )
-                    }
-                }
-            }
-
-            item {
                 OutlinedTextField(
                     value = uiState.title,
                     onValueChange = viewModel::updateTitle,

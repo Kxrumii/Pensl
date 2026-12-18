@@ -1,18 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">VOCA</string>
 
-    <string name="nav_practice">Latihan</string>
     <string name="nav_record">Record</string>
     <string name="nav_history">Riwayat</string>
-    <string name="nav_models">Peredam Noise</string>
 
-    <string name="practice_title">Mode Latihan</string>
-    <string name="practice_subtitle">Pilih preset latihan atau lanjutkan proyek materi Anda.</string>
-    <string name="practice_presets_section">Preset Latihan</string>
     <string name="practice_projects_section">Proyek Latihan</string>
     <string name="practice_projects_empty">Belum ada proyek latihan. Ketuk Buat Proyek untuk menambahkan materi latihan Anda.</string>
-    <string name="practice_preset_builtin">Bawaan</string>
-    <string name="practice_preset_custom">Custom</string>
 
     <string name="record_title">Record Studio</string>
     <string name="record_subtitle">Perekaman 48 kHz offline dengan Peredam Noise, efek Studio, dan export.</string>
@@ -80,23 +73,14 @@
     <string name="history_delete_body">Sesi dan berkas audio lokalnya akan dihapus permanen dari perangkat ini.</string>
     <string name="history_delete_confirm">Hapus</string>
 
-    <string name="practice_create_preset">Buat Preset Custom</string>
     <string name="practice_create_project">Buat Proyek</string>
     <string name="practice_start_session">Mulai Latihan</string>
     <string name="practice_edit_project">Edit Proyek</string>
-    <string name="practice_preset_dialog_title">Preset Latihan Custom</string>
-    <string name="practice_preset_name_label">Nama Preset</string>
-    <string name="practice_preset_desc_label">Deskripsi (opsional)</string>
-    <string name="practice_preset_target_label">Target Durasi Default (detik)</string>
-    <string name="practice_preset_save">Simpan Preset</string>
-    <string name="practice_preset_delete_title">Hapus Preset Custom?</string>
-    <string name="practice_preset_delete_body">Preset custom ini akan dihapus. Proyek yang sudah ada tetap aman.</string>
 
     <string name="project_editor_new_title">Proyek Latihan Baru</string>
     <string name="project_editor_edit_title">Edit Proyek Latihan</string>
     <string name="project_title_label">Judul Proyek</string>
     <string name="project_desc_label">Deskripsi (opsional)</string>
-    <string name="project_preset_label">Pilih Preset</string>
     <string name="project_target_min_label">Menit</string>
     <string name="project_target_sec_label">Detik</string>
     <string name="project_save_cta">Simpan Proyek</string>
@@ -206,16 +190,7 @@
     <string name="preset_voice_acting_desc">Latihan naskah voice acting dengan timer, teks naskah, referensi audio atau gambar, dan rekaman.</string>
     <string name="preset_singing_name">Menyanyi</string>
     <string name="preset_singing_desc">Latihan vokal dengan lirik, referensi musik atau partitur, dan opsi rekam untuk Studio.</string>
-    <string name="preset_toggle_timer">Timer Target</string>
-    <string name="preset_toggle_text">Tampilan Teks</string>
-    <string name="preset_toggle_reference">Tampilan Referensi</string>
-    <string name="preset_toggle_record">Rekam Sambil Latihan</string>
-    <string name="chip_timer_fmt">Timer (%1$s)</string>
-    <string name="chip_text">Teks</string>
-    <string name="chip_reference">Referensi</string>
-    <string name="chip_record_48k">Rekam 48 kHz</string>
     <string name="project_target_fmt">Target %1$s</string>
-    <string name="project_ref_fmt">Ref: %1$s</string>
     <string name="reference_type_none">Tanpa referensi</string>
     <string name="reference_type_pdf">PDF</string>
     <string name="reference_type_image">Gambar</string>
@@ -325,4 +300,13 @@
     <string name="take_open">Buka</string>
     <string name="workspace_delete_tool_body">Alat ini dan berkas salinannya (bila ada) akan dihapus.</string>
     <string name="project_hint_pages">Naskah dan file referensi ditambahkan sebagai alat di halaman project (Teks, PDF, Gambar, Audio), lewat Halaman di kartu project.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="home_title">VOCA</string>
+    <string name="home_subtitle">Berlatih dengan materi sendiri, atau langsung rekam.</string>
+    <string name="home_continue">Lanjutkan</string>
+    <string name="home_quick_record">Quick Record</string>
+    <string name="home_record_studio">Record Studio</string>
+    <string name="home_noise_title">Paket Peredam Noise</string>
+    <string name="home_noise_status_fmt">%1$d dari %2$d paket siap di perangkat ini</string>
+    <string name="home_noise_manage">Kelola</string>
 </resources>
