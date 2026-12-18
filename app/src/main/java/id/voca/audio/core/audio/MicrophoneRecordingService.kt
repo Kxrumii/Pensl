@@ -13,6 +13,10 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import id.voca.audio.MainActivity
 import id.voca.audio.R
 
@@ -32,24 +36,36 @@ class MicrophoneRecordingService : Service() {
             }
             ACTION_UPDATE_PAUSED -> {
                 val isPaused = intent.getBooleanExtra(EXTRA_PAUSED, false)
-                promoteToForeground(isPaused = isPaused)
+                if (!promoteToForeground(isPaused = isPaused)) return START_NOT_STICKY
             }
             else -> {
-                promoteToForeground(isPaused = false)
+                if (!promoteToForeground(isPaused = false)) return START_NOT_STICKY
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun promoteToForeground(isPaused: Boolean) {
-        ensureNotificationChannel()
-        val notification = buildNotification(isPaused = isPaused)
-        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-        } else {
-            0
+    /**
+     * Mengembalikan false bila sistem menolak foreground service (mis. izin mikrofon belum diberikan
+     * atau start dari latar belakang tidak diizinkan). Kegagalan dilaporkan lewat [startFailures]
+     * agar tidak membuat proses crash dan pengguna bisa diberi tahu.
+     */
+    private fun promoteToForeground(isPaused: Boolean): Boolean {
+        return try {
+            ensureNotificationChannel()
+            val notification = buildNotification(isPaused = isPaused)
+            val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                0
+            }
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
+            true
+        } catch (e: Exception) {
+            _startFailures.tryEmit(e)
+            stopSelf()
+            false
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
     }
 
     private fun ensureNotificationChannel() {
@@ -103,7 +119,15 @@ class MicrophoneRecordingService : Service() {
         private const val ACTION_STOP = "id.voca.audio.action.STOP_RECORDING_FGS"
         private const val EXTRA_PAUSED = "extra_paused"
 
-        fun start(context: Context) {
+        private val _startFailures = MutableSharedFlow<Throwable>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+        /** Kegagalan service saat naik ke foreground (terjadi setelah [start] berhasil dikirim). */
+        val startFailures: SharedFlow<Throwable> = _startFailures.asSharedFlow()
+
+        fun start(context: Context): Result<Unit> = runCatching {
             val intent = Intent(context, MicrophoneRecordingService::class.java).apply {
                 action = ACTION_START
             }

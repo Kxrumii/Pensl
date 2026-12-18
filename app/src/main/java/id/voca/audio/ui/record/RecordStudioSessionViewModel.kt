@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import id.voca.audio.R
 import id.voca.audio.core.audio.AudioExporter
 import id.voca.audio.core.audio.DenoiseOptions
 import id.voca.audio.core.audio.DenoiserModel
@@ -56,6 +57,8 @@ class RecordStudioSessionViewModel(
     private val studioPipeline: StudioProcessingPipeline,
     private val audioExporter: AudioExporter,
     val recordingController: RecordingSessionController,
+    private val interruptedTooShortNotice: String,
+    private val interruptedSavedNotice: String,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecordStudioUiState())
@@ -66,7 +69,11 @@ class RecordStudioSessionViewModel(
 
     private var recordingStartMs: Long = 0L
 
+    /** True sejak perekaman dimulai dari layar ini sampai pengguna menghentikan atau membatalkannya. */
+    private var ownsRecording = false
+
     init {
+        observeRecording()
         if (sessionId > 0L) {
             viewModelScope.launch {
                 val loaded = withContext(Dispatchers.IO) { sessionRepository.getById(sessionId) }
@@ -100,6 +107,28 @@ class RecordStudioSessionViewModel(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Menampilkan peringatan service dan menyimpan rekaman yang terhenti sendiri (mis. mikrofon
+     * direbut panggilan masuk) supaya bagian yang sudah terekam tidak hilang.
+     */
+    private fun observeRecording() {
+        viewModelScope.launch {
+            recordingController.recordingWarning.collect { warning ->
+                if (warning != null) _uiState.update { it.copy(statusNotice = warning) }
+            }
+        }
+        viewModelScope.launch {
+            var wasRecording = false
+            recordingController.state.collect { capture ->
+                val stoppedByItself = wasRecording && !capture.isRecording && capture.lastRecordedFile != null
+                if (stoppedByItself && ownsRecording) {
+                    stopAndSaveRecording(interruptedTooShortNotice, savedNotice = interruptedSavedNotice)
+                }
+                wasRecording = capture.isRecording
             }
         }
     }
@@ -154,6 +183,7 @@ class RecordStudioSessionViewModel(
         recordingStartMs = System.currentTimeMillis()
         val fileName = audioFileManager.createNewRawRecordingFileName()
         val target = audioFileManager.resolveRecordingFile(fileName)
+        ownsRecording = true
         recordingController.start(target)
     }
 
@@ -165,7 +195,8 @@ class RecordStudioSessionViewModel(
         }
     }
 
-    fun stopAndSaveRecording(shortRecordingNotice: String) {
+    fun stopAndSaveRecording(shortRecordingNotice: String, savedNotice: String? = null) {
+        ownsRecording = false
         viewModelScope.launch {
             val result = recordingController.stop()
             if (result == null || result.durationMs < 1_000L) {
@@ -205,13 +236,14 @@ class RecordStudioSessionViewModel(
                     activeSession = entity.copy(id = insertedId),
                     rawFile = result.file,
                     studioFile = null,
-                    statusNotice = "Rekaman 48 kHz disimpan. Pilih AI Denoiser & proses Studio.",
+                    statusNotice = savedNotice ?: "Rekaman 48 kHz disimpan. Pilih AI Denoiser & proses Studio.",
                 )
             }
         }
     }
 
     fun cancelRecording(onCancelled: () -> Unit) {
+        ownsRecording = false
         viewModelScope.launch {
             recordingController.cancelAndDelete()
             onCancelled()
@@ -314,6 +346,10 @@ class RecordStudioSessionViewModel(
                         studioPipeline = container.studioPipeline,
                         audioExporter = container.audioExporter,
                         recordingController = container.recordingController,
+                        interruptedTooShortNotice =
+                            container.appContext.getString(R.string.recording_interrupted_too_short),
+                        interruptedSavedNotice =
+                            container.appContext.getString(R.string.recording_interrupted_saved),
                     ) as T
             }
     }

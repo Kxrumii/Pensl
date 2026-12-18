@@ -6,8 +6,12 @@ import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.core.data.local.TimelineMarkerDao
 import id.voca.audio.core.data.local.TimelineMarkerEntity
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.domain.model.AnalysisStatus
+import id.voca.dsp.WavCodec
+import id.voca.dsp.WavHeader
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,6 +20,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.FileOutputStream
 
 class RecordingSessionRepositoryTest {
 
@@ -104,15 +110,27 @@ class RecordingSessionRepositoryTest {
         assertEquals(null, repo.getById(id))
     }
 
+    private fun writeUnfinalizedWav(file: File, sampleRate: Int, pcmBytes: Int) {
+        FileOutputStream(file).use { out ->
+            WavHeader.writePlaceholder(out, sampleRate = sampleRate, channels = 1)
+            out.write(ByteArray(pcmBytes) { (it % 90).toByte() })
+        }
+    }
+
     @Test
-    fun cleanupOrphanRecordingFilesPreservesKnownAndActiveFiles() = runTest {
+    fun recoverOrphanRecordingsRestoresLongWavDeletesShortAndKeepsUnknown() = runTest {
         val fileManager = AudioFileManager(tempFolder.newFolder("files"))
         val sessionDao = FakeSessionDao()
         val repo = RecordingSessionRepository(sessionDao, FakeMarkerDao(), fileManager)
 
         val knownFile = fileManager.resolveRecordingFile("voca_known_raw.wav").apply { writeBytes(byteArrayOf(1)) }
         val activeFile = fileManager.resolveRecordingFile("voca_active_raw.wav").apply { writeBytes(byteArrayOf(2)) }
-        val orphanFile = fileManager.resolveRecordingFile("voca_orphan_raw.wav").apply { writeBytes(byteArrayOf(3)) }
+        val longOrphan = fileManager.resolveRecordingFile("voca_long_raw.wav")
+        writeUnfinalizedWav(longOrphan, sampleRate = 48_000, pcmBytes = 48_000 * 2 * 3) // 3 detik
+        val shortOrphan = fileManager.resolveRecordingFile("voca_short_raw.wav")
+        writeUnfinalizedWav(shortOrphan, sampleRate = 48_000, pcmBytes = 48_000) // 0,5 detik
+        val stubOrphan = fileManager.resolveRecordingFile("voca_stub_raw.wav").apply { writeBytes(byteArrayOf(3)) }
+        val unknownOrphan = fileManager.resolveRecordingFile("voca_unknown_raw.wav").apply { writeBytes(ByteArray(500) { 9 }) }
 
         repo.insertSession(
             RecordingSessionEntity(
@@ -126,10 +144,45 @@ class RecordingSessionRepositoryTest {
             ),
         )
 
-        val deletedCount = repo.cleanupOrphanRecordingFiles(activeRecordingFileName = activeFile.name)
-        assertEquals(1, deletedCount)
+        val result = repo.recoverOrphanRecordings(excludedFileNames = setOf(activeFile.name)) { "Dipulihkan $it" }
+
+        assertEquals(1, result.recoveredCount)
+        assertEquals(2, result.deletedCount)
+        assertEquals(1, result.skippedCount)
+
         assertTrue(knownFile.exists())
         assertTrue(activeFile.exists())
-        assertFalse(orphanFile.exists())
+        assertTrue(longOrphan.exists())
+        assertFalse(shortOrphan.exists())
+        assertFalse(stubOrphan.exists())
+        assertTrue(unknownOrphan.exists())
+
+        val session = repo.getById(result.recoveredSessionIds.single())!!
+        assertEquals(longOrphan.name, session.rawAudioFileName)
+        assertEquals(SessionMode.PRACTICE.name, session.mode)
+        assertEquals(null, session.projectId)
+        assertEquals(48_000, session.sampleRateHz)
+        assertEquals(3_000L, session.recordedAudioDurationMs)
+        assertEquals(AnalysisStatus.PENDING.name, session.analysisStatus)
+        assertEquals("Dipulihkan ${session.endedAt}", session.title)
+        assertEquals(session.endedAt - 3_000L, session.startedAt)
+
+        // Header sudah diperbaiki sehingga WAV dapat dibaca.
+        assertEquals(48_000 * 3, WavCodec.readMono16Bit(longOrphan).samples.size)
+    }
+
+    @Test
+    fun recoverOrphanRecordingsIsIdempotent() = runTest {
+        val fileManager = AudioFileManager(tempFolder.newFolder("files"))
+        val repo = RecordingSessionRepository(FakeSessionDao(), FakeMarkerDao(), fileManager)
+        writeUnfinalizedWav(fileManager.resolveRecordingFile("voca_a_raw.wav"), 48_000, 48_000 * 2 * 2)
+
+        val first = repo.recoverOrphanRecordings { "Dipulihkan" }
+        val second = repo.recoverOrphanRecordings { "Dipulihkan" }
+
+        assertEquals(1, first.recoveredCount)
+        assertEquals(0, second.recoveredCount)
+        assertEquals(0, second.deletedCount)
+        assertEquals(1, repo.observeAll().first().size)
     }
 }

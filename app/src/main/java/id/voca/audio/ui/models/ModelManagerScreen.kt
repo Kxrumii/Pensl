@@ -47,6 +47,8 @@ import id.voca.audio.core.data.storage.AudioFileManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -191,20 +193,29 @@ fun ModelManagerScreen(
                         )
                     }
                     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
+                    val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
+                    val recoveredTitleFmt = stringResource(R.string.session_recovered_title_fmt)
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                val removed = withContext(Dispatchers.IO) {
-                                    sessionRepository.cleanupOrphanRecordingFiles(
-                                        activeRecordingFileName = recordingController.state.value.activeFile?.name,
-                                    )
+                                val result = withContext(Dispatchers.IO) {
+                                    sessionRepository.recoverOrphanRecordings(
+                                        excludedFileNames = recordingController.inUseFileNames(),
+                                    ) { endedAtMs ->
+                                        val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
+                                            .format(Date(endedAtMs))
+                                        String.format(Locale.getDefault(), recoveredTitleFmt, stamp)
+                                    }
                                 }
                                 storageRefreshTrigger++
-                                cleanupMessage = if (removed > 0) {
-                                    String.format(Locale.getDefault(), cleanedFmt, removed)
-                                } else {
-                                    cleanNoneText
-                                }
+                                cleanupMessage = buildList {
+                                    if (result.recoveredCount > 0) {
+                                        add(String.format(Locale.getDefault(), recoveredFmt, result.recoveredCount))
+                                    }
+                                    if (result.deletedCount > 0) {
+                                        add(String.format(Locale.getDefault(), cleanedFmt, result.deletedCount))
+                                    }
+                                }.joinToString(" ").ifEmpty { cleanNoneText }
                             }
                         },
                     ) {

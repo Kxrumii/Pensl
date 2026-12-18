@@ -141,7 +141,13 @@
     <string name="models_info_title">Informasi Aplikasi &amp; Penyimpanan</string>
     <string name="models_info_storage_fmt">Audio: %1$s · Model AI: %2$s</string>
     <string name="models_info_version_fmt">Versi %1$s · 100%% pemrosesan offline · Backup cloud/transfer dinonaktifkan</string>
-    <string name="models_cleanup_orphans_cta">Bersihkan File Audio Yatim</string>
+    <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Yatim</string>
+    <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
+    <string name="session_recovered_title_fmt">Rekaman dipulihkan %1$s</string>
+    <string name="recording_service_start_failed">Layanan perekaman latar belakang tidak bisa dimulai. Rekaman tetap berjalan selama layar ini terbuka, tetapi bisa terhenti bila aplikasi dipindah ke latar belakang atau layar dikunci.</string>
+    <string name="recording_mic_silenced">Mikrofon sepertinya sedang dipakai aplikasi lain (panggilan atau aplikasi perekam), jadi suara yang masuk hening. Tutup aplikasi itu, lalu rekam lagi bila bagian ini penting.</string>
+    <string name="recording_interrupted_too_short">Rekaman terhenti dan terlalu singkat untuk disimpan.</string>
+    <string name="recording_interrupted_saved">Rekaman terhenti di tengah jalan. Bagian yang sudah terekam disimpan.</string>
     <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d file audio yatim dibersihkan.</string>
     <string name="models_cleanup_orphans_none">Tidak ditemukan file audio yatim.</string>
     <string name="marker_type_user_note">Catatan Pengguna</string>
