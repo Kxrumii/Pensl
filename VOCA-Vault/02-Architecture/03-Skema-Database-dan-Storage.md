@@ -1,124 +1,60 @@
 ---
-title: "Skema Database Room & Manajemen Storage — VOCA"
-tags: [voca, database, room, storage, privacy]
+title: "Skema database Room dan manajemen storage — VOCA"
+type: architecture
 status: needs-review
+updated: 2026-12-18
+tags: [voca, database, room, storage, privacy]
 ---
 
-# Skema Database Room & Manajemen Storage Lokal
+# Skema database Room dan manajemen storage
 
 Kembali ke [[README|Beranda VOCA]].
 
-## 1. Entity Relationship Diagram (Mermaid)
+Bagian 1 dan 2 menggambarkan skema yang ada di kode (Room versi 1, `app/schemas/`). Bagian 3 menunjuk rancangan versi 2 untuk canvas.
+
+## 1. Skema v1
 
 ```mermaid
 erDiagram
-    SCRIPT_ENTITY ||--o{ CUE_CARD_ENTITY : "memiliki (CASCADE)"
-    SCRIPT_ENTITY ||--o{ SESSION_ENTITY : "memiliki (CASCADE)"
-    SESSION_ENTITY ||--o{ TIMELINE_MARKER_ENTITY : "memiliki (CASCADE)"
-
-    SCRIPT_ENTITY {
-        long id PK
-        string title
-        string description
-        int targetDurationSec
-        long createdAt
-        long updatedAt
-    }
-
-    CUE_CARD_ENTITY {
-        long id PK
-        long scriptId FK
-        int orderIndex
-        string heading
-        string bodyText
-    }
-
-    SESSION_ENTITY {
-        long id PK
-        long scriptId FK
-        string audioFilePath
-        long recordedAudioDurationMs
-        long activeSessionDurationMs
-        long wallClockDurationMs
-        long activeSpeakingDurationMs
-        float wpm
-        int acousticCandidateCount
-        int lexicalFillerCandidateCount
-        float pauseRatio
-        string transcriptText
-        string waveformPeaksJson
-        string analysisStatus
-        string analysisVersion
-        string sttModelVersion
-        int sampleRateHz
-        int channelCount
-        int selfRating
-        string generalNotes
-        long createdAt
-    }
-
-    TIMELINE_MARKER_ENTITY {
-        long id PK
-        long sessionId FK
-        long timestampMs
-        long durationMs
-        string type
-        string label
+    PRACTICE_PRESET ||--o{ PROJECT : "SET NULL"
+    PROJECT ||--o{ RECORDING_SESSION : "SET NULL"
+    RECORDING_SESSION ||--o{ TIMELINE_MARKER : "CASCADE"
+    DOWNLOADED_MODEL {
+        string modelId PK
     }
 ```
 
----
+| Tabel | Isi | Catatan |
+|---|---|---|
+| `practice_presets` | Preset bawaan (Presentasi, Voice Acting, Menyanyi) dan preset pribadi: alat yang aktif, target durasi awal | `isBuiltIn` membedakan bawaan dari buatan pengguna |
+| `projects` | Judul, deskripsi, naskah, target durasi, satu referensi (`referenceType`, `referenceFileName`, `referenceDisplayName`) | Satu project hanya punya satu referensi. Dihapusnya preset tidak menghapus project |
+| `recording_sessions` | Mode (`PRACTICE` atau `STUDIO_RECORD`), nama file mentah dan hasil Studio, 48 kHz mono, durasi, durasi bicara, rasio jeda, puncak waveform (CSV), status analisis, model dan preset DSP yang dipakai, LUFS, peak, nilai diri, catatan | Dihapusnya project tidak menghapus sesi, supaya rekaman tetap ada di Riwayat |
+| `timeline_markers` | Marker relatif terhadap WAV: `LONG_PAUSE`, `USER_NOTE`, `SECTION_MARKER`; sumber `SYSTEM` atau `USER` | Ikut terhapus bersama sesinya |
+| `downloaded_models` | Status paket Peredam Noise: ukuran, SHA-256, status, waktu unduh, galat terakhir | |
 
-## 2. Detail Skema & Penjelasan Kolom Penting
+CRUD yang ada: project (buat, ubah, hapus, daftar), preset pribadi, sesi (rekam, ubah catatan, hapus, daftar dan filter di Riwayat), marker (catatan manual). Ini yang memenuhi syarat CRUD tugas ([[06-Project-Management/02-Decision-Log|D-032]]); perlu diverifikasi di perangkat.
 
-1. **`ScriptEntity`** *(Proyek Presentasi)*
-   * Menyimpan judul presentasi (contoh: *"Sidang Proposal Skripsi"*), deskripsi singkat, dan `targetDurationSec` (wajib $> 0$).
-   * Dapat memiliki 0 atau lebih `CueCardEntity` (mendukung mode latihan bebas tanpa kartu maupun mode latihan dengan *cue cards*).
-2. **`CueCardEntity`** *(Kartu Poin / Naskah)*
-   * Terhubung ke `ScriptEntity` dengan `ForeignKey.CASCADE`.
-   * Kolom `orderIndex` menyimpan urutan kartu yang persisten saat pengguna memindahkan posisi kartu.
-3. **`SessionEntity`** *(Sesi Rekaman & Hasil Analisis)*
-   * `recordedAudioDurationMs`: Durasi WAV berdasarkan total frame PCM yang tertulis; timeline ini tidak menghitung interval manual Pause.
-   * `activeSessionDurationMs`: Durasi sesi yang dipakai untuk target dan WPM; rekomendasi awal mengecualikan manual Pause tetapi tetap menghitung jeda alami saat rekaman berjalan. Konfirmasi definisi ini di Decision Log.
-   * `wallClockDurationMs`: Selisih waktu Mulai–Selesai termasuk manual Pause, bila dibutuhkan untuk analisis sesi.
-   * `activeSpeakingDurationMs`: Estimasi durasi voiced dari VAD; dipakai untuk articulation rate dan bergantung pada akurasi VAD.
-   * `wpm`: Nullable; hitung hanya bila transkrip dan definisi durasi layak.
-   * `acousticCandidateCount` dan `lexicalFillerCandidateCount`: Nullable/kandidat, bukan hitungan filler final sebelum precision/recall tervalidasi. Jangan simpan `monotoneScore` 0–100 sebagai metrik resmi sebelum formula dan validasinya tersedia.
-   * `pauseRatio`: Persentase waktu hening terhadap total durasi (0.0–1.0).
-   * `waveformPeaksJson`: Daftar ringkas ~150–300 angka puncak amplitudo (disimpan sebagai JSON array atau string *comma-separated*) agar layar Review bisa langsung menggambar *waveform* di `Canvas` secara instan tanpa perlu membaca ulang seluruh file `.wav` dari penyimpanan!
-   * `selfRating` (nullable 1–5) & `generalNotes`: Menyimpan refleksi mandiri pengguna pasca-latihan.
-4. **`TimelineMarkerEntity`** *(Penanda Anomali Otomatis & Catatan Manual)*
-   * Menyatukan penanda otomatis hasil DSP/STT dan catatan *timestamp* manual dalam satu model linimasa sehingga mudah dirender pada *seek bar / waveform* dengan kode warna berbeda:
-     * `FILLER_ACOUSTIC_CANDIDATE` (Kuning/Oranye — segmen voiced panjang yang perlu ditinjau, bukan bukti filler)
-     * `FILLER_LEXICAL_CANDIDATE` (Oranye — kata/frasa yang diusulkan STT; kata kontekstual perlu review)
-     * `LONG_PAUSE` (Biru/Ungu — jeda hening $> 1,5\text{ detik}$)
-     * `PROSODY_CANDIDATE` (Abu-abu — segmen fitur pitch yang perlu ditinjau, bukan skor monoton final)
-     * `TOO_FAST` / `TOO_SLOW` (Merah — segmen WPM keluar dari batas wajar)
-     * `USER_NOTE` (Hijau/Primer — catatan *timestamp* manual yang diketik pengguna saat memutar ulang)
+### Catatan desain
 
----
+- Durasi disimpan sebagai `Long` milidetik dan dihitung dari frame PCM yang tertulis ke WAV.
+- `waveformPeaksCsv` cukup untuk saat ini. Bila resolusi atau jumlah sesi membesar, pertimbangkan format biner atau tabel terpisah.
+- Status analisis (`AnalysisStatus`) dan `analysisErrorCode` membuat sesi tetap bisa dibuka walau analisis gagal.
+- Sebagian teks Indonesia (nama preset bawaan, label) tersimpan di database dan akan membeku pada satu bahasa. Rencana dua bahasa (D-034) mengharuskan menyimpan kunci dan menerjemahkan saat ditampilkan (issue #9).
 
-## 3. Manajemen File Lokal & Privasi Storage
+## 2. Storage dan privasi
 
-* **Direktori Privat Terkunci:**
-  * Rekaman audio: `context.filesDir/recordings/voca_<sessionId>_<timestamp>.wav`
-  * Model STT lokal: `context.filesDir/models/whisper-tiny-int8/`
-* **Tanpa Izin Storage Eksternal:** Karena menggunakan `filesDir` internal aplikasi, VOCA **tidak membutuhkan** `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, maupun `READ_MEDIA_AUDIO`.
-* **Anti *Orphan File*:**
-  * Relasi `ON DELETE CASCADE` hanya menghapus baris di Room; operasi itu **tidak menghapus file audio di filesystem**. `SessionRepository`/`AudioFileManager` harus mengorkestrasi penghapusan: ambil daftar path yang berada di direktori privat aplikasi, hapus record dalam transaksi Room, lalu hapus file setelah transaksi berhasil; sediakan rekonsiliasi untuk file yatim bila proses berhenti di tengah.
-  * Jika rekaman dibatalkan pengguna atau berdurasi $< 1\text{ detik}$, file `.wav` sementara wajib langsung dihapus.
-* **Pencegahan Kebocoran ke *Auto Backup* Google:**
-  * File `.wav` 16 kHz Mono berukuran ~1,9 MB per menit, dan model STT berukuran ~40–75 MB.
-  * Wajib menentukan kebijakan backup untuk **seluruh data pengguna**, bukan hanya folder audio dan model. Room database memuat transkrip, judul proyek, dan catatan yang dapat sama sensitifnya dengan audio. Jika klaim produk adalah tidak ada data latihan yang keluar dari perangkat, kecualikan juga database/metadata yang relevan dari cloud backup; bila backup lokal/perangkat-ke-perangkat tetap diizinkan, pisahkan aturan cloud backup dan device transfer secara eksplisit. Gunakan `fullBackupContent` untuk Android 11 ke bawah dan `dataExtractionRules` untuk Android 12 ke atas, lalu uji hasil backup/restore.
+- Rekaman: `filesDir/recordings/`. Paket Peredam Noise: `filesDir/models/`. Keduanya di direktori privat aplikasi, jadi tidak memerlukan izin storage eksternal.
+- Backup: `android:allowBackup="false"`, ditambah `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) yang mengecualikan semua domain dari cloud backup dan device transfer (D-009). Uji backup dan restore belum dilakukan.
+- `ON DELETE CASCADE` hanya menghapus baris di Room, bukan file. `AudioFileManager` dan repository harus menghapus file setelah transaksi berhasil.
+- Rekaman yang dibatalkan atau berdurasi di bawah 1 detik dihapus langsung.
+- **Risiko yang diketahui:** `cleanupOrphanRecordingFiles` berjalan saat inisialisasi dan menghapus WAV yang tidak ada di database. Bila aplikasi dimatikan saat merekam sebelum sesi tercatat, rekaman itu hilang. Perbaikannya (issue #7) adalah mencatat sesi sejak mulai merekam dan memberi status pemulihan, dan hanya membersihkan file yang jelas yatim.
 
+## 3. Rencana v2 untuk canvas
 
-## 4. Catatan desain skema yang perlu diselesaikan
+Canvas membutuhkan tabel baru dan migrasi dari v1 (issue #1): halaman, tampilan alat, Media Library per project, dan relasi Session→Take. Rancangannya ada di:
 
-- Simpan durasi sebagai `Long` milidetik. Pisahkan `recordedAudioDurationMs`, `activeSessionDurationMs`, dan opsional `wallClockDurationMs`; definisi WPM harus merujuk secara eksplisit pada durasi yang dipilih.
-- Timestamp `TimelineMarkerEntity` sebaiknya relatif terhadap WAV agar seek selalu konsisten. Simpan pemetaan offset hanya bila fitur perlu menampilkan wall-clock timeline setelah Resume.
-- Tambahkan status pemrosesan (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`) dan kode/pesan error yang aman agar sesi tetap dapat dibuka ketika STT gagal. Sesi dan playback tidak boleh bergantung pada keberhasilan analisis.
-- Pertimbangkan `modelVersion`, `analysisVersion`, `sampleRateHz`, dan `channelCount` untuk reproducibility hasil analisis.
-- Jika kata filler perlu diberi timestamp yang presisi, skema marker harus mendukung timestamp kata/word alignment; timestamp segmen Whisper belum tentu menunjuk waktu tepat untuk setiap kata.
-- Hindari menyimpan absolute path yang dapat dimanipulasi. Simpan nama file/relative path yang dikelola `AudioFileManager`, validasi canonical path sebelum operasi hapus.
-- `waveformPeaksJson` layak untuk prototipe, tetapi format binary/packed atau tabel terpisah dapat lebih efisien bila jumlah sesi dan resolusi waveform membesar.
-- Tentukan apakah `USER_NOTE` tetap berada di `TimelineMarkerEntity` atau dipisahkan menjadi entitas catatan. Jika tetap digabung, sediakan source/type dan validasi kolom wajib.
+- [[02-Architecture/06-Project-dan-Media-Library|Project dan Media Library]]: hybrid storage, Copy dan Link, identitas file terpisah dari tampilan.
+- [[02-Architecture/05-Tool-Tampilan-dan-Sinkronisasi|Alat, tampilan dan sinkronisasi]]: Tool Registry, Linked Tool.
+- [[01-Product/05-Sesi-Rekaman-dan-Studio|Sesi, rekaman dan Studio]]: Project → Session → Take.
+
+Syarat migrasi: skema v1 diekspor dan diuji lewat `room-testing` (issue #11), sesi lama menjadi sesi dengan satu take, dan tidak ada data pengguna yang hilang.

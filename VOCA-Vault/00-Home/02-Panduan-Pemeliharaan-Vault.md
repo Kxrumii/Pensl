@@ -2,7 +2,7 @@
 title: "Panduan Pemeliharaan Vault"
 type: documentation-standard
 status: maintained
-updated: 2026-12-02
+updated: 2026-12-18
 tags: [voca, documentation, obsidian]
 ---
 

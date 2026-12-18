@@ -2,76 +2,83 @@
 title: "VOCA — Project Knowledge Vault"
 type: project-home
 status: active
-updated: 2026-12-02
+updated: 2026-12-18
 tags: [voca, android, kotlin, project-vault]
 ---
 
-# VOCA — Pelatih Presentasi Audio Lokal
+# VOCA — Ruang Latihan Vokal
 
-> **Tujuan vault:** menjadi sumber dokumentasi proyek VOCA yang konsisten untuk keputusan produk, arsitektur, pelaksanaan, pengujian, dan rilis. Dokumen ini membedakan keputusan yang sudah disepakati, asumsi awal, serta hal yang masih perlu dibuktikan.
+> **Tujuan vault:** sumber dokumentasi proyek VOCA untuk keputusan produk, arsitektur, pelaksanaan, pengujian dan rilis. Dokumen membedakan keputusan yang disepakati, hasil implementasi, asumsi, dan hal yang masih perlu dibuktikan.
 
 ## Keputusan proyek yang sudah dikonfirmasi
 
-- **Publikasi Google Play:** wajib. Target proyek bukan hanya menghasilkan AAB yang siap diunggah; rilis harus melewati proses Play Console dan berhasil dipublikasikan pada track Production.
-- **Akun developer:** sudah tersedia dan pengguna menyatakan sudah dapat melakukan publikasi. Jenis akun dan tanggal pembuatan masih perlu dicatat untuk menentukan kewajiban closed testing 12 tester/14 hari.
-- **Workflow GitHub:** satu issue = satu branch = satu PR. Branch dibuat dari `main`, PR diarahkan langsung ke `main`, lalu digabung oleh project owner dengan **Squash and Merge** setelah review dan CI lolos. Tidak ada branch `develop`.
+- **Publikasi:** VOCA harus live di Google Play Production paling lambat **8 Januari 2027** (D-010, D-012). Syarat tugas UAS: aplikasi memiliki CRUD dan dirilis di Google Play, tanpa demo (D-032).
+- **Batas v1:** canvas ringkas ditambah build pengaman. Bila canvas terlambat, ia menjadi v1.1 (D-031).
+- **Identitas:** `applicationId` `app.project.kel2` (D-013). Fitur peredam derau dinamai "Peredam Noise" (D-033). Dukungan Indonesia dan English (D-034).
+- **Repo:** `Kxrumii/VOCA` dengan riwayat bersih. Nomor issue GitHub adalah satu-satunya acuan backlog (D-035).
+- **Workflow:** satu issue = satu branch = satu PR langsung ke `main`, Squash and Merge setelah review dan CI (D-017).
 
 ## Ringkasan proyek
 
-VOCA direncanakan sebagai aplikasi Android native berbasis Kotlin dan Jetpack Compose untuk membantu pengguna berlatih presentasi berbahasa Indonesia. Arah produk saat ini adalah menggabungkan perekaman audio lokal, analisis sinyal audio (DSP), transkripsi lokal (STT), serta review hasil latihan.
+VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih berbicara dan bersuara: presentasi, pidato, menyanyi, voice acting dan dubbing. Pengguna menyusun layar latihan dari alat (timer, naskah, PDF, gambar, audio), merekam, lalu memproses hasilnya di Studio dengan Peredam Noise dan rantai DSP. Semuanya berjalan di perangkat, tanpa akun dan tanpa backend.
 
-**Status dokumentasi:** baseline rencana telah disusun dan diaudit pada 2 Desember 2026. Pengguna telah mengonfirmasi bahwa aplikasi wajib dipublikasikan di Google Play Store dan telah memiliki akun developer yang dapat digunakan. Workflow GitHub juga telah diputuskan mengikuti pola SBS. Vault belum memuat bukti bahwa implementasi sudah dimulai, pembagian anggota telah ditetapkan, atau keputusan teknis berisiko tinggi sudah lolos PoC. Karena itu, status dokumen teknis ditandai *needs-review*, bukan dianggap final.
+**Status per 18 Desember 2026:** aplikasi dengan Latihan, Studio, Riwayat dan paket Peredam Noise sudah ada di kode. Canvas, dua bahasa dan perbaikan ketahanan belum dikerjakan. Belum ada build yang diunggah ke Play Console. Dokumen teknis ditandai `needs-review` sampai terbukti di perangkat.
 
 ## Mulai dari sini
 
-1. Baca [[00-Home/01-Status-Proyek]] untuk mengetahui keadaan dokumentasi dan keputusan yang belum tersedia.
-2. Baca [[00-Home/02-Panduan-Pemeliharaan-Vault]] untuk aturan merawat struktur, status dokumen, dan tautan.
-3. Baca [[06-Project-Management/01-Audit-dan-Rekomendasi]] untuk temuan kritis dan rekomendasi peninjauan rencana.
-4. Baca [[06-Project-Management/02-Decision-Log]] sebelum mengubah keputusan produk atau teknis.
-5. Gunakan [[03-Execution/02-Daftar-Issue-VOCA]] sebagai rancangan backlog; sinkronkan dengan issue GitHub setelah repository dibuat.
+1. [[00-Home/01-Status-Proyek]] untuk keadaan terkini dan asumsi yang belum terbukti.
+2. [[06-Project-Management/02-Decision-Log]] sebelum mengubah keputusan produk atau teknis.
+3. [[03-Execution/02-Daftar-Issue-VOCA]] untuk peta backlog; status terkini ada di GitHub.
+4. [[03-Execution/03-Roadmap-Timeline-dan-Gate]] untuk jadwal dan gate.
+5. [[00-Home/02-Panduan-Pemeliharaan-Vault]] untuk aturan merawat vault.
 
 ## Peta dokumen
 
 ### 00 — Home
-- [[00-Home/01-Status-Proyek]] — baseline, asumsi, dan data proyek yang belum dikonfirmasi.
-- [[00-Home/02-Panduan-Pemeliharaan-Vault]] — konvensi penulisan, status, tautan, dan pemeliharaan.
+- [[00-Home/01-Status-Proyek]] — status, asumsi dan informasi yang perlu dilengkapi.
+- [[00-Home/02-Panduan-Pemeliharaan-Vault]] — konvensi penulisan, status dan tautan.
 
 ### 01 — Product
-- [[01-Product/01-Visi-Produk-dan-Diferensiasi]] — masalah, pengguna sasaran, proposisi nilai, dan hipotesis kompetitor.
-- [[01-Product/02-Scope-MVP-dan-Koreksi-Draft]] — batas MVP, fitur yang ditunda, dan koreksi terhadap rancangan sebelumnya.
+- [[01-Product/01-Visi-Produk-dan-Diferensiasi]] — masalah, arah produk dan batas klaim.
+- [[01-Product/02-Scope-v1]] — apa yang masuk dan tidak masuk v1.
+- [[01-Product/03-Redesign-Ruang-Latihan]] — peta redesign ruang latihan modular.
+- [[01-Product/04-Canvas-Halaman-dan-Preset]] — canvas, halaman dan preset.
+- [[01-Product/05-Sesi-Rekaman-dan-Studio]] — Session, Take, rekaman dan Studio.
 
 ### 02 — Architecture
-- [[02-Architecture/01-Arsitektur-Dual-Phase-Pipeline]] — gambaran alur audio real-time dan pemrosesan pascarekam.
-- [[02-Architecture/02-Tech-Stack-dan-Modul]] — teknologi, struktur paket, dan kontrak antarmodul.
-- [[02-Architecture/03-Skema-Database-dan-Storage]] — entitas, relasi, penyimpanan privat, dan kebijakan backup.
-- [[02-Architecture/04-Spesifikasi-DSP-dan-STT-Lokal]] — rancangan DSP dan metrik audio yang masih perlu divalidasi.
+- [[02-Architecture/01-Arsitektur-Core-Audio-dan-Mode]] — jalur audio dan dua mode.
+- [[02-Architecture/02-Tech-Stack-dan-Modul]] — teknologi dan struktur modul.
+- [[02-Architecture/03-Skema-Database-dan-Storage]] — skema Room v1, storage dan rencana v2.
+- [[02-Architecture/04-Spesifikasi-DSP-dan-Peredam-Noise]] — rantai DSP dan paket Peredam Noise.
+- [[02-Architecture/05-Tool-Tampilan-dan-Sinkronisasi]] — alat, tampilan dan sinkronisasi.
+- [[02-Architecture/06-Project-dan-Media-Library]] — project, Media Library dan storage canvas.
 
 ### 03 — Execution
-- [[03-Execution/01-Pembagian-Tim-dan-Jalur-Kerja]] — pembagian jalur kerja dan batas kepemilikan.
-- [[03-Execution/02-Daftar-Issue-VOCA]] — backlog VOCA-01 sampai VOCA-20 beserta acceptance criteria.
-- [[03-Execution/03-Roadmap-Timeline-dan-Kill-Switch]] — asumsi jadwal, PoC STT, dan fallback.
-- [[03-Execution/04-Git-Workflow-dan-Standar-Kode]] — branching, commit, PR, dan keamanan repository.
+- [[03-Execution/02-Daftar-Issue-VOCA]] — peta backlog (#1 sampai #22).
+- [[03-Execution/03-Roadmap-Timeline-dan-Gate]] — gate, fallback dan risiko jadwal.
+- [[03-Execution/04-Git-Workflow-dan-Standar-Kode]] — branching, commit, PR dan keamanan repo.
+- [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] — strategi dua lapis, batas v1 dan skenario penerimaan.
 
 ### 04 — Quality
-- [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — unit test, UAT perangkat, dan edge case.
+- [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — tes otomatis, UAT dan edge case.
 
 ### 05 — Release
-- [[05-Release/01-Checklist-Rilis-dan-Closed-Testing]] — target API, privasi, Data Safety, aset, serta jalur rilis Play Store.
+- [[05-Release/01-Checklist-Rilis-Play-Store]] — kepatuhan teknis, izin, Data Safety, listing dan bukti rilis.
 
 ### 06 — Project Management
-- [[06-Project-Management/01-Audit-dan-Rekomendasi]] — review kritis terhadap kelayakan produk dan konsistensi rencana.
-- [[06-Project-Management/02-Decision-Log]] — keputusan yang perlu dibuat dan keputusan yang sudah divalidasi.
-- [[06-Project-Management/03-Risk-Register]] — risiko produk, teknis, jadwal, dan rilis.
+- [[06-Project-Management/01-Audit-Statis-18-Des]] — audit statis kode dan rencana.
+- [[06-Project-Management/02-Decision-Log]] — keputusan, termasuk yang digantikan.
+- [[06-Project-Management/03-Risk-Register]] — risiko dan mitigasi.
 
 ### 99 — References
-- [[99-References/01-Referensi-Teknis-dan-Kebijakan]] — rujukan primer yang dicek pada 2 Desember 2026.
+- [[99-References/01-Referensi-Teknis-dan-Kebijakan]] — rujukan Android, Google Play dan sherpa-onnx.
+- [[99-References/02-Referensi-Desain-Canvas]] — rujukan desain canvas.
 
 ## Aturan penggunaan vault
 
-- **Jangan menganggap `needs-review` sebagai keputusan final.** Angka performa, ambang DSP, estimasi ukuran model, dan klaim kompetitor harus dibuktikan.
-- **Jangan menimpa keputusan secara diam-diam.** Catat perubahan pada Decision Log beserta alasan dan dampaknya.
-- **Issue VOCA bukan nomor issue GitHub.** Kode `VOCA-01` dan seterusnya adalah ID internal backlog; tautkan nomor GitHub aktual setelah issue dibuat.
-- **Alur GitHub:** buat satu branch untuk satu GitHub Issue dari `main`, gunakan satu PR yang menargetkan `main`, dan gunakan Squash and Merge oleh project owner. Jangan membuat/menggunakan `develop`; jangan menggabungkan beberapa issue yang tidak terkait ke satu branch/PR.
-- **Publikasi adalah kriteria selesai proyek.** AAB yang berhasil dibuat atau diunggah ke testing track belum berarti target rilis selesai; bukti publikasi Production harus dicatat.
-- **Sumber resmi lebih diutamakan** untuk kebijakan Android dan Google Play. Simpan tanggal pemeriksaan karena persyaratan platform dapat berubah.
-- **Tidak ada kredensial atau data audio pengguna** yang boleh disimpan di vault/repository.
+- **`needs-review` bukan keputusan final.** Angka performa, ambang DSP, ukuran model dan klaim kompetitor harus dibuktikan.
+- **Jangan menimpa keputusan diam-diam.** Catat perubahan di Decision Log beserta alasan dan dampak.
+- **Rujukan backlog adalah nomor issue GitHub.** Peta di vault bisa tertinggal; issue yang benar.
+- **Publikasi adalah kriteria selesai.** AAB yang berhasil dibuat atau diunggah ke track pengujian belum berarti selesai; bukti Production harus dicatat.
+- **Sumber resmi diutamakan** untuk kebijakan Android dan Google Play, dengan tanggal pemeriksaan.
+- **Tidak ada kredensial atau data audio pengguna** di vault atau repo.

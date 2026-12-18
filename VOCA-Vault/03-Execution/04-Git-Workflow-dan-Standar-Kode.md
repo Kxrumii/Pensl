@@ -8,7 +8,7 @@ status: accepted
 
 Kembali ke [[README|Beranda VOCA]].
 
-Workflow repository VOCA mengikuti pola yang digunakan pada proyek Sistem Bimbingan Skripsi (SBS): `main` sebagai satu-satunya branch integrasi, pekerjaan dilacak melalui GitHub Issues, dan setiap issue dikerjakan pada branch tersendiri. Tidak ada branch `develop`.
+`main` adalah satu-satunya branch integrasi, pekerjaan dilacak melalui GitHub Issues, dan setiap issue dikerjakan pada branch tersendiri (D-017). Tidak ada branch `develop`.
 
 ## 1. Aturan inti
 
@@ -24,7 +24,7 @@ Jika suatu pekerjaan terlalu besar untuk diselesaikan secara mandiri dalam satu 
 
 ## 2. Penamaan branch
 
-Gunakan nomor GitHub Issue aktual, bukan ID internal backlog `VOCA-xx`:
+Gunakan nomor GitHub Issue aktual:
 
 ```text
 issue/<github-issue-number>-<short-description>
@@ -33,12 +33,12 @@ issue/<github-issue-number>-<short-description>
 Contoh:
 
 ```text
-issue/4-room-storage
-issue/8-practice-screen
-issue/21-github-actions-ci
+issue/7-ketahanan-rekaman
+issue/9-dua-bahasa
+issue/19-sinkronisasi-vault
 ```
 
-`VOCA-01`, `VOCA-02`, dan seterusnya hanyalah ID internal untuk mengurutkan backlog. Simpan pemetaan `VOCA-ID ↔ GitHub Issue number/URL` pada issue tracker atau Project.
+Nomor issue GitHub adalah satu-satunya acuan backlog. Tidak ada ID internal lain.
 
 ## 3. Alur kerja satu issue
 
@@ -49,7 +49,7 @@ git switch main
 git pull --ff-only origin main
 
 # 2. Ganti contoh berikut dengan nomor GitHub Issue dan deskripsi aktual
-BRANCH="issue/123-room-storage"
+BRANCH="issue/7-ketahanan-rekaman"
 git switch -c "$BRANCH"
 
 # 3. Implementasikan hanya scope issue tersebut
@@ -83,37 +83,35 @@ PR harus memuat:
 Aturan merge:
 
 1. Branch target harus `main`.
-2. Required GitHub Actions checks harus lulus, minimal `lintDebug`, `testDebugUnitTest`, dan `assembleDebug` untuk baseline CI.
-3. Minimal satu reviewer selain author memberikan approval, kecuali aturan repo/tim yang lebih ketat berlaku.
+2. Check "Build, Lint & Unit Tests" harus lulus. Workflow `android-ci.yml` menjalankan unit test `:dsp` dan `:app`, lint, `assembleDebug`, `assembleRelease` (R8) dan `check_sherpa_16kb.sh`.
+3. PR dibaca dan disetujui sebelum merge. Repo saat ini belum punya kolaborator lain, sehingga syarat approval otomatis belum diaktifkan di ruleset. Aktifkan setelah ada reviewer.
 4. Semua komentar review yang blocking harus diselesaikan.
-5. Hanya project owner yang melakukan merge akhir ke `main`, setelah review dan required checks lengkap.
+5. Merge akhir ke `main` dilakukan oleh pemilik repo setelah review dan required checks lengkap.
 6. Gunakan **Squash and Merge**.
 7. PR yang belum memenuhi acceptance criteria tidak boleh di-merge hanya karena CI hijau.
 
 ## 5. Proteksi `main`
 
-Konfigurasikan Ruleset/Branch Protection untuk `main`:
+Ruleset "Protect main" (aktif) menerapkan:
 
-- Wajibkan Pull Request sebelum merge.
-- Wajibkan required status checks dari workflow CI.
-- Wajibkan approval review dan penyelesaian conversation sesuai pengaturan tim.
-- Pada repository settings, aktifkan **Squash and Merge** sebagai metode merge yang digunakan; nonaktifkan metode merge lain bila ingin mencegah inkonsistensi.
-- Larang force-push dan penghapusan branch `main`.
-- Batasi hak update/bypass `main` sehingga hanya project owner yang memiliki kewenangan merge akhir ke `main`; anggota lain tetap dapat membuat branch issue, membuka PR, memberi review, dan mengerjakan CI.
-- Pastikan tidak ada workflow atau token anggota tim yang dapat melewati proteksi tanpa alasan yang disetujui.
+- Penghapusan branch `main` dilarang.
+- Force push dilarang (non-fast-forward).
+- Required status check: "Build, Lint & Unit Tests".
 
-Periksa ulang nama required checks setelah workflow GitHub Actions dibuat, karena nama job yang dipilih di GitHub harus sama persis dengan nama yang diwajibkan oleh ruleset.
+Pengaturan repo: hanya Squash and Merge yang diizinkan (judul dan isi commit diambil dari judul dan isi PR), dan branch dihapus otomatis setelah merge.
+
+Belum diterapkan: syarat PR dengan approval (menunggu kolaborator). Penegakan ruleset juga belum dibuktikan lewat PR yang sengaja gagal check; lakukan ini sebelum mengklaim `main` terlindungi.
 
 ## 6. Format commit
 
-Gunakan Conventional Commits agar maksud perubahan mudah dibaca. Cantumkan ID internal VOCA bila relevan:
+Gunakan Conventional Commits agar maksud perubahan mudah dibaca. Gunakan scope yang menunjuk area perubahan, dan judul dalam bahasa Indonesia:
 
 ```text
-feat(VOCA-05): add AudioRecord WAV writer
-fix(VOCA-08): prevent timer drift after pause and resume
-test(VOCA-13): cover recording interruption edge cases
-chore(VOCA-01): configure Android CI workflow
-docs(VOCA-14): add Play Store privacy policy
+fix(audio): pulihkan rekaman yatim saat aplikasi dimulai
+feat(i18n): tambah values-en dan localeConfig
+test(data): cakup migrasi Room v1 ke v2
+chore(ci): perbarui versi GitHub Actions
+docs(vault): sinkronkan dokumen dengan arah desain
 ```
 
 Hindari commit dengan pesan generik seperti `update`, `fix`, atau `changes`. Riwayat final `main` akan dirapikan oleh Squash and Merge; tulis squash commit title/description yang mewakili seluruh perubahan dalam issue.
@@ -123,7 +121,7 @@ Hindari commit dengan pesan generik seperti `update`, `fix`, atau `changes`. Riw
 Jangan pernah melakukan commit terhadap:
 
 - **Kredensial rilis:** `*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, service account JSON, token, atau credential Play Console.
-- **Model AI berukuran besar:** `*.onnx`, `*.bin`, `*.tflite`, dan file model/token terkait. Simpan mekanisme pengambilan, versi, lisensi, dan SHA-256 checksum; jangan memasukkan model besar langsung ke Git tanpa keputusan eksplisit.
+- **Model Peredam Noise dan file model besar lain:** `*.onnx`, `*.bin`, `*.tflite`, dan file model/token terkait. Simpan mekanisme pengambilan, versi, lisensi, dan SHA-256 checksum; jangan memasukkan model besar langsung ke Git tanpa keputusan eksplisit.
 - **Artefak build dan audio pribadi:** `build/`, `.gradle/`, `*.apk`, `*.aab`, `*.wav` hasil uji pribadi, serta data pengguna.
 
 Simpan signing key dan kredensial di luar repository. Jangan mengirim secret ke log CI. Gunakan GitHub Actions Secrets/Environments hanya bila pipeline memang membutuhkan signing atau publikasi otomatis, dengan permission minimum.
