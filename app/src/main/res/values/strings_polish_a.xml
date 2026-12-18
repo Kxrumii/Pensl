@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pa_history_empty_hint">Rekaman dari Quick Record, Studio, dan sesi latihan akan muncul di sini.</string>
-    <string name="pa_history_no_results_hint">Coba ganti kata kunci atau pilih filter yang lain.</string>
-    <string name="pa_ref_pdf_page_desc">Halaman PDF referensi</string>
-    <string name="pa_ref_image_desc">Gambar referensi</string>
+    <string name="pa_history_empty_hint">Recordings from Quick Record, Studio, and practice sessions will appear here.</string>
+    <string name="pa_history_no_results_hint">Try a different search term or another filter.</string>
+    <string name="pa_ref_pdf_page_desc">Reference PDF page</string>
+    <string name="pa_ref_image_desc">Reference image</string>
 </resources>

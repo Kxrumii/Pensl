@@ -386,7 +386,7 @@ sealed interface ModelDownloadError {
     fun toUiText(): UiText = when (this) {
         ChecksumMismatch -> UiText.of(R.string.models_error_checksum)
         SaveFailed -> UiText.of(R.string.models_error_save)
-        is Technical -> UiText.of(R.string.models_error_download_fmt, detail)
+        is Technical -> UiText.of(R.string.models_error_download)
     }
 
     companion object {

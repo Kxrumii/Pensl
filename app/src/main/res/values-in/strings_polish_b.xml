@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pb_mode_label">Mode proses</string>
-    <string name="pb_mode_nr_dsp">Noise Reduction + DSP</string>
-    <string name="pb_mode_dsp">DSP saja</string>
-    <string name="pb_mode_nr">Noise Reduction saja</string>
     <string name="pb_level_desc">Level input mikrofon</string>
     <string name="pb_seek_desc">Posisi pemutaran</string>
     <string name="pb_waveform_desc_fmt">Waveform rekaman dengan %1$d marker</string>

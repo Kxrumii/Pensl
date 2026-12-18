@@ -1,21 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">VOCA</string>
 
-    <string name="nav_record">Record</string>
-    <string name="nav_history">Riwayat</string>
 
-    <string name="practice_projects_section">Proyek Latihan</string>
-    <string name="practice_projects_empty">Belum ada proyek latihan. Ketuk Buat Proyek untuk menambahkan materi latihan Anda.</string>
 
-    <string name="record_title">Record Studio</string>
-    <string name="record_subtitle">Perekaman 48 kHz offline dengan Noise Reduction, efek Studio, dan export.</string>
-    <string name="record_solo_title">Solo Vocal (Rekam Jernih)</string>
-    <string name="record_solo_desc">Alur Studio: rekam 48 kHz → Noise Reduction → efek DSP → A/B Player → export (.wav / .m4a).</string>
-    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d model Noise Reduction siap di perangkat.</string>
-    <string name="record_open_models_cta">Kelola model Noise Reduction</string>
 
     <string name="history_title">Riwayat</string>
-    <string name="history_storage_fmt">Penyimpanan audio lokal terpakai: %1$s</string>
     <string name="history_filter_all">Semua</string>
     <string name="history_filter_practice">Latihan</string>
     <string name="history_filter_record">Record</string>
@@ -34,16 +23,12 @@
     <string name="models_dialog_continue">Tetap Unduh</string>
     <string name="models_dialog_cancel">Batal</string>
 
-    <string name="studio_title">Solo Vocal Studio</string>
-    <string name="studio_start_new">Mulai Rekam Solo Vocal</string>
-    <string name="studio_recent_sessions">Rekaman Studio Terakhir</string>
-    <string name="studio_empty_sessions">Belum ada rekaman Studio. Ketuk Mulai Rekam Solo Vocal untuk memulai.</string>
+    <string name="studio_title">Rekaman</string>
     <string name="studio_back_desc">Kembali</string>
     <string name="studio_permission_title">Izin Mikrofon Diperlukan</string>
-    <string name="studio_permission_rationale">VOCA membutuhkan akses mikrofon untuk merekam audio 48 kHz secara lokal di perangkat Anda.</string>
+    <string name="studio_permission_rationale">VOCA butuh akses mikrofon untuk merekam suara. Audio tetap tersimpan di perangkat.</string>
     <string name="studio_permission_grant">Berikan Izin Mikrofon</string>
     <string name="studio_permission_settings">Buka Pengaturan</string>
-    <string name="studio_step_record">1. Rekam 48 kHz</string>
     <string name="studio_action_record">Mulai Rekam</string>
     <string name="studio_action_pause">Jeda</string>
     <string name="studio_action_resume">Lanjut</string>
@@ -53,19 +38,6 @@
     <string name="studio_back_confirm_body">Jika Anda keluar sekarang, rekaman yang sedang berjalan akan dibatalkan dan dihapus.</string>
     <string name="studio_back_confirm_discard">Batalkan &amp; Hapus</string>
     <string name="studio_back_confirm_keep">Lanjut Merekam</string>
-    <string name="studio_step_denoiser">2. Noise Reduction offline</string>
-    <string name="studio_denoiser_none">Tanpa Noise Reduction (DSP saja)</string>
-    <string name="studio_denoiser_manage_cta">Unduh / Kelola model Noise Reduction</string>
-    <string name="studio_atten_limit_fmt">Batas Redaman DPDFNet: %1$d dB</string>
-    <string name="studio_wet_mix_fmt">Campuran Noise Reduction (Wet Mix): %1$d%%</string>
-    <string name="studio_step_dsp">3. Efek Studio DSP</string>
-    <string name="studio_auto_expander">Auto Expander setelah Noise Reduction</string>
-    <string name="studio_apply_dsp">Terapkan efek DSP</string>
-    <string name="studio_apply_dsp_off_hint">DSP mati: hanya Noise Reduction yang diterapkan, tanpa EQ, kompresor, atau normalisasi loudness.</string>
-    <string name="studio_need_model_or_dsp">Pilih model Noise Reduction atau nyalakan efek DSP untuk memproses.</string>
-    <string name="studio_dsp_skipped">Efek DSP mati (hanya Noise Reduction)</string>
-    <string name="studio_process_cta">Proses Audio Studio</string>
-    <string name="studio_processing">Memproses audio…</string>
     <string name="studio_processing_busy">Rekaman lain masih diproses.</string>
     <string name="studio_processing_hint">Boleh pindah aplikasi. Progres juga tampil di notifikasi.</string>
     <string name="studio_processing_cancel">Batalkan proses</string>
@@ -73,14 +45,8 @@
     <string name="studio_processing_timeout">Pemrosesan dihentikan oleh batas waktu sistem. Coba lagi.</string>
     <string name="proc_stage_analyzing">Menganalisis</string>
     <string name="proc_stage_noise_reduction">Mengurangi noise</string>
-    <string name="proc_stage_dsp">Menerapkan DSP</string>
-    <string name="studio_step_ab_export">4. A/B Player &amp; Export</string>
-    <string name="studio_ab_original">Asli (Raw)</string>
-    <string name="studio_ab_studio">Studio</string>
-    <string name="studio_export_wav">Export .WAV</string>
-    <string name="studio_export_m4a">Export .M4A</string>
+    <string name="proc_stage_dsp">Memoles audio</string>
     <string name="history_search_label">Cari judul atau project</string>
-    <string name="history_project_all">Semua project</string>
     <plurals name="history_summary_fmt">
         <item quantity="other">%1$d sesi · total %2$s</item>
     </plurals>
@@ -95,8 +61,6 @@
     <string name="history_delete_body">Sesi dan berkas audio lokalnya akan dihapus permanen dari perangkat ini.</string>
     <string name="history_delete_confirm">Hapus</string>
 
-    <string name="practice_create_project">Buat Proyek</string>
-    <string name="practice_start_session">Mulai Latihan</string>
     <string name="practice_edit_project">Edit Proyek</string>
 
     <string name="project_editor_new_title">Proyek Latihan Baru</string>
@@ -115,7 +79,7 @@
     <string name="session_back_confirm_body">Jika keluar sekarang, rekaman latihan yang sedang berjalan akan dibatalkan dan dihapus.</string>
 
     <string name="review_title">Review Latihan</string>
-    <string name="review_open_studio">Buka di Studio Record</string>
+    <string name="review_open_studio">Buka rekaman</string>
     <string name="review_metrics_title">Ringkasan Metrik Nyata</string>
     <string name="review_waveform_title">Linimasa Audio &amp; Marker</string>
     <string name="review_markers_empty">Belum ada marker pada linimasa ini.</string>
@@ -130,7 +94,7 @@
     <string name="ref_pdf_prev">Sebelumnya</string>
     <string name="ref_pdf_next">Berikutnya</string>
     <string name="ref_pdf_page_fmt">Halaman %1$d / %2$d</string>
-    <string name="ref_video_unsupported">Referensi video dijadwalkan pada Fase 2.</string>
+    <string name="ref_video_unsupported">Referensi video belum didukung.</string>
 
     <string name="review_speed_label">Kecepatan Putar</string>
     <string name="models_action_cancel_download">Batal</string>
@@ -150,10 +114,8 @@
     <string name="marker_type_long_pause">Jeda Panjang</string>
 
     <!-- Pesan status dan error (dulu string literal di ViewModel dan core) -->
-    <string name="recording_init_failed">Perekam audio 48 kHz mono gagal disiapkan.</string>
-    <string name="recording_failed_fmt">Rekaman gagal: %1$s</string>
+    <string name="recording_init_failed">Perekam gagal dimulai. Tutup aplikasi lain yang memakai mikrofon, lalu coba lagi.</string>
     <string name="studio_recording_saved">Rekaman tersimpan.</string>
-    <string name="studio_processing_failed_fmt">Studio gagal memproses rekaman: %1$s</string>
     <string name="studio_export_wav_ok">Ekspor WAV berhasil disimpan.</string>
     <string name="studio_export_m4a_converting">Mengonversi ke M4A…</string>
     <string name="studio_export_m4a_ok">Ekspor M4A berhasil disimpan.</string>
@@ -173,29 +135,22 @@
 
     <!-- Model Noise Reduction -->
     <string name="model_gtcrn_level">Level 1 · Ultra Cepat</string>
-    <string name="model_gtcrn_subtitle">0,5 MB · 16 kHz · Sangat cepat, cocok untuk noise yang konstan</string>
+    <string name="model_gtcrn_subtitle">0,5 MB · Sangat cepat, cocok untuk noise yang konstan</string>
     <string name="model_dpdfnet_base_level">Level 2 · Cepat dan Alami</string>
-    <string name="model_dpdfnet_base_subtitle">8,4 MB · 16 kHz · Cepat, distorsi vokal rendah</string>
-    <string name="model_dpdfnet2_48k_level">Level 3 · 48 kHz Penuh</string>
-    <string name="model_dpdfnet2_48k_subtitle">10,1 MB · 48 kHz penuh · Detail vokal paling jernih</string>
+    <string name="model_dpdfnet_base_subtitle">8,4 MB · Cepat, distorsi vokal rendah</string>
+    <string name="model_dpdfnet2_48k_level">Level 3 · Detail paling jernih</string>
+    <string name="model_dpdfnet2_48k_subtitle">10,1 MB · Detail vokal paling jernih</string>
     <string name="model_dpdfnet8_level">Level 4 · Paling Halus</string>
-    <string name="model_dpdfnet8_subtitle">13,9 MB · 16 kHz · Vokal paling bulat dan mulus</string>
-    <string name="model_mossformer2_int8_level">Pro · 48 kHz untuk noise keras (94 MB)</string>
+    <string name="model_dpdfnet8_subtitle">13,9 MB · Vokal paling bulat dan mulus</string>
+    <string name="model_mossformer2_int8_level">Pro · Untuk noise keras (94 MB)</string>
     <string name="model_mossformer2_int8_subtitle">94,3 MB · Kuat untuk noise keras. Di ruangan hening, DPDFNet lebih bersih · RAM minimal 6 GB</string>
-    <string name="model_gtcrn_rtf">~0,08x (sangat cepat)</string>
-    <string name="model_dpdfnet_base_rtf">~0,17x (cepat dan alami)</string>
-    <string name="model_dpdfnet2_48k_rtf">~0,45x (48 kHz penuh)</string>
-    <string name="model_dpdfnet8_rtf">~0,94x (paling halus)</string>
-    <string name="model_mossformer2_int8_rtf">~0,64–0,81x (mode Pro, jendela 4 detik)</string>
     <string name="model_warn_title">Peringatan Ukuran dan Performa Model</string>
     <string name="model_warn_32bit">Perangkat ini terdeteksi 32-bit; model yang berat bisa kehabisan memori.</string>
     <string name="model_warn_ram_fmt">RAM terdeteksi %1$.1f GB, di bawah rekomendasi %2$d GB.</string>
-    <string name="model_warn_heavy_fmt">Model ini berukuran %1$.1f MB dan butuh komputasi yang berat (%2$s).</string>
+    <string name="model_warn_heavy_fmt">Model ini berukuran %1$.1f MB dan butuh pemrosesan yang berat, jadi bisa lambat di perangkat ini.</string>
     <string name="model_warn_device_fmt">Spesifikasi perangkat: RAM %1$.1f GB, %2$d core CPU (%3$s).</string>
-    <string name="models_error_checksum">Verifikasi checksum model gagal. Coba unduh lagi.</string>
+    <string name="models_error_checksum">File model yang diunduh rusak. Coba unduh lagi.</string>
     <string name="models_error_save">Model gagal disimpan di perangkat.</string>
-    <string name="models_error_download_fmt">Unduhan gagal: %1$s</string>
-    <string name="models_spec_fmt">%1$d kHz · RTF %2$s</string>
     <string name="session_title_studio_fmt">Rekaman Studio %1$s</string>
 
     <!-- Sesi, preset, dan marker (teks otomatis dirender dari kode/tipe, bukan disimpan) -->
@@ -216,10 +171,6 @@
     <string name="reference_type_video">Video</string>
     <string name="marker_long_pause_fmt">Jeda panjang (%1$.1f dtk)</string>
     <string name="marker_section_fmt">Bagian %1$d</string>
-    <string name="studio_ready">Studio siap</string>
-    <string name="studio_raw_48">Raw 48 kHz</string>
-    <string name="studio_report_fmt">Noise Floor: %1$s → %2$s dBFS · Output: %3$s LUFS · Peak: %4$s dBFS · Total: %5$d ms</string>
-    <string name="studio_ab_play">Play A/B</string>
     <string name="studio_ab_pause">Pause</string>
     <string name="studio_ab_stop">Stop</string>
     <string name="reference_pdf_empty">PDF tidak memiliki halaman.</string>
@@ -232,7 +183,7 @@
     <string name="notif_title_paused">Rekaman dijeda</string>
     <string name="notif_title_recording">VOCA sedang merekam</string>
     <string name="notif_text_paused">Ketuk untuk melanjutkan atau menyelesaikan rekaman</string>
-    <string name="notif_text_recording">Perekaman audio lokal 48 kHz aktif</string>
+    <string name="notif_text_recording">Sedang merekam audio di perangkat ini</string>
     <string name="proc_channel_name">Pemrosesan audio VOCA</string>
     <string name="proc_channel_desc">Progres pemrosesan audio Studio</string>
     <string name="proc_notif_title">Memproses audio</string>
@@ -340,26 +291,17 @@
     <string name="take_open">Buka</string>
     <string name="workspace_delete_tool_body">Alat ini dan berkas salinannya (bila ada) akan dihapus.</string>
     <string name="project_hint_pages">Naskah dan file referensi ditambahkan sebagai alat di halaman project (Teks, PDF, Gambar, Audio), lewat Halaman di kartu project.</string>
-    <string name="nav_home">Beranda</string>
     <string name="home_title">VOCA</string>
-    <string name="home_subtitle">Berlatih dengan materi sendiri, atau langsung rekam.</string>
     <string name="home_continue">Lanjutkan</string>
-    <string name="home_quick_record">Quick Record</string>
-    <string name="home_record_studio">Record Studio</string>
-    <string name="home_noise_title">Model Noise Reduction</string>
-    <string name="home_noise_status_fmt">%1$d dari %2$d model siap di perangkat ini</string>
     <string name="preset_quick_name">Cepat</string>
     <string name="page_preset_presentation_desc">Timer hitung mundur, slide (PDF), catatan, dan indikator level suara.</string>
     <string name="page_preset_voice_acting_desc">Timer singkat, indikator level suara, teks naskah, dan referensi audio.</string>
     <string name="page_preset_singing_desc">Lirik, referensi musik, indikator level suara, dan stopwatch.</string>
     <string name="page_preset_quick_desc">Stopwatch dan indikator level suara. Itu saja.</string>
-    <string name="home_presets_title">Mulai dari preset</string>
-    <string name="home_presets_subtitle">Membuat project dengan halaman yang sudah siap. Alatnya tetap bisa diubah sesudahnya.</string>
     <string name="pages_add_from_preset">Tambah dari preset</string>
     <string name="pages_preset_title">Tambah halaman dari preset</string>
     <string name="pages_preset_apply">Terapkan preset</string>
     <string name="pages_preset_apply_hint">Hanya untuk halaman kosong. Halaman yang sudah berisi alat tidak ditimpa.</string>
-    <string name="home_noise_manage">Kelola</string>
     <string name="home_record_cta">Rekam</string>
     <string name="home_record_hint">Rekam cepat, tanpa naskah</string>
     <string name="home_practice_title">Latihan</string>
@@ -394,7 +336,6 @@
     <string name="projects_more_desc">Aksi lainnya</string>
     <string name="history_cleaned">Noise Reduction diterapkan</string>
     <string name="history_search_open_desc">Cari riwayat</string>
-    <string name="history_filter_project">Proyek</string>
     <string name="record_idle_title">Siap merekam</string>
     <string name="record_idle_hint">Ketuk tombol untuk mulai. Rekaman tersimpan otomatis.</string>
     <string name="record_recording_title">Sedang merekam</string>
@@ -411,7 +352,6 @@
     <string name="record_player_forward5">Maju 5 detik</string>
     <string name="record_waveform_desc">Posisi pemutaran</string>
     <string name="record_waveform_state_fmt">%1$s dari %2$s</string>
-    <string name="record_back_to_enhance">Kembali ke pengaturan</string>
     <string name="enhance_intro">Pilih cara memperbaiki rekaman ini. Rekaman asli tetap tersimpan.</string>
     <string name="enhance_mode_auto_title">Bersihkan otomatis</string>
     <string name="enhance_mode_auto_desc">Mengurangi noise latar, lalu merapikan volume dan nada.</string>
@@ -457,4 +397,6 @@
     <string name="settings_privacy_policy">Kebijakan privasi</string>
     <string name="settings_privacy_policy_desc">Dibuka di browser.</string>
     <string name="settings_model_licenses_desc">Pembuat dan lisensi model Noise Reduction.</string>
+    <string name="recording_failed">Rekaman gagal. Coba lagi.</string>
+    <string name="models_error_download">Unduhan gagal. Periksa koneksi lalu coba lagi.</string>
 </resources>
