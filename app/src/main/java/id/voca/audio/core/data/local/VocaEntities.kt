@@ -227,6 +227,8 @@ data class PageToolEntity(
     val timerMode: String = TimerMode.COUNTDOWN.name,
     val timerTargetSec: Int = 0,
     val linkedTimerToolId: Long? = null,
+    /** Timer ikut mulai, jeda, dan berhenti bersama rekaman di Workspace. Default nyala. */
+    val timerStartsWithRecording: Boolean = true,
     val createdAt: Long,
     val updatedAt: Long,
 )

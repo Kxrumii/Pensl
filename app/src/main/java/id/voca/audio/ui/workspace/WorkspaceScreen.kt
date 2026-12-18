@@ -65,6 +65,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
 import id.voca.audio.core.canvas.CanvasGridLayout
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
+import id.voca.audio.core.canvas.GridPlacement
 import id.voca.audio.core.canvas.ToolContent
 import id.voca.audio.core.canvas.ToolRegistry
 import id.voca.audio.core.canvas.formatElapsedMs
@@ -168,8 +178,8 @@ fun WorkspaceScreen(
             sources = sources,
             canBeLinked = !isSourceForOthers && sources.isNotEmpty(),
             onDismiss = { timerSettings = null },
-            onSave = { mode, sec ->
-                viewModel.setTimer(tool.id, mode, sec)
+            onSave = { mode, sec, startsWithRecording ->
+                viewModel.setTimer(tool.id, mode, sec, startsWithRecording)
                 timerSettings = null
             },
             onLink = {
@@ -304,7 +314,11 @@ fun WorkspaceScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                CanvasGrid(tools = tools) { tool, toolModifier ->
+                CanvasGrid(
+                    tools = tools,
+                    canReorder = !state.practiceMode && !state.layoutLocked,
+                    onReorder = viewModel::moveTool,
+                ) { tool, toolModifier ->
                     val type = tool.toolType() ?: return@CanvasGrid
                     val spec = ToolRegistry.spec(type)
                     val size = ToolRegistry.sanitizeSize(type, tool.size)
@@ -418,30 +432,105 @@ fun WorkspaceScreen(
     }
 }
 
-/** Grid halaman: posisi dihitung oleh [CanvasGridLayout], tinggi baris tetap, dan seluruhnya digulir oleh induk. */
+/**
+ * Grid halaman: posisi dihitung oleh [CanvasGridLayout] dan seluruhnya digulir oleh induk. Tinggi baris
+ * mengikuti skala font sistem (1x sampai 2x) supaya isi alat tidak terpotong. Bila [canReorder], tahan
+ * lama sebuah alat lalu geser ke sel tujuan untuk memindahkannya. Menu ⋮ dan aksi aksesibilitas tetap
+ * tersedia sebagai cadangan.
+ */
 @Composable
 private fun CanvasGrid(
     tools: List<PageToolEntity>,
+    canReorder: Boolean,
+    onReorder: (toolId: Long, delta: Int) -> Unit,
     toolContent: @Composable (PageToolEntity, Modifier) -> Unit,
 ) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val columns = if (landscape) CanvasGridLayout.COLUMNS_LANDSCAPE else CanvasGridLayout.COLUMNS_PORTRAIT
-    val rowHeight = 152.dp
+    val density = LocalDensity.current
+    val rowHeight = 152.dp * density.fontScale.coerceIn(1f, 2f)
     val gap = 8.dp
     val sizes = tools.map { ToolRegistry.sanitizeSize(it.toolType() ?: ToolType.TEXT, it.size) }
     val layout = remember(sizes, columns) { CanvasGridLayout.place(sizes, columns) }
     val totalHeight = rowHeight * layout.rowCount + gap * (layout.rowCount - 1).coerceAtLeast(0)
+    val haptic = LocalHapticFeedback.current
+    var draggingId by remember { mutableStateOf<Long?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(totalHeight)) {
         val cellWidth = (maxWidth - gap * (columns - 1)) / columns
+        val cellW = with(density) { cellWidth.toPx() }
+        val cellH = with(density) { rowHeight.toPx() }
+        val gapPx = with(density) { gap.toPx() }
+
+        /** Indeks tujuan: alat yang pusatnya paling dekat dengan titik lepas, atau tetap bila tidak berpindah jauh. */
+        fun targetIndexFor(p: GridPlacement): Int {
+            val width = cellW * p.columnSpan + gapPx * (p.columnSpan - 1)
+            val height = cellH * p.rowSpan + gapPx * (p.rowSpan - 1)
+            val cx = (cellW + gapPx) * p.column + width / 2f + dragOffset.x
+            val cy = (cellH + gapPx) * p.row + height / 2f + dragOffset.y
+            return layout.placements.minBy { q ->
+                val qw = cellW * q.columnSpan + gapPx * (q.columnSpan - 1)
+                val qh = cellH * q.rowSpan + gapPx * (q.rowSpan - 1)
+                val qx = (cellW + gapPx) * q.column + qw / 2f
+                val qy = (cellH + gapPx) * q.row + qh / 2f
+                (qx - cx) * (qx - cx) + (qy - cy) * (qy - cy)
+            }.index
+        }
+
         layout.placements.forEach { p ->
             val tool = tools[p.index]
             androidx.compose.runtime.key(tool.id) {
+                val dragging = draggingId == tool.id
+                val moveEarlier = stringResource(R.string.tool_menu_move_earlier)
+                val moveLater = stringResource(R.string.tool_menu_move_later)
                 toolContent(
                     tool,
                     Modifier
                         .offset(x = (cellWidth + gap) * p.column, y = (rowHeight + gap) * p.row)
                         .width(cellWidth * p.columnSpan + gap * (p.columnSpan - 1))
-                        .height(rowHeight * p.rowSpan + gap * (p.rowSpan - 1)),
+                        .height(rowHeight * p.rowSpan + gap * (p.rowSpan - 1))
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer {
+                            if (dragging) {
+                                translationX = dragOffset.x
+                                translationY = dragOffset.y
+                                scaleX = 1.03f
+                                scaleY = 1.03f
+                                alpha = 0.92f
+                            }
+                        }
+                        .semantics {
+                            if (canReorder) {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(moveEarlier) { onReorder(tool.id, -1); true },
+                                    CustomAccessibilityAction(moveLater) { onReorder(tool.id, 1); true },
+                                )
+                            }
+                        }
+                        .pointerInput(tool.id, canReorder, layout, columns) {
+                            if (!canReorder) return@pointerInput
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    draggingId = tool.id
+                                    dragOffset = Offset.Zero
+                                },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dragOffset += amount
+                                },
+                                onDragEnd = {
+                                    val delta = targetIndexFor(p) - p.index
+                                    draggingId = null
+                                    dragOffset = Offset.Zero
+                                    if (delta != 0) onReorder(tool.id, delta)
+                                },
+                                onDragCancel = {
+                                    draggingId = null
+                                    dragOffset = Offset.Zero
+                                },
+                            )
+                        },
                 )
             }
         }

@@ -118,6 +118,27 @@ class VocaMigrationTest {
     }
 
     @Test
+    fun migrate2To3_existingTimersStartWithRecordingByDefault() {
+        helper.createDatabase(dbName, 2).apply {
+            insertProject(this, 1, "Sidang", "", 0, "NONE", null)
+            execSQL("INSERT INTO project_pages (id, projectId, position, title, createdAt, updatedAt) VALUES (1, 1, 0, 'Halaman 1', 1, 1)")
+            execSQL(
+                "INSERT INTO page_tools (id, pageId, type, slotIndex, size, textContent, fontSizeSp, timerMode, " +
+                    "timerTargetSec, createdAt, updatedAt) VALUES (5, 1, 'TIMER', 0, 'M', '', 18, 'STOPWATCH', 0, 1, 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 3, true, VocaMigrations.MIGRATION_2_3)
+
+        db.query("SELECT timerMode, timerStartsWithRecording FROM page_tools WHERE id = 5").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("STOPWATCH", it.getString(0))
+            assertEquals(1, it.getInt(1))
+        }
+    }
+
+    @Test
     fun migrate1To2_emptyDatabaseStillMigrates() {
         helper.createDatabase(dbName, 1).close()
         val db = helper.runMigrationsAndValidate(dbName, 2, true, VocaMigrations.MIGRATION_1_2)

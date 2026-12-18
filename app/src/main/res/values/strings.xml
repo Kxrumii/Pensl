@@ -318,6 +318,7 @@
     <string name="timer_mode_stopwatch">Stopwatch</string>
     <string name="timer_minutes">Minutes</string>
     <string name="timer_seconds">Seconds</string>
+    <string name="timer_starts_with_recording">Start with recording</string>
     <string name="timer_link_section">Link to another timer</string>
     <string name="timer_link_none">Not linked</string>
     <string name="timer_link_to_fmt">Timer %1$d</string>
