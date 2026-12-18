@@ -10,6 +10,7 @@ import id.voca.audio.core.audio.DenoiseOptions
 import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.audio.ProcessingReport
 import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.audio.StudioInputTooLongException
 import id.voca.audio.core.audio.StudioProcessingPipeline
 import id.voca.audio.core.audio.SyncedAbAudioPlayer
 import id.voca.audio.core.audio.model.AiModelManager
@@ -59,6 +60,8 @@ class RecordStudioSessionViewModel(
     val recordingController: RecordingSessionController,
     private val interruptedTooShortNotice: String,
     private val interruptedSavedNotice: String,
+    private val inputTooLongNoticeFormat: String,
+    private val outOfMemoryNotice: String,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecordStudioUiState())
@@ -300,11 +303,21 @@ class RecordStudioSessionViewModel(
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        statusNotice = "Gagal memproses studio: ${err.message}",
+                        statusNotice = processingFailureNotice(err),
                     )
                 }
             }
         }
+    }
+
+    private fun processingFailureNotice(err: Throwable): String = when (err) {
+        is StudioInputTooLongException -> String.format(
+            inputTooLongNoticeFormat,
+            maxOf(1L, err.actualDurationMs / 60_000L),
+            maxOf(1L, err.maxDurationMs / 60_000L),
+        )
+        is OutOfMemoryError -> outOfMemoryNotice
+        else -> "Gagal memproses studio: ${err.message}"
     }
 
     fun exportWav(uri: Uri) {
@@ -350,6 +363,10 @@ class RecordStudioSessionViewModel(
                             container.appContext.getString(R.string.recording_interrupted_too_short),
                         interruptedSavedNotice =
                             container.appContext.getString(R.string.recording_interrupted_saved),
+                        inputTooLongNoticeFormat =
+                            container.appContext.getString(R.string.studio_input_too_long_fmt),
+                        outOfMemoryNotice =
+                            container.appContext.getString(R.string.studio_out_of_memory),
                     ) as T
             }
     }

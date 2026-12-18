@@ -76,6 +76,7 @@ data class BenchmarkSummary(
 class StudioProcessingPipeline(
     private val sherpaDenoiser: SherpaSpeechDenoiser,
     private val mossFormerDenoiser: MossFormerSpeechDenoiser,
+    private val maxMemoryProvider: () -> Long = { Runtime.getRuntime().maxMemory() },
 ) {
     private data class DenoiseCacheKey(
         val rawPath: String,
@@ -109,6 +110,7 @@ class StudioProcessingPipeline(
         autoPostAiExpander: Boolean = true,
     ): ProcessingReport = withContext(Dispatchers.Default) {
         val totalStartNanos = System.nanoTime()
+        ensureFitsInMemory(rawWavFile)
         val wavData = WavCodec.readMono16Bit(rawWavFile)
         val rawSamples = wavData.samples
         val sampleRate = wavData.sampleRate
@@ -494,6 +496,15 @@ class StudioProcessingPipeline(
         val ratio = diffRms / max(rawRms, 1e-12)
         if (ratio <= 1e-12) return -96.0
         return (20.0 * log10(ratio)).coerceIn(-96.0, 24.0)
+    }
+
+    /** Menolak rekaman yang terlalu panjang sebelum dimuat, supaya tidak berakhir di OutOfMemoryError. */
+    private fun ensureFitsInMemory(rawWavFile: File) {
+        val samples = StudioMemoryGuard.sampleCountFromWavLength(rawWavFile.length())
+        val verdict = StudioMemoryGuard.check(samples, StudioMemoryGuard.ASSUMED_SAMPLE_RATE_HZ, maxMemoryProvider())
+        if (verdict is StudioMemoryGuard.Verdict.TooLong) {
+            throw StudioInputTooLongException(verdict.actualDurationMs, verdict.maxDurationMs)
+        }
     }
 
     private fun loadFromCache(key: DenoiseCacheKey): Pair<FloatArray, String?>? {
