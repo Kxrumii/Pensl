@@ -316,6 +316,7 @@
     <string name="timer_mode_stopwatch">Stopwatch</string>
     <string name="timer_minutes">Menit</string>
     <string name="timer_seconds">Detik</string>
+    <string name="timer_starts_with_recording">Mulai bersama rekaman</string>
     <string name="timer_link_section">Tautkan ke timer lain</string>
     <string name="timer_link_none">Tidak tertaut</string>
     <string name="timer_link_to_fmt">Timer %1$d</string>

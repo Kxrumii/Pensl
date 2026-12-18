@@ -257,11 +257,21 @@ class CanvasRepository(
         return true
     }
 
-    suspend fun setTimer(toolId: Long, mode: TimerMode, targetSec: Int): Boolean {
+    suspend fun setTimer(
+        toolId: Long,
+        mode: TimerMode,
+        targetSec: Int,
+        startsWithRecording: Boolean? = null,
+    ): Boolean {
         val tool = toolDao.getById(toolId) ?: return false
         if (ToolRegistry.spec(tool.type)?.content != ToolContent.TIMER) return false
         toolDao.update(
-            tool.copy(timerMode = mode.name, timerTargetSec = targetSec.coerceIn(0, MAX_TIMER_SEC), updatedAt = clock()),
+            tool.copy(
+                timerMode = mode.name,
+                timerTargetSec = targetSec.coerceIn(0, MAX_TIMER_SEC),
+                timerStartsWithRecording = startsWithRecording ?: tool.timerStartsWithRecording,
+                updatedAt = clock(),
+            ),
         )
         return true
     }

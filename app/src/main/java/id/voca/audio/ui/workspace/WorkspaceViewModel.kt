@@ -9,6 +9,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.voca.audio.R
 import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.canvas.RecordingEvent
+import id.voca.audio.core.canvas.TimerRecordingSync
 import id.voca.audio.core.canvas.ToolRegistry
 import id.voca.audio.core.canvas.TimerState
 import id.voca.audio.core.data.local.MarkerSource
@@ -250,8 +252,8 @@ class WorkspaceViewModel(
         viewModelScope.launch(Dispatchers.IO) { canvasRepository.setText(tool.id, tool.textContent, tool.fontSizeSp + deltaSp) }
     }
 
-    fun setTimer(toolId: Long, mode: TimerMode, targetSec: Int) {
-        viewModelScope.launch(Dispatchers.IO) { canvasRepository.setTimer(toolId, mode, targetSec) }
+    fun setTimer(toolId: Long, mode: TimerMode, targetSec: Int, startsWithRecording: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { canvasRepository.setTimer(toolId, mode, targetSec, startsWithRecording) }
     }
 
     fun setLinkedTimer(toolId: Long, targetToolId: Long?) {
@@ -336,15 +338,39 @@ class WorkspaceViewModel(
         }
         viewModelScope.launch {
             var wasRecording = false
+            var wasPaused = false
+            var followingRecording = false
             recordingController.state.collect { capture ->
                 capture.errorMessage?.let { msg -> _uiState.update { it.copy(statusNotice = msg) } }
                 val stoppedByItself = wasRecording && !capture.isRecording && capture.lastRecordedFile != null
                 if (stoppedByItself && ownsRecording) {
                     stopRecording(UiText.of(R.string.recording_interrupted_too_short))
                 }
+                // Timer yang menyala "Mulai bersama rekaman" mengikuti rekaman milik layar ini.
+                when {
+                    capture.isRecording && !wasRecording && ownsRecording -> {
+                        followingRecording = true
+                        followRecording(RecordingEvent.STARTED)
+                    }
+                    followingRecording && !capture.isRecording && wasRecording -> {
+                        followingRecording = false
+                        followRecording(RecordingEvent.STOPPED)
+                    }
+                    followingRecording && capture.isPaused && !wasPaused -> followRecording(RecordingEvent.PAUSED)
+                    followingRecording && !capture.isPaused && wasPaused -> followRecording(RecordingEvent.RESUMED)
+                }
                 wasRecording = capture.isRecording
+                wasPaused = capture.isPaused
             }
         }
+    }
+
+    private fun followRecording(event: RecordingEvent) {
+        val now = clock()
+        val followed = TimerRecordingSync.followedSources(_uiState.value.tools)
+        _nowMs.value = now
+        _timers.update { TimerRecordingSync.apply(it, followed, event, now) }
+        if (event == RecordingEvent.STARTED || event == RecordingEvent.RESUMED) startTicker()
     }
 
     /** Take baru: sesi dibuat bila belum ada, lalu rekaman ke berkas baru. Rekam tidak pernah mulai otomatis. */

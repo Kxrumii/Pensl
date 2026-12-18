@@ -60,7 +60,14 @@ object VocaMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    /** Menambah opsi "Timer mulai bersama rekaman" pada alat Timer. Alat yang sudah ada ikut menyala. */
+    val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `page_tools` ADD COLUMN `timerStartsWithRecording` INTEGER NOT NULL DEFAULT 1")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
     private fun backfillDefaultPages(db: SupportSQLiteDatabase) {
         db.execSQL(

@@ -5,10 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -23,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +58,9 @@ import id.voca.audio.core.data.local.ToolType
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.ui.common.labelRes
 import id.voca.audio.ui.practice.ReferenceViewer
+
+/** Target sentuh minimal untuk tombol di dalam alat (pedoman aksesibilitas Android: 48 dp). */
+private val MIN_TOUCH_TARGET = 48.dp
 
 fun PageToolEntity.toolType(): ToolType? = ToolType.entries.firstOrNull { it.name == type }
 
@@ -158,6 +167,7 @@ fun ToolCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TimerToolContent(
     tool: PageToolEntity,
@@ -198,15 +208,28 @@ fun TimerToolContent(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onToggle, enabled = !finished) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            // Padding horizontal dikecilkan supaya Start dan Reset muat sebaris di sel S (sekitar 176 dp).
+            val padding = PaddingValues(horizontal = 12.dp)
+            Button(
+                onClick = onToggle,
+                enabled = !finished,
+                contentPadding = padding,
+                modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET),
+            ) {
                 Text(stringResource(if (state.isRunning) R.string.timer_pause else R.string.timer_start))
             }
-            OutlinedButton(onClick = onReset) { Text(stringResource(R.string.timer_reset)) }
+            OutlinedButton(onClick = onReset, contentPadding = padding, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+                Text(stringResource(R.string.timer_reset))
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TextToolContent(
     tool: PageToolEntity,
@@ -216,11 +239,13 @@ fun TextToolContent(
     editing: Boolean,
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onSmaller) { Text("A−") }
-            TextButton(onClick = onLarger) { Text("A+") }
+        FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = onSmaller, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A−") }
+            TextButton(onClick = onLarger, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A+") }
             if (editing) {
-                OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.text_edit_title)) }
+                OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+                    Text(stringResource(R.string.text_edit_title))
+                }
             }
         }
         Box(
@@ -280,7 +305,7 @@ fun MediaToolContent(
             }
         }
         if (editing) {
-            OutlinedButton(onClick = onPick) {
+            OutlinedButton(onClick = onPick, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
                 Text(stringResource(if (fileName == null) R.string.media_pick else R.string.media_replace))
             }
         }
@@ -340,10 +365,11 @@ fun TimerSettingsDialog(
     sources: List<Pair<Int, PageToolEntity>>,
     canBeLinked: Boolean,
     onDismiss: () -> Unit,
-    onSave: (TimerMode, Int) -> Unit,
+    onSave: (TimerMode, Int, Boolean) -> Unit,
     onLink: (Long?) -> Unit,
 ) {
     var mode by rememberSaveable { mutableStateOf(tool.timerMode) }
+    var startsWithRecording by rememberSaveable { mutableStateOf(tool.timerStartsWithRecording) }
     var minutes by rememberSaveable { mutableStateOf((tool.timerTargetSec / 60).toString()) }
     var seconds by rememberSaveable { mutableStateOf((tool.timerTargetSec % 60).toString()) }
     AlertDialog(
@@ -381,6 +407,21 @@ fun TimerSettingsDialog(
                         )
                     }
                 }
+                // Timer tertaut membaca state sumbernya, jadi opsi ini hanya berlaku untuk Timer sumber.
+                if (tool.linkedTimerToolId == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.timer_starts_with_recording),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = startsWithRecording, onCheckedChange = { startsWithRecording = it })
+                    }
+                }
                 if (canBeLinked) {
                     Text(stringResource(R.string.timer_link_section), style = MaterialTheme.typography.titleSmall)
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -403,7 +444,7 @@ fun TimerSettingsDialog(
         confirmButton = {
             Button(onClick = {
                 val total = (minutes.toIntOrNull() ?: 0) * 60 + (seconds.toIntOrNull() ?: 0).coerceIn(0, 59)
-                onSave(TimerMode.valueOf(mode), total)
+                onSave(TimerMode.valueOf(mode), total, startsWithRecording)
             }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
