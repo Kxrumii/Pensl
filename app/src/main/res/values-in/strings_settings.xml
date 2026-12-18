@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_open_desc">Pengaturan</string>
+    <string name="settings_appearance">Tampilan</string>
+    <string name="settings_mode">Mode</string>
+    <string name="settings_mode_system">Ikuti sistem</string>
+    <string name="settings_mode_light">Terang</string>
+    <string name="settings_mode_dark">Gelap</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_auto">Otomatis</string>
+    <string name="settings_theme_auto_desc">Paper saat mode terang, Studio saat mode gelap.</string>
+    <string name="settings_theme_studio">Studio</string>
+    <string name="settings_theme_studio_desc">Hangat dan gelap, seperti ruang rekaman.</string>
+    <string name="settings_theme_paper">Paper</string>
+    <string name="settings_theme_paper_desc">Terang dan bergaya editorial, seperti naskah di atas kertas.</string>
+    <string name="settings_nr_section">Noise Reduction</string>
+    <string name="settings_nr_models_desc">Unduh atau hapus model.</string>
+    <string name="settings_about">Tentang</string>
+    <string name="settings_version_fmt">Versi %1$s</string>
+    <string name="settings_font_licenses">Lisensi font</string>
+    <string name="settings_font_licenses_desc">Space Grotesk, JetBrains Mono, Newsreader, dan Instrument Sans (SIL Open Font License 1.1).</string>
+    <string name="settings_close">Tutup</string>
+</resources>

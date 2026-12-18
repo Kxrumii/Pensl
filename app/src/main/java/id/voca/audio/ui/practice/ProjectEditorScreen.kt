@@ -11,26 +11,17 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -48,8 +38,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
 import id.voca.audio.core.data.local.ReferenceType
 import id.voca.audio.di.AppContainer
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
+import id.voca.audio.ui.components.VocaTopBar
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProjectEditorScreen(
     projectId: Long,
@@ -77,7 +71,7 @@ fun ProjectEditorScreen(
             title = { Text(text = stringResource(R.string.project_delete_title)) },
             text = { Text(text = stringResource(R.string.project_delete_body)) },
             confirmButton = {
-                Button(
+                VocaButton(
                     onClick = {
                         showDeleteDialog = false
                         viewModel.deleteProject()
@@ -95,23 +89,11 @@ fun ProjectEditorScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopAppBar(
-            windowInsets = WindowInsets(0),
-            title = {
-                Text(
-                    text = stringResource(
-                        if (projectId > 0L) R.string.project_editor_edit_title else R.string.project_editor_new_title,
-                    ),
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.studio_back_desc),
-                    )
-                }
-            },
+        VocaTopBar(
+            title = stringResource(
+                if (projectId > 0L) R.string.project_editor_edit_title else R.string.project_editor_new_title,
+            ),
+            onBack = onNavigateBack,
         )
 
         LazyColumn(
@@ -121,11 +103,10 @@ fun ProjectEditorScreen(
         ) {
             uiState.statusNotice?.let { msg ->
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
                         Text(
                             text = msg.asString(),
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(12.dp),
                         )
                     }
                 }
@@ -184,8 +165,8 @@ fun ProjectEditorScreen(
             }
 
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VocaButton(
                         enabled = uiState.title.isNotBlank(),
                         onClick = viewModel::saveProject,
                     ) {
@@ -193,7 +174,7 @@ fun ProjectEditorScreen(
                     }
 
                     if (projectId > 0L && uiState.existingProject != null) {
-                        OutlinedButton(onClick = { showDeleteDialog = true }) {
+                        VocaOutlinedButton(onClick = { showDeleteDialog = true }) {
                             Text(text = stringResource(R.string.project_delete_cta))
                         }
                     }

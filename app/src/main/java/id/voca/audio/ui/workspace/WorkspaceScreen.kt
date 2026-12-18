@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -64,6 +66,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
+import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.components.RecordButton
+import id.voca.audio.ui.components.SectionLabel
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
+import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.core.canvas.CanvasGridLayout
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.geometry.Offset
@@ -148,7 +157,7 @@ fun WorkspaceScreen(
             title = { Text(stringResource(R.string.session_back_confirm_title)) },
             text = { Text(stringResource(R.string.session_back_confirm_body)) },
             confirmButton = {
-                Button(onClick = {
+                VocaButton(onClick = {
                     showBackConfirm = false
                     viewModel.cancelRecording(onNavigateBack)
                 }) { Text(stringResource(R.string.studio_back_confirm_discard)) }
@@ -194,7 +203,7 @@ fun WorkspaceScreen(
             title = { Text(stringResource(R.string.tool_menu_delete)) },
             text = { Text(stringResource(R.string.workspace_delete_tool_body)) },
             confirmButton = {
-                Button(onClick = {
+                VocaButton(onClick = {
                     viewModel.deleteTool(tool.id)
                     deleting = null
                 }) { Text(stringResource(R.string.pages_delete_confirm)) }
@@ -204,33 +213,26 @@ fun WorkspaceScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopAppBar(
-            windowInsets = WindowInsets(0),
-            title = {
-                Column {
-                    Text(state.project?.title.orEmpty(), maxLines = 1)
-                    val selected = state.pages.indexOfFirst { it.id == state.selectedPageId }
-                    if (selected >= 0) {
-                        val page = state.pages[selected]
-                        Text(
-                            text = page.title.ifBlank { stringResource(R.string.pages_default_title_fmt, selected + 1) },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = { if (capture.isRecording) showBackConfirm = true else onNavigateBack() }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.studio_back_desc),
-                    )
-                }
-            },
+        val selectedIndex = state.pages.indexOfFirst { it.id == state.selectedPageId }
+        val pageSubtitle = if (selectedIndex >= 0) {
+            state.pages[selectedIndex].title.ifBlank { stringResource(R.string.pages_default_title_fmt, selectedIndex + 1) }
+        } else {
+            null
+        }
+        VocaTopBar(
+            title = state.project?.title.orEmpty(),
+            subtitle = pageSubtitle,
+            onBack = { if (capture.isRecording) showBackConfirm = true else onNavigateBack() },
             actions = {
-                TextButton(onClick = { viewModel.setPracticeMode(!state.practiceMode) }) {
-                    Text(stringResource(if (state.practiceMode) R.string.workspace_edit_mode else R.string.workspace_practice_mode))
+                TextButton(
+                    onClick = { viewModel.setPracticeMode(!state.practiceMode) },
+                    modifier = Modifier.widthIn(max = 140.dp),
+                ) {
+                    Text(
+                        text = stringResource(if (state.practiceMode) R.string.workspace_edit_mode else R.string.workspace_practice_mode),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
                 }
             },
         )
@@ -260,14 +262,14 @@ fun WorkspaceScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!state.practiceMode) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     androidx.compose.foundation.layout.Box {
-                        OutlinedButton(onClick = { addMenuOpen = true }, enabled = !state.layoutLocked) {
+                        VocaOutlinedButton(onClick = { addMenuOpen = true }, enabled = !state.layoutLocked) {
                             Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(stringResource(R.string.workspace_add_tool), modifier = Modifier.padding(start = 6.dp))
                         }
@@ -295,12 +297,12 @@ fun WorkspaceScreen(
             }
 
             state.statusNotice?.let { notice ->
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = notice.asString(),
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f).padding(12.dp),
+                            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                         )
                         TextButton(onClick = viewModel::dismissNotice) { Text(stringResource(R.string.models_license_close)) }
                     }
@@ -385,7 +387,7 @@ fun WorkspaceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.takes_title), style = MaterialTheme.typography.titleSmall)
+                    SectionLabel(text = stringResource(R.string.takes_title), modifier = Modifier.weight(1f))
                     state.sessionId?.let { id ->
                         TextButton(onClick = { onOpenSessionReview(id) }) {
                             Text(stringResource(R.string.session_review_open))
@@ -398,7 +400,11 @@ fun WorkspaceScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(stringResource(R.string.take_row_fmt, take.takeIndex, formatElapsedMs(take.durationMs)))
+                        NumericText(
+                            text = stringResource(R.string.take_row_fmt, take.takeIndex, formatElapsedMs(take.durationMs)),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
                         TextButton(onClick = { onOpenTake(take.recordingId) }) { Text(stringResource(R.string.take_open)) }
                     }
                 }
@@ -552,13 +558,17 @@ private fun RecordingBar(
     onMark: () -> Unit,
     onStop: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!hasPermission) {
                 Text(stringResource(R.string.studio_permission_rationale), style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onRequestPermission) { Text(stringResource(R.string.studio_permission_grant)) }
-                    OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.studio_permission_settings)) }
+                    VocaButton(onClick = onRequestPermission) { Text(stringResource(R.string.studio_permission_grant)) }
+                    VocaOutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.studio_permission_settings)) }
                 }
             } else {
                 FlowRow(
@@ -567,27 +577,30 @@ private fun RecordingBar(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!capture.isRecording) {
-                        Button(onClick = onStart, enabled = canRecord && !saving) {
-                            Icon(painter = painterResource(R.drawable.ic_mic), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.studio_action_record), modifier = Modifier.padding(start = 6.dp))
-                        }
+                        RecordButton(
+                            recording = false,
+                            onClick = onStart,
+                            label = stringResource(R.string.studio_action_record),
+                            enabled = canRecord && !saving,
+                        )
                         Text(
                             text = stringResource(if (saving) R.string.record_saving else R.string.record_take_fmt, nextTakeNumber),
                             style = MaterialTheme.typography.labelLarge,
                         )
                     } else {
-                        Text(
+                        NumericText(
                             text = "${stringResource(R.string.record_take_fmt, nextTakeNumber)} · ${formatElapsedMs(capture.elapsedMs)}",
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        OutlinedButton(onClick = onPauseResume) {
+                        VocaOutlinedButton(onClick = onPauseResume) {
                             Text(stringResource(if (capture.isPaused) R.string.studio_action_resume else R.string.studio_action_pause))
                         }
-                        OutlinedButton(onClick = onMark) { Text(stringResource(R.string.session_mark_section)) }
-                        Button(onClick = onStop) {
-                            Icon(painter = painterResource(R.drawable.ic_stop), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.record_stop), modifier = Modifier.padding(start = 6.dp))
-                        }
+                        VocaOutlinedButton(onClick = onMark) { Text(stringResource(R.string.session_mark_section)) }
+                        RecordButton(
+                            recording = true,
+                            onClick = onStop,
+                            label = stringResource(R.string.record_stop),
+                        )
                     }
                 }
             }

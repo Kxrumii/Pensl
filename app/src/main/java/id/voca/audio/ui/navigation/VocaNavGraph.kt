@@ -11,6 +11,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.unit.dp
+import id.voca.audio.ui.theme.VocaTokens
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -38,6 +43,7 @@ import id.voca.audio.ui.models.ModelManagerScreen
 import id.voca.audio.ui.pages.PageOverviewScreen
 import id.voca.audio.ui.practice.ProjectEditorScreen
 import id.voca.audio.ui.record.RecordStudioHomeScreen
+import id.voca.audio.ui.settings.SettingsScreen
 import id.voca.audio.ui.record.RecordStudioSessionScreen
 import id.voca.audio.ui.review.PracticeReviewScreen
 import id.voca.audio.ui.review.SessionReviewScreen
@@ -49,6 +55,7 @@ object VocaRoutes {
     const val RECORD_STUDIO = "record_studio"
     const val HISTORY = "history"
     const val MODELS = "models"
+    const val SETTINGS = "settings"
 
     // Sub-routes
     const val PRACTICE_PROJECT_EDITOR = "practice_project_editor"
@@ -118,7 +125,27 @@ fun VocaNavGraph(
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                val extras = VocaTokens.extras
+                val barColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                )
+                Column {
+                    // Paper memakai garis tipis sebagai pemisah, Studio memakai perbedaan warna latar.
+                    if (!extras.panelFilled) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    NavigationBar(
+                        containerColor = if (extras.panelFilled) {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        } else {
+                            MaterialTheme.colorScheme.background
+                        },
+                        tonalElevation = 0.dp,
+                    ) {
                     topLevelDestinations.forEach { destination ->
                         val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
                         NavigationBarItem(
@@ -141,7 +168,9 @@ fun VocaNavGraph(
                             label = {
                                 Text(text = stringResource(id = destination.labelRes))
                             },
+                            colors = barColors,
                         )
+                    }
                     }
                 }
             }
@@ -186,6 +215,18 @@ fun VocaNavGraph(
                         }
                     },
                     onOpenModelManager = {
+                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
+                    },
+                    onOpenSettings = {
+                        navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(route = VocaRoutes.SETTINGS) {
+                SettingsScreen(
+                    repository = container.appearanceRepository,
+                    onBack = { navController.popBackStack() },
+                    onOpenModels = {
                         navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
                     },
                 )

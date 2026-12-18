@@ -3,7 +3,6 @@ package id.voca.audio.ui.record
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import id.voca.audio.ui.common.displayTitle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,12 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +24,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
+import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.components.SectionLabel
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
 import id.voca.audio.core.audio.model.AiModelCatalog
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.data.local.ModelDownloadStatus
@@ -58,13 +58,13 @@ fun RecordStudioHomeScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(R.string.record_title),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                 )
                 Text(
                     text = stringResource(R.string.record_subtitle),
@@ -75,11 +75,8 @@ fun RecordStudioHomeScreen(
         }
 
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+            VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.record_solo_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -98,7 +95,7 @@ fun RecordStudioHomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(onClick = onStartNewStudioSession) {
+                        VocaButton(onClick = onStartNewStudioSession) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_mic),
                                 contentDescription = null,
@@ -109,7 +106,7 @@ fun RecordStudioHomeScreen(
                                 modifier = Modifier.padding(start = 6.dp),
                             )
                         }
-                        OutlinedButton(onClick = onOpenModelManager) {
+                        VocaOutlinedButton(onClick = onOpenModelManager) {
                             Text(text = stringResource(R.string.record_open_models_cta))
                         }
                     }
@@ -118,42 +115,19 @@ fun RecordStudioHomeScreen(
         }
 
         item {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.record_mix_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.record_mix_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
-        item {
-            Text(
+            SectionLabel(
                 text = stringResource(R.string.studio_recent_sessions),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
 
         if (studioSessions.isEmpty()) {
             item {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.studio_empty_sessions),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.studio_empty_sessions),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else {
             items(studioSessions, key = { it.id }) { session ->
@@ -171,13 +145,8 @@ private fun StudioSessionSummaryCard(
     session: RecordingSessionEntity,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-    ) {
+    VocaPanel(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(
-            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
@@ -189,7 +158,7 @@ private fun StudioSessionSummaryCard(
             val statusSuffix = stringResource(
                 if (session.studioAudioFileName != null) R.string.studio_ready else R.string.studio_raw_48,
             )
-            Text(
+            NumericText(
                 text = "$durationFormatted · $statusSuffix",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

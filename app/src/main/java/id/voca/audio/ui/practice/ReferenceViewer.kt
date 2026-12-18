@@ -12,17 +12,17 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +50,10 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import id.voca.audio.R
 import id.voca.audio.core.data.local.ReferenceType
+import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -58,6 +62,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReferenceViewer(
     referenceType: ReferenceType,
@@ -65,9 +70,8 @@ fun ReferenceViewer(
     displayName: String?,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(modifier = modifier.fillMaxWidth()) {
+    VocaPanel(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
         Column(
-            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!displayName.isNullOrBlank()) {
@@ -92,6 +96,7 @@ fun ReferenceViewer(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PdfReferenceViewer(file: File) {
     var pageIndex by remember(file.absolutePath) { mutableIntStateOf(0) }
@@ -146,9 +151,10 @@ private fun PdfReferenceViewer(file: File) {
 
     pageBitmap?.let { bmp ->
         val ratio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()).coerceIn(0.4f, 2.5f)
+        val pageDesc = stringResource(R.string.pa_ref_pdf_page_desc)
         Image(
             bitmap = bmp.asImageBitmap(),
-            contentDescription = null,
+            contentDescription = pageDesc,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth()
@@ -157,22 +163,24 @@ private fun PdfReferenceViewer(file: File) {
     }
 
     if (pageCount > 0) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(
+            VocaOutlinedButton(
                 enabled = pageIndex > 0,
                 onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) },
             ) {
                 Text(text = stringResource(R.string.ref_pdf_prev))
             }
-            Text(
+            NumericText(
                 text = stringResource(R.string.ref_pdf_page_fmt, pageIndex + 1, pageCount),
                 style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            OutlinedButton(
+            VocaOutlinedButton(
                 enabled = pageIndex < pageCount - 1,
                 onClick = { pageIndex = (pageIndex + 1).coerceAtMost(pageCount - 1) },
             ) {
@@ -218,9 +226,10 @@ private fun ImageReferenceViewer(file: File) {
     }
 
     bitmap?.let { bmp ->
+        val imageDesc = stringResource(R.string.pa_ref_image_desc)
         Image(
             bitmap = bmp.asImageBitmap(),
-            contentDescription = null,
+            contentDescription = imageDesc,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,6 +238,7 @@ private fun ImageReferenceViewer(file: File) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioReferenceViewer(file: File) {
     val context = LocalContext.current
@@ -288,12 +298,13 @@ private fun AudioReferenceViewer(file: File) {
             },
             valueRange = 0f..(durationMs.coerceAtLeast(1L)).toFloat(),
         )
-        Text(
+        NumericText(
             text = "${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}",
             style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            VocaButton(
                 onClick = {
                     if (player.isPlaying) {
                         player.pause()
@@ -315,7 +326,7 @@ private fun AudioReferenceViewer(file: File) {
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
-            OutlinedButton(
+            VocaOutlinedButton(
                 onClick = {
                     player.pause()
                     player.seekTo(0L)
