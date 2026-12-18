@@ -2,7 +2,7 @@
 title: "Status Proyek VOCA"
 type: project-status
 status: needs-review
-updated: 2026-12-18
+updated: 2026-12-19
 tags: [voca, project-status]
 ---
 
@@ -29,6 +29,7 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Mode Noise Reduction saja | Di `main`, sebagian dicoba di HP | Tanpa DSP (#48, PR #49; D-049). Jalur streaming Sherpa dan switch mati dicoba di HP. Jalur MossFormer2 dan pemulihan mode saat layar dibuka lagi belum dicoba |
 | Tampilan | Di `main`, sebagian dicoba di HP | Tema Studio dan Paper, pilihan Mode dan Tema di Settings, dan semua layar memakai komponen yang sama (#54, PR #55; D-051). Dicoba di HP pada layar utama. Tampilan bahasa Indonesia, Practice Review, dan Page Overview belum dilihat |
 | Canvas | Di `main` | Skema v2 dan migrasi (#38), workspace dan Session ke Take (#39), Hybrid Home (#40), preset halaman (#41), Review Sesi (#42), History global (#43), tes inti (#44). Diuji di emulator, belum di perangkat fisik. Mekanik dirapikan: tinggi baris mengikuti font scale, geser untuk menyusun ulang, dan Timer mulai bersama rekaman (#50, PR #51; D-050), dicoba di HP |
+| Redesign UI/UX v1.0 | Disepakati, dalam pengerjaan | Home hub tanpa navbar, Record satu layar dengan pemutar dan ekspor, Settings dipisah, motion, dan Baseline Profile (D-053 sampai D-058). Riwayat versi hasil dan import audio ke v1.1 (D-057). Belum ada yang diuji di HP |
 | Build rilis | Di `main`, belum diunggah | Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), AAB 58 MB dengan unduhan per ABI 14 sampai 17 MB (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
