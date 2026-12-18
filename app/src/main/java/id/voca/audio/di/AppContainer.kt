@@ -12,6 +12,7 @@ import id.voca.audio.core.audio.model.DeviceCapabilityChecker
 import id.voca.audio.core.data.local.VocaDatabase
 import id.voca.audio.core.data.repository.CanvasRepository
 import id.voca.audio.core.data.repository.PracticePresetRepository
+import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
@@ -53,6 +54,14 @@ class AppContainer(context: Context) {
             sessionDao = database.recordingSessionDao(),
             markerDao = database.timelineMarkerDao(),
             audioFileManager = audioFileManager,
+        )
+    }
+
+    val practiceSessionRepository: PracticeSessionRepository by lazy {
+        PracticeSessionRepository(
+            sessionDao = database.practiceSessionDao(),
+            recordingDao = database.recordingSessionDao(),
+            recordings = sessionRepository,
         )
     }
 

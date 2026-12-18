@@ -71,14 +71,6 @@ fun ProjectEditorScreen(
         }
     }
 
-    val referencePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.importReference(context, uri)
-        }
-    }
-
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -203,62 +195,11 @@ fun ProjectEditorScreen(
             }
 
             item {
-                OutlinedTextField(
-                    value = uiState.scriptText,
-                    onValueChange = viewModel::updateScriptText,
-                    label = { Text(stringResource(R.string.project_script_label)) },
-                    minLines = 5,
-                    maxLines = 12,
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    text = stringResource(R.string.project_hint_pages),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-
-            item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.project_reference_section),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            text = stringResource(R.string.project_reference_ppt_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-
-                        if (uiState.referenceType != ReferenceType.NONE && uiState.referenceFileName != null) {
-                            Text(
-                                text = stringResource(
-                                    R.string.project_ref_item_fmt,
-                                    stringResource(uiState.referenceType.labelRes()),
-                                    uiState.referenceDisplayName ?: uiState.referenceFileName.orEmpty(),
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    referencePicker.launch(
-                                        arrayOf("application/pdf", "image/*", "audio/*"),
-                                    )
-                                },
-                            ) {
-                                Text(text = stringResource(R.string.project_reference_pick))
-                            }
-                            if (uiState.referenceFileName != null) {
-                                OutlinedButton(onClick = viewModel::clearReference) {
-                                    Text(text = stringResource(R.string.project_reference_clear))
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
             item {
