@@ -50,6 +50,10 @@ android {
         }
     }
 
+    androidResources {
+        localeFilters += listOf("id", "en")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
