@@ -39,9 +39,21 @@ Noise Reduction adalah neural network yang menekan derau pada rekaman dan berjal
 | DPDFNet Base | 16 kHz | 2 GB | ±8,4 MB | Cepat dan alami |
 | DPDFNet2 48k | 48 kHz | 4 GB | ±10,1 MB | 48 kHz penuh |
 | DPDFNet8 | 16 kHz | 4 GB | ±13,9 MB | Paling halus |
-| MossFormer2 INT8 | 48 kHz | 6 GB | ±90 MB | Perangkat kuat saja, ada peringatan |
+| MossFormer2 INT8 | 48 kHz | 6 GB | ±90 MB | Kuat untuk noise keras. Perangkat kuat saja, ada peringatan |
 
 Nilai ukuran diambil dari `AiModelCatalog.kt`. Catatan kecepatan (RTF) di katalog berasal dari benchmark sebelumnya dan belum diverifikasi ulang di build ini.
+
+### Karakter MossFormer2
+
+MossFormer2 menekan noise keras dan membersihkan jeda dengan baik, tapi noise di atas 2 kHz yang menempel di bawah suara hampir tidak berkurang. Pada rekaman ruangan hening dengan suara pelan, DPDFNet lebih bersih di band itu. Keputusannya ada di D-052.
+
+| Band (di dalam segmen bicara) | Raw | MossFormer2 | MossFormer2 dengan gain masukan besar | DPDFNet8 |
+|---|---|---|---|---|
+| 500–2000 Hz | −26,3 | −34,4 | −34,5 | −28,4 |
+| 2000–5000 Hz | −27,9 | −28,1 | −28,5 | −40,4 |
+| 5000–7800 Hz | −36,5 | −39,8 | −39,9 | −46,8 |
+
+Angka adalah noise relatif terhadap level suara (dB, persentil 10), makin kecil makin baik. Tiga kolom pertama dari satu rekaman yang sama (15,8 detik), kolom DPDFNet8 dari rekaman lain, jadi hanya pendekatan. Belum ada uji dengar terstruktur.
 
 ### Distribusi model
 

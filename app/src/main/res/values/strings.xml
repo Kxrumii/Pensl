@@ -185,13 +185,13 @@
     <string name="model_dpdfnet2_48k_subtitle">10.1 MB · Full 48 kHz · Clearest vocal detail</string>
     <string name="model_dpdfnet8_level">Level 4 · Smoothest</string>
     <string name="model_dpdfnet8_subtitle">13.9 MB · 16 kHz · Roundest and smoothest vocals</string>
-    <string name="model_mossformer2_int8_level">Pro · 48 kHz for Outdoor (94 MB)</string>
-    <string name="model_mossformer2_int8_subtitle">94.3 MB · 4-second window · Heavy or outdoor noise · 6 GB RAM minimum</string>
+    <string name="model_mossformer2_int8_level">Pro · 48 kHz for loud noise (94 MB)</string>
+    <string name="model_mossformer2_int8_subtitle">94.3 MB · Strong on loud noise. In a quiet room, DPDFNet is cleaner · 6 GB RAM minimum</string>
     <string name="model_gtcrn_rtf">~0.08x (very fast)</string>
     <string name="model_dpdfnet_base_rtf">~0.17x (fast and natural)</string>
     <string name="model_dpdfnet2_48k_rtf">~0.45x (full 48 kHz)</string>
     <string name="model_dpdfnet8_rtf">~0.94x (smoothest)</string>
-    <string name="model_mossformer2_int8_rtf">~0.64–0.81x (Pro outdoor mode, 4-second window)</string>
+    <string name="model_mossformer2_int8_rtf">~0.64–0.81x (Pro mode, 4-second window)</string>
     <string name="model_warn_title">Model Size and Performance Warning</string>
     <string name="model_warn_32bit">This device was detected as 32-bit; heavy models may run out of memory.</string>
     <string name="model_warn_ram_fmt">Detected %1$.1f GB of RAM, below the recommended %2$d GB.</string>
