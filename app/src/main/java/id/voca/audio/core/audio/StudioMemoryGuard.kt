@@ -5,15 +5,16 @@ package id.voca.audio.core.audio
  * dan beberapa salinannya hidup bersamaan (mentah, hasil denoiser, salinan kerja DSP, cache), jadi
  * rekaman panjang bisa memicu OutOfMemoryError di perangkat dengan heap kecil.
  *
- * Angka di sini estimasi statis, belum hasil ukur di perangkat. Setelah profil heap 10 dan 20 menit
- * (issue #8), [PEAK_BYTES_PER_SAMPLE] dan [SAFE_HEAP_FRACTION] disesuaikan.
+ * Angka dikalibrasi dari hasil ukur di emulator (batas heap 192 MB, Android 37, `StudioHeapProfileTest`):
+ * puncak heap Java 32 byte per sampel untuk DSP saja, 36 untuk DPDFNet 48 kHz, 44 untuk GTCRN.
+ * Rekaman 2 menit sudah menembus batas di model manapun, dan 1 menit memakai 45% sampai 62% heap.
  */
 object StudioMemoryGuard {
-    /** Perkiraan konservatif puncak memori per sampel: sekitar 4 salinan float ditambah buffer antara. */
-    const val PEAK_BYTES_PER_SAMPLE = 20L
+    /** Puncak terukur terbesar (GTCRN, 44 byte) dibulatkan ke atas sebagai margin. */
+    const val PEAK_BYTES_PER_SAMPLE = 48L
 
-    /** Bagian heap yang boleh dipakai pipeline; sisanya untuk UI, player, dan runtime. */
-    const val SAFE_HEAP_FRACTION = 0.6
+    /** Bagian heap yang boleh dipakai pipeline; sisanya untuk UI, player, fragmentasi, dan runtime. */
+    const val SAFE_HEAP_FRACTION = 0.75
 
     /** Rekaman Studio selalu 48 kHz mono (lihat AudioCaptureEngine.SAMPLE_RATE). */
     const val ASSUMED_SAMPLE_RATE_HZ = AudioCaptureEngine.SAMPLE_RATE

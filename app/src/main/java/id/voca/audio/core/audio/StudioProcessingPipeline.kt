@@ -76,6 +76,7 @@ data class BenchmarkSummary(
 class StudioProcessingPipeline(
     private val sherpaDenoiser: SherpaSpeechDenoiser,
     private val mossFormerDenoiser: MossFormerSpeechDenoiser,
+    private val maxMemoryProvider: () -> Long = { Runtime.getRuntime().maxMemory() },
 ) {
     private data class DenoiseCacheKey(
         val rawPath: String,
@@ -500,7 +501,7 @@ class StudioProcessingPipeline(
     /** Menolak rekaman yang terlalu panjang sebelum dimuat, supaya tidak berakhir di OutOfMemoryError. */
     private fun ensureFitsInMemory(rawWavFile: File) {
         val samples = StudioMemoryGuard.sampleCountFromWavLength(rawWavFile.length())
-        val verdict = StudioMemoryGuard.check(samples, StudioMemoryGuard.ASSUMED_SAMPLE_RATE_HZ, Runtime.getRuntime().maxMemory())
+        val verdict = StudioMemoryGuard.check(samples, StudioMemoryGuard.ASSUMED_SAMPLE_RATE_HZ, maxMemoryProvider())
         if (verdict is StudioMemoryGuard.Verdict.TooLong) {
             throw StudioInputTooLongException(verdict.actualDurationMs, verdict.maxDurationMs)
         }
