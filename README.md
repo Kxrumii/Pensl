@@ -1,45 +1,68 @@
-# VOCA — Studio Vokal & Pelatih Presentasi Audio Lokal (`app.project.kel2`)
+# VOCA — Studio Vokal & Ruang Latihan Audio Lokal
 
-Aplikasi Android native berbasis **Kotlin** dan **Jetpack Compose (Material 3)** yang menggabungkan fondasi latihan terstruktur **VOCA** dengan mesin pemrosesan audio & AI Denoiser offline **RECO** dalam satu aplikasi terpadu dengan **2 Mode Utama**: **Mode Latihan** dan **Mode Record Studio**.
+Aplikasi Android native (**Kotlin**, **Jetpack Compose Material 3**) untuk merekam, berlatih, dan membersihkan suara sepenuhnya di perangkat. Dua mode utama berbagi satu mesin audio: **Mode Latihan** (ruang latihan modular) dan **Mode Record Studio** (rekam, Peredam Noise, efek studio, ekspor).
 
-> **Target Rilis (`D-010`):** Publikasi pada track **Production** Google Play Store (`app.project.kel2`, `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, Java `17`).  
-> **Kebijakan Privasi:** Lihat [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) dan [docs/PLAYSTORE_CHECKLIST.md](docs/PLAYSTORE_CHECKLIST.md).
+- **Package / applicationId:** `app.project.kel2` (namespace kode `id.voca.audio`)
+- **Platform:** `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, Java `17`
+- **Bahasa antarmuka:** Indonesia dan English, mengikuti bahasa sistem (dalam pengerjaan, [#9](../../issues/9))
+- **Target rilis:** live di track **Production** Google Play paling lambat **8 Januari 2027**
+- **Kebijakan privasi:** [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) · **Checklist rilis:** [docs/PLAYSTORE_CHECKLIST.md](docs/PLAYSTORE_CHECKLIST.md)
 
 ## Tim Pengembang
 Tim Pengembang VOCA — LABKOMIF UIN Bandung.
 
-## Arsitektur Terpadu (1 Core Engine → 2 Mode Utama)
+## Arah v1
 
-- **Shared Core (`id.voca.audio.core` & modul `:dsp`):**
-  - `AudioCaptureEngine` + `MicrophoneRecordingService`: perekaman **48 kHz mono PCM 16-bit → `.wav`** di `filesDir/recordings/` dengan `FOREGROUND_SERVICE_MICROPHONE`, dukungan *pause/resume*, serta penghitungan durasi berbasis frame PCM aktif.
-  - **Modul `:dsp` (`id.voca.dsp`):** `HighPassFilter`, Auto Pre-Gain Staging (`-20 LUFS`), `SoftExpander`, `ParametricEq3Band` (`NATURAL_CLEAN`, `PODCAST_WARM`, `VOICEOVER_CRISP`), `DeEsser`, `DynamicRangeCompressor`, `LoudnessNormalizer` (`-16 LUFS`), `PeakLimiter` (`-1.0 dBFS`), `NoiseFloorAnalyzer`, `AudioMixer`, `MossFormer2Frontend`, dan `PracticeAudioAnalyzer`.
-  - **AI Denoiser Offline & Model Manager On-Demand:** 5 model `.onnx` terverifikasi SHA-256 yang diunduh on-demand ke `filesDir/models/` (`GTCRN`, `DPDFNet Base`, `DPDFNet2 48k`, `DPDFNet8`, `MossFormer2 INT8`) disertai dialog peringatan perangkat untuk model berat.
-  - **Room Database (`VocaDatabase`) & `AudioFileManager`:** menyimpan `PracticePresetEntity`, `ProjectEntity`, `RecordingSessionEntity`, `TimelineMarkerEntity`, dan `DownloadedModelEntity` secara lokal tanpa backup cloud/transfer (`allowBackup="false"` & *exclude-all* `dataExtractionRules`).
-- **Mode 1 — Latihan:** preset bawaan (*Presentasi*, *Voice Acting*, *Menyanyi*) & *Custom User Preset*, editor proyek & teks, lampiran referensi privat (**PDF**, **Gambar**, **Audio**), timer berwarna, rekam 48 kHz sambil latihan, dan layar Review (`Media3 ExoPlayer` dengan Audio Focus & kontrol kecepatan putar, waveform interaktif + marker, catatan timestamp, serta tombol **Buka di Studio Record**).
-- **Mode 2 — Record Studio:** alur `Rekam 48 kHz → AI Denoiser Offline → Efek Studio DSP → Synced A/B Player → Export (.wav / .m4a via SAF)`.
+Rilis v1 dikerjakan dalam dua lapis supaya tenggat tetap aman:
 
-## Alur Kerja GitHub (`D-017`)
-Repositori ini menggunakan **`main` sebagai satu-satunya branch integrasi** (**tidak ada branch `develop`**):
-1. **Satu GitHub Issue = satu branch = satu Pull Request.**
+1. **Build pengaman:** aplikasi dua mode yang sudah ada, ditambah perbaikan ketahanan rekaman, guard memori Studio, distribusi paket Peredam Noise, dan dua bahasa. Dikirim lebih dulu ke track pengujian.
+2. **Canvas ringkas:** Mode Latihan diganti ruang latihan modular. Project terdiri dari beberapa halaman, tiap halaman berisi alat di grid (Timer, Text, PDF, Gambar, Audio, Monitoring), dengan Layout Lock, Practice Mode, preset halaman bawaan, serta Sesi yang berisi satu atau lebih Take. Masuk Production bila lolos pengujian di perangkat fisik; jika terlambat, build pengaman tetap terbit dan canvas menjadi v1.1.
+
+Daftar pekerjaan lengkap ada di [Issues](../../issues). Fitur yang sengaja ditunda ke v1.1 dicatat di issue terkait (mis. Smart Replace, Configurable Sync, Link/Relink, Undo/Redo, pemilih bahasa di dalam aplikasi).
+
+## Arsitektur Saat Ini (1 Core Engine → 2 Mode)
+
+- **Shared core (`id.voca.audio.core` dan modul `:dsp`):**
+  - `AudioCaptureEngine` + `MicrophoneRecordingService`: perekaman **48 kHz mono PCM 16-bit** ke `.wav` di `filesDir/recordings/` dengan Foreground Service (`FOREGROUND_SERVICE_MICROPHONE`), mendukung pause/resume; durasi dihitung dari frame PCM aktif.
+  - **Modul `:dsp` (`id.voca.dsp`):** `HighPassFilter`, `SoftExpander`, `ParametricEq3Band`, `DeEsser`, `DynamicRangeCompressor`, `LoudnessNormalizer`, `PeakLimiter`, `NoiseFloorAnalyzer`, `AudioMixer`, `MossFormer2Frontend`, `PracticeAudioAnalyzer`, `StudioDspChain`, dan `WavCodec`. Pembungkus model peredam noise (`SherpaSpeechDenoiser`) ada di `:app` (`core/audio`).
+  - **Peredam Noise:** jaringan saraf (neural network) yang berjalan di perangkat, bukan layanan cloud. Paket model (`GTCRN`, `DPDFNet Base`, `DPDFNet2 48k`, `DPDFNet8`, `MossFormer2 INT8`) diunduh sesuai kebutuhan ke `filesDir/models/` dan diverifikasi SHA-256. Pengunduhan paket adalah satu-satunya penggunaan jaringan; izin `INTERNET` hanya untuk itu. Rencana distribusi dan atribusi lisensi: [#10](../../issues/10).
+  - **Room (`VocaDatabase`) dan `AudioFileManager`:** data tersimpan lokal tanpa backup cloud (`allowBackup="false"` dan `dataExtractionRules` exclude-all).
+- **Mode Latihan (saat ini):** preset bawaan, editor proyek dan teks, lampiran referensi (PDF, gambar, audio), timer, rekam 48 kHz, dan layar Review dengan Media3 ExoPlayer, marker, dan catatan timestamp. Akan digantikan canvas ringkas ([#1](../../issues/1), [#2](../../issues/2)).
+- **Mode Record Studio:** `Rekam 48 kHz → Peredam Noise → efek studio DSP → pemutar A/B tersinkron → ekspor (.wav / .m4a lewat SAF)`.
+
+## Alur Kerja GitHub
+
+`main` adalah satu-satunya branch integrasi (tidak ada `develop`):
+
+1. Satu GitHub Issue = satu branch = satu Pull Request.
 2. Buat branch dari `main` terbaru dengan format `issue/<nomor-issue>-<deskripsi-singkat>`.
-3. Buka Pull Request **langsung ke `main`** dengan menyertakan `Closes #<nomor-issue>`.
-4. Pastikan review dan seluruh required CI checks (`:dsp:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, dan `check_sherpa_16kb.sh`) lulus.
-5. Hanya project owner yang melakukan merge akhir ke `main` menggunakan **Squash and Merge**.
+3. Buka Pull Request langsung ke `main` dengan `Closes #<nomor-issue>`, dan isi template PR dengan hasil pengujian yang benar-benar dijalankan.
+4. CI (`:dsp:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleRelease`, dan `check_sherpa_16kb.sh`) harus lulus.
+5. Merge memakai **Squash and Merge** setelah review.
 
 ## Keamanan Repositori
-Jangan pernah meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, service account JSON), native binary AAR besar (`app/libs/*.aar`), file model AI (`*.onnx`, `*.bin`, `*.tflite`), artefak build (`*.apk`, `*.aab`), atau rekaman audio pribadi (`*.wav`).
 
-## Cara Build & Verifikasi Lokal
-1. Clone repositori dan siapkan native AAR (`sherpa-onnx-2.0.3.aar` & `onnxruntime-android-1.28.2.aar`, terverifikasi SHA-256):
+Jangan meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, service account JSON), native AAR besar (`app/libs/*.aar`), file model (`*.onnx`, `*.bin`, `*.tflite`), artefak build (`*.apk`, `*.aab`), rekaman pribadi (`*.wav`), atau folder IDE (`.idea/`).
+
+## Build dan Verifikasi Lokal
+
+Gunakan **JDK lengkap** (bukan JRE) versi 25 seperti di CI, karena AGP memanggil `jlink`.
+
+1. Siapkan native AAR (`sherpa-onnx-2.0.3.aar` dan `onnxruntime-android-1.28.2.aar`, diverifikasi SHA-256):
+
    ```bash
    ./scripts/fetch_native_aars.sh
    ```
-2. Jalankan pemeriksaan baseline (sesuai CI):
+
+2. Jalankan pemeriksaan baseline (sama dengan CI):
+
    ```bash
-   ./gradlew :dsp:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+   ./gradlew :dsp:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
    ./scripts/check_sherpa_16kb.sh
    ```
-3. Untuk build release `.aab` dengan R8 aktif, salin `keystore.properties.example` menjadi `keystore.properties` (jangan di-commit), isi kredensial upload keystore lokal, lalu jalankan:
+
+3. Untuk `.aab` yang ditandatangani, salin `keystore.properties.example` menjadi `keystore.properties` (jangan di-commit), isi kredensial upload keystore lokal, lalu:
+
    ```bash
    ./gradlew bundleRelease
    ```

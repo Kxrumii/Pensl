@@ -2,32 +2,36 @@
 Jelaskan perubahan yang benar-benar dibuat dan alasannya.
 
 - **GitHub Issue:** Closes #
-- **ID Backlog Internal (opsional):** `VOCA-XX`
-- **Target Branch:** `main` *(wajib langsung ke `main`, Squash and Merge oleh project owner)*
+- **Keputusan Terkait (opsional):** `D-0xx`
+- **Target Branch:** `main` *(langsung ke `main`, Squash and Merge setelah review)*
 
 ## Acceptance Criteria yang Dipenuhi
 - [ ] Kriteria 1
 - [ ] Kriteria 2
 
 ## Pengujian yang Dijalankan & Hasil Aktual
-> Jangan mencentang atau menulis lulus jika perintah/pengujian belum benar-benar dijalankan.
+> Jangan mencentang atau menulis lulus jika perintah atau pengujian belum benar-benar dijalankan. Tulis juga hasil yang tidak lulus.
 
-- [ ] `./gradlew lintDebug`
-- [ ] `./gradlew testDebugUnitTest`
-- [ ] `./gradlew assembleDebug`
-- [ ] Uji langsung di emulator / perangkat fisik (sebutkan perangkat & versi Android):
+- [ ] `./gradlew :dsp:test :app:testDebugUnitTest`
+- [ ] `./gradlew :app:lintDebug`
+- [ ] `./gradlew :app:assembleDebug`
+- [ ] `./gradlew :app:assembleRelease` (wajib bila menyentuh dependency, `keepRules`, atau native library)
+- [ ] `./scripts/check_sherpa_16kb.sh` (wajib bila menyentuh native library)
+- [ ] Uji langsung di emulator atau perangkat fisik (sebutkan perangkat dan versi Android):
 
 ## Dampak Teknis & Privasi (isi bila relevan)
-- **Database / Storage / Backup:**
+- **Database / Storage / Backup:** (skema Room berubah? migrasi? file baru di `filesDir`?)
 - **Permission / FGS:**
 - **Performa / Kompatibilitas (API 36 / 16 KB page size):**
-- **Privasi / Data Safety:**
+- **Privasi / Data Safety:** (data baru yang dikumpulkan atau dikirim lewat jaringan?)
 
 ## Screenshot / Rekaman (wajib untuk perubahan UI)
-<!-- Lampirkan screenshot atau rekaman jika ada perubahan tampilan -->
+<!-- Lampirkan screenshot atau rekaman untuk bahasa Indonesia dan English bila ada perubahan tampilan -->
 
 ## Checklist Standar Tim & Keamanan Repo
 - [ ] Branch dibuat dari `main` terbaru dengan format `issue/<nomor-issue>-<deskripsi-singkat>`
 - [ ] Scope PR hanya mencakup satu issue terkait
-- [ ] Tidak ada file rahasia, model AI besar, atau audio uji pribadi yang ikut ter-commit (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, `*.onnx`, `*.bin`, `*.tflite`, `*.wav`)
+- [ ] Semua teks UI lewat resource dan kuncinya ada di `values/` dan `values-en/` (tidak ada teks literal di Compose)
+- [ ] Istilah fitur denoiser di UI dan dokumen publik adalah "Peredam Noise" (bukan "AI" atau "Model AI")
+- [ ] Tidak ada file rahasia, model besar, atau audio uji pribadi yang ikut ter-commit (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, `*.onnx`, `*.bin`, `*.tflite`, `*.wav`, `.idea/`)
 - [ ] Tampilan Compose aman terhadap *Edge-to-Edge* (`WindowInsets`: status bar, cutout, navigation bar, IME)
