@@ -31,6 +31,24 @@ class StringResourcesParityTest {
         return result
     }
 
+    /** Nama plurals ke daftar argumen format dari item `other` (bentuk yang selalu ada di semua bahasa). */
+    private fun loadPluralArgs(path: String): Map<String, List<String>> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
+        val plurals = doc.getElementsByTagName("plurals")
+        val result = linkedMapOf<String, List<String>>()
+        for (i in 0 until plurals.length) {
+            val node = plurals.item(i)
+            val items = node.childNodes
+            for (j in 0 until items.length) {
+                val item = items.item(j)
+                if (item.nodeName == "item" && item.attributes.getNamedItem("quantity")?.nodeValue == "other") {
+                    result[node.attributes.getNamedItem("name").nodeValue] = args(item.textContent)
+                }
+            }
+        }
+        return result
+    }
+
     private fun args(text: String): List<String> =
         argPattern.findAll(text).map { it.groupValues[1] + it.value.last() }.sorted().toList()
 
@@ -50,5 +68,15 @@ class StringResourcesParityTest {
             .filter { it in en && args(id.getValue(it)) != args(en.getValue(it)) }
             .map { "$it: id=${args(id.getValue(it))} en=${args(en.getValue(it))}" }
         assertEquals("Argumen format tidak sama", emptyList<String>(), mismatches)
+    }
+
+    @Test
+    fun pluralsExistInBothLanguagesWithSameFormatArguments() {
+        val id = loadPluralArgs("src/main/res/values-in/strings.xml")
+        val en = loadPluralArgs("src/main/res/values/strings.xml")
+        assertEquals("Plurals tidak sama antara bahasa", id.keys.sorted(), en.keys.sorted())
+        val mismatches = id.keys.filter { id.getValue(it) != en.getValue(it) }
+            .map { "$it: id=${id.getValue(it)} en=${en.getValue(it)}" }
+        assertEquals("Argumen plurals tidak sama", emptyList<String>(), mismatches)
     }
 }
