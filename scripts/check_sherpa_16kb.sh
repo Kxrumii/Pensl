@@ -4,7 +4,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 AAR_FILE=$(ls "$ROOT_DIR"/app/libs/sherpa-onnx-*.aar 2>/dev/null | head -n 1 || true)
-APK_FILE="$ROOT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+APK_FILES=(
+    "$ROOT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+    "$ROOT_DIR/app/build/outputs/apk/release/app-release-unsigned.apk"
+    "$ROOT_DIR/app/build/outputs/apk/release/app-release.apk"
+)
 
 ZIPALIGN_BIN="$SDK_DIR/build-tools/36.0.0/zipalign"
 if [[ ! -x "$ZIPALIGN_BIN" ]]; then
@@ -53,17 +57,23 @@ for so in "$TMP_DIR"/aar/jni/*/*.so; do
     printf "  %-50s Align: %-12s [%s]\n" "$rel" "$aligns" "$status"
 done
 
-if [[ -f "$APK_FILE" ]]; then
+CHECKED_APK=0
+for APK_FILE in "${APK_FILES[@]}"; do
+    [[ -f "$APK_FILE" ]] || continue
+    CHECKED_APK=$((CHECKED_APK + 1))
+    APK_NAME="$(basename "$APK_FILE")"
     echo ""
-    echo "=== 3. Debug APK Verification ==="
+    echo "=== 3. APK Verification: $APK_NAME ==="
     ls -lh "$APK_FILE"
     APK_BYTES=$(stat -c "%s" "$APK_FILE")
     echo "APK bytes: $APK_BYTES"
 
-    unzip -q "$APK_FILE" "lib/*/*.so" -d "$TMP_DIR/apk"
-    for so in "$TMP_DIR"/apk/lib/arm64-v8a/*.so "$TMP_DIR"/apk/lib/x86_64/*.so; do
+    APK_TMP="$TMP_DIR/apk-$CHECKED_APK"
+    mkdir -p "$APK_TMP"
+    unzip -q "$APK_FILE" "lib/*/*.so" -d "$APK_TMP"
+    for so in "$APK_TMP"/lib/*/*.so; do
         [[ -f "$so" ]] || continue
-        rel="${so#"$TMP_DIR/apk/"}"
+        rel="${so#"$APK_TMP/"}"
         aligns=$(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')
         status="OK"
         for a in $aligns; do
@@ -85,9 +95,11 @@ if [[ -f "$APK_FILE" ]]; then
     else
         echo "zipalign not found under $SDK_DIR/build-tools (skipped)"
     fi
-else
+done
+
+if [[ "$CHECKED_APK" -eq 0 ]]; then
     echo ""
-    echo "APK not built yet ($APK_FILE); run ./gradlew :app:assembleDebug first."
+    echo "No APK built yet; run ./gradlew :app:assembleDebug :app:assembleRelease first."
 fi
 
 if [[ "$FAIL_COUNT" -ne 0 ]]; then

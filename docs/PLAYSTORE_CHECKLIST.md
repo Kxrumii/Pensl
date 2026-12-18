@@ -16,8 +16,10 @@
 - [ ] **Izin Mikrofon & FGS:** `RECORD_AUDIO` disertai penjelasan (*rationale*) + pintasan ke Pengaturan; `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MICROPHONE` terkonfigurasi dengan notifikasi aktif dan hanya dimulai dari Activity yang terlihat.
 - [ ] **Izin Notifikasi (`POST_NOTIFICATIONS`):** Diminta secara kontekstual (API 33+); penolakan izin notifikasi **tidak** memblokir perekaman/FGS.
 - [ ] **Adaptive Icon & Splash Screen:** Tersedia layer *foreground*, *background*, *monochrome* (Themed Icons) + AndroidX Core SplashScreen API.
-- [ ] **R8:** Build release `.aab` memakai R8 (`optimization { enable = true }`), log debug dimatikan, dan `mapping.txt` disimpan.
-- [ ] **Kompatibilitas 16 KB Page Size (Kritis):** Seluruh pustaka native (`.so`, terutama `sherpa-onnx`) di dalam `.aab` lolos pemeriksaan alignment 16 KB ELF page size di APK Analyzer dan diuji pada environment 16 KB.
+- [x] **R8 aktif di release** (`optimization { enable = true }`): dex menyusut ke satu `classes.dex` 5,0 MB, nama kelas diobfuskasi, resource shrinking berjalan. Rincian dan batas uji ada di [catatan verifikasi #13](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-13-r8-dan-16-kb).
+- [ ] **`mapping.txt` disimpan per rilis** dan log debug dipastikan hilang dari build release (disimpan sebagai artifact CI di #14).
+- [x] **Kompatibilitas 16 KB (APK release):** semua `.so` di APK debug dan release lolos alignment ELF 16 KB dan `zipalign -P 16`, dan build release berjalan di emulator 16 KB (`PAGE_SIZE` 16384).
+- [ ] **Kompatibilitas 16 KB (AAB per ABI):** pemeriksaan pada `.aab` hasil `bundleRelease` (dikerjakan di #16).
 
 ## 3. Privasi, Backup & Data Safety
 - [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
