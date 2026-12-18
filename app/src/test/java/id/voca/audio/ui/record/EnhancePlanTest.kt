@@ -40,10 +40,16 @@ class EnhancePlanTest {
 
     @Test
     fun modeIsRestoredFromSavedRecord() {
-        assertEquals(EnhanceMode.NR_ONLY, modeOf("DPDFNET8_16K", "NONE", "NONE"))
-        assertEquals(EnhanceMode.POLISH_ONLY, modeOf(null, "NATURAL_CLEAN", "NONE"))
-        assertEquals(EnhanceMode.AUTO, modeOf("DPDFNET8_16K", "NATURAL_CLEAN", "NONE"))
-        // Rekaman lama tanpa catatan DSP dan tanpa model dianggap hanya diproses DSP.
-        assertEquals(EnhanceMode.POLISH_ONLY, modeOf(null, null, "NONE"))
+        assertEquals(EnhanceMode.NR_ONLY, modeOf(true, "DPDFNET8_16K", "NONE", "NONE"))
+        assertEquals(EnhanceMode.POLISH_ONLY, modeOf(true, null, "NATURAL_CLEAN", "NONE"))
+        assertEquals(EnhanceMode.AUTO, modeOf(true, "DPDFNET8_16K", "NATURAL_CLEAN", "NONE"))
+        // Rekaman lama yang sudah punya hasil tanpa catatan DSP dan model dianggap hanya diproses DSP.
+        assertEquals(EnhanceMode.POLISH_ONLY, modeOf(true, null, null, "NONE"))
+    }
+
+    @Test
+    fun recordingWithoutResultKeepsDefaultMode() {
+        // Rekaman yang baru dibuka dari Riwayat dan belum pernah diproses tidak boleh jatuh ke Poles saja.
+        assertEquals(EnhanceMode.AUTO, modeOf(false, null, null, "NONE"))
     }
 }

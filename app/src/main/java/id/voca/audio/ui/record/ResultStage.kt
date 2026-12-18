@@ -47,6 +47,7 @@ internal fun ResultStage(
     LaunchedEffect(Unit) { viewModel.abPlayer.selectSource(AbSource.STUDIO) }
     val session = uiState.activeSession
     val mode = modeOf(
+        hasResult = true,
         modelId = session?.appliedDenoiserModelId,
         dspPreset = session?.appliedDspPreset,
         noDspMarker = StudioProcessingCoordinator.DSP_NONE,

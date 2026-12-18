@@ -54,7 +54,6 @@ fun ModelManagerScreen(
     modifier: Modifier = Modifier,
 ) {
     val models by modelManager.observeModels().collectAsStateWithLifecycle(initialValue = emptyList())
-    val deviceSpec = remember(modelManager) { modelManager.readDeviceSpec() }
     val scope = rememberCoroutineScope()
 
     var pendingDownload by remember { mutableStateOf<PendingDownload?>(null) }
@@ -121,17 +120,6 @@ fun ModelManagerScreen(
                     text = stringResource(R.string.models_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.models_device_spec_fmt,
-                        deviceSpec.totalRamGb,
-                        deviceSpec.cpuCores,
-                        if (deviceSpec.is64Bit) "64-bit" else "32-bit",
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }

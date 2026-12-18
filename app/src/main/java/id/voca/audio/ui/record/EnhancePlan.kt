@@ -31,10 +31,12 @@ fun planFor(mode: EnhanceMode, override: DenoiserModel?, defaultModel: DenoiserM
 }
 
 /**
- * Mode untuk rekaman yang sudah pernah diproses, dari catatan yang tersimpan: [dspPreset] bernilai
- * `NONE` berarti tanpa DSP, dan [modelId] kosong berarti tanpa model.
+ * Mode untuk rekaman yang dibuka kembali, dari catatan yang tersimpan: [dspPreset] bernilai
+ * `NONE` berarti tanpa DSP, dan [modelId] kosong berarti tanpa model. Rekaman yang belum punya hasil
+ * ([hasResult] false) memakai mode bawaan [EnhanceMode.AUTO], bukan menebak dari catatan yang kosong.
  */
-fun modeOf(modelId: String?, dspPreset: String?, noDspMarker: String): EnhanceMode = when {
+fun modeOf(hasResult: Boolean, modelId: String?, dspPreset: String?, noDspMarker: String): EnhanceMode = when {
+    !hasResult -> EnhanceMode.AUTO
     dspPreset == noDspMarker -> EnhanceMode.NR_ONLY
     modelId == null -> EnhanceMode.POLISH_ONLY
     else -> EnhanceMode.AUTO

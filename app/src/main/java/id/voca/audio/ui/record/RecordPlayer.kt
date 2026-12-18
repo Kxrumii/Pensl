@@ -76,12 +76,12 @@ fun RecordPlayer(
             val loaded = state.value.isLoaded
             IconButton(
                 enabled = loaded,
-                onClick = { player.seekToMs(state.value.positionMs - 5_000L) },
+                onClick = { player.seekToMs(state.value.positionMs - 10_000L) },
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_replay_5),
-                    contentDescription = stringResource(R.string.record_player_back5),
+                    painter = painterResource(R.drawable.ic_replay_10),
+                    contentDescription = stringResource(R.string.record_player_back10),
                 )
             }
             PlayPauseButton(state = state, onToggle = {
@@ -89,12 +89,12 @@ fun RecordPlayer(
             })
             IconButton(
                 enabled = loaded,
-                onClick = { player.seekToMs(state.value.positionMs + 5_000L) },
+                onClick = { player.seekToMs(state.value.positionMs + 10_000L) },
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_forward_5),
-                    contentDescription = stringResource(R.string.record_player_forward5),
+                    painter = painterResource(R.drawable.ic_forward_10),
+                    contentDescription = stringResource(R.string.record_player_forward10),
                 )
             }
         }
