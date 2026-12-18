@@ -5,6 +5,7 @@ import id.voca.audio.core.data.local.ProjectDao
 import id.voca.audio.core.data.local.ProjectEntity
 import id.voca.audio.core.data.storage.AudioFileManager
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 class ProjectRepository(
     private val projectDao: ProjectDao,
@@ -12,6 +13,12 @@ class ProjectRepository(
     private val toolDao: PageToolDao? = null,
 ) {
     fun observeAll(): Flow<List<ProjectEntity>> = projectDao.observeAll()
+
+    fun observeCount(): Flow<Int> = projectDao.observeCount()
+
+    /** Project untuk kartu "Lanjutkan": yang terakhir dilatih, atau yang terakhir diubah bila belum pernah berlatih. */
+    fun observeLast(): Flow<ProjectEntity?> =
+        combine(projectDao.observeLastTrained(), projectDao.observeLastEdited(), ::pickLastProject)
 
     fun observeByPreset(presetId: Long): Flow<List<ProjectEntity>> = projectDao.observeByPreset(presetId)
 

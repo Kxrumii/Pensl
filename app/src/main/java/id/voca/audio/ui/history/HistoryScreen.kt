@@ -1,9 +1,13 @@
 package id.voca.audio.ui.history
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import id.voca.audio.ui.components.VocaTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,7 +44,6 @@ import id.voca.audio.core.data.local.RecordingSessionEntity
 import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.repository.RecordingSessionRepository
-import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.history.HistoryEntries
 import id.voca.audio.core.history.HistoryEntry
 import id.voca.audio.core.history.HistoryMode
@@ -54,26 +56,23 @@ import java.text.DateFormat
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Riwayat global: sesi latihan (dengan take-nya), Quick Record, Record Studio, dan rekaman hasil
  * pemulihan, dikelompokkan per tanggal. Bisa difilter menurut mode dan project, dan dicari lewat judul.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen(
     sessionRepository: RecordingSessionRepository,
     practiceSessionRepository: PracticeSessionRepository,
     projectRepository: ProjectRepository,
-    audioFileManager: AudioFileManager,
     onOpenRecording: (RecordingSessionEntity) -> Unit,
     onOpenPracticeSession: (Long) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var searching by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(HistoryMode.ALL) }
     var projectFilter by rememberSaveable { mutableStateOf<Long?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -98,10 +97,6 @@ fun HistoryScreen(
     // Hanya project yang punya riwayat yang jadi pilihan filter.
     val projectChoices = remember(everything) {
         everything.mapNotNull { e -> e.projectId?.let { id -> e.projectTitle?.let { id to it } } }.distinct()
-    }
-
-    val storageBytes by produceState(initialValue = 0L, key1 = recordings.size) {
-        value = withContext(Dispatchers.IO) { audioFileManager.computeRecordingsStorageBytes() }
     }
 
     pendingDelete?.let { target ->
@@ -134,74 +129,80 @@ fun HistoryScreen(
         )
     }
 
+    Column(modifier = modifier.fillMaxSize()) {
+    VocaTopBar(
+        title = stringResource(R.string.history_title),
+        subtitle = pluralStringResource(
+            R.plurals.history_summary_fmt,
+            summary.entryCount,
+            summary.entryCount,
+            formatElapsedMs(summary.totalDurationMs),
+        ),
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = {
+                searching = !searching
+                if (!searching) query = ""
+            }) {
+                Icon(
+                    painter = painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search),
+                    contentDescription = stringResource(
+                        if (searching) R.string.projects_search_close_desc else R.string.history_search_open_desc,
+                    ),
+                )
+            }
+        },
+    )
+
+    if (searching) {
+        val focus = remember { FocusRequester() }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
+            singleLine = true,
+            label = { Text(stringResource(R.string.history_search_label)) },
+        )
+        LaunchedEffect(Unit) { focus.requestFocus() }
+    }
+
+    // Satu baris filter yang bisa digeser: mode dulu, lalu project yang punya riwayat.
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = mode == HistoryMode.ALL && projectFilter == null,
+            onClick = {
+                mode = HistoryMode.ALL
+                projectFilter = null
+            },
+            label = { Text(stringResource(R.string.history_filter_all)) },
+        )
+        FilterChip(
+            selected = mode == HistoryMode.PRACTICE,
+            onClick = { mode = if (mode == HistoryMode.PRACTICE) HistoryMode.ALL else HistoryMode.PRACTICE },
+            label = { Text(stringResource(R.string.history_filter_practice)) },
+        )
+        FilterChip(
+            selected = mode == HistoryMode.RECORD,
+            onClick = { mode = if (mode == HistoryMode.RECORD) HistoryMode.ALL else HistoryMode.RECORD },
+            label = { Text(stringResource(R.string.history_filter_record)) },
+        )
+        projectChoices.forEach { (id, title) ->
+            FilterChip(
+                selected = projectFilter == id,
+                onClick = { projectFilter = if (projectFilter == id) null else id },
+                label = { Text(title, maxLines = 1) },
+            )
+        }
+    }
+
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = stringResource(R.string.history_title), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    text = pluralStringResource(R.plurals.history_summary_fmt, summary.entryCount, summary.entryCount, formatElapsedMs(summary.totalDurationMs)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(R.string.history_storage_fmt, formatBytes(storageBytes)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        item {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text(stringResource(R.string.history_search_label)) },
-            )
-        }
-
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilterChip(
-                    selected = mode == HistoryMode.ALL,
-                    onClick = { mode = HistoryMode.ALL },
-                    label = { Text(stringResource(R.string.history_filter_all)) },
-                )
-                FilterChip(
-                    selected = mode == HistoryMode.PRACTICE,
-                    onClick = { mode = HistoryMode.PRACTICE },
-                    label = { Text(stringResource(R.string.history_filter_practice)) },
-                )
-                FilterChip(
-                    selected = mode == HistoryMode.RECORD,
-                    onClick = { mode = HistoryMode.RECORD },
-                    label = { Text(stringResource(R.string.history_filter_record)) },
-                )
-            }
-        }
-
-        if (projectChoices.isNotEmpty()) {
-            item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FilterChip(
-                        selected = projectFilter == null,
-                        onClick = { projectFilter = null },
-                        label = { Text(stringResource(R.string.history_project_all)) },
-                    )
-                    projectChoices.forEach { (id, title) ->
-                        FilterChip(
-                            selected = projectFilter == id,
-                            onClick = { projectFilter = if (projectFilter == id) null else id },
-                            label = { Text(title) },
-                        )
-                    }
-                }
-            }
-        }
 
         if (filtered.isEmpty()) {
             item {
@@ -241,6 +242,7 @@ fun HistoryScreen(
             }
         }
     }
+    }
 }
 
 private fun entryKey(entry: HistoryEntry): String = when (entry) {
@@ -274,16 +276,16 @@ private fun RecordingCard(entry: HistoryEntry.Recording, onClick: () -> Unit, on
     EntryCard(title = session.displayTitle(), onClick = onClick, onDelete = onDelete) {
         val modeLabel = stringResource(if (entry.isPracticeMode) R.string.history_mode_practice else R.string.history_mode_record)
         Text(
-            text = stringResource(R.string.history_meta_fmt, modeLabel, formatElapsedMs(session.recordedAudioDurationMs), session.sampleRateHz),
+            text = stringResource(R.string.history_meta_fmt, modeLabel, formatElapsedMs(session.recordedAudioDurationMs)),
             style = MaterialTheme.typography.bodySmall.merge(VocaTokens.extras.numeric),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         entry.projectTitle?.let {
             Text(text = it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        session.appliedDenoiserModelId?.let {
+        if (session.appliedDenoiserModelId != null) {
             Text(
-                text = stringResource(R.string.history_denoiser_fmt, it),
+                text = stringResource(R.string.history_cleaned),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -322,10 +324,3 @@ private fun formatDay(date: LocalDate): String =
     DateFormat.getDateInstance(DateFormat.LONG)
         .format(Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant()))
 
-private fun formatBytes(bytes: Long): String {
-    if (bytes < 1024L) return "$bytes B"
-    val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.getDefault(), "%.1f KB", kb)
-    val mb = kb / 1024.0
-    return String.format(Locale.getDefault(), "%.1f MB", mb)
-}

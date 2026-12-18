@@ -1,7 +1,5 @@
 package id.voca.audio.ui.navigation
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -13,54 +11,40 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.ui.unit.dp
-import id.voca.audio.ui.theme.VocaMotion
-import id.voca.audio.ui.theme.VocaTokens
-import id.voca.audio.ui.theme.rememberMotionEnabled
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.voca.audio.R
 import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.di.AppContainer
+import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.history.HistoryScreen
 import id.voca.audio.ui.home.HomeScreen
 import id.voca.audio.ui.models.ModelManagerScreen
 import id.voca.audio.ui.pages.PageOverviewScreen
 import id.voca.audio.ui.practice.ProjectEditorScreen
-import id.voca.audio.ui.record.RecordStudioHomeScreen
-import id.voca.audio.ui.settings.SettingsScreen
+import id.voca.audio.ui.practice.ProjectListScreen
 import id.voca.audio.ui.record.RecordStudioSessionScreen
 import id.voca.audio.ui.review.PracticeReviewScreen
 import id.voca.audio.ui.review.SessionReviewScreen
+import id.voca.audio.ui.settings.SettingsScreen
+import id.voca.audio.ui.theme.VocaMotion
+import id.voca.audio.ui.theme.rememberMotionEnabled
 import id.voca.audio.ui.workspace.WorkspaceScreen
 
 object VocaRoutes {
-    // Tab utama: Home, Studio, dan Riwayat. Layar model Noise Reduction (MODELS) dibuka dari Home dan Studio.
+    // Home adalah hub tanpa navbar. Latihan dan Riwayat dibuka dari baris di Home, Settings lewat ikon.
     const val HOME = "home"
-    const val RECORD_STUDIO = "record_studio"
+    const val PROJECTS = "projects"
     const val HISTORY = "history"
     const val MODELS = "models"
     const val SETTINGS = "settings"
@@ -93,33 +77,6 @@ object VocaRoutes {
     fun recordSessionStudio(sessionId: Long = 0L): String = "$RECORD_SESSION_STUDIO/$sessionId"
 }
 
-private data class TopLevelDestination(
-    val route: String,
-    @param:StringRes val labelRes: Int,
-    @param:DrawableRes val iconRes: Int,
-)
-
-private val topLevelDestinations = listOf(
-    TopLevelDestination(
-        route = VocaRoutes.HOME,
-        labelRes = R.string.nav_home,
-        iconRes = R.drawable.ic_home,
-    ),
-    TopLevelDestination(
-        route = VocaRoutes.RECORD_STUDIO,
-        labelRes = R.string.nav_record,
-        iconRes = R.drawable.ic_mic,
-    ),
-    TopLevelDestination(
-        route = VocaRoutes.HISTORY,
-        labelRes = R.string.nav_history,
-        iconRes = R.drawable.ic_history,
-    ),
-)
-
-private fun isTabSwitch(from: String?, to: String?): Boolean =
-    topLevelDestinations.any { it.route == from } && topLevelDestinations.any { it.route == to }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VocaNavGraph(
@@ -127,66 +84,11 @@ fun VocaNavGraph(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val showBottomBar = topLevelDestinations.any { it.route == currentDestination?.route }
     val motionEnabled by rememberMotionEnabled()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
-        bottomBar = {
-            if (showBottomBar) {
-                val extras = VocaTokens.extras
-                val barColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onBackground,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                )
-                Column {
-                    // Paper memakai garis tipis sebagai pemisah, Studio memakai perbedaan warna latar.
-                    if (!extras.panelFilled) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    NavigationBar(
-                        containerColor = if (extras.panelFilled) {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        } else {
-                            MaterialTheme.colorScheme.background
-                        },
-                        tonalElevation = 0.dp,
-                    ) {
-                    topLevelDestinations.forEach { destination ->
-                        val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(id = destination.iconRes),
-                                    contentDescription = stringResource(id = destination.labelRes),
-                                )
-                            },
-                            label = {
-                                Text(text = stringResource(id = destination.labelRes))
-                            },
-                            colors = barColors,
-                        )
-                    }
-                    }
-                }
-            }
-        },
     ) { innerPadding ->
         NavHost(
             navController = navController,
@@ -195,41 +97,36 @@ fun VocaNavGraph(
                 .fillMaxSize()
                 .padding(innerPadding),
             // Layar anak masuk dari kanan sedikit sambil memudar, layar induk bergeser pelan ke kiri.
-            // Perpindahan antar tab hanya memudar karena tidak ada hubungan induk dan anak.
-            // Predictive back memakai pasangan pop yang sama.
+            // Predictive back memakai pasangan pop yang sama. Tanpa gerak bila animasi sistem dimatikan.
             enterTransition = {
-                when {
-                    !motionEnabled -> EnterTransition.None
-                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
-                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
-                    else -> slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { it / 6 } +
+                if (!motionEnabled) {
+                    EnterTransition.None
+                } else {
+                    slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { it / 6 } +
                         fadeIn(VocaMotion.enter(VocaMotion.Medium))
                 }
             },
             exitTransition = {
-                when {
-                    !motionEnabled -> ExitTransition.None
-                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
-                        fadeOut(VocaMotion.exit())
-                    else -> slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { -it / 10 } +
+                if (!motionEnabled) {
+                    ExitTransition.None
+                } else {
+                    slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { -it / 10 } +
                         fadeOut(VocaMotion.exit())
                 }
             },
             popEnterTransition = {
-                when {
-                    !motionEnabled -> EnterTransition.None
-                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
-                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
-                    else -> slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { -it / 10 } +
+                if (!motionEnabled) {
+                    EnterTransition.None
+                } else {
+                    slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { -it / 10 } +
                         fadeIn(VocaMotion.enter(VocaMotion.Medium))
                 }
             },
             popExitTransition = {
-                when {
-                    !motionEnabled -> ExitTransition.None
-                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
-                        fadeOut(VocaMotion.exit())
-                    else -> slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { it / 6 } +
+                if (!motionEnabled) {
+                    ExitTransition.None
+                } else {
+                    slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { it / 6 } +
                         fadeOut(VocaMotion.exit())
                 }
             },
@@ -237,40 +134,28 @@ fun VocaNavGraph(
             composable(route = VocaRoutes.HOME) {
                 HomeScreen(
                     projectRepository = container.projectRepository,
+                    practiceSessionRepository = container.practiceSessionRepository,
+                    recordingRepository = container.sessionRepository,
+                    onRecord = { navController.navigate(VocaRoutes.recordSessionStudio(0L)) },
+                    onContinuePractice = { projectId ->
+                        navController.navigate(VocaRoutes.practiceSession(projectId))
+                    },
+                    onOpenProjects = { navController.navigate(VocaRoutes.PROJECTS) { launchSingleTop = true } },
+                    onOpenHistory = { navController.navigate(VocaRoutes.HISTORY) { launchSingleTop = true } },
+                    onOpenSettings = { navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true } },
+                )
+            }
+            composable(route = VocaRoutes.PROJECTS) {
+                ProjectListScreen(
+                    projectRepository = container.projectRepository,
+                    practiceSessionRepository = container.practiceSessionRepository,
                     canvasRepository = container.canvasRepository,
-                    sessionRepository = container.practiceSessionRepository,
-                    modelManager = container.modelManager,
-                    onProjectFromPreset = { projectId ->
-                        navController.navigate(VocaRoutes.practiceSession(projectId))
-                    },
-                    onCreateProject = {
-                        navController.navigate(VocaRoutes.practiceProjectEditor(0L))
-                    },
-                    onEditProject = { projectId ->
-                        navController.navigate(VocaRoutes.practiceProjectEditor(projectId))
-                    },
-                    onStartPractice = { projectId ->
-                        navController.navigate(VocaRoutes.practiceSession(projectId))
-                    },
-                    onOpenPages = { projectId ->
-                        navController.navigate(VocaRoutes.projectPages(projectId))
-                    },
-                    onQuickRecord = {
-                        navController.navigate(VocaRoutes.recordSessionStudio(0L))
-                    },
-                    onOpenStudio = {
-                        navController.navigate(VocaRoutes.RECORD_STUDIO) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onOpenModelManager = {
-                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
-                    },
-                    onOpenSettings = {
-                        navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true }
-                    },
+                    onBack = { navController.popBackStack() },
+                    onStartPractice = { projectId -> navController.navigate(VocaRoutes.practiceSession(projectId)) },
+                    onEditProject = { projectId -> navController.navigate(VocaRoutes.practiceProjectEditor(projectId)) },
+                    onOpenPages = { projectId -> navController.navigate(VocaRoutes.projectPages(projectId)) },
+                    onCreateBlank = { navController.navigate(VocaRoutes.practiceProjectEditor(0L)) },
+                    onProjectFromPreset = { projectId -> navController.navigate(VocaRoutes.practiceSession(projectId)) },
                 )
             }
             composable(route = VocaRoutes.SETTINGS) {
@@ -282,27 +167,11 @@ fun VocaNavGraph(
                     },
                 )
             }
-            composable(route = VocaRoutes.RECORD_STUDIO) {
-                RecordStudioHomeScreen(
-                    modelManager = container.modelManager,
-                    sessionRepository = container.sessionRepository,
-                    onStartNewStudioSession = {
-                        navController.navigate(VocaRoutes.recordSessionStudio(0L))
-                    },
-                    onOpenSession = { sessionId ->
-                        navController.navigate(VocaRoutes.recordSessionStudio(sessionId))
-                    },
-                    onOpenModelManager = {
-                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
-                    },
-                )
-            }
             composable(route = VocaRoutes.HISTORY) {
                 HistoryScreen(
                     sessionRepository = container.sessionRepository,
                     practiceSessionRepository = container.practiceSessionRepository,
                     projectRepository = container.projectRepository,
-                    audioFileManager = container.audioFileManager,
                     onOpenRecording = { session ->
                         if (session.mode == SessionMode.PRACTICE.name) {
                             navController.navigate(VocaRoutes.practiceReview(session.id))
@@ -313,21 +182,14 @@ fun VocaNavGraph(
                     onOpenPracticeSession = { practiceSessionId ->
                         navController.navigate(VocaRoutes.sessionReview(practiceSessionId))
                     },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(route = VocaRoutes.MODELS) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    TopAppBar(
-                        windowInsets = WindowInsets(0),
-                        title = { Text(stringResource(R.string.models_title)) },
-                        navigationIcon = {
-                            IconButton(onClick = { navController.popBackStack() }) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_arrow_back),
-                                    contentDescription = stringResource(R.string.studio_back_desc),
-                                )
-                            }
-                        },
+                    VocaTopBar(
+                        title = stringResource(R.string.models_title),
+                        onBack = { navController.popBackStack() },
                     )
                     ModelManagerScreen(
                         modelManager = container.modelManager,

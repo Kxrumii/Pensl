@@ -18,6 +18,8 @@ class RecordingSessionRepository(
 ) {
     fun observeAll(): Flow<List<RecordingSessionEntity>> = sessionDao.observeAll()
 
+    fun observeStandaloneCount(): Flow<Int> = sessionDao.observeStandaloneCount()
+
     fun observeByMode(mode: SessionMode): Flow<List<RecordingSessionEntity>> =
         sessionDao.observeByMode(mode.name)
 

@@ -14,7 +14,7 @@
     <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d of %2$d Noise Reduction models are ready on this device.</string>
     <string name="record_open_models_cta">Manage Noise Reduction models</string>
 
-    <string name="history_title">Session History</string>
+    <string name="history_title">History</string>
     <string name="history_storage_fmt">Local audio storage used: %1$s</string>
     <string name="history_filter_all">All</string>
     <string name="history_filter_practice">Practice</string>
@@ -206,8 +206,7 @@
     <!-- Sessions, presets, and markers (automatic text is rendered from code/type, not stored) -->
     <string name="history_mode_practice">Practice Mode</string>
     <string name="history_mode_record">Record Mode</string>
-    <string name="history_meta_fmt">%1$s · %2$s · %3$d Hz</string>
-    <string name="history_denoiser_fmt">Noise Reduction: %1$s</string>
+    <string name="history_meta_fmt">%1$s · %2$s</string>
     <string name="preset_presentation_name">Presentation</string>
     <string name="preset_presentation_desc">Practice presentations or thesis defenses with a target timer, script, reference material, and recording.</string>
     <string name="preset_voice_acting_name">Voice Acting</string>
@@ -366,4 +365,42 @@
     <string name="pages_preset_apply">Apply preset</string>
     <string name="pages_preset_apply_hint">Only for empty pages. Pages that already have tools are not overwritten.</string>
     <string name="home_noise_manage">Manage</string>
+    <string name="home_record_cta">Record</string>
+    <string name="home_record_hint">Quick recording, no script needed</string>
+    <string name="home_practice_title">Practice</string>
+    <string name="home_practice_summary">Scripts, timers and takes</string>
+    <string name="home_history_title">History</string>
+    <string name="home_history_summary">Recordings and practice sessions</string>
+    <string name="home_empty_title">Create your first practice project</string>
+    <string name="home_empty_body">Add a script, a timer and a reference, then record each take.</string>
+    <plurals name="home_projects_count">
+        <item quantity="one">%1$d project</item>
+        <item quantity="other">%1$d projects</item>
+    </plurals>
+    <plurals name="home_recordings_count">
+        <item quantity="one">%1$d recording</item>
+        <item quantity="other">%1$d recordings</item>
+    </plurals>
+    <string name="projects_title">Practice</string>
+    <string name="projects_search_open_desc">Search projects</string>
+    <string name="projects_search_close_desc">Close search</string>
+    <string name="projects_search_label">Search by title or description</string>
+    <string name="projects_filter_all">All</string>
+    <string name="projects_filter_trained">Practiced</string>
+    <string name="projects_filter_untrained">Not practiced yet</string>
+    <string name="projects_new_cta">New project</string>
+    <string name="projects_new_sheet_title">Start from</string>
+    <string name="projects_new_blank">Blank project</string>
+    <string name="projects_new_blank_desc">Set up the tools yourself</string>
+    <string name="projects_empty">No practice projects yet. Start from a preset or a blank project.</string>
+    <string name="projects_no_results">No projects match your search.</string>
+    <string name="projects_never_practiced">Not practiced yet</string>
+    <plurals name="projects_sessions_fmt">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <string name="projects_more_desc">More actions</string>
+    <string name="history_cleaned">Noise Reduction applied</string>
+    <string name="history_search_open_desc">Search history</string>
+    <string name="history_filter_project">Project</string>
 </resources>
