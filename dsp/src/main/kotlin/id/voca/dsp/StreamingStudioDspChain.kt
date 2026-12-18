@@ -33,10 +33,15 @@ object StreamingStudioDspChain {
         sink: SampleSink,
         config: StudioDspConfig,
         blockSamples: Int = DEFAULT_BLOCK_SAMPLES,
+        progress: StreamingProgress? = null,
     ): StreamingDspResult {
         require(blockSamples > 0) { "blockSamples must be positive" }
         val startNanos = System.nanoTime()
         val sampleRate = source.sampleRate
+        // Lintasan 2 hanya berjalan bila ambang expander dihitung otomatis.
+        val runsFloorPass = config.expander.enabled && config.autoExpanderThreshold
+        val passCount = if (runsFloorPass) 4 else 3
+        var passIndex = 0
 
         // Lintasan 1: statistik masukan dan setelah HPF.
         val inputMeter = StreamingLoudnessMeter(sampleRate)
@@ -45,7 +50,9 @@ object StreamingStudioDspChain {
         var sampleCount = 0L
         run {
             val hpf = hpfOrNull(sampleRate, config)
+            progress?.begin(passIndex++, passCount)
             source.forEachBlock(blockSamples) { block ->
+                progress?.advance(block.size)
                 sampleCount += block.size
                 inputMeter.add(block)
                 val work = block.copyOf()
@@ -78,10 +85,14 @@ object StreamingStudioDspChain {
 
         // Lintasan 2: ambang expander otomatis dari noise floor sinyal yang sudah di-level.
         var effectiveExpanderThresholdDb = config.expander.thresholdDb
-        if (config.expander.enabled && config.autoExpanderThreshold) {
+        if (runsFloorPass) {
             val floorMeter = StreamingNoiseFloorMeter(sampleRate)
             val front = FrontStages(sampleRate, config, linearPreGain, expanderThresholdDb = null)
-            source.forEachBlock(blockSamples) { block -> floorMeter.add(front.run(block)) }
+            progress?.begin(passIndex++, passCount)
+            source.forEachBlock(blockSamples) { block ->
+                progress?.advance(block.size)
+                floorMeter.add(front.run(block))
+            }
             effectiveExpanderThresholdDb =
                 NoiseFloorAnalyzer.computePostAiExpanderThresholdDb(floorMeter.noiseFloorDb())
         }
@@ -90,7 +101,11 @@ object StreamingStudioDspChain {
         val preNormMeter = StreamingLoudnessMeter(sampleRate)
         run {
             val stages = FrontStages(sampleRate, config, linearPreGain, effectiveExpanderThresholdDb)
-            source.forEachBlock(blockSamples) { block -> preNormMeter.add(stages.run(block)) }
+            progress?.begin(passIndex++, passCount)
+            source.forEachBlock(blockSamples) { block ->
+                progress?.advance(block.size)
+                preNormMeter.add(stages.run(block))
+            }
         }
         val preNormLufs = preNormMeter.integratedLufs()
         val appliedGainDb = if (preNormLufs.isFinite()) {
@@ -109,12 +124,14 @@ object StreamingStudioDspChain {
             val limiter = PeakLimiter(sampleRate = sampleRate, ceilingDb = config.limiterCeilingDb).newStream()
             val reader = source.open()
             val buffer = FloatArray(blockSamples)
+            progress?.begin(passIndex++, passCount)
             reader.use {
                 var pending: FloatArray? = null
                 while (true) {
                     val n = reader.read(buffer)
                     if (n < 0) break
                     if (n == 0) continue
+                    progress?.advance(n)
                     val block = stages.run(if (n == buffer.size) buffer.copyOf() else buffer.copyOf(n))
                     if (preNormLufs.isFinite()) {
                         for (i in block.indices) block[i] = block[i] * linearGain

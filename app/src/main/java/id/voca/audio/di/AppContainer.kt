@@ -6,6 +6,7 @@ import id.voca.audio.core.audio.AudioExporter
 import id.voca.audio.core.audio.MossFormerSpeechDenoiser
 import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.audio.SherpaSpeechDenoiser
+import id.voca.audio.core.audio.StudioProcessingCoordinator
 import id.voca.audio.core.audio.StudioProcessingPipeline
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.DeviceCapabilityChecker
@@ -82,6 +83,22 @@ class AppContainer(context: Context) {
         StudioProcessingPipeline(
             sherpaDenoiser = sherpaDenoiser,
             mossFormerDenoiser = mossFormerDenoiser,
+        )
+    }
+    val studioProcessing: StudioProcessingCoordinator by lazy {
+        StudioProcessingCoordinator(
+            scope = applicationScope,
+            process = { request, onProgress ->
+                studioPipeline.processRecording(
+                    rawWavFile = request.rawFile,
+                    preset = request.preset,
+                    dspConfig = request.preset.toDspConfig(),
+                    denoiseOptions = request.denoise,
+                    autoPostAiExpander = request.autoPostAiExpander,
+                    onProgress = onProgress,
+                )
+            },
+            persist = StudioProcessingCoordinator.sessionPersister(sessionRepository),
         )
     }
     val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }

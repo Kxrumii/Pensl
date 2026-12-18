@@ -31,6 +31,7 @@ Nilai probabilitas dan dampak adalah estimasi awal, bukan hasil kuantitatif. Das
 | R-15 | Penyimpanan project dengan `REPLACE` menghapus data turunan lewat FK (edit project menghapus halaman, alat, dan menautkan rekaman jadi kosong) | Terjadi, sudah diperbaiki | Tinggi | Ditemukan lewat tes saat mengerjakan #1. Diganti `@Upsert`, dan ada tes regresi (PR #38). Periksa ulang bila ada DAO baru yang memakai `OnConflictStrategy.REPLACE` pada tabel induk | #1 |
 | R-16 | Kunci rilis hilang atau belum dibuat | Sedang | Sangat tinggi | Pemilik akun membuat dan menyimpannya; pakai Play App Signing. Repo hanya membaca `keystore.properties` lokal yang tidak di-commit | #14 |
 | R-17 | Belum ada uji di perangkat fisik (panggilan masuk, penyimpanan penuh, proses dimatikan, uji dengar streaming) | Tinggi | Sedang–tinggi | Sisihkan waktu sebelum G3. Hasil emulator sudah ada tetapi tidak menggantikan HP | #17 |
+| R-18 | Tipe foreground service `mediaProcessing` belum teruji di perangkat yang menjalankannya sungguhan (emulator Android 17 hanya mencatat `dataSync`), dan Play Console bisa meminta video demo untuk tiap tipe | Sedang | Sedang | Uji di HP Android 15 ke atas sebelum rilis. Bila bermasalah, turunkan ke `dataSync` saja (satu permission, satu deklarasi) | #46 |
 
 ## Aturan pengelolaan
 

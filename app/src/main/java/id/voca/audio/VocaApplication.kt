@@ -9,6 +9,7 @@ class VocaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppVisibility.register(this)
         container = AppContainer(this).also { it.initializeAsync() }
     }
 }

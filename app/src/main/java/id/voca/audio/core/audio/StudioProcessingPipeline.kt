@@ -8,6 +8,7 @@ import id.voca.dsp.RawFloatFileSink
 import id.voca.dsp.RawFloatFileSource
 import id.voca.dsp.SampleSource
 import id.voca.dsp.StreamingNoiseFloorMeter
+import id.voca.dsp.StreamingProgress
 import id.voca.dsp.StreamingStudioDspChain
 import id.voca.dsp.Wav16StreamSink
 import id.voca.dsp.WavStreamSource
@@ -132,6 +133,7 @@ class StudioProcessingPipeline(
         dspConfig: StudioDspConfig,
         denoiseOptions: DenoiseOptions?,
         autoPostAiExpander: Boolean = true,
+        onProgress: (ProcessingProgress) -> Unit = {},
     ): ProcessingReport = withContext(Dispatchers.Default) {
         val totalStartNanos = System.nanoTime()
         // Jalur streaming (memori tetap kecil): DSP-only dan denoiser Sherpa (GTCRN, DPDFNet).
@@ -145,9 +147,11 @@ class StudioProcessingPipeline(
                 autoPostAiExpander = autoPostAiExpander,
                 totalStartNanos = totalStartNanos,
                 job = coroutineContext[Job],
+                onProgress = onProgress,
             )
         }
         ensureFitsInMemory(rawWavFile)
+        onProgress(ProcessingProgress(ProcessingStage.ANALYZING, 0.02f))
         val wavData = WavCodec.readMono16Bit(rawWavFile)
         val rawSamples = wavData.samples
         val sampleRate = wavData.sampleRate
@@ -181,6 +185,8 @@ class StudioProcessingPipeline(
                 aiCacheHit = true
                 aiStatusMessage = UiText.of(R.string.denoise_cache_hit_fmt, denoiseOptions.model.displayName)
             } else {
+                coroutineContext.ensureActive()
+                onProgress(ProcessingProgress(ProcessingStage.NOISE_REDUCTION, null))
                 val result = when (denoiseOptions.model.backend) {
                     DenoiserBackend.SHERPA_GTCRN,
                     DenoiserBackend.SHERPA_DPDFNET,
@@ -238,6 +244,8 @@ class StudioProcessingPipeline(
 
         val effectiveConfig = dspConfig.copy(autoExpanderThreshold = autoPostAiExpander)
 
+        coroutineContext.ensureActive()
+        onProgress(ProcessingProgress(ProcessingStage.DSP, null))
         val dspResult = StudioDspChain.process(
             inputSamples = workingSamples,
             sampleRate = sampleRate,
@@ -291,10 +299,14 @@ class StudioProcessingPipeline(
         autoPostAiExpander: Boolean,
         totalStartNanos: Long,
         job: Job?,
+        onProgress: (ProcessingProgress) -> Unit,
     ): ProcessingReport {
         val rawSource = WavStreamSource(rawWavFile)
         val sampleRate = rawSource.sampleRate
-        val rawNoiseFloorDb = noiseFloorOf(rawSource)
+        val totalSamples = rawSource.sampleCount
+        val plan = ProgressPlan(withNoiseReduction = denoiseOptions != null, sink = onProgress)
+        plan.report(0, 0f)
+        val rawNoiseFloorDb = noiseFloorOf(rawSource, totalSamples, job) { plan.report(0, it) }
         var workingSource: SampleSource = rawSource
 
         var aiUsed = false
@@ -322,6 +334,7 @@ class StudioProcessingPipeline(
                 aiUsed = true
                 aiCacheHit = true
                 aiStatusMessage = UiText.of(R.string.denoise_cache_hit_fmt, denoiseOptions.model.displayName)
+                plan.skip(1)
             } else {
                 cachedStreamingDenoise?.file?.delete()
                 cachedStreamingDenoise = null
@@ -332,7 +345,13 @@ class StudioProcessingPipeline(
                 val tmpFile = File(denoisedFile.parentFile, denoisedFile.name + ".tmp")
                 val result = try {
                     RawFloatFileSink(tmpFile).use { sink ->
-                        sherpaDenoiser.denoiseStreaming(rawSource, sink, denoiseOptions) { job?.ensureActive() }
+                        sherpaDenoiser.denoiseStreaming(
+                            source = rawSource,
+                            sink = sink,
+                            options = denoiseOptions,
+                            totalSamples = totalSamples,
+                            onProgress = { plan.report(1, it) },
+                        ) { job?.ensureActive() }
                     }
                 } catch (e: Throwable) {
                     tmpFile.delete()
@@ -369,13 +388,23 @@ class StudioProcessingPipeline(
                         aiStatusMessage = result.reason
                     }
                 }
+                plan.skip(1)
             }
         } else {
             aiStatusMessage = UiText.of(R.string.denoise_disabled)
         }
 
-        val postAiNoiseFloorDb = if (aiUsed) noiseFloorOf(workingSource) else rawNoiseFloorDb
-        val aiDiffRatioDb = if (aiUsed) diffRatioDb(rawSource, workingSource) else null
+        val postAiNoiseFloorDb = if (aiUsed) {
+            noiseFloorOf(workingSource, totalSamples, job) { plan.report(2, it * 0.5f) }
+        } else {
+            rawNoiseFloorDb
+        }
+        val aiDiffRatioDb = if (aiUsed) {
+            diffRatioDb(rawSource, workingSource, totalSamples, job) { plan.report(2, 0.5f + it * 0.5f) }
+        } else {
+            null
+        }
+        plan.skip(2)
         Log.i(
             TAG,
             "Pipeline (streaming) summary: aiUsed=$aiUsed status=\"${aiStatusMessage}\" " +
@@ -389,9 +418,31 @@ class StudioProcessingPipeline(
             rawWavFile.parentFile,
             rawWavFile.nameWithoutExtension.removeSuffix("_raw") + "_studio.wav",
         )
-        val dspResult = Wav16StreamSink(studioFile, sampleRate).use { sink ->
-            StreamingStudioDspChain.process(workingSource, sink, effectiveConfig)
+        // Ditulis ke berkas sementara dulu supaya hasil studio sebelumnya tetap utuh bila proses dibatalkan.
+        val studioTmp = File(studioFile.parentFile, studioFile.name + ".tmp")
+        val dspResult = try {
+            Wav16StreamSink(studioTmp, sampleRate).use { sink ->
+                StreamingStudioDspChain.process(
+                    source = workingSource,
+                    sink = sink,
+                    config = effectiveConfig,
+                    progress = StreamingProgress(
+                        totalSamples = totalSamples,
+                        onProgress = { pass, count, fraction -> plan.report(3, (pass + fraction) / count) },
+                        checkCancelled = { job?.ensureActive() },
+                    ),
+                )
+            }
+        } catch (e: Throwable) {
+            studioTmp.delete()
+            throw e
         }
+        studioFile.delete()
+        if (!studioTmp.renameTo(studioFile)) {
+            studioTmp.copyTo(studioFile, overwrite = true)
+            studioTmp.delete()
+        }
+        plan.report(3, 1f)
 
         val totalMs = (System.nanoTime() - totalStartNanos) / 1_000_000L
         val durationMs = (dspResult.sampleCount * 1000L) / sampleRate
@@ -420,14 +471,31 @@ class StudioProcessingPipeline(
         )
     }
 
-    private fun noiseFloorOf(source: SampleSource): Double {
+    private fun noiseFloorOf(
+        source: SampleSource,
+        totalSamples: Long = 0L,
+        job: Job? = null,
+        onFraction: (Float) -> Unit = {},
+    ): Double {
         val meter = StreamingNoiseFloorMeter(source.sampleRate)
-        source.forEachBlock(STREAM_BLOCK_SAMPLES) { meter.add(it) }
+        var done = 0L
+        source.forEachBlock(STREAM_BLOCK_SAMPLES) {
+            job?.ensureActive()
+            meter.add(it)
+            done += it.size
+            if (totalSamples > 0L) onFraction((done.toDouble() / totalSamples).toFloat())
+        }
         return meter.noiseFloorDb()
     }
 
     /** Sama dengan [computeDiffRatioDb] tetapi membaca dua sumber per potongan. */
-    private fun diffRatioDb(raw: SampleSource, processed: SampleSource): Double {
+    private fun diffRatioDb(
+        raw: SampleSource,
+        processed: SampleSource,
+        totalSamples: Long = 0L,
+        job: Job? = null,
+        onFraction: (Float) -> Unit = {},
+    ): Double {
         var count = 0L
         var rawSq = 0.0
         var diffSq = 0.0
@@ -447,6 +515,8 @@ class StudioProcessingPipeline(
                         diffSq += d * d
                     }
                     count += n
+                    job?.ensureActive()
+                    if (totalSamples > 0L) onFraction((count.toDouble() / totalSamples).toFloat())
                 }
             }
         }
