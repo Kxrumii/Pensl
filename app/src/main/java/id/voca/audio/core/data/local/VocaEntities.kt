@@ -80,6 +80,7 @@ data class ProjectEntity(
     indices = [
         Index(value = ["projectId"]),
         Index(value = ["startedAt"]),
+        Index(value = ["sessionId"]),
     ],
 )
 data class RecordingSessionEntity(
@@ -108,6 +109,13 @@ data class RecordingSessionEntity(
     val generalNotes: String = "",
     val startedAt: Long,
     val endedAt: Long,
+    /**
+     * Sesi latihan ([PracticeSessionEntity]) tempat baris ini menjadi satu take. Null untuk rekaman
+     * dari Studio, Quick Record, dan rekaman lama sebelum skema v2.
+     */
+    val sessionId: Long? = null,
+    /** Urutan take di dalam sesi, mulai dari 1. Null bila [sessionId] null. */
+    val takeIndex: Int? = null,
 )
 
 /**
@@ -152,4 +160,102 @@ data class DownloadedModelEntity(
     val status: String = ModelDownloadStatus.NOT_DOWNLOADED.name,
     val downloadedAt: Long? = null,
     val lastError: String? = null,
+)
+
+/**
+ * Halaman di dalam project. Tiap halaman punya susunan alat sendiri di grid. [title] kosong berarti
+ * tampilan membentuk judul bawaan ("Halaman N") sesuai bahasa perangkat.
+ */
+@Entity(
+    tableName = "project_pages",
+    foreignKeys = [
+        ForeignKey(
+            entity = ProjectEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["projectId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["projectId", "position"]),
+    ],
+)
+data class ProjectPageEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val projectId: Long,
+    val position: Int,
+    val title: String = "",
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * Alat di sebuah halaman. State tiap jenis alat disimpan di kolom bertipe (bukan JSON) supaya
+ * migrasi bisa murni SQL dan tidak bergantung pada JSON1 SQLite di API rendah.
+ *
+ * - TIMER: [timerMode], [timerTargetSec]; [linkedTimerToolId] bila tampilan ini mengikuti Timer lain.
+ * - TEXT: [textContent], [fontSizeSp].
+ * - PDF, IMAGE, AUDIO: [mediaFileName] (salinan di penyimpanan aplikasi) dan [mediaDisplayName].
+ * - MONITORING: tanpa state tambahan.
+ */
+@Entity(
+    tableName = "page_tools",
+    foreignKeys = [
+        ForeignKey(
+            entity = ProjectPageEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["pageId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["pageId", "slotIndex"]),
+    ],
+)
+data class PageToolEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val pageId: Long,
+    val type: String,
+    val slotIndex: Int,
+    val size: String = ToolSize.M.name,
+    val textContent: String = "",
+    val fontSizeSp: Int = 18,
+    val mediaFileName: String? = null,
+    val mediaDisplayName: String? = null,
+    val timerMode: String = TimerMode.COUNTDOWN.name,
+    val timerTargetSec: Int = 0,
+    val linkedTimerToolId: Long? = null,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * Sesi latihan: satu kali pengguna membuka halaman dan berlatih. Berisi satu atau lebih take
+ * ([RecordingSessionEntity.sessionId]). Judul tidak disimpan; tampilan membentuknya dari waktu mulai.
+ */
+@Entity(
+    tableName = "practice_sessions",
+    foreignKeys = [
+        ForeignKey(
+            entity = ProjectEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["projectId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [
+        Index(value = ["projectId"]),
+        Index(value = ["startedAt"]),
+    ],
+)
+data class PracticeSessionEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val projectId: Long?,
+    val pageId: Long? = null,
+    val targetDurationSecSnapshot: Int? = null,
+    val startedAt: Long,
+    val endedAt: Long? = null,
 )

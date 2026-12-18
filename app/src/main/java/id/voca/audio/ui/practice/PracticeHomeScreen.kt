@@ -61,6 +61,7 @@ fun PracticeHomeScreen(
     onCreateProject: () -> Unit,
     onEditProject: (Long) -> Unit,
     onStartPractice: (Long) -> Unit,
+    onOpenPages: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val presets by presetRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -202,6 +203,7 @@ fun PracticeHomeScreen(
                     presetName = project.presetId?.let { presetNameById[it] },
                     onStartPractice = { onStartPractice(project.id) },
                     onEditProject = { onEditProject(project.id) },
+                    onOpenPages = { onOpenPages(project.id) },
                 )
             }
         }
@@ -407,6 +409,7 @@ private fun ProjectCard(
     presetName: String?,
     onStartPractice: () -> Unit,
     onEditProject: () -> Unit,
+    onOpenPages: () -> Unit,
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -455,16 +458,21 @@ private fun ProjectCard(
                 )
             }
 
-            Button(onClick = onStartPractice) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_play),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.practice_start_session),
-                    modifier = Modifier.padding(start = 6.dp),
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onStartPractice) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_play),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.practice_start_session),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+                OutlinedButton(onClick = onOpenPages) {
+                    Text(text = stringResource(R.string.pages_open_cta))
+                }
             }
         }
     }

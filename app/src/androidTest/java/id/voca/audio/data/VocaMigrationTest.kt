@@ -1,0 +1,130 @@
+package id.voca.audio.data
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import id.voca.audio.core.data.local.VocaDatabase
+import id.voca.audio.core.data.local.VocaMigrations
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class VocaMigrationTest {
+    private val dbName = "migration-test"
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        VocaDatabase::class.java,
+        emptyList(),
+        FrameworkSQLiteOpenHelperFactory(),
+    )
+
+    private fun insertProject(
+        db: androidx.sqlite.db.SupportSQLiteDatabase,
+        id: Long,
+        title: String,
+        script: String,
+        target: Int,
+        refType: String,
+        refFile: String?,
+    ) {
+        db.execSQL(
+            "INSERT INTO projects (id, presetId, title, description, scriptText, targetDurationSec, " +
+                "referenceType, referenceFileName, referenceDisplayName, createdAt, updatedAt) " +
+                "VALUES ($id, NULL, '$title', '', '$script', $target, '$refType', " +
+                (if (refFile == null) "NULL" else "'$refFile'") + ", " +
+                (if (refFile == null) "NULL" else "'$title.bin'") + ", 1000, 2000)",
+        )
+    }
+
+    @Test
+    fun migrate1To2_keepsDataAndMapsProjectsToDefaultPage() {
+        helper.createDatabase(dbName, 1).apply {
+            insertProject(this, 1, "Sidang", "Halo semuanya", 300, "PDF", "ref_a.pdf")
+            insertProject(this, 2, "Kosong", "", 0, "NONE", null)
+            insertProject(this, 3, "Video", "  ", 60, "VIDEO", "ref_v.mp4")
+            execSQL(
+                "INSERT INTO recording_sessions (id, projectId, mode, title, rawAudioFileName, sampleRateHz, " +
+                    "channelCount, recordedAudioDurationMs, analysisStatus, analysisVersion, generalNotes, startedAt, endedAt) " +
+                    "VALUES (10, 1, 'PRACTICE', 'Lama', 'voca_a_raw.wav', 48000, 1, 5000, 'COMPLETED', 1, '', 100, 200)",
+            )
+            execSQL(
+                "INSERT INTO timeline_markers (sessionId, timestampMs, durationMs, type, source, label) " +
+                    "VALUES (10, 1000, 0, 'USER_NOTE', 'USER', 'catatan')",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 2, true, VocaMigrations.MIGRATION_1_2)
+
+        // Rekaman dan marker lama tetap ada, kolom baru null.
+        db.query("SELECT rawAudioFileName, sessionId, takeIndex FROM recording_sessions WHERE id = 10").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("voca_a_raw.wav", it.getString(0))
+            assertTrue(it.isNull(1))
+            assertTrue(it.isNull(2))
+        }
+        db.query("SELECT label FROM timeline_markers").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("catatan", it.getString(0))
+        }
+
+        // Tiap project punya tepat satu halaman bawaan.
+        db.query("SELECT projectId, position FROM project_pages ORDER BY projectId").use {
+            val rows = generateSequence { if (it.moveToNext()) it.getLong(0) to it.getInt(1) else null }.toList()
+            assertEquals(listOf(1L to 0, 2L to 0, 3L to 0), rows)
+        }
+
+        fun toolsOf(projectId: Long): List<String> =
+            db.query(
+                "SELECT t.type FROM page_tools t JOIN project_pages p ON p.id = t.pageId " +
+                    "WHERE p.projectId = $projectId ORDER BY t.slotIndex",
+            ).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
+
+        assertEquals(listOf("TIMER", "TEXT", "PDF"), toolsOf(1))
+        assertEquals(emptyList<String>(), toolsOf(2))
+        // Naskah hanya spasi tidak dibuat jadi alat Text, referensi video tidak dipetakan.
+        assertEquals(listOf("TIMER"), toolsOf(3))
+
+        db.query("SELECT timerTargetSec FROM page_tools WHERE type = 'TIMER' AND pageId IN (SELECT id FROM project_pages WHERE projectId = 1)").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(300, it.getInt(0))
+        }
+        db.query("SELECT textContent FROM page_tools WHERE type = 'TEXT'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Halo semuanya", it.getString(0))
+        }
+        db.query("SELECT mediaFileName, mediaDisplayName FROM page_tools WHERE type = 'PDF'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("ref_a.pdf", it.getString(0))
+        }
+
+        // Data project lama tidak berubah.
+        db.query("SELECT referenceFileName, scriptText FROM projects WHERE id = 1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("ref_a.pdf", it.getString(0))
+            assertEquals("Halo semuanya", it.getString(1))
+        }
+        db.query("SELECT COUNT(*) FROM practice_sessions").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+    }
+
+    @Test
+    fun migrate1To2_emptyDatabaseStillMigrates() {
+        helper.createDatabase(dbName, 1).close()
+        val db = helper.runMigrationsAndValidate(dbName, 2, true, VocaMigrations.MIGRATION_1_2)
+        db.query("SELECT COUNT(*) FROM project_pages").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        assertFalse(db.isReadOnly)
+    }
+}

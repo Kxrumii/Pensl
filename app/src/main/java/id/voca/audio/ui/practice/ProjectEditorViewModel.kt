@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import id.voca.audio.core.data.local.PracticePresetEntity
 import id.voca.audio.core.data.local.ProjectEntity
 import id.voca.audio.core.data.local.ReferenceType
+import id.voca.audio.core.data.repository.CanvasRepository
 import id.voca.audio.core.data.repository.PracticePresetRepository
 import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.storage.AudioFileManager
@@ -45,6 +46,7 @@ class ProjectEditorViewModel(
     private val presetRepository: PracticePresetRepository,
     private val projectRepository: ProjectRepository,
     private val audioFileManager: AudioFileManager,
+    private val canvasRepository: CanvasRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProjectEditorUiState())
@@ -206,7 +208,9 @@ class ProjectEditorViewModel(
                 updatedAt = now,
             )
             withContext(Dispatchers.IO) {
-                projectRepository.saveProject(entity)
+                val savedId = projectRepository.saveProject(entity)
+                // Project baru langsung punya satu halaman bawaan yang diturunkan dari isinya.
+                canvasRepository.ensureDefaultPage(entity.copy(id = savedId))
             }
             _uiState.update { it.copy(isCompleted = true) }
         }
@@ -272,6 +276,7 @@ class ProjectEditorViewModel(
                         presetRepository = container.presetRepository,
                         projectRepository = container.projectRepository,
                         audioFileManager = container.audioFileManager,
+                        canvasRepository = container.canvasRepository,
                     ) as T
             }
     }

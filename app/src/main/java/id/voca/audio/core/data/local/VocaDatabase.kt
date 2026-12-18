@@ -12,8 +12,11 @@ import androidx.room.RoomDatabase
         RecordingSessionEntity::class,
         TimelineMarkerEntity::class,
         DownloadedModelEntity::class,
+        ProjectPageEntity::class,
+        PageToolEntity::class,
+        PracticeSessionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class VocaDatabase : RoomDatabase() {
@@ -22,6 +25,9 @@ abstract class VocaDatabase : RoomDatabase() {
     abstract fun recordingSessionDao(): RecordingSessionDao
     abstract fun timelineMarkerDao(): TimelineMarkerDao
     abstract fun downloadedModelDao(): DownloadedModelDao
+    abstract fun projectPageDao(): ProjectPageDao
+    abstract fun pageToolDao(): PageToolDao
+    abstract fun practiceSessionDao(): PracticeSessionDao
 
     companion object {
         fun build(context: Context): VocaDatabase =
@@ -29,6 +35,6 @@ abstract class VocaDatabase : RoomDatabase() {
                 context.applicationContext,
                 VocaDatabase::class.java,
                 "voca.db",
-            ).build()
+            ).addMigrations(*VocaMigrations.ALL).build()
     }
 }

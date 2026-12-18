@@ -52,6 +52,12 @@ class RecordingSessionRepositoryTest {
             items.value = items.value.filterNot { it.id == id }
             return before - items.value.size
         }
+        override suspend fun getTakesOfSession(sessionId: Long): List<RecordingSessionEntity> =
+            items.value.filter { it.sessionId == sessionId }.sortedWith(compareBy({ it.takeIndex }, { it.id }))
+        override fun observeTakesOfSession(sessionId: Long): Flow<List<RecordingSessionEntity>> =
+            items.map { list -> list.filter { it.sessionId == sessionId }.sortedWith(compareBy({ it.takeIndex }, { it.id })) }
+        override suspend fun maxTakeIndex(sessionId: Long): Int =
+            items.value.filter { it.sessionId == sessionId }.maxOfOrNull { it.takeIndex ?: 0 } ?: 0
         override suspend fun getAllRawAudioFileNames(): List<String> =
             items.value.map { it.rawAudioFileName }
         override suspend fun getAllStudioAudioFileNames(): List<String> =
