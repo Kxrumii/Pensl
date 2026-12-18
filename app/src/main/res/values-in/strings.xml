@@ -398,4 +398,21 @@
     <string name="history_cleaned">Noise Reduction diterapkan</string>
     <string name="history_search_open_desc">Cari riwayat</string>
     <string name="history_filter_project">Proyek</string>
+    <string name="record_idle_title">Siap merekam</string>
+    <string name="record_idle_hint">Ketuk tombol untuk mulai. Rekaman tersimpan otomatis.</string>
+    <string name="record_recording_title">Sedang merekam</string>
+    <string name="record_done_title">Rekaman tersimpan</string>
+    <string name="record_enhance_cta">Perbaiki suara</string>
+    <string name="record_save_m4a">Simpan sebagai M4A</string>
+    <string name="record_save_wav">Simpan sebagai WAV</string>
+    <string name="record_again">Rekam ulang</string>
+    <string name="record_stage_enhance_title">Perbaiki suara</string>
+    <string name="record_stage_result_title">Hasil</string>
+    <string name="record_player_play">Putar</string>
+    <string name="record_player_pause">Jeda</string>
+    <string name="record_player_back5">Mundur 5 detik</string>
+    <string name="record_player_forward5">Maju 5 detik</string>
+    <string name="record_waveform_desc">Posisi pemutaran</string>
+    <string name="record_waveform_state_fmt">%1$s dari %2$s</string>
+    <string name="record_back_to_enhance">Kembali ke pengaturan</string>
 </resources>

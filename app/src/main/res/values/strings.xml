@@ -403,4 +403,21 @@
     <string name="history_cleaned">Noise Reduction applied</string>
     <string name="history_search_open_desc">Search history</string>
     <string name="history_filter_project">Project</string>
+    <string name="record_idle_title">Ready to record</string>
+    <string name="record_idle_hint">Tap the button to start. Recordings are saved automatically.</string>
+    <string name="record_recording_title">Recording</string>
+    <string name="record_done_title">Recording saved</string>
+    <string name="record_enhance_cta">Enhance audio</string>
+    <string name="record_save_m4a">Save as M4A</string>
+    <string name="record_save_wav">Save as WAV</string>
+    <string name="record_again">Record again</string>
+    <string name="record_stage_enhance_title">Enhance audio</string>
+    <string name="record_stage_result_title">Result</string>
+    <string name="record_player_play">Play</string>
+    <string name="record_player_pause">Pause</string>
+    <string name="record_player_back5">Back 5 seconds</string>
+    <string name="record_player_forward5">Forward 5 seconds</string>
+    <string name="record_waveform_desc">Playback position</string>
+    <string name="record_waveform_state_fmt">%1$s of %2$s</string>
+    <string name="record_back_to_enhance">Back to settings</string>
 </resources>
