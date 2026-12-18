@@ -36,7 +36,11 @@ import id.voca.audio.ui.practice.ProjectListScreen
 import id.voca.audio.ui.record.RecordStudioSessionScreen
 import id.voca.audio.ui.review.PracticeReviewScreen
 import id.voca.audio.ui.review.SessionReviewScreen
+import id.voca.audio.ui.settings.AboutSettingsScreen
+import id.voca.audio.ui.settings.AppearanceSettingsScreen
+import id.voca.audio.ui.settings.NoiseReductionSettingsScreen
 import id.voca.audio.ui.settings.SettingsScreen
+import id.voca.audio.ui.settings.StorageSettingsScreen
 import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.rememberMotionEnabled
 import id.voca.audio.ui.workspace.WorkspaceScreen
@@ -48,6 +52,10 @@ object VocaRoutes {
     const val HISTORY = "history"
     const val MODELS = "models"
     const val SETTINGS = "settings"
+    const val SETTINGS_APPEARANCE = "settings_appearance"
+    const val SETTINGS_NOISE_REDUCTION = "settings_noise_reduction"
+    const val SETTINGS_STORAGE = "settings_storage"
+    const val SETTINGS_ABOUT = "settings_about"
 
     // Sub-routes
     const val PRACTICE_PROJECT_EDITOR = "practice_project_editor"
@@ -160,12 +168,39 @@ fun VocaNavGraph(
             }
             composable(route = VocaRoutes.SETTINGS) {
                 SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAppearance = { navController.navigate(VocaRoutes.SETTINGS_APPEARANCE) { launchSingleTop = true } },
+                    onOpenNoiseReduction = {
+                        navController.navigate(VocaRoutes.SETTINGS_NOISE_REDUCTION) { launchSingleTop = true }
+                    },
+                    onOpenStorage = { navController.navigate(VocaRoutes.SETTINGS_STORAGE) { launchSingleTop = true } },
+                    onOpenAbout = { navController.navigate(VocaRoutes.SETTINGS_ABOUT) { launchSingleTop = true } },
+                )
+            }
+            composable(route = VocaRoutes.SETTINGS_APPEARANCE) {
+                AppearanceSettingsScreen(
                     repository = container.appearanceRepository,
                     onBack = { navController.popBackStack() },
-                    onOpenModels = {
-                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
-                    },
                 )
+            }
+            composable(route = VocaRoutes.SETTINGS_NOISE_REDUCTION) {
+                NoiseReductionSettingsScreen(
+                    preferences = container.noiseReductionPreferences,
+                    modelManager = container.modelManager,
+                    onBack = { navController.popBackStack() },
+                    onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
+                )
+            }
+            composable(route = VocaRoutes.SETTINGS_STORAGE) {
+                StorageSettingsScreen(
+                    audioFileManager = container.audioFileManager,
+                    sessionRepository = container.sessionRepository,
+                    recordingController = container.recordingController,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(route = VocaRoutes.SETTINGS_ABOUT) {
+                AboutSettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(route = VocaRoutes.HISTORY) {
                 HistoryScreen(
@@ -193,9 +228,6 @@ fun VocaNavGraph(
                     )
                     ModelManagerScreen(
                         modelManager = container.modelManager,
-                        audioFileManager = container.audioFileManager,
-                        sessionRepository = container.sessionRepository,
-                        recordingController = container.recordingController,
                         modifier = Modifier.weight(1f),
                     )
                 }

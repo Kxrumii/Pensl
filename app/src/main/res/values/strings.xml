@@ -136,9 +136,6 @@
 
     <string name="review_speed_label">Playback Speed</string>
     <string name="models_action_cancel_download">Cancel</string>
-    <string name="models_info_title">App &amp; Storage Information</string>
-    <string name="models_info_storage_fmt">Audio: %1$s · Noise Reduction models: %2$s</string>
-    <string name="models_info_version_fmt">Version %1$s · 100%% offline processing · Cloud backup/transfer disabled</string>
     <string name="models_cleanup_orphans_cta">Recover and Clean Up Interrupted Audio Files</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d recordings recovered to History.</string>
     <string name="session_recovered_title_fmt">Recovered recording %1$s</string>
@@ -451,4 +448,18 @@
     <string name="result_summary_polish">Polished without Noise Reduction</string>
     <string name="result_summary_nr_fmt">Noise Reduction only (%1$s)</string>
     <string name="result_enhance_again">Enhance again</string>
+    <string name="settings_appearance_summary">Light or dark, Paper or Studio</string>
+    <string name="settings_nr_summary">Default model and downloads</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_summary">Recordings, models, and recovery</string>
+    <string name="settings_about_summary">Version, licenses, privacy policy</string>
+    <string name="settings_nr_default_title">Default model</string>
+    <string name="settings_nr_default_desc">Used by Clean up automatically when enhancing a recording. If it is not downloaded yet, it is fetched when needed.</string>
+    <string name="settings_nr_manage">Manage models</string>
+    <string name="settings_storage_recordings_fmt">Recordings: %1$s</string>
+    <string name="settings_storage_models_fmt">Noise Reduction models: %1$s</string>
+    <string name="settings_storage_recover_desc">If the app closed while recording, interrupted audio files can be recovered into History.</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_desc">Opens in your browser.</string>
+    <string name="settings_model_licenses_desc">Authors and licenses of the Noise Reduction models.</string>
 </resources>

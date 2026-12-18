@@ -6,7 +6,6 @@ import id.voca.audio.core.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,9 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -37,33 +34,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import id.voca.audio.BuildConfig
 import id.voca.audio.R
 import id.voca.audio.core.audio.DenoiserModel
-import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.audio.model.AiModelCatalog
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.ManagedModelState
 import id.voca.audio.core.audio.model.ModelDeviceWarning
 import id.voca.audio.core.data.local.ModelDownloadStatus
-import id.voca.audio.core.data.repository.RecordingSessionRepository
-import id.voca.audio.core.data.storage.AudioFileManager
-import id.voca.audio.ui.components.SectionLabel
 import id.voca.audio.ui.components.VocaButton
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.VocaPanel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ModelManagerScreen(
     modelManager: AiModelManager,
-    audioFileManager: AudioFileManager,
-    sessionRepository: RecordingSessionRepository,
-    recordingController: RecordingSessionController,
     modifier: Modifier = Modifier,
 ) {
     val models by modelManager.observeModels().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -71,23 +58,6 @@ fun ModelManagerScreen(
     val scope = rememberCoroutineScope()
 
     var pendingDownload by remember { mutableStateOf<PendingDownload?>(null) }
-    var showLicenses by remember { mutableStateOf(false) }
-    var storageRefreshTrigger by remember { mutableIntStateOf(0) }
-    var cleanupMessage by remember { mutableStateOf<String?>(null) }
-
-    val cleanNoneText = stringResource(R.string.models_cleanup_orphans_none)
-
-    val readyKey = models.count { it.status == ModelDownloadStatus.READY }
-    val storageStats by produceState(
-        initialValue = 0L to 0L,
-        key1 = readyKey,
-        key2 = storageRefreshTrigger,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            audioFileManager.computeRecordingsStorageBytes() to audioFileManager.computeModelsStorageBytes()
-        }
-    }
-
     pendingDownload?.let { pending ->
         AlertDialog(
             onDismissRequest = { pendingDownload = null },
@@ -140,10 +110,6 @@ fun ModelManagerScreen(
         )
     }
 
-    if (showLicenses) {
-        ModelLicensesDialog(onDismiss = { showLicenses = false })
-    }
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -188,70 +154,9 @@ fun ModelManagerScreen(
                 onDeleteClick = {
                     scope.launch {
                         modelManager.deleteModel(item.spec.model)
-                        storageRefreshTrigger++
                     }
                 },
             )
-        }
-
-        item {
-            VocaPanel(modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionLabel(text = stringResource(R.string.models_info_title))
-                    Text(
-                        text = stringResource(
-                            R.string.models_info_storage_fmt,
-                            formatBytes(storageStats.first),
-                            formatBytes(storageStats.second),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.models_info_version_fmt, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    cleanupMessage?.let { msg ->
-                        Text(
-                            text = msg,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
-                    val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                    VocaOutlinedButton(onClick = { showLicenses = true }) {
-                        Text(text = stringResource(R.string.models_license_cta))
-                    }
-                    VocaOutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) {
-                                    sessionRepository.recoverOrphanRecordings(
-                                        excludedFileNames = recordingController.inUseFileNames(),
-                                    )
-                                }
-                                storageRefreshTrigger++
-                                cleanupMessage = buildList {
-                                    if (result.recoveredCount > 0) {
-                                        add(String.format(Locale.getDefault(), recoveredFmt, result.recoveredCount))
-                                    }
-                                    if (result.deletedCount > 0) {
-                                        add(String.format(Locale.getDefault(), cleanedFmt, result.deletedCount))
-                                    }
-                                }.joinToString(" ").ifEmpty { cleanNoneText }
-                            }
-                        },
-                    ) {
-                        Text(text = stringResource(R.string.models_cleanup_orphans_cta))
-                    }
-                    }
-                }
-            }
         }
     }
 }
@@ -263,7 +168,7 @@ private data class PendingDownload(
 )
 
 @Composable
-private fun ModelLicensesDialog(onDismiss: () -> Unit) {
+internal fun ModelLicensesDialog(onDismiss: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val licenses = remember { AiModelCatalog.specs.map { it.license }.distinct() }
     AlertDialog(
@@ -447,7 +352,7 @@ private fun ModelItemCard(
     }
 }
 
-private fun formatBytes(bytes: Long): String {
+internal fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
     if (kb < 1024.0) return String.format(Locale.getDefault(), "%.1f KB", kb)

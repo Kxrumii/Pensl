@@ -134,9 +134,6 @@
 
     <string name="review_speed_label">Kecepatan Putar</string>
     <string name="models_action_cancel_download">Batal</string>
-    <string name="models_info_title">Informasi Aplikasi &amp; Penyimpanan</string>
-    <string name="models_info_storage_fmt">Audio: %1$s · Model Noise Reduction: %2$s</string>
-    <string name="models_info_version_fmt">Versi %1$s · 100%% pemrosesan offline · Backup cloud/transfer dinonaktifkan</string>
     <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Terputus</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
     <string name="session_recovered_title_fmt">Rekaman dipulihkan %1$s</string>
@@ -446,4 +443,18 @@
     <string name="result_summary_polish">Poles tanpa Noise Reduction</string>
     <string name="result_summary_nr_fmt">Hanya Noise Reduction (%1$s)</string>
     <string name="result_enhance_again">Proses ulang</string>
+    <string name="settings_appearance_summary">Terang atau gelap, tema Paper atau Studio</string>
+    <string name="settings_nr_summary">Model bawaan dan unduhan</string>
+    <string name="settings_storage">Penyimpanan</string>
+    <string name="settings_storage_summary">Rekaman, model, dan pemulihan</string>
+    <string name="settings_about_summary">Versi, lisensi, kebijakan privasi</string>
+    <string name="settings_nr_default_title">Model bawaan</string>
+    <string name="settings_nr_default_desc">Dipakai Bersihkan otomatis saat memperbaiki rekaman. Kalau belum diunduh, model diunduh saat dibutuhkan.</string>
+    <string name="settings_nr_manage">Kelola model</string>
+    <string name="settings_storage_recordings_fmt">Rekaman: %1$s</string>
+    <string name="settings_storage_models_fmt">Model Noise Reduction: %1$s</string>
+    <string name="settings_storage_recover_desc">Kalau aplikasi tertutup saat merekam, file audio yang terputus bisa dipulihkan ke Riwayat.</string>
+    <string name="settings_privacy_policy">Kebijakan privasi</string>
+    <string name="settings_privacy_policy_desc">Dibuka di browser.</string>
+    <string name="settings_model_licenses_desc">Pembuat dan lisensi model Noise Reduction.</string>
 </resources>
