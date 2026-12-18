@@ -183,13 +183,13 @@
     <string name="model_dpdfnet2_48k_subtitle">10,1 MB · 48 kHz penuh · Detail vokal paling jernih</string>
     <string name="model_dpdfnet8_level">Level 4 · Paling Halus</string>
     <string name="model_dpdfnet8_subtitle">13,9 MB · 16 kHz · Vokal paling bulat dan mulus</string>
-    <string name="model_mossformer2_int8_level">Pro · 48 kHz untuk Outdoor (94 MB)</string>
-    <string name="model_mossformer2_int8_subtitle">94,3 MB · Jendela 4 detik · Noise berat atau outdoor · RAM minimal 6 GB</string>
+    <string name="model_mossformer2_int8_level">Pro · 48 kHz untuk noise keras (94 MB)</string>
+    <string name="model_mossformer2_int8_subtitle">94,3 MB · Kuat untuk noise keras. Di ruangan hening, DPDFNet lebih bersih · RAM minimal 6 GB</string>
     <string name="model_gtcrn_rtf">~0,08x (sangat cepat)</string>
     <string name="model_dpdfnet_base_rtf">~0,17x (cepat dan alami)</string>
     <string name="model_dpdfnet2_48k_rtf">~0,45x (48 kHz penuh)</string>
     <string name="model_dpdfnet8_rtf">~0,94x (paling halus)</string>
-    <string name="model_mossformer2_int8_rtf">~0,64–0,81x (mode Pro outdoor, jendela 4 detik)</string>
+    <string name="model_mossformer2_int8_rtf">~0,64–0,81x (mode Pro, jendela 4 detik)</string>
     <string name="model_warn_title">Peringatan Ukuran dan Performa Model</string>
     <string name="model_warn_32bit">Perangkat ini terdeteksi 32-bit; model yang berat bisa kehabisan memori.</string>
     <string name="model_warn_ram_fmt">RAM terdeteksi %1$.1f GB, di bawah rekomendasi %2$d GB.</string>
