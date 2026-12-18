@@ -10,7 +10,7 @@ tags: [voca, database, room, storage, privacy]
 
 Kembali ke [[README|Beranda VOCA]].
 
-Bagian 1 dan 2 menggambarkan skema yang ada di kode (Room versi 1, `app/schemas/`). Bagian 3 menunjuk rancangan versi 2 untuk canvas.
+Bagian 1 dan 2 menggambarkan skema awal (Room versi 1). Bagian 3 dan 4 mencatat perubahan versi 2 untuk canvas dan versi 3 untuk opsi Timer. Skema saat ini diekspor di `app/schemas/` (versi 3).
 
 ## 1. Skema v1
 
@@ -68,6 +68,10 @@ Keputusan desain:
 - Halaman terakhir project tidak bisa dihapus: project selalu punya minimal satu halaman.
 - Linked Timer: satu Timer sumber boleh dilihat oleh beberapa tampilan di halaman yang sama. Tidak ada rantai (sumber tidak boleh ikut menaut).
 - DAO project dan preset memakai `@Upsert`, bukan `REPLACE`. REPLACE menghapus baris lama dulu sehingga aksi foreign key ikut jalan: menyimpan ulang project dari editor sempat menghapus halaman dan melepas `projectId` rekaman. Ada tes yang menjaganya (`CanvasRepositoryTest`).
+
+## 4. Skema v3 untuk opsi Timer (issue #50)
+
+Migrasi v2 ke v3 additive: satu kolom baru, `page_tools.timerStartsWithRecording` (`INTEGER NOT NULL DEFAULT 1`), lewat `MIGRATION_2_3`. Skema diekspor ke `app/schemas/.../3.json`. Kolom ini menentukan apakah Timer atau Stopwatch ikut mulai, jeda, dan berhenti bersama rekaman. Timer yang tertaut ke timer lain mengikuti timer sumbernya dan tidak memakai kolom ini. Keputusannya ada di D-050.
 
 Rancangan lengkap canvas ada di:
 

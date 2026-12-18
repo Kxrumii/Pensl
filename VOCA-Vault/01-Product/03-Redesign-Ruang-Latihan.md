@@ -84,4 +84,4 @@ Daftar ini menjelaskan arah tiap alat. Penentuan prioritas ada di [[03-Execution
 
 ## Batas pembahasan
 
-Presentasi tetap menjadi contoh utama untuk menguji alur dari awal sampai akhir. Prioritas persona, detail visual dan metrik suara masih terbuka. Batas fitur v1 ada di [[01-Product/02-Scope-v1|Scope v1]] dan [[01-Product/01-Visi-Produk-dan-Diferensiasi|visi produk]].
+Presentasi tetap menjadi contoh utama untuk menguji alur dari awal sampai akhir. Prioritas persona dan metrik suara masih terbuka. Identitas visual sudah ditetapkan di D-051. Batas fitur v1 ada di [[01-Product/02-Scope-v1|Scope v1]] dan [[01-Product/01-Visi-Produk-dan-Diferensiasi|visi produk]].

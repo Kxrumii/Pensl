@@ -25,14 +25,17 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Noise Reduction | Di `main` | Lima model neural network yang diunduh sekali. Mirror di GitHub Release `models-v1`, atribusi lisensi, dan peringatan jaringan berbayar (#10, PR #36). Unduhan dari Release belum dicoba di HP |
 | Analisis ucapan | Tidak masuk v1 | STT, WPM, filler dan monotone ditunda (D-004 sampai D-007 SUPERSEDED) |
 | Bahasa | Di `main` | Indonesia dan English (#9, PR #30; D-034). `values/` English (default), `values-in/` Indonesia. Belum diuji di HP |
-| Canvas | Di `main` | Skema v2 dan migrasi (#38), workspace dan Session ke Take (#39), Hybrid Home (#40), preset halaman (#41), Review Sesi (#42), History global (#43), tes inti (#44). Diuji di emulator, belum di perangkat fisik |
+| Pemrosesan Studio di latar | Di `main`, sebagian dicoba di HP | Foreground service `mediaProcessing\|dataSync` dengan progres dan tombol batal (#46, PR #47; D-048). Dicoba di emulator (rekaman 3:46 dan WAV sintetis 8 menit) dan di HP dengan rekaman 21 detik, termasuk tombol batal. Rekaman panjang di HP dengan VOCA ditinggal ke aplikasi lain belum tercatat |
+| Mode Noise Reduction saja | Di `main`, sebagian dicoba di HP | Tanpa DSP (#48, PR #49; D-049). Jalur streaming Sherpa dan switch mati dicoba di HP. Jalur MossFormer2 dan pemulihan mode saat layar dibuka lagi belum dicoba |
+| Tampilan | Di `main`, sebagian dicoba di HP | Tema Studio dan Paper, pilihan Mode dan Tema di Settings, dan semua layar memakai komponen yang sama (#54, PR #55; D-051). Dicoba di HP pada layar utama. Tampilan bahasa Indonesia, Practice Review, dan Page Overview belum dilihat |
+| Canvas | Di `main` | Skema v2 dan migrasi (#38), workspace dan Session ke Take (#39), Hybrid Home (#40), preset halaman (#41), Review Sesi (#42), History global (#43), tes inti (#44). Diuji di emulator, belum di perangkat fisik. Mekanik dirapikan: tinggi baris mengikuti font scale, geser untuk menyusun ulang, dan Timer mulai bersama rekaman (#50, PR #51; D-050), dicoba di HP |
 | Build rilis | Di `main`, belum diunggah | Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), AAB 58 MB dengan unduhan per ABI 14 sampai 17 MB (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
 | Play Console | Belum | Aplikasi "Apl Kelompok 2" sudah dibuat akun kampus. Akun yang dipakai hanya diundang. Izin unggah dan rilis belum diverifikasi, belum ada build yang diunggah |
 | Tenggat | 8 Januari 2027 | Production di Google Play (D-010, D-012) |
 
-Semua PR pekerjaan v1.0 (#30 sampai #44) sudah di-merge ke `main` pada 18 Desember 2026. Yang tersisa bukan kode, tetapi uji di perangkat fisik, kunci rilis, build bertanda tangan, dan unggahan oleh pemilik akun. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
+Semua PR pekerjaan v1.0 (#30 sampai #55) sudah di-merge ke `main` pada 18 Desember 2026. Yang tersisa bukan kode, tetapi uji di perangkat fisik, kunci rilis, build bertanda tangan, dan unggahan oleh pemilik akun. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
 
 ## Asumsi yang tidak boleh dianggap fakta
 
