@@ -208,13 +208,18 @@ fun VocaNavGraph(
             composable(route = VocaRoutes.HISTORY) {
                 HistoryScreen(
                     sessionRepository = container.sessionRepository,
+                    practiceSessionRepository = container.practiceSessionRepository,
+                    projectRepository = container.projectRepository,
                     audioFileManager = container.audioFileManager,
-                    onOpenSession = { session ->
+                    onOpenRecording = { session ->
                         if (session.mode == SessionMode.PRACTICE.name) {
                             navController.navigate(VocaRoutes.practiceReview(session.id))
                         } else {
                             navController.navigate(VocaRoutes.recordSessionStudio(session.id))
                         }
+                    },
+                    onOpenPracticeSession = { practiceSessionId ->
+                        navController.navigate(VocaRoutes.sessionReview(practiceSessionId))
                     },
                 )
             }

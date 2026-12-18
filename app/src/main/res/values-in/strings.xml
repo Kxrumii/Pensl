@@ -69,6 +69,18 @@
     <string name="studio_ab_studio">Studio</string>
     <string name="studio_export_wav">Export .WAV</string>
     <string name="studio_export_m4a">Export .M4A</string>
+    <string name="history_search_label">Cari judul atau project</string>
+    <string name="history_project_all">Semua project</string>
+    <plurals name="history_summary_fmt">
+        <item quantity="other">%1$d sesi · total %2$s</item>
+    </plurals>
+    <plurals name="history_practice_meta_fmt">
+        <item quantity="other">%1$s · %2$d take · %3$s</item>
+    </plurals>
+    <string name="history_no_results">Tidak ada yang cocok dengan filter saat ini.</string>
+    <string name="history_practice_untitled">Sesi latihan</string>
+    <string name="history_practice_no_takes_fmt">%1$s · tanpa rekaman</string>
+    <string name="history_delete_practice_body">Sesi, semua take-nya, dan berkas audio lokalnya akan dihapus permanen dari perangkat ini.</string>
     <string name="history_delete_title">Hapus Sesi Rekaman?</string>
     <string name="history_delete_body">Sesi dan berkas audio lokalnya akan dihapus permanen dari perangkat ini.</string>
     <string name="history_delete_confirm">Hapus</string>
