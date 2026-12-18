@@ -1,5 +1,7 @@
 package id.voca.audio.ui.record
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import id.voca.audio.ui.common.displayTitle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +37,7 @@ import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecordStudioHomeScreen(
     modelManager: AiModelManager,
@@ -91,7 +94,10 @@ fun RecordStudioHomeScreen(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Button(onClick = onStartNewStudioSession) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_mic),

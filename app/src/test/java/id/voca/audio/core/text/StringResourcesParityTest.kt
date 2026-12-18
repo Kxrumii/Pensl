@@ -7,7 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Menjaga terjemahan English tetap sejajar dengan string Indonesia: nama sama, argumen format sama.
+ * Menjaga `values/` (English, bahasa default) dan `values-in/` (Indonesia) tetap sejajar: nama sama,
+ * argumen format sama. Indonesia sengaja eksplisit di `values-in/` karena resource tanpa qualifier kalah
+ * oleh `values-en` bila bahasa sistem perangkat English, sehingga locale aplikasi "id" tidak pernah terpakai.
  * Berjalan di JVM tanpa perangkat; direktori kerja unit test Gradle adalah modul `app`.
  */
 class StringResourcesParityTest {
@@ -34,16 +36,16 @@ class StringResourcesParityTest {
 
     @Test
     fun englishHasSameKeysAsIndonesian() {
-        val id = load("src/main/res/values/strings.xml")
-        val en = load("src/main/res/values-en/strings.xml")
-        assertEquals("Key hilang di values-en", emptyList<String>(), (id.keys - en.keys).sorted())
-        assertEquals("Key berlebih di values-en", emptyList<String>(), (en.keys - id.keys).sorted())
+        val id = load("src/main/res/values-in/strings.xml")
+        val en = load("src/main/res/values/strings.xml")
+        assertEquals("Key hilang di values (English, default)", emptyList<String>(), (id.keys - en.keys).sorted())
+        assertEquals("Key berlebih di values (English, default)", emptyList<String>(), (en.keys - id.keys).sorted())
     }
 
     @Test
     fun englishKeepsSameFormatArguments() {
-        val id = load("src/main/res/values/strings.xml")
-        val en = load("src/main/res/values-en/strings.xml")
+        val id = load("src/main/res/values-in/strings.xml")
+        val en = load("src/main/res/values/strings.xml")
         val mismatches = id.keys
             .filter { it in en && args(id.getValue(it)) != args(en.getValue(it)) }
             .map { "$it: id=${args(id.getValue(it))} en=${args(en.getValue(it))}" }

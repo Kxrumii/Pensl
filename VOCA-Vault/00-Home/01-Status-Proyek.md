@@ -24,7 +24,7 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Memori Studio | Guard selesai, streaming belum | Guard dan `largeHeap` membatasi Studio sekitar 3 menit (#8, PR #26). Pemrosesan per potongan dikerjakan di #27 (D-036) |
 | Peredam Noise | Ada di kode | Lima model neural network yang diunduh sekali. Lisensi dan hosting belum diverifikasi (#10) |
 | Analisis ucapan | Tidak masuk v1 | STT, WPM, filler dan monotone ditunda (D-004 sampai D-007 SUPERSEDED) |
-| Bahasa | Rencana | Indonesia dan English (D-034, #9). Saat ini `values-en` belum ada |
+| Bahasa | Indonesia dan English (D-034, #9) | `values/` English (default), `values-in/` Indonesia, mengikuti bahasa sistem. Belum diuji di HP |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
 | Play Console | Belum | Aplikasi "Apl Kelompok 2" sudah dibuat akun kampus. Akun kami hanya diundang. Izin unggah dan rilis belum diverifikasi, belum ada build yang diunggah |
