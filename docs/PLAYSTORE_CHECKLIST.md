@@ -1,13 +1,13 @@
 # Checklist Kesiapan Publikasi Google Play Store — VOCA
 
-> Referensi lengkap dan kebijakan snapshot: [VOCA-Vault/05-Release/01-Checklist-Rilis-dan-Closed-Testing.md](../VOCA-Vault/05-Release/01-Checklist-Rilis-dan-Closed-Testing.md).
+> Referensi lengkap dan kebijakan snapshot: [VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md).
 > **Target Proyek (`D-010`):** Publikasi pada track **Production** Google Play Store (bukan sekadar menghasilkan `.aab`).
 
-## 1. Status Akun Play Console & Jalur Testing (`D-016`)
-- [ ] Jenis akun Play Console (Personal / Organization) dan tanggal pembuatan akun tercatat.
-- [ ] Status kewajiban *Closed Testing* diverifikasi langsung di Play Console (aturan minimal 12 tester *opted-in* kontinu 14 hari berlaku untuk akun personal yang dibuat setelah 13 November 2023).
-- [ ] Package name (`applicationId` — `D-013`) final, unik di Play Store, dan tidak memakai prefix `com.android.*` atau `com.example.*`.
-- [ ] Build `.aab` telah diuji lewat `bundletool` pada perangkat fisik dan melalui track *Internal Testing* / track testing yang disyaratkan akun.
+## 1. Akun Play Console dan jalur testing (`D-016`)
+- [ ] Akun kami boleh mengunggah dan merilis (aplikasi dibuat akun kampus, akun kami diundang).
+- [ ] Jenis dan tanggal pembuatan akun tercatat dari Detail akun. Syarat 12 tester × 14 hari hanya berlaku untuk akun personal yang dibuat setelah 13 November 2023.
+- [ ] `applicationId` `app.project.kel2` (`D-013`) cocok dengan aplikasi di Play Console.
+- [ ] Build `.aab` diuji lewat `bundletool` di perangkat fisik dan lewat track Internal testing.
 
 ## 2. Kepatuhan Teknis Android 16 (API 36)
 - [ ] `compileSdk = 36` dan `targetSdk = 36` (AGP minimal 8.9.1; matriks AGP/Gradle/JDK/Kotlin/Compose/KSP terkunci dan lolos CI).
@@ -16,12 +16,12 @@
 - [ ] **Izin Mikrofon & FGS:** `RECORD_AUDIO` disertai penjelasan (*rationale*) + pintasan ke Pengaturan; `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MICROPHONE` terkonfigurasi dengan notifikasi aktif dan hanya dimulai dari Activity yang terlihat.
 - [ ] **Izin Notifikasi (`POST_NOTIFICATIONS`):** Diminta secara kontekstual (API 33+); penolakan izin notifikasi **tidak** memblokir perekaman/FGS.
 - [ ] **Adaptive Icon & Splash Screen:** Tersedia layer *foreground*, *background*, *monochrome* (Themed Icons) + AndroidX Core SplashScreen API.
-- [ ] **R8 / ProGuard:** Build release `.aab` mengaktifkan `isMinifyEnabled = true` & `isShrinkResources = true`, menonaktifkan log debug, dan menyimpan `mapping.txt`.
-- [ ] **Kompatibilitas 16 KB Page Size (Kritis):** Seluruh pustaka native (`.so`, terutama `sherpa-onnx` bila STT lolos PoC) di dalam `.aab` lolos pemeriksaan alignment 16 KB ELF page size di APK Analyzer dan diuji pada environment 16 KB.
+- [ ] **R8:** Build release `.aab` memakai R8 (`optimization { enable = true }`), log debug dimatikan, dan `mapping.txt` disimpan.
+- [ ] **Kompatibilitas 16 KB Page Size (Kritis):** Seluruh pustaka native (`.so`, terutama `sherpa-onnx`) di dalam `.aab` lolos pemeriksaan alignment 16 KB ELF page size di APK Analyzer dan diuji pada environment 16 KB.
 
 ## 3. Privasi, Backup & Data Safety
-- [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (transkrip/catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
-- [ ] **Audit Merged Manifest & SDK:** Tidak ada izin storage eksternal/lokasi/kontak yang tidak relevan; izin `INTERNET` hanya ada bila memakai in-app downloader model STT dan didokumentasikan secara transparan.
+- [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
+- [ ] **Audit Merged Manifest & SDK:** Tidak ada izin storage eksternal/lokasi/kontak yang tidak relevan; izin `INTERNET` hanya untuk mengunduh paket Peredam Noise dan dijelaskan di privacy policy.
 - [ ] **Privacy Policy Publik:** Aktif pada URL HTTPS publik tanpa login (ID & EN), dapat diakses dari dalam aplikasi dan Play Console, serta 100% selaras dengan hasil audit implementasi final.
 - [ ] **Form Data Safety & Content Rating (IARC):** Diisi berdasarkan audit aliran data aktual kode dan seluruh SDK; target audience sesuai pengguna sasaran.
 
