@@ -34,7 +34,7 @@ Tanggal pemeriksaan snapshot: **2 Desember 2026** (kebijakan Google) dan **17 De
 | Privacy Policy | [Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18265346) | Semua aplikasi harus menyediakan privacy policy yang publik, aktif, dan tersedia melalui aplikasi dan Play Console. |
 | Asset Delivery | [Play Asset Delivery](https://developer.android.com/guide/playcore/asset-delivery) | Google Play mengirimkan asset pack sesuai mode delivery; uji ukuran, offline behavior, dan hasil merged manifest. PAD tidak menggantikan audit permission atau seluruh SDK. |
 
-## sherpa-onnx / Peredam Noise
+## sherpa-onnx / Noise Reduction
 
 | Topik | Sumber | Catatan untuk VOCA |
 |---|---|---|

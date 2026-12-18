@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import id.voca.audio.core.audio.DenoiserModel
 
 /**
- * Lisensi dan sumber asli sebuah model, ditampilkan di layar Paket Peredam Noise.
+ * Lisensi dan sumber asli sebuah model, ditampilkan di layar model Noise Reduction.
  * Teks lengkap lisensi ikut terlampir di GitHub Release tempat model diunduh.
  */
 data class ModelLicense(
@@ -28,7 +28,7 @@ data class AiModelSpec(
 )
 
 /**
- * Katalog 5 model Peredam Noise offline. Semua berkas diunduh dari salinan di GitHub Release
+ * Katalog 5 model Noise Reduction offline. Semua berkas diunduh dari salinan di GitHub Release
  * proyek ini (tag `models-v1`) dan diperiksa SHA-256-nya sebelum dipakai.
  */
 object AiModelCatalog {

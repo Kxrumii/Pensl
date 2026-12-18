@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Pintu masuk aplikasi: project terakhir untuk dilanjutkan, project baru, Quick Record, Studio,
- * pengelolaan paket Peredam Noise, dan daftar semua project.
+ * pengelolaan model Noise Reduction, dan daftar semua project.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

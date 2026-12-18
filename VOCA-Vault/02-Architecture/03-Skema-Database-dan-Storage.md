@@ -30,7 +30,7 @@ erDiagram
 | `projects` | Judul, deskripsi, naskah, target durasi, satu referensi (`referenceType`, `referenceFileName`, `referenceDisplayName`) | Satu project hanya punya satu referensi. Dihapusnya preset tidak menghapus project |
 | `recording_sessions` | Mode (`PRACTICE` atau `STUDIO_RECORD`), nama file mentah dan hasil Studio, 48 kHz mono, durasi, durasi bicara, rasio jeda, puncak waveform (CSV), status analisis, model dan preset DSP yang dipakai, LUFS, peak, nilai diri, catatan | Dihapusnya project tidak menghapus sesi, supaya rekaman tetap ada di Riwayat |
 | `timeline_markers` | Marker relatif terhadap WAV: `LONG_PAUSE`, `USER_NOTE`, `SECTION_MARKER`; sumber `SYSTEM` atau `USER` | Ikut terhapus bersama sesinya |
-| `downloaded_models` | Status paket Peredam Noise: ukuran, SHA-256, status, waktu unduh, galat terakhir | |
+| `downloaded_models` | Status model Noise Reduction: ukuran, SHA-256, status, waktu unduh, galat terakhir | |
 
 CRUD yang ada: project (buat, ubah, hapus, daftar), preset pribadi, sesi (rekam, ubah catatan, hapus, daftar dan filter di Riwayat), marker (catatan manual). Ini yang memenuhi syarat CRUD tugas ([[06-Project-Management/02-Decision-Log|D-032]]); perlu diverifikasi di perangkat.
 
@@ -43,7 +43,7 @@ CRUD yang ada: project (buat, ubah, hapus, daftar), preset pribadi, sesi (rekam,
 
 ## 2. Storage dan privasi
 
-- Rekaman: `filesDir/recordings/`. Paket Peredam Noise: `filesDir/models/`. Keduanya di direktori privat aplikasi, jadi tidak memerlukan izin storage eksternal.
+- Rekaman: `filesDir/recordings/`. Model Noise Reduction: `filesDir/models/`. Keduanya di direktori privat aplikasi, jadi tidak memerlukan izin storage eksternal.
 - Backup: `android:allowBackup="false"`, ditambah `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) yang mengecualikan semua domain dari cloud backup dan device transfer (D-009). Uji backup dan restore belum dilakukan.
 - `ON DELETE CASCADE` hanya menghapus baris di Room, bukan file. `AudioFileManager` dan repository harus menghapus file setelah transaksi berhasil.
 - Rekaman yang dibatalkan atau berdurasi di bawah 1 detik dihapus langsung.

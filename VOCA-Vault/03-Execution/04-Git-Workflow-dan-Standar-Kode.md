@@ -121,7 +121,7 @@ Hindari commit dengan pesan generik seperti `update`, `fix`, atau `changes`. Riw
 Jangan pernah melakukan commit terhadap:
 
 - **Kredensial rilis:** `*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, service account JSON, token, atau credential Play Console.
-- **Model Peredam Noise dan file model besar lain:** `*.onnx`, `*.bin`, `*.tflite`, dan file model/token terkait. Simpan mekanisme pengambilan, versi, lisensi, dan SHA-256 checksum; jangan memasukkan model besar langsung ke Git tanpa keputusan eksplisit.
+- **Model Noise Reduction dan file model besar lain:** `*.onnx`, `*.bin`, `*.tflite`, dan file model/token terkait. Simpan mekanisme pengambilan, versi, lisensi, dan SHA-256 checksum; jangan memasukkan model besar langsung ke Git tanpa keputusan eksplisit.
 - **Artefak build dan audio pribadi:** `build/`, `.gradle/`, `*.apk`, `*.aab`, `*.wav` hasil uji pribadi, serta data pengguna.
 
 Simpan signing key dan kredensial di luar repository. Jangan mengirim secret ke log CI. Gunakan GitHub Actions Secrets/Environments hanya bila pipeline memang membutuhkan signing atau publikasi otomatis, dengan permission minimum.

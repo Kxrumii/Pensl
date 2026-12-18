@@ -13,8 +13,8 @@
     <string name="record_solo_desc">Studio flow: record 48 kHz → Noise Reduction → DSP effects → A/B Player → export (.wav / .m4a).</string>
     <string name="record_mix_title">Song Mix (Phase 2)</string>
     <string name="record_mix_desc">Record vocals while playing a backing track, with ±200 ms Sync Offset calibration. Planned for Phase 2.</string>
-    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d of %2$d Noise Reduction packs are ready on this device.</string>
-    <string name="record_open_models_cta">Manage Noise Reduction Packs</string>
+    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d of %2$d Noise Reduction models are ready on this device.</string>
+    <string name="record_open_models_cta">Manage Noise Reduction models</string>
 
     <string name="history_title">Session History</string>
     <string name="history_storage_fmt">Local audio storage used: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="history_filter_record">Record</string>
     <string name="history_empty">No recorded sessions are saved on this device yet.</string>
 
-    <string name="models_title">Noise Reduction Packs</string>
+    <string name="models_title">Noise Reduction models</string>
     <string name="models_subtitle" tools:ignore="PluralsCandidate">Download only the models you need to keep the app small. Audio processing runs 100% offline.</string>
     <string name="models_device_spec_fmt" tools:ignore="PluralsCandidate">Device: %1$.1f GB RAM · %2$d CPU cores · %3$s</string>
     <string name="models_status_ready">Ready to use</string>
@@ -57,7 +57,7 @@
     <string name="studio_back_confirm_keep">Keep Recording</string>
     <string name="studio_step_denoiser">2. Offline Noise Reduction</string>
     <string name="studio_denoiser_none">No Noise Reduction (DSP only)</string>
-    <string name="studio_denoiser_manage_cta">Download / Manage Noise Reduction Packs</string>
+    <string name="studio_denoiser_manage_cta">Download / Manage Noise Reduction models</string>
     <string name="studio_atten_limit_fmt">DPDFNet Attenuation Limit: %1$d dB</string>
     <string name="studio_wet_mix_fmt">Noise Reduction Mix (Wet Mix): %1$d%%</string>
     <string name="studio_step_dsp">3. Studio DSP Effects</string>
@@ -140,7 +140,7 @@
     <string name="review_speed_label">Playback Speed</string>
     <string name="models_action_cancel_download">Cancel</string>
     <string name="models_info_title">App &amp; Storage Information</string>
-    <string name="models_info_storage_fmt">Audio: %1$s · Noise Reduction Packs: %2$s</string>
+    <string name="models_info_storage_fmt">Audio: %1$s · Noise Reduction models: %2$s</string>
     <string name="models_info_version_fmt">Version %1$s · 100%% offline processing · Cloud backup/transfer disabled</string>
     <string name="models_cleanup_orphans_cta">Recover and Clean Up Interrupted Audio Files</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d recordings recovered to History.</string>
@@ -179,7 +179,7 @@
     <string name="denoise_limit_db_fmt">%1$d dB</string>
     <string name="denoise_disabled">Noise Reduction is off (DSP only)</string>
 
-    <!-- Noise Reduction packs -->
+    <!-- Noise Reduction models -->
     <string name="model_gtcrn_level">Level 1 · Ultra Fast</string>
     <string name="model_gtcrn_subtitle">0.5 MB · 16 kHz · Very fast, good for steady noise</string>
     <string name="model_dpdfnet_base_level">Level 2 · Fast and Natural</string>
@@ -195,13 +195,13 @@
     <string name="model_dpdfnet2_48k_rtf">~0.45x (full 48 kHz)</string>
     <string name="model_dpdfnet8_rtf">~0.94x (smoothest)</string>
     <string name="model_mossformer2_int8_rtf">~0.64–0.81x (Pro outdoor mode, 4-second window)</string>
-    <string name="model_warn_title">Pack Size and Performance Warning</string>
+    <string name="model_warn_title">Model Size and Performance Warning</string>
     <string name="model_warn_32bit">This device was detected as 32-bit; heavy models may run out of memory.</string>
     <string name="model_warn_ram_fmt">Detected %1$.1f GB of RAM, below the recommended %2$d GB.</string>
-    <string name="model_warn_heavy_fmt">This pack is %1$.1f MB and needs heavy computation (%2$s).</string>
+    <string name="model_warn_heavy_fmt">This model is %1$.1f MB and needs heavy computation (%2$s).</string>
     <string name="model_warn_device_fmt">Device specs: %1$.1f GB RAM, %2$d CPU cores (%3$s).</string>
-    <string name="models_error_checksum">Pack checksum verification failed. Try downloading again.</string>
-    <string name="models_error_save">The pack could not be saved on the device.</string>
+    <string name="models_error_checksum">Model checksum verification failed. Try downloading again.</string>
+    <string name="models_error_save">The model could not be saved on the device.</string>
     <string name="models_error_download_fmt">Download failed: %1$s</string>
     <string name="models_spec_fmt">%1$d kHz · RTF %2$s</string>
     <string name="session_title_studio_fmt">Studio recording %1$s</string>
@@ -262,11 +262,11 @@
     <string name="models_license_line_fmt">%1$s · License: %2$s</string>
     <string name="models_license_cta">Model licenses</string>
     <string name="models_license_title">Licenses and credits</string>
-    <string name="models_license_intro">Noise Reduction packs use models made by third parties. The original authors and licenses are listed below. The full license texts are attached to the release the packs are downloaded from.</string>
+    <string name="models_license_intro">Noise Reduction uses models made by third parties. The original authors and licenses are listed below. The full license texts are attached to the release the models are downloaded from.</string>
     <string name="models_license_open">Open license</string>
     <string name="models_license_close">Close</string>
     <string name="models_metered_title">Metered connection</string>
-    <string name="models_metered_body_fmt">This pack is %1$s. The current connection looks metered (for example mobile data), so the download may use your data plan.</string>
+    <string name="models_metered_body_fmt">This model is %1$s. The current connection looks metered (for example mobile data), so the download may use your data plan.</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
     <string name="tool_timer">Timer</string>
@@ -363,8 +363,8 @@
     <string name="home_continue">Continue</string>
     <string name="home_quick_record">Quick Record</string>
     <string name="home_record_studio">Record Studio</string>
-    <string name="home_noise_title">Noise Reduction packs</string>
-    <string name="home_noise_status_fmt">%1$d of %2$d packs ready on this device</string>
+    <string name="home_noise_title">Noise Reduction models</string>
+    <string name="home_noise_status_fmt">%1$d of %2$d models ready on this device</string>
     <string name="preset_quick_name">Quick</string>
     <string name="page_preset_presentation_desc">Countdown timer, slides (PDF), notes, and a level meter.</string>
     <string name="page_preset_voice_acting_desc">Short timer, level meter, script text, and an audio reference.</string>

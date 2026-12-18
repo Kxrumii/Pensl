@@ -1,18 +1,18 @@
 ---
-title: "Spesifikasi DSP dan Peredam Noise — VOCA"
+title: "Spesifikasi DSP dan Noise Reduction — VOCA"
 type: specification
 status: needs-review
 updated: 2026-12-18
-tags: [voca, dsp, peredam-noise, audio]
+tags: [voca, dsp, noise-reduction, audio]
 ---
 
-# Spesifikasi DSP dan Peredam Noise
+# Spesifikasi DSP dan Noise Reduction
 
 Kembali ke [[README|Beranda VOCA]].
 
 ## 1. DSP studio (`:dsp`)
 
-`StudioDspChain` menyusun tahap pemrosesan yang dapat diatur lewat `StudioDspConfig` dan `StudioPreset`. `StudioProcessingPipeline` menjalankan Peredam Noise lebih dulu (bila dipilih), lalu rantai berikut dengan urutan sesuai kode:
+`StudioDspChain` menyusun tahap pemrosesan yang dapat diatur lewat `StudioDspConfig` dan `StudioPreset`. `StudioProcessingPipeline` menjalankan Noise Reduction lebih dulu (bila dipilih), lalu rantai berikut dengan urutan sesuai kode:
 
 | Tahap | Kelas | Fungsi |
 |---|---|---|
@@ -29,9 +29,9 @@ Pendukung: `NoiseFloorAnalyzer` (mengukur noise floor untuk ambang expander), `B
 
 Tes unit ada untuk seluruh tahap di atas. Hasil tes lulus membuktikan perilaku pada sinyal sintetis, bukan kualitas suara pada rekaman nyata.
 
-## 2. Peredam Noise
+## 2. Noise Reduction
 
-Peredam Noise adalah neural network yang menekan derau pada rekaman dan berjalan sepenuhnya di perangkat. Runtime-nya sherpa-onnx 2.0.3 dengan onnxruntime 1.28.2, dibawa sebagai AAR yang diambil lewat `scripts/fetch_native_aars.sh`.
+Noise Reduction adalah neural network yang menekan derau pada rekaman dan berjalan sepenuhnya di perangkat. Runtime-nya sherpa-onnx 2.0.3 dengan onnxruntime 1.28.2, dibawa sebagai AAR yang diambil lewat `scripts/fetch_native_aars.sh`.
 
 | Model | Sample rate | RAM disarankan | Ukuran | Catatan |
 |---|---|---|---|---|
@@ -43,17 +43,17 @@ Peredam Noise adalah neural network yang menekan derau pada rekaman dan berjalan
 
 Nilai ukuran diambil dari `AiModelCatalog.kt`. Catatan kecepatan (RTF) di katalog berasal dari benchmark sebelumnya dan belum diverifikasi ulang di build ini.
 
-### Distribusi paket
+### Distribusi model
 
-Model tidak dibundel di AAB. `AiModelManager` mengunduhnya sekali ke `filesDir/models/` setelah pengguna meminta, memverifikasi SHA-256, lalu menandai status `ModelDownloadStatus` (`NOT_DOWNLOADED`, `DOWNLOADING`, `READY`, `FAILED`). Setelah paket tersedia, pemrosesan berjalan tanpa jaringan. Permission `INTERNET` ada hanya untuk unduhan ini, dan audio tidak pernah dikirim ke luar perangkat.
+Model tidak dibundel di AAB. `AiModelManager` mengunduhnya sekali ke `filesDir/models/` setelah pengguna meminta, memverifikasi SHA-256, lalu menandai status `ModelDownloadStatus` (`NOT_DOWNLOADED`, `DOWNLOADING`, `READY`, `FAILED`). Setelah model tersedia, pemrosesan berjalan tanpa jaringan. Permission `INTERNET` ada hanya untuk unduhan ini, dan audio tidak pernah dikirim ke luar perangkat.
 
 Hal yang masih harus diselesaikan (issue #10):
 
 - Lisensi model sudah diperiksa di repo asalnya (tabel di bawah). Lisensi runtime sherpa-onnx (Apache-2.0) ditampilkan terpisah di #15.
 - Hosting model sudah dipindah ke GitHub Release proyek ini (tag `models-v1`), lengkap dengan teks lisensi tiap model sebagai berkas terlampir. SHA-256 di `AiModelCatalog` tetap diperiksa saat unduh.
-- Layar Paket Peredam Noise menampilkan lisensi tiap model dan dialog atribusi, serta peringatan beserta ukuran berkas bila koneksi berbayar (`ACCESS_NETWORK_STATE`).
+- Layar Model Noise Reduction menampilkan lisensi tiap model dan dialog atribusi, serta peringatan beserta ukuran berkas bila koneksi berbayar (`ACCESS_NETWORK_STATE`).
 - Tangani unduhan parsial, batal, ulang dan penyimpanan penuh.
-- Ganti istilah "AI" dan "Model AI" di UI dengan "Peredam Noise" dan "Paket Peredam Noise" (issue #9, D-033).
+- Ganti istilah "AI" dan "Model AI" di UI dengan "Noise Reduction" dan "Noise Reduction models" (issue #9, #52, D-047).
 
 ### Hosting dan lisensi model (diperiksa 18 Des 2026)
 
@@ -84,7 +84,7 @@ Dengan `largeHeap` (batas 576 MB), GTCRN memproses rekaman 3 menit (puncak 362 M
 Pemrosesan per potongan (#27, D-036) sudah diterapkan untuk DSP saja, GTCRN, dan DPDFNet:
 
 - Rantai DSP berjalan dalam empat lintasan atas sumber dan tujuan sampel: statistik masukan (LUFS, puncak), noise floor untuk ambang expander otomatis, LUFS setelah kompresor, lalu normalisasi, limiter lookahead, dan penulisan WAV. Filter membawa state antar potongan, dan limiter menahan ekor lookahead di sambungan.
-- Peredam Noise Sherpa memproses jendela sekitar 19,2 detik dengan overlap 1 detik dan crossfade cosine. Hasil perantara disimpan sebagai berkas float32 (`*_denoised.f32`) yang sekaligus menjadi cache.
+- Noise Reduction Sherpa memproses jendela sekitar 19,2 detik dengan overlap 1 detik dan crossfade cosine. Hasil perantara disimpan sebagai berkas float32 (`*_denoised.f32`) yang sekaligus menjadi cache.
 - MossFormer2 tetap memakai jalur lama yang memuat seluruh rekaman dan dijaga `StudioMemoryGuard`. Keputusan sementara yang konservatif; jalur per potongan untuk model ini ditunda karena tidak bisa diukur di emulator (butuh RAM 6 GB).
 
 Hasil ukur di emulator (batas heap 576 MB dengan `largeHeap`, puncak heap Java):

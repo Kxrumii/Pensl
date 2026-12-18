@@ -22,7 +22,7 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Platform | Berjalan | Android native, Kotlin, Jetpack Compose |
 | Perekaman | Di `main`, pemulihan dicoba di HP | Rekaman terputus dipulihkan dan peringatan mikrofon dibisukan sudah ada (#7, PR #25). Panggilan masuk belum dicoba |
 | Memori Studio | Guard dan streaming di `main` | Guard dan `largeHeap` (#8, PR #26) dan pemrosesan per potongan (#27, PR #37): puncak heap Java 3 sampai 27 MB untuk rekaman 1 sampai 20 menit (emulator). Kualitas suara pada ucapan nyata belum didengar |
-| Peredam Noise | Di `main` | Lima model neural network yang diunduh sekali. Mirror di GitHub Release `models-v1`, atribusi lisensi, dan peringatan jaringan berbayar (#10, PR #36). Unduhan dari Release belum dicoba di HP |
+| Noise Reduction | Di `main` | Lima model neural network yang diunduh sekali. Mirror di GitHub Release `models-v1`, atribusi lisensi, dan peringatan jaringan berbayar (#10, PR #36). Unduhan dari Release belum dicoba di HP |
 | Analisis ucapan | Tidak masuk v1 | STT, WPM, filler dan monotone ditunda (D-004 sampai D-007 SUPERSEDED) |
 | Bahasa | Di `main` | Indonesia dan English (#9, PR #30; D-034). `values/` English (default), `values-in/` Indonesia. Belum diuji di HP |
 | Canvas | Di `main` | Skema v2 dan migrasi (#38), workspace dan Session ke Take (#39), Hybrid Home (#40), preset halaman (#41), Review Sesi (#42), History global (#43), tes inti (#44). Diuji di emulator, belum di perangkat fisik |
@@ -37,7 +37,7 @@ Semua PR pekerjaan v1.0 (#30 sampai #44) sudah di-merge ke `main` pada 18 Desemb
 ## Asumsi yang tidak boleh dianggap fakta
 
 - Semua perangkat sasaran mendukung perekaman 48 kHz secara identik.
-- Kecepatan (RTF) tiap model Peredam Noise di perangkat sasaran. Angka di katalog berasal dari benchmark lama.
+- Kecepatan (RTF) tiap model Noise Reduction di perangkat sasaran. Angka di katalog berasal dari benchmark lama.
 - Ukuran AAB dan unduhan per ABI sudah diukur (PR #33), tetapi dari keystore sementara. Ukuran build yang diunggah bisa sedikit berbeda.
 - Jenis akun Play Console (organisasi atau dibuat sebelum 13 November 2023). Belum ada bukti dari Detail akun.
 - Perilaku canvas dan streaming di perangkat fisik. Sudah dijalankan di emulator (alur dari Home sampai Riwayat pada gabungan semua branch, dua bahasa), belum di HP. Skenario gangguan (panggilan masuk, penyimpanan penuh, proses dimatikan) belum dicoba.

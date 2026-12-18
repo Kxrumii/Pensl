@@ -75,8 +75,8 @@ Pemeriksaan statis pada `main` per 18 Desember 2026, di bawah `app/src/main/java
 | `core/audio/AudioCaptureEngine.kt`, `MicrophoneRecordingService.kt` | AudioRecord menulis WAV PCM 16-bit mono 48 kHz. Saat dijeda, sampel dilewati |
 | `ui/practice/PracticeSessionScreen.kt` | Ada timer, naskah, marker dan waveform. Timer saat rekam masih mengikuti waktu audio |
 | `ui/record/RecordStudioSessionScreen.kt`, `ui/review/PracticeReviewScreen.kt` | Hasil latihan dapat dibuka di Studio. Logika penyimpanan masih tersebar di UI |
-| `core/audio/StudioProcessingPipeline.kt`, `SyncedAbAudioPlayer.kt`, `AudioExporter.kt` | Ada DSP, Peredam Noise, perbandingan asli/hasil serta ekspor WAV dan M4A. Pipeline memuat WAV ke memori sekaligus (risiko pada rekaman panjang, issue #8) |
+| `core/audio/StudioProcessingPipeline.kt`, `SyncedAbAudioPlayer.kt`, `AudioExporter.kt` | Ada DSP, Noise Reduction, perbandingan asli/hasil serta ekspor WAV dan M4A. Pipeline memuat WAV ke memori sekaligus (risiko pada rekaman panjang, issue #8) |
 | `core/data/repository/RecordingSessionRepository.kt`, `di/AppContainer.kt` | `cleanupOrphanRecordingFiles` dijalankan saat inisialisasi dan menghapus WAV yang tidak ada di database. Rekaman yang terputus sebelum tercatat bisa hilang (issue #7) |
 | `core/data/local/VocaEntities.kt` | Satu sesi menunjuk satu file mentah dan satu file Studio. Model beberapa take belum ada (issue #1) |
 
-Tes unit yang ada mencakup repository, preset bawaan, katalog dan manajer paket Peredam Noise, serta `:dsp`. Tidak ada tes instrumentasi yang membuktikan perekaman fisik, persistensi beberapa take atau keamanan perpindahan layar. Lihat [[03-Execution/05-Rilis-Bertahap-dan-Validasi|skenario uji]].
+Tes unit yang ada mencakup repository, preset bawaan, katalog dan manajer model Noise Reduction, serta `:dsp`. Tidak ada tes instrumentasi yang membuktikan perekaman fisik, persistensi beberapa take atau keamanan perpindahan layar. Lihat [[03-Execution/05-Rilis-Bertahap-dan-Validasi|skenario uji]].

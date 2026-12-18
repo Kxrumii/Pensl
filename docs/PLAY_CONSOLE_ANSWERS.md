@@ -7,10 +7,10 @@ Draf isian Data Safety dan App Content, disusun dari merged manifest dan kode di
 | Pertanyaan | Jawaban | Dasar |
 |---|---|---|
 | Apakah aplikasi mengumpulkan atau membagikan data pengguna yang diperlukan? | Tidak | Audio, naskah, referensi, dan catatan hanya diproses dan disimpan di perangkat. Tidak ada SDK analitik, iklan, atau crash reporting. |
-| Apakah semua data pengguna dienkripsi saat transit? | Tidak berlaku | Tidak ada data pengguna yang dikirim. Unduhan paket Peredam Noise memakai HTTPS. |
+| Apakah semua data pengguna dienkripsi saat transit? | Tidak berlaku | Tidak ada data pengguna yang dikirim. Unduhan model Noise Reduction memakai HTTPS. |
 | Apakah pengguna bisa meminta data dihapus? | Tidak berlaku | Tidak ada akun dan tidak ada data di server. Data lokal bisa dihapus dari dalam aplikasi atau lewat Clear Storage. |
 
-Catatan: GitHub yang menyajikan unduhan paket (GitHub Releases) dapat mencatat alamat IP permintaan. Itu terjadi di layanan mereka, bukan data yang dikumpulkan VOCA, dan dijelaskan di privacy policy bagian Data dan Izin.
+Catatan: GitHub yang menyajikan unduhan model (GitHub Releases) dapat mencatat alamat IP permintaan. Itu terjadi di layanan mereka, bukan data yang dikumpulkan VOCA, dan dijelaskan di privacy policy bagian Data dan Izin.
 
 ## App Content
 
@@ -51,6 +51,6 @@ Satu service (`StudioProcessingService`) dengan `foregroundServiceType="mediaPro
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` | Manifest aplikasi | Lihat deklarasi di atas |
 | `POST_NOTIFICATIONS` | Manifest aplikasi | Opsional, penolakan tidak menghalangi rekaman |
 | `FOREGROUND_SERVICE_MEDIA_PROCESSING`, `FOREGROUND_SERVICE_DATA_SYNC` | Manifest aplikasi | Lihat deklarasi pemrosesan Studio di atas |
-| `INTERNET` | Manifest aplikasi | Hanya untuk mengunduh paket Peredam Noise |
+| `INTERNET` | Manifest aplikasi | Hanya untuk mengunduh model Noise Reduction |
 | `ACCESS_NETWORK_STATE` | Library | Mendeteksi jaringan berbayar sebelum mengunduh |
 | `WAKE_LOCK` | Manifest aplikasi dan library (Media3) | Menjaga CPU tetap aktif selama pemrosesan Studio (dengan batas waktu) dan pemutaran audio |

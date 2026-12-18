@@ -20,7 +20,7 @@ Nilai probabilitas dan dampak adalah estimasi awal, bukan hasil kuantitatif. Das
 | R-04 | Rekaman hilang saat proses mati | Sedang | Tinggi | Pemulihan WAV terputus sudah ada dan dicoba di HP (PR #25). Panggilan masuk belum diuji | #7 |
 | R-05 | Foreground Service gagal mulai tanpa umpan balik | Sedang | Tinggi | Tampilkan galat ke pengguna; uji API 26, 33, 34, 36 | #7 |
 | R-06 | OOM pada Studio untuk rekaman panjang | Tinggi | Tinggi | Guard memori dan `largeHeap` sudah ada (PR #26, batas sekitar 3 menit). Akarnya diselesaikan dengan pemrosesan per potongan | #8, #27 |
-| R-07 | Lisensi atau hosting model Peredam Noise bermasalah | Sedang | Tinggi | Verifikasi LICENSE tiap model; pindahkan hosting; sediakan mirror | #10 |
+| R-07 | Lisensi atau hosting model Noise Reduction bermasalah | Sedang | Tinggi | Verifikasi LICENSE tiap model; pindahkan hosting; sediakan mirror | #10 |
 | R-08 | Native `.so` tidak lolos 16 KB di artefak release | Rendah | Tinggi | `check_sherpa_16kb.sh` lulus pada hasil build release (PR #31). Ulangi pada `.aab` yang benar-benar diunggah | #13 |
 | R-09 | Dua bahasa tidak lengkap atau teks membeku di database | Sedang | Sedang | Kerjakan #9 sebelum layar baru; uji `en-XA` | #9, #11 |
 | R-10 | Canvas tidak selesai sebelum tenggat | Sedang–tinggi | Sedang | Aturan fallback: 30 Des, kirim build pengaman saja | #1–#6 |

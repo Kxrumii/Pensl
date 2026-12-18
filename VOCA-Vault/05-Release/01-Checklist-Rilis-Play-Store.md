@@ -39,12 +39,12 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 | `RECORD_AUDIO` | Ya | Inti fitur merekam |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` | Ya | Menjaga rekaman saat layar mati atau aplikasi berpindah |
 | `POST_NOTIFICATIONS` | Opsional | Notifikasi service tetap wajib. Penolakannya tidak boleh memblokir rekaman |
-| `INTERNET` | Ya, terbatas | Hanya untuk mengunduh paket Peredam Noise. Jelaskan di privacy policy |
+| `INTERNET` | Ya, terbatas | Hanya untuk mengunduh model Noise Reduction. Jelaskan di privacy policy |
 | `ACCESS_NETWORK_STATE` | Ya (dari pustaka) | Ditambahkan media3; juga dipakai peringatan unduhan lewat jaringan berbayar (#10) |
 | `WAKE_LOCK` | Dari pustaka | Ditambahkan media3 ExoPlayer; aplikasi tidak mengaktifkan wake mode sendiri |
 | Storage eksternal, lokasi, kontak | Tidak | Jangan ditambahkan |
 
-Data Safety dijawab setelah audit merged manifest dan seluruh SDK. Data yang diproses lokal dan tidak dikirim ke luar perangkat tidak dihitung sebagai collection, tetapi unduhan paket, hosting model dan SDK tetap harus ditinjau. Jangan menyatakan audio "tidak pernah meninggalkan perangkat" sebelum aliran data diverifikasi (#15).
+Data Safety dijawab setelah audit merged manifest dan seluruh SDK. Data yang diproses lokal dan tidak dikirim ke luar perangkat tidak dihitung sebagai collection, tetapi unduhan model, hosting file model dan SDK tetap harus ditinjau. Jangan menyatakan audio "tidak pernah meninggalkan perangkat" sebelum aliran data diverifikasi (#15).
 
 ## 4. Aset listing dan privacy policy
 
@@ -101,7 +101,7 @@ Dijalankan 18 Des 2026 pada `main` (commit `15a61f2`), build `assembleRelease`, 
 Alur yang dijalankan pada build release di emulator, tanpa crash dan tanpa `ClassNotFound`, `NoSuchMethod`, atau `UnsatisfiedLink`:
 
 - Room: preset bawaan ter-seed dan tampil, sesi rekaman tersimpan dan tampil di Riwayat.
-- sherpa-onnx dan ONNX Runtime (JNI): unduh paket GTCRN, lalu Studio memproses rekaman dengan hasil "GTCRN aktif (mix 100%, 573 ms)".
+- sherpa-onnx dan ONNX Runtime (JNI): unduh model GTCRN, lalu Studio memproses rekaman dengan hasil "GTCRN aktif (mix 100%, 573 ms)".
 - Media3: A/B Player memutar audio hasil Studio.
 
 Batas pengujian:
@@ -109,7 +109,7 @@ Batas pengujian:
 - Hanya x86_64 di emulator; `arm64-v8a` dan `armeabi-v7a` belum dijalankan.
 - Input mikrofon emulator hening, jadi hasil audio (LUFS `-∞`) tidak bisa dinilai kualitasnya. Yang dibuktikan hanya kode tidak rusak oleh R8.
 - Belum diuji pada R8: DPDFNet dan MossFormer2, pemutar di layar Review, render PDF dan gambar referensi, ekspor `.m4a`, pembuatan proyek. Aturan keep yang ada (sherpa, onnxruntime, Room, Media3) tampak cukup untuk jalur yang dicoba.
-- Unduhan paket gagal pada percobaan pertama lalu berhasil pada percobaan kedua tanpa perubahan; penyebabnya belum diketahui (belum ada log yang menjelaskan).
+- Unduhan model gagal pada percobaan pertama lalu berhasil pada percobaan kedua tanpa perubahan; penyebabnya belum diketahui (belum ada log yang menjelaskan).
 - Perangkat fisik belum dipakai.
 
 ## Catatan verifikasi #14 signing, CI, dan manifest
@@ -142,7 +142,7 @@ Dijalankan 18 Des 2026 pada branch `issue/16-aab-kesiapan-play` (bertumpuk di at
 | 16 KB pada AAB | 28 berkas `.so` di `base/lib/*` semuanya lolos; tiga split APK arm64 lolos `zipalign -c -P 16 4` |
 | Cara mengulang | `BUNDLETOOL_JAR=/jalur/bundletool.jar ./scripts/measure_aab_size.sh` |
 
-Kebijakan konten AI Google Play (diperiksa 18 Des 2026 lewat pencarian; teks kebijakan terbaru tetap perlu dibaca langsung di Policy Center sebelum submit): kebijakan itu mengatur aplikasi yang **menghasilkan** konten dari prompt teks, suara, atau gambar (chatbot, text-to-image, atau suara dan video orang nyata buatan AI), dan mewajibkan fitur pelaporan konten di dalam aplikasi. Peredam Noise VOCA membersihkan rekaman milik pengguna sendiri secara lokal, tidak menerima prompt, dan tidak membuat konten baru, jadi kemungkinan besar di luar cakupan. Deskripsi listing sebaiknya menyebutnya "peredam noise" (bukan "AI") sesuai D-034 dan tidak menjanjikan kemampuan generatif.
+Kebijakan konten AI Google Play (diperiksa 18 Des 2026 lewat pencarian; teks kebijakan terbaru tetap perlu dibaca langsung di Policy Center sebelum submit): kebijakan itu mengatur aplikasi yang **menghasilkan** konten dari prompt teks, suara, atau gambar (chatbot, text-to-image, atau suara dan video orang nyata buatan AI), dan mewajibkan fitur pelaporan konten di dalam aplikasi. Noise Reduction VOCA membersihkan rekaman milik pengguna sendiri secara lokal, tidak menerima prompt, dan tidak membuat konten baru, jadi kemungkinan besar di luar cakupan. Deskripsi listing sebaiknya menyebutnya "Noise Reduction" (bukan "AI") sesuai D-047 dan tidak menjanjikan kemampuan generatif.
 
 Sumber: [Understanding Google Play's AI-Generated Content policy](https://support.google.com/googleplay/android-developer/answer/14094294).
 
@@ -151,7 +151,7 @@ Belum bisa diperiksa dari sini dan tetap terbuka: izin akun di Play Console (ung
 
 ## Catatan verifikasi #15 (privacy policy, jawaban Play Console, listing)
 
-- Privacy policy ditulis ulang dan dibuat dwibahasa (formal), memakai istilah Peredam Noise, menyebut GitHub Releases sebagai sumber unduhan (setelah mirror di #10), dan menambah `ACCESS_NETWORK_STATE` dan `WAKE_LOCK`. Catatan internal di bagian atas dokumen dihapus karena dokumen ini publik.
-- Audit dependensi runtime (`:app:dependencies`, `releaseRuntimeClasspath`): AndroidX, Compose, Room, Media3, Kotlin, `:dsp`, dan `sherpa-onnx.aar` lokal. Tidak ada Firebase, Play Services, SDK iklan, atau analytics. Jadi Data Safety bisa dijawab "tidak mengumpulkan" selama unduhan paket tetap satu-satunya akses jaringan.
+- Privacy policy ditulis ulang dan dibuat dwibahasa (formal), memakai istilah Noise Reduction, menyebut GitHub Releases sebagai sumber unduhan (setelah mirror di #10), dan menambah `ACCESS_NETWORK_STATE` dan `WAKE_LOCK`. Catatan internal di bagian atas dokumen dihapus karena dokumen ini publik.
+- Audit dependensi runtime (`:app:dependencies`, `releaseRuntimeClasspath`): AndroidX, Compose, Room, Media3, Kotlin, `:dsp`, dan `sherpa-onnx.aar` lokal. Tidak ada Firebase, Play Services, SDK iklan, atau analytics. Jadi Data Safety bisa dijawab "tidak mengumpulkan" selama unduhan model tetap satu-satunya akses jaringan.
 - Draf jawaban Data Safety, App Content, dan deklarasi foreground service ada di `docs/PLAY_CONSOLE_ANSWERS.md`. Draf listing ada di `docs/store-assets/listing-id.md` dan `listing-en.md` (judul 27 dan 29 karakter, deskripsi singkat 73 dan 76, deskripsi lengkap sekitar 1.100). Isinya hanya fitur yang ada di `main`.
 - **Belum selesai dan tidak bisa dari sini:** URL publik (GitHub Pages baru diaktifkan setelah PR ini di-merge supaya versi lama tidak terbit), tautan privacy policy di dalam aplikasi, aset grafis (ikon 512, feature graphic 1024×500, screenshot), video demonstrasi foreground service, email kontak developer, dan pengisian di Play Console.

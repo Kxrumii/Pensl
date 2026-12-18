@@ -18,7 +18,7 @@ Dijalankan lewat CI "Build, Lint & Unit Tests" dan lokal dengan `./gradlew :dsp:
 
 - [x] DSP studio: tes unit untuk filter, expander, EQ, de-esser, kompresor, normalizer, limiter, `StudioDspChain`, `WavCodec`, `PracticeAudioAnalyzer`. Tes ini memakai sinyal sintetis.
 - [x] Data: `RecordingSessionRepositoryTest`, `PracticePresetRepositoryTest`, `BuiltInPresetsTest`, `AudioFileManagerTest`.
-- [x] Peredam Noise: `AiModelCatalogTest`, `AiModelManagerTest`, `DeviceCapabilityCheckerTest` (nama kelas belum diganti, #9).
+- [x] Noise Reduction: `AiModelCatalogTest`, `AiModelManagerTest`, `DeviceCapabilityCheckerTest` (nama kelas belum diganti, #9).
 - [ ] Migrasi Room v1 ke v2 dengan skema terekspor (#11).
 - [ ] Ketahanan rekaman: rekaman terputus dipulihkan jadi sesi, dan pembersihan tidak menghapus rekaman yang sedang berjalan (#7, #11).
 - [ ] Session ke Take: sesi lama menjadi satu take (#11).
@@ -36,7 +36,7 @@ Pasang dari track pengujian atau dari APK hasil `bundletool`. Gunakan perangkat 
 | UAT-04 | Latihan: rekam, pause, resume, layar mati, stop | Rekaman berjalan, notifikasi service terlihat, durasi sesuai WAV | `[ ]` |
 | UAT-05 | Matikan proses saat merekam, buka lagi | Rekaman tidak hilang atau ditandai tidak lengkap | `[ ]` |
 | UAT-06 | Review: playback, marker jeda, catatan manual | Marker membawa ke waktu yang benar pada WAV | `[ ]` |
-| UAT-07 | Studio: unduh paket Peredam Noise, proses, bandingkan A/B, ekspor | Verifikasi checksum, hasil dapat diputar dan diekspor | `[ ]` |
+| UAT-07 | Studio: unduh model Noise Reduction, proses, bandingkan A/B, ekspor | Verifikasi checksum, hasil dapat diputar dan diekspor | `[ ]` |
 | UAT-08 | Studio dengan rekaman 10 dan 20 menit | Tidak OOM dan puncak heap hampir konstan terhadap durasi (#27). Sebelum streaming selesai: rekaman yang melewati batas ditolak dengan pesan batas durasi, bukan crash (#8, sudah dicoba di emulator) | `[ ]` |
 | UAT-09 | Ganti bahasa sistem Indonesia ↔ English | Semua teks mengikuti, termasuk yang dibentuk dari data | `[ ]` |
 | UAT-10 | Riwayat: filter, buka, hapus | Hasil sesuai, record dan file ikut terhapus | `[ ]` |
@@ -51,7 +51,7 @@ Pasang dari track pengujian atau dari APK hasil `bundletool`. Gunakan perangkat 
 - [ ] Panggilan telepon atau audio lain masuk: rekaman mengikuti kebijakan interupsi; playback mengikuti Audio Focus.
 - [ ] Rotasi layar dan perubahan konfigurasi: timer, service dan posisi playback tidak ter-reset tanpa alasan.
 - [ ] WAV hilang atau korup: layar menampilkan pesan aman dan tetap membuka metadata.
-- [ ] Unduhan paket putus: status gagal jelas, unduhan parsial tidak dipakai, bisa diulang.
+- [ ] Unduhan model putus: status gagal jelas, unduhan parsial tidak dipakai, bisa diulang.
 - [ ] Penyimpanan hampir penuh: peringatan jelas, data yang ada tidak hilang.
 - [ ] Pause dan resume berulang: marker tetap relatif terhadap WAV.
 - [ ] Backup dan restore: data tidak ikut cloud backup dan device transfer (uji keduanya terpisah).

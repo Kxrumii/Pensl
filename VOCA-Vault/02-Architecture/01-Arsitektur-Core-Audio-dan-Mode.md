@@ -17,7 +17,7 @@ Dokumen ini menjelaskan jalur audio yang ada di kode per 18 Desember 2026. Ranca
 VOCA memiliki dua mode yang memakai mesin rekam yang sama (`SessionMode.PRACTICE` dan `SessionMode.STUDIO_RECORD`):
 
 - **Latihan.** Timer, naskah, referensi (PDF, gambar, audio) dan rekaman. Hasilnya sesi yang bisa ditinjau dan dibuka di Studio.
-- **Studio.** Perekaman mandiri atau pemrosesan hasil latihan: DSP studio, Peredam Noise, perbandingan A/B dan ekspor.
+- **Studio.** Perekaman mandiri atau pemrosesan hasil latihan: DSP studio, Noise Reduction, perbandingan A/B dan ekspor.
 
 `RecordingSessionController` dipakai bersama oleh kedua mode untuk start, pause, resume, stop dan cancel. `MicrophoneRecordingService` adalah Foreground Service bertipe `microphone` yang menjaga rekaman tetap berjalan saat layar mati atau aplikasi berpindah.
 
@@ -34,7 +34,7 @@ flowchart TD
     AN --> ROOM[("Room<br/>RecordingSession, TimelineMarker")]
     STOP --> REV["Review: playback, marker jeda, catatan"]
     REV --> STUDIO["Studio: StudioProcessingPipeline"]
-    STUDIO --> DEN["Peredam Noise (opsional)<br/>neural network di perangkat"]
+    STUDIO --> DEN["Noise Reduction (opsional)<br/>neural network di perangkat"]
     DEN --> CHAIN["StudioDspChain<br/>HPF, expander, EQ, de-esser, kompresor, limiter"]
     CHAIN --> OUT["Hasil: WAV/M4A dan perbandingan A/B"]
 ```
@@ -61,4 +61,4 @@ Hanya tiga jenis marker yang dipakai (`ValidatedMarkerType`): `LONG_PAUSE`, `USE
 
 - Sudah ditangani di PR #25 (#7): WAV yang terputus sebelum tercatat sekarang dipulihkan jadi sesi (`recoverOrphanRecordings`), kegagalan Foreground Service ditampilkan ke pengguna, dan mikrofon yang dibisukan aplikasi lain memunculkan peringatan (`SilenceDetector`). Panggilan masuk belum dicoba di perangkat.
 - `StudioProcessingPipeline` masih memuat seluruh WAV ke memori. Puncak heap terukur 32 sampai 44 byte per sampel, jadi Studio hanya muat sekitar 1 menit di heap 192 MB dan sekitar 3 menit dengan `largeHeap`. `StudioMemoryGuard` menolak rekaman yang melewati batas (PR #26). Akarnya diselesaikan dengan pemrosesan per potongan di #27 (D-036).
-- Sudah ditangani di #10: kelima paket Peredam Noise diunduh dari salinan di GitHub Release proyek ini (tag `models-v1`), bukan lagi dari repo Hugging Face pribadi. Lisensi tiap model sudah diperiksa (MIT dan Apache-2.0), lihat [Spesifikasi DSP dan Peredam Noise](04-Spesifikasi-DSP-dan-Peredam-Noise.md).
+- Sudah ditangani di #10: kelima model Noise Reduction diunduh dari salinan di GitHub Release proyek ini (tag `models-v1`), bukan lagi dari repo Hugging Face pribadi. Lisensi tiap model sudah diperiksa (MIT dan Apache-2.0), lihat [Spesifikasi DSP dan Noise Reduction](04-Spesifikasi-DSP-dan-Noise-Reduction.md).

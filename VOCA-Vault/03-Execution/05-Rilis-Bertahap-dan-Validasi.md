@@ -19,7 +19,7 @@ tags: [voca, release, roadmap, quality]
 
 ### Strategi bertahap
 
-1. **Build pengaman.** Aplikasi yang sudah ada (Latihan, Studio, History, Peredam Noise) dengan perbaikan ketahanan rekaman, guard memori dan `largeHeap`, dua bahasa, ikon, dan R8/16 KB. CRUD sudah ada (project, preset, sesi) dan harus terlihat jelas di build ini.
+1. **Build pengaman.** Aplikasi yang sudah ada (Latihan, Studio, History, Noise Reduction) dengan perbaikan ketahanan rekaman, guard memori dan `largeHeap`, dua bahasa, ikon, dan R8/16 KB. CRUD sudah ada (project, preset, sesi) dan harus terlihat jelas di build ini.
 2. **Streaming Studio (#27, D-036).** Studio memproses rekaman per potongan agar rekaman 10 dan 20 menit tidak OOM. Masuk v1.0, tetapi tidak menahan build pengaman: bila belum lolos gate, batas durasi dari guard dijelaskan di listing.
 3. **Canvas ringkas.** Hybrid Home, multipage, grid berbasis template, alat Timer/Text/PDF/Gambar/Audio, Linked Timer, Layout Lock dan Practice Mode, serta Session→Take sederhana.
 
@@ -42,7 +42,7 @@ Build pengaman dikirim ke track pengujian lebih dulu. Bila lolos verifikasi, bui
 | Preset | Page Preset bawaan dan pribadi, Apply as New | Smart Replace, Tool Preset, Project Preset, Configurable Sync, mode Link |
 | Latihan | Timer, naskah, referensi, rekam dari canvas, kontrol sesi, Session→Take sederhana, hasil di History dan Studio | Otomatisasi, workspace Studio khusus |
 | Data | Media Library dengan Copy, sesi tanpa rekaman, beberapa take | Link dengan Relink, ekspor project portabel |
-| Peredam Noise | Studio dengan paket yang diunduh sekali, istilah dan teks dua bahasa | Perubahan model |
+| Noise Reduction | Studio dengan model yang diunduh sekali, istilah dan teks dua bahasa | Perubahan model |
 | Analisis ucapan | Tidak ada | STT, WPM, filler, monotone. Lihat D-004 sampai D-007 (SUPERSEDED) |
 
 Usulan nomor versi setelah v1 hanya untuk diskusi setelah v1 tersedia di Production.
@@ -68,7 +68,7 @@ Semua butir berikut **belum diuji**. Catat build, perangkat dan hasil aktual saa
 - [ ] Studio dengan rekaman 10 dan 20 menit. Aplikasi tidak crash karena memori (profil heap).
 - [ ] CRUD terlihat dan berfungsi: buat, ubah, hapus, dan daftar project, preset dan sesi.
 - [ ] Indonesia dan English. Semua teks UI mengikuti bahasa sistem, termasuk pseudo-locale `en-XA` dan teks yang dibentuk dari data.
-- [ ] Peredam Noise: unduh paket, verifikasi checksum, gagal jaringan, batal, ulang, hapus paket.
+- [ ] Noise Reduction: unduh model, verifikasi checksum, gagal jaringan, batal, ulang, hapus model.
 - [ ] Build release R8 berjalan, `check_sherpa_16kb.sh` lolos, instal dari track pengujian.
 
 **Canvas ringkas**
