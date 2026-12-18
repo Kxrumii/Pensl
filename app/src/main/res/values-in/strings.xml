@@ -258,4 +258,12 @@
     <string name="review_play">Putar</string>
     <string name="review_seek_back_5s">-5 dtk</string>
     <string name="review_seek_forward_5s">+5 dtk</string>
+    <string name="models_license_line_fmt">%1$s · Lisensi: %2$s</string>
+    <string name="models_license_cta">Lisensi model</string>
+    <string name="models_license_title">Lisensi dan atribusi</string>
+    <string name="models_license_intro">Paket Peredam Noise memakai model buatan pihak ketiga. Pembuat asli dan lisensinya tercantum di bawah. Teks lengkap lisensi terlampir di rilis tempat paket diunduh.</string>
+    <string name="models_license_open">Buka lisensi</string>
+    <string name="models_license_close">Tutup</string>
+    <string name="models_metered_title">Koneksi berbayar</string>
+    <string name="models_metered_body_fmt">Paket ini berukuran %1$s. Koneksi saat ini sepertinya berbayar (misalnya data seluler), jadi unduhan bisa memakai kuota.</string>
 </resources>

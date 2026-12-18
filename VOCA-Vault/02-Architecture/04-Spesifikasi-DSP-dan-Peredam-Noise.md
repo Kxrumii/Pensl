@@ -49,10 +49,21 @@ Model tidak dibundel di AAB. `AiModelManager` mengunduhnya sekali ke `filesDir/m
 
 Hal yang masih harus diselesaikan (issue #10):
 
-- Verifikasi lisensi tiap model dan runtime di repo asalnya.
-- Tentukan hosting model. MossFormer2 saat ini di Hugging Face pribadi.
+- Lisensi model sudah diperiksa di repo asalnya (tabel di bawah). Lisensi runtime sherpa-onnx (Apache-2.0) ditampilkan terpisah di #15.
+- Hosting model sudah dipindah ke GitHub Release proyek ini (tag `models-v1`), lengkap dengan teks lisensi tiap model sebagai berkas terlampir. SHA-256 di `AiModelCatalog` tetap diperiksa saat unduh.
+- Layar Paket Peredam Noise menampilkan lisensi tiap model dan dialog atribusi, serta peringatan beserta ukuran berkas bila koneksi berbayar (`ACCESS_NETWORK_STATE`).
 - Tangani unduhan parsial, batal, ulang dan penyimpanan penuh.
 - Ganti istilah "AI" dan "Model AI" di UI dengan "Peredam Noise" dan "Paket Peredam Noise" (issue #9, D-033).
+
+### Hosting dan lisensi model (diperiksa 18 Des 2026)
+
+| Model | Lisensi | Sumber asli | Jalur salinan |
+|---|---|---|---|
+| GTCRN | MIT (Rong Xiaobin, 2024) | github.com/Xiaobin-Rong/gtcrn | rilis `speech-enhancement-models` di k2-fsa/sherpa-onnx |
+| DPDFNet Base, DPDFNet2 48 kHz, DPDFNet8 | Apache-2.0 | github.com/ceva-ip/DPDFNet | rilis `speech-enhancement-models` di k2-fsa/sherpa-onnx |
+| MossFormer2 SE 48K INT8 | Apache-2.0 | github.com/modelscope/ClearerVoice-Studio dan checkpoint alibabasglab/MossFormer2_SE_48K | ekspor INT8 di Hugging Face (ipsilondev), model card Apache-2.0 |
+
+Semua berkas sudah dicocokkan dengan SHA-256 di katalog sebelum diunggah ke `models-v1`. Berkas model tidak diubah. Hasil ekspor INT8 MossFormer2 dibuat pihak ketiga dari checkpoint Alibaba, jadi keaslian bobotnya mengandalkan model card dan checksum, bukan verifikasi sendiri.
 
 ## 3. Memori dan pemrosesan per potongan
 

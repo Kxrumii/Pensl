@@ -258,4 +258,12 @@
     <string name="review_play">Play</string>
     <string name="review_seek_back_5s">-5 s</string>
     <string name="review_seek_forward_5s">+5 s</string>
+    <string name="models_license_line_fmt">%1$s · License: %2$s</string>
+    <string name="models_license_cta">Model licenses</string>
+    <string name="models_license_title">Licenses and credits</string>
+    <string name="models_license_intro">Noise Reduction packs use models made by third parties. The original authors and licenses are listed below. The full license texts are attached to the release the packs are downloaded from.</string>
+    <string name="models_license_open">Open license</string>
+    <string name="models_license_close">Close</string>
+    <string name="models_metered_title">Metered connection</string>
+    <string name="models_metered_body_fmt">This pack is %1$s. The current connection looks metered (for example mobile data), so the download may use your data plan.</string>
 </resources>
