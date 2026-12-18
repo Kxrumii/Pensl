@@ -308,5 +308,16 @@
     <string name="home_record_studio">Record Studio</string>
     <string name="home_noise_title">Noise Reduction packs</string>
     <string name="home_noise_status_fmt">%1$d of %2$d packs ready on this device</string>
+    <string name="preset_quick_name">Quick</string>
+    <string name="page_preset_presentation_desc">Countdown timer, slides (PDF), notes, and a level meter.</string>
+    <string name="page_preset_voice_acting_desc">Short timer, level meter, script text, and an audio reference.</string>
+    <string name="page_preset_singing_desc">Lyrics, a music reference, level meter, and a stopwatch.</string>
+    <string name="page_preset_quick_desc">A stopwatch and a level meter. Nothing else.</string>
+    <string name="home_presets_title">Start from a preset</string>
+    <string name="home_presets_subtitle">Creates a project with a ready-made page. Tools can still be changed afterwards.</string>
+    <string name="pages_add_from_preset">Add from preset</string>
+    <string name="pages_preset_title">Add page from preset</string>
+    <string name="pages_preset_apply">Apply preset</string>
+    <string name="pages_preset_apply_hint">Only for empty pages. Pages that already have tools are not overwritten.</string>
     <string name="home_noise_manage">Manage</string>
 </resources>

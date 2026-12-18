@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,9 +35,14 @@ import id.voca.audio.core.audio.model.AiModelCatalog
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.core.data.local.ProjectEntity
+import id.voca.audio.core.canvas.PagePresets
+import id.voca.audio.core.data.repository.CanvasRepository
 import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
+import id.voca.audio.ui.common.descriptionRes
+import id.voca.audio.ui.common.nameRes
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * Pintu masuk aplikasi: project terakhir untuk dilanjutkan, project baru, Quick Record, Studio,
@@ -46,9 +52,11 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     projectRepository: ProjectRepository,
+    canvasRepository: CanvasRepository,
     sessionRepository: PracticeSessionRepository,
     modelManager: AiModelManager,
     onCreateProject: () -> Unit,
+    onProjectFromPreset: (Long) -> Unit,
     onEditProject: (Long) -> Unit,
     onStartPractice: (Long) -> Unit,
     onOpenPages: (Long) -> Unit,
@@ -63,6 +71,8 @@ fun HomeScreen(
 
     // Project terakhir: yang terakhir dilatih, atau yang terakhir diubah bila belum pernah berlatih.
     val lastProject = remember(projects, sessions) { pickLastProject(projects, sessions) }
+    val scope = rememberCoroutineScope()
+    val presetTitles = PagePresets.all.associate { it.code to stringResource(it.nameRes()) }
     val readyCount = models.count { it.status == ModelDownloadStatus.READY }
 
     LazyColumn(
@@ -116,6 +126,41 @@ fun HomeScreen(
                     Text(text = stringResource(R.string.home_quick_record), modifier = Modifier.padding(start = 6.dp))
                 }
                 OutlinedButton(onClick = onOpenStudio) { Text(stringResource(R.string.home_record_studio)) }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = stringResource(R.string.home_presets_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(R.string.home_presets_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PagePresets.all.forEach { preset ->
+                    OutlinedCard(
+                        onClick = {
+                            scope.launch {
+                                val id = canvasRepository.createProjectFromPreset(
+                                    projectRepository,
+                                    presetTitles.getValue(preset.code),
+                                    preset.code,
+                                )
+                                if (id != null) onProjectFromPreset(id)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(text = presetTitles.getValue(preset.code), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = stringResource(preset.descriptionRes()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
 

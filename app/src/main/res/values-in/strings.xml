@@ -308,5 +308,16 @@
     <string name="home_record_studio">Record Studio</string>
     <string name="home_noise_title">Paket Peredam Noise</string>
     <string name="home_noise_status_fmt">%1$d dari %2$d paket siap di perangkat ini</string>
+    <string name="preset_quick_name">Cepat</string>
+    <string name="page_preset_presentation_desc">Timer hitung mundur, slide (PDF), catatan, dan indikator level suara.</string>
+    <string name="page_preset_voice_acting_desc">Timer singkat, indikator level suara, teks naskah, dan referensi audio.</string>
+    <string name="page_preset_singing_desc">Lirik, referensi musik, indikator level suara, dan stopwatch.</string>
+    <string name="page_preset_quick_desc">Stopwatch dan indikator level suara. Itu saja.</string>
+    <string name="home_presets_title">Mulai dari preset</string>
+    <string name="home_presets_subtitle">Membuat project dengan halaman yang sudah siap. Alatnya tetap bisa diubah sesudahnya.</string>
+    <string name="pages_add_from_preset">Tambah dari preset</string>
+    <string name="pages_preset_title">Tambah halaman dari preset</string>
+    <string name="pages_preset_apply">Terapkan preset</string>
+    <string name="pages_preset_apply_hint">Hanya untuk halaman kosong. Halaman yang sudah berisi alat tidak ditimpa.</string>
     <string name="home_noise_manage">Kelola</string>
 </resources>

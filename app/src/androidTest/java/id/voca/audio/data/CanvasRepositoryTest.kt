@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import id.voca.audio.core.canvas.PagePresets
 import id.voca.audio.core.data.local.ProjectEntity
 import id.voca.audio.core.data.local.RecordingSessionEntity
 import id.voca.audio.core.data.local.TimerMode
@@ -211,5 +212,40 @@ class CanvasRepositoryTest {
         assertEquals(listOf(page), canvas.getPages(projectId).map { it.id })
         assertNotNull(db.pageToolDao().getById(tool))
         assertEquals(projectId, db.recordingSessionDao().getById(sessionId)!!.projectId)
+    }
+
+    @Test
+    fun presetCreatesToolsInOrderAndOnlyAppliesToEmptyPages() = runBlocking<Unit> {
+        val page = canvas.addPageFromPreset(projectId, PagePresets.VOICE_ACTING)!!
+        val tools = canvas.getTools(page)
+        assertEquals(listOf("TIMER", "MONITORING", "TEXT", "AUDIO"), tools.map { it.type })
+        assertEquals(listOf(0, 1, 2, 3), tools.map { it.slotIndex })
+        assertEquals(120, tools[0].timerTargetSec)
+
+        assertNull(canvas.addPageFromPreset(projectId, "TIDAK_ADA"))
+        // Halaman yang sudah berisi tidak boleh tertimpa.
+        assertFalse(canvas.applyPresetToEmptyPage(page, PagePresets.QUICK))
+        assertEquals(4, canvas.getTools(page).size)
+
+        val empty = canvas.addPage(projectId)
+        assertTrue(canvas.applyPresetToEmptyPage(empty, PagePresets.QUICK))
+        assertEquals(listOf("TIMER", "MONITORING"), canvas.getTools(empty).map { it.type })
+        assertEquals("STOPWATCH", canvas.getTools(empty)[0].timerMode)
+        assertFalse(canvas.applyPresetToEmptyPage(99_999, PagePresets.QUICK))
+    }
+
+    @Test
+    fun projectFromPresetHasExactlyOnePresetPage() = runBlocking<Unit> {
+        val id = canvas.createProjectFromPreset(projects, "  Latihan sidang ", PagePresets.PRESENTATION)!!
+        val project = db.projectDao().getById(id)!!
+        assertEquals("Latihan sidang", project.title)
+        assertEquals(300, project.targetDurationSec)
+        val pages = canvas.getPages(id)
+        assertEquals(1, pages.size)
+        assertEquals(listOf("TIMER", "PDF", "TEXT", "MONITORING"), canvas.getTools(pages[0].id).map { it.type })
+        // ensureDefaultPage tidak menambah halaman kedua.
+        canvas.ensureDefaultPage(project)
+        assertEquals(1, canvas.getPages(id).size)
+        assertNull(canvas.createProjectFromPreset(projects, "x", "TIDAK_ADA"))
     }
 }
