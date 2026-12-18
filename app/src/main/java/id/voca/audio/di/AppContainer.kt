@@ -20,6 +20,7 @@ import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.settings.AppearanceRepository
+import id.voca.audio.core.settings.NoiseReductionPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,14 @@ class AppContainer(context: Context) {
         AppearanceRepository(
             PreferenceDataStoreFactory.create(scope = applicationScope) {
                 appContext.preferencesDataStoreFile("appearance")
+            },
+        )
+    }
+
+    val noiseReductionPreferences: NoiseReductionPreferences by lazy {
+        NoiseReductionPreferences(
+            PreferenceDataStoreFactory.create(scope = applicationScope) {
+                appContext.preferencesDataStoreFile("noise_reduction")
             },
         )
     }

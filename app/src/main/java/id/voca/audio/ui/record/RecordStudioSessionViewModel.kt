@@ -3,6 +3,7 @@ package id.voca.audio.ui.record
 import id.voca.audio.core.text.UiText
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -20,11 +21,14 @@ import id.voca.audio.core.audio.StudioProcessingService
 import id.voca.audio.core.audio.StudioProcessingState
 import id.voca.audio.core.audio.SyncedAbAudioPlayer
 import id.voca.audio.core.audio.model.AiModelManager
+import id.voca.audio.core.audio.model.ManagedModelState
 import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.core.data.local.RecordingSessionEntity
 import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.core.settings.DefaultNoiseReductionModel
+import id.voca.audio.core.settings.NoiseReductionPreferences
 import id.voca.audio.di.AppContainer
 import id.voca.audio.domain.model.AnalysisStatus
 import id.voca.dsp.PracticeAudioAnalyzer
@@ -48,18 +52,33 @@ data class RecordStudioUiState(
     val activeSession: RecordingSessionEntity? = null,
     val rawFile: File? = null,
     val studioFile: File? = null,
-    val selectedModel: DenoiserModel? = null,
+    /** Cara memperbaiki suara yang dipilih. Bawaan: Noise Reduction lalu DSP. */
+    val mode: EnhanceMode = EnhanceMode.AUTO,
+    /** Model pilihan di bagian Lanjutan. Kosong berarti memakai [defaultModel]. */
+    val modelOverride: DenoiserModel? = null,
+    /** Model bawaan dari Settings. */
+    val defaultModel: DenoiserModel = DefaultNoiseReductionModel,
+    /** Status semua model, dipakai untuk tahu mana yang sudah diunduh. */
+    val models: List<ManagedModelState> = emptyList(),
+    /** Model yang sedang diunduh supaya pemrosesan langsung jalan begitu siap. */
+    val awaitingModel: DenoiserModel? = null,
+    /** True bila unduhan model untuk pemrosesan terakhir gagal, supaya layar menawarkan Poles saja. */
+    val downloadFailed: Boolean = false,
     val attenuationLimitDb: Float = 30f,
     val wetMix: Float = 1.0f,
     val selectedPreset: StudioPreset = StudioPreset.NATURAL_CLEAN,
     val autoPostAiExpander: Boolean = true,
-    /** False = mode "Noise Reduction saja" (tanpa rantai DSP). */
-    val applyDsp: Boolean = true,
     val isProcessing: Boolean = false,
     val processingProgress: ProcessingProgress? = null,
     val processingReport: ProcessingReport? = null,
     val statusNotice: UiText? = null,
-)
+) {
+    /** Pengaturan pemrosesan hasil dari [mode], [modelOverride], dan [defaultModel]. */
+    val plan: EnhancePlan get() = planFor(mode, modelOverride, defaultModel)
+
+    fun isReady(model: DenoiserModel): Boolean =
+        models.any { it.spec.model == model && it.status == ModelDownloadStatus.READY }
+}
 
 class RecordStudioSessionViewModel(
     private val sessionId: Long,
@@ -69,6 +88,7 @@ class RecordStudioSessionViewModel(
     private val studioProcessing: StudioProcessingCoordinator,
     private val audioExporter: AudioExporter,
     val recordingController: RecordingSessionController,
+    private val noiseReductionPreferences: NoiseReductionPreferences,
     private val appContext: Context,
 ) : ViewModel() {
 
@@ -86,6 +106,7 @@ class RecordStudioSessionViewModel(
     init {
         observeRecording()
         observeProcessing()
+        observeModelsAndDefault()
         if (sessionId > 0L) {
             viewModelScope.launch {
                 val loaded = withContext(Dispatchers.IO) { sessionRepository.getById(sessionId) }
@@ -99,6 +120,11 @@ class RecordStudioSessionViewModel(
                     val loadedModel = loaded.appliedDenoiserModelId?.let { id ->
                         runCatching { DenoiserModel.valueOf(id) }.getOrNull()
                     }
+                    val loadedMode = modeOf(
+                        modelId = loaded.appliedDenoiserModelId,
+                        dspPreset = loaded.appliedDspPreset,
+                        noDspMarker = StudioProcessingCoordinator.DSP_NONE,
+                    )
                     val loadedPreset = loaded.appliedDspPreset?.let { presetName ->
                         runCatching { StudioPreset.valueOf(presetName) }.getOrDefault(StudioPreset.NATURAL_CLEAN)
                     } ?: StudioPreset.NATURAL_CLEAN
@@ -115,9 +141,9 @@ class RecordStudioSessionViewModel(
                             activeSession = loaded,
                             rawFile = loadedRaw,
                             studioFile = loadedStudio,
-                            selectedModel = loadedModel,
+                            mode = loadedMode,
+                            modelOverride = loadedModel,
                             selectedPreset = loadedPreset,
-                            applyDsp = loaded.appliedDspPreset != StudioProcessingCoordinator.DSP_NONE,
                             loaded = true,
                         )
                     }
@@ -153,26 +179,79 @@ class RecordStudioSessionViewModel(
         }
     }
 
-    fun syncReadyModels(readyModels: List<DenoiserModel>) {
-        _uiState.update { state ->
-            val current = state.selectedModel
-            when {
-                current == null && readyModels.isNotEmpty() && state.activeSession?.appliedDenoiserModelId == null -> {
-                    val preferred = if (DenoiserModel.DPDFNET2_48K in readyModels) {
-                        DenoiserModel.DPDFNET2_48K
-                    } else {
-                        readyModels.first()
-                    }
-                    state.copy(selectedModel = preferred)
-                }
-                current != null && current !in readyModels -> state.copy(selectedModel = null)
-                else -> state
+    /** Mengikuti model bawaan dari Settings dan status unduhan, dan menjalankan pemrosesan yang menunggu unduhan. */
+    private fun observeModelsAndDefault() {
+        viewModelScope.launch {
+            noiseReductionPreferences.defaultModel.collect { model ->
+                _uiState.update { it.copy(defaultModel = model) }
+            }
+        }
+        viewModelScope.launch {
+            modelsFlow.collect { models ->
+                _uiState.update { it.copy(models = models) }
+                handleAwaitedModel(models)
             }
         }
     }
 
-    fun selectModel(model: DenoiserModel?) {
-        _uiState.update { it.copy(selectedModel = model) }
+    private var awaitedSawProgress = false
+
+    private fun handleAwaitedModel(models: List<ManagedModelState>) {
+        val awaiting = _uiState.value.awaitingModel ?: return
+        val state = models.firstOrNull { it.spec.model == awaiting } ?: return
+        when (state.status) {
+            ModelDownloadStatus.DOWNLOADING -> awaitedSawProgress = true
+            ModelDownloadStatus.READY -> {
+                _uiState.update { it.copy(awaitingModel = null) }
+                awaitedSawProgress = false
+                runProcessing()
+            }
+            ModelDownloadStatus.FAILED -> {
+                _uiState.update {
+                    it.copy(
+                        awaitingModel = null,
+                        downloadFailed = true,
+                        statusNotice = UiText.of(R.string.enhance_download_failed),
+                    )
+                }
+                awaitedSawProgress = false
+            }
+            // Dibatalkan setelah sempat berjalan. Sebelum itu status ini hanya jeda sebelum unduhan dimulai.
+            ModelDownloadStatus.NOT_DOWNLOADED -> if (awaitedSawProgress) {
+                _uiState.update { it.copy(awaitingModel = null) }
+                awaitedSawProgress = false
+            }
+        }
+    }
+
+    fun setMode(mode: EnhanceMode) {
+        _uiState.update { it.copy(mode = mode, downloadFailed = false) }
+    }
+
+    /** Menghapus pesan status, mis. saat pengguna pindah langkah. */
+    fun clearNotice() {
+        _uiState.update { it.copy(statusNotice = null, downloadFailed = false) }
+    }
+
+    fun selectModelOverride(model: DenoiserModel?) {
+        _uiState.update { it.copy(modelOverride = model) }
+    }
+
+    /** True bila koneksi aktif berbayar atau tidak diketahui, supaya pengguna diberi tahu sebelum mengunduh. */
+    fun isNetworkMetered(): Boolean = modelManager.isActiveNetworkMetered()
+
+    /** Model yang harus diunduh dulu sebelum pemrosesan bisa jalan, atau kosong bila semuanya siap. */
+    fun modelToDownload(): DenoiserModel? {
+        val state = _uiState.value
+        val model = state.plan.model ?: return null
+        return model.takeIf { !state.isReady(it) }
+    }
+
+    fun cancelModelDownload() {
+        val awaiting = _uiState.value.awaitingModel ?: return
+        modelManager.cancelDownload(awaiting)
+        awaitedSawProgress = false
+        _uiState.update { it.copy(awaitingModel = null) }
     }
 
     fun updateAttenuationLimit(db: Float) {
@@ -185,10 +264,6 @@ class RecordStudioSessionViewModel(
 
     fun selectPreset(preset: StudioPreset) {
         _uiState.update { it.copy(selectedPreset = preset) }
-    }
-
-    fun setApplyDsp(enabled: Boolean) {
-        _uiState.update { it.copy(applyDsp = enabled) }
     }
 
     fun setAutoPostAiExpander(enabled: Boolean) {
@@ -277,19 +352,33 @@ class RecordStudioSessionViewModel(
         }
     }
 
+    /** Memproses rekaman. Model yang belum diunduh diunduh dulu, lalu pemrosesan jalan otomatis. */
     fun processStudioAudio() {
         val state = _uiState.value
         val targetRaw = state.rawFile ?: return
+        if (!targetRaw.exists() || state.isProcessing || state.awaitingModel != null) return
+        val missing = modelToDownload()
+        if (missing != null) {
+            awaitedSawProgress = false
+            _uiState.update { it.copy(awaitingModel = missing, statusNotice = null, downloadFailed = false) }
+            modelManager.startDownload(missing)
+            return
+        }
+        runProcessing()
+    }
+
+    private fun runProcessing() {
+        val state = _uiState.value
+        val targetRaw = state.rawFile ?: return
         if (!targetRaw.exists() || state.isProcessing) return
-        // Tanpa DSP dan tanpa model tidak ada yang bisa dikerjakan.
-        if (!state.applyDsp && state.selectedModel == null) return
+        val plan = state.plan
 
         abPlayer.stop()
         val request = StudioProcessingRequest(
             sessionId = state.activeSession?.id ?: 0L,
             rawFile = targetRaw,
             preset = state.selectedPreset,
-            denoise = state.selectedModel?.let {
+            denoise = plan.model?.let {
                 DenoiseOptions(
                     model = it,
                     attenuationLimitDb = state.attenuationLimitDb,
@@ -297,7 +386,7 @@ class RecordStudioSessionViewModel(
                 )
             },
             autoPostAiExpander = state.autoPostAiExpander,
-            applyDsp = state.applyDsp,
+            applyDsp = plan.applyDsp,
         )
         if (!studioProcessing.start(request)) {
             _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_processing_busy)) }
@@ -396,7 +485,10 @@ class RecordStudioSessionViewModel(
             maxOf(1L, err.maxDurationMs / 60_000L),
         )
         is OutOfMemoryError -> UiText.of(R.string.studio_out_of_memory)
-        else -> UiText.of(R.string.studio_processing_failed_fmt, err.message ?: "")
+        else -> {
+            Log.e(TAG, "Pemrosesan Studio gagal", err)
+            UiText.of(R.string.studio_processing_failed)
+        }
     }
 
     fun exportWav(uri: Uri) {
@@ -405,7 +497,10 @@ class RecordStudioSessionViewModel(
         viewModelScope.launch {
             runCatching { audioExporter.exportWav(source, uri) }
                 .onSuccess { _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_wav_ok)) } }
-                .onFailure { err -> _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_failed_fmt, "WAV", err.message ?: "")) } }
+                .onFailure { err ->
+                    Log.e(TAG, "Ekspor WAV gagal", err)
+                    _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_failed_fmt, "WAV")) }
+                }
         }
     }
 
@@ -416,7 +511,10 @@ class RecordStudioSessionViewModel(
             _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_m4a_converting)) }
             runCatching { audioExporter.exportM4a(source, uri) }
                 .onSuccess { _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_m4a_ok)) } }
-                .onFailure { err -> _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_failed_fmt, "M4A", err.message ?: "")) } }
+                .onFailure { err ->
+                    Log.e(TAG, "Ekspor M4A gagal", err)
+                    _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_failed_fmt, "M4A")) }
+                }
         }
     }
 
@@ -426,6 +524,8 @@ class RecordStudioSessionViewModel(
     }
 
     companion object {
+        private const val TAG = "VocaStudioVm"
+
         fun factory(sessionId: Long, container: AppContainer): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -438,6 +538,7 @@ class RecordStudioSessionViewModel(
                         studioProcessing = container.studioProcessing,
                         audioExporter = container.audioExporter,
                         recordingController = container.recordingController,
+                        noiseReductionPreferences = container.noiseReductionPreferences,
                         appContext = container.appContext,
                     ) as T
             }
