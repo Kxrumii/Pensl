@@ -242,7 +242,7 @@ fun WorkspaceScreen(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(state.pages, key = { it.id }) { page ->
+                items(state.pages, key = { it.id }, contentType = { "page" }) { page ->
                     val index = state.pages.indexOf(page)
                     FilterChip(
                         selected = page.id == state.selectedPageId,

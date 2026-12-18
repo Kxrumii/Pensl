@@ -130,7 +130,7 @@ fun PageOverviewScreen(
                     )
                 }
             }
-            items(state.pages, key = { it.id }) { row ->
+            items(state.pages, key = { it.id }, contentType = { "page" }) { row ->
                 PageCard(
                     row = row,
                     canDelete = state.canDelete,
