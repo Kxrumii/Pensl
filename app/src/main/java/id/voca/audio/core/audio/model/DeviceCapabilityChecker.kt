@@ -55,7 +55,7 @@ class DeviceCapabilityChecker {
                 add(UiText.of(R.string.model_warn_ram_fmt, device.totalRamGb, spec.minRecommendedRamGb))
             }
             if (spec.requiresHeavyDeviceWarning) {
-                add(UiText.of(R.string.model_warn_heavy_fmt, sizeMb, UiText.of(spec.estimatedRtfNoteRes)))
+                add(UiText.of(R.string.model_warn_heavy_fmt, sizeMb))
             }
         }
 

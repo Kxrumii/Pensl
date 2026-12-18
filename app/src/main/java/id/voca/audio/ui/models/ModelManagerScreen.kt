@@ -235,11 +235,6 @@ private fun ModelItemCard(
                         text = spec.model.displayName,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Text(
-                        text = stringResource(R.string.models_spec_fmt, spec.sampleRateHz / 1000, stringResource(spec.estimatedRtfNoteRes)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
 
                 if (item.status == ModelDownloadStatus.READY) {

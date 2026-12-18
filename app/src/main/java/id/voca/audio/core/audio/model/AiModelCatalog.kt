@@ -24,7 +24,6 @@ data class AiModelSpec(
     val sampleRateHz: Int,
     val minRecommendedRamGb: Int,
     val requiresHeavyDeviceWarning: Boolean,
-    @StringRes val estimatedRtfNoteRes: Int,
 )
 
 /**
@@ -63,7 +62,6 @@ object AiModelCatalog {
             sampleRateHz = 16_000,
             minRecommendedRamGb = 2,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNoteRes = R.string.model_gtcrn_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.DPDFNET_BASELINE,
@@ -74,7 +72,6 @@ object AiModelCatalog {
             sampleRateHz = 16_000,
             minRecommendedRamGb = 2,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNoteRes = R.string.model_dpdfnet_base_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.DPDFNET2_48K,
@@ -85,7 +82,6 @@ object AiModelCatalog {
             sampleRateHz = 48_000,
             minRecommendedRamGb = 4,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNoteRes = R.string.model_dpdfnet2_48k_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.DPDFNET8_16K,
@@ -96,7 +92,6 @@ object AiModelCatalog {
             sampleRateHz = 16_000,
             minRecommendedRamGb = 4,
             requiresHeavyDeviceWarning = false,
-            estimatedRtfNoteRes = R.string.model_dpdfnet8_rtf,
         ),
         AiModelSpec(
             model = DenoiserModel.MF2_48K_INT8,
@@ -107,7 +102,6 @@ object AiModelCatalog {
             sampleRateHz = 48_000,
             minRecommendedRamGb = 6,
             requiresHeavyDeviceWarning = true,
-            estimatedRtfNoteRes = R.string.model_mossformer2_int8_rtf,
         ),
     )
 

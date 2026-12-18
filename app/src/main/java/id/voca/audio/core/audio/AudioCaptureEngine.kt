@@ -1,5 +1,6 @@
 package id.voca.audio.core.audio
 
+import android.util.Log
 import id.voca.audio.R
 import id.voca.audio.core.text.UiText
 import android.annotation.SuppressLint
@@ -158,7 +159,8 @@ class AudioCaptureEngine(
                     out.flush()
                 }
             } catch (t: Throwable) {
-                _state.update { it.copy(errorMessage = UiText.of(R.string.recording_failed_fmt, t.message ?: t.javaClass.simpleName)) }
+                Log.e("VocaRecorder", "Recording failed", t)
+                _state.update { it.copy(errorMessage = UiText.of(R.string.recording_failed)) }
             } finally {
                 runCatching {
                     if (audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {

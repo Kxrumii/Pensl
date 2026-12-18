@@ -1,21 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">VOCA</string>
 
-    <string name="nav_record">Record</string>
-    <string name="nav_history">History</string>
 
-    <string name="practice_projects_section">Practice Projects</string>
-    <string name="practice_projects_empty">No practice projects yet. Tap Create Project to add your practice material.</string>
 
-    <string name="record_title">Record Studio</string>
-    <string name="record_subtitle">Offline 48 kHz recording with Noise Reduction, Studio effects, and export.</string>
-    <string name="record_solo_title">Solo Vocal (Clean Recording)</string>
-    <string name="record_solo_desc">Studio flow: record 48 kHz → Noise Reduction → DSP effects → A/B Player → export (.wav / .m4a).</string>
-    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d of %2$d Noise Reduction models are ready on this device.</string>
-    <string name="record_open_models_cta">Manage Noise Reduction models</string>
 
     <string name="history_title">History</string>
-    <string name="history_storage_fmt">Local audio storage used: %1$s</string>
     <string name="history_filter_all">All</string>
     <string name="history_filter_practice">Practice</string>
     <string name="history_filter_record">Record</string>
@@ -34,16 +23,12 @@
     <string name="models_dialog_continue">Download Anyway</string>
     <string name="models_dialog_cancel">Cancel</string>
 
-    <string name="studio_title">Solo Vocal Studio</string>
-    <string name="studio_start_new">Start Solo Vocal Recording</string>
-    <string name="studio_recent_sessions">Recent Studio Recordings</string>
-    <string name="studio_empty_sessions">No Studio recordings yet. Tap Start Solo Vocal Recording to begin.</string>
+    <string name="studio_title">Recording</string>
     <string name="studio_back_desc">Back</string>
     <string name="studio_permission_title">Microphone Permission Needed</string>
-    <string name="studio_permission_rationale">VOCA needs microphone access to record 48 kHz audio locally on your device.</string>
+    <string name="studio_permission_rationale">VOCA needs microphone access to record your voice. Audio stays on your device.</string>
     <string name="studio_permission_grant">Grant Microphone Permission</string>
     <string name="studio_permission_settings">Open Settings</string>
-    <string name="studio_step_record">1. Record 48 kHz</string>
     <string name="studio_action_record">Start Recording</string>
     <string name="studio_action_pause">Pause</string>
     <string name="studio_action_resume">Resume</string>
@@ -53,19 +38,6 @@
     <string name="studio_back_confirm_body">If you leave now, the recording in progress will be canceled and deleted.</string>
     <string name="studio_back_confirm_discard">Cancel &amp; Delete</string>
     <string name="studio_back_confirm_keep">Keep Recording</string>
-    <string name="studio_step_denoiser">2. Offline Noise Reduction</string>
-    <string name="studio_denoiser_none">No Noise Reduction (DSP only)</string>
-    <string name="studio_denoiser_manage_cta">Download / Manage Noise Reduction models</string>
-    <string name="studio_atten_limit_fmt">DPDFNet Attenuation Limit: %1$d dB</string>
-    <string name="studio_wet_mix_fmt">Noise Reduction Mix (Wet Mix): %1$d%%</string>
-    <string name="studio_step_dsp">3. Studio DSP Effects</string>
-    <string name="studio_auto_expander">Auto Expander after Noise Reduction</string>
-    <string name="studio_apply_dsp">Apply DSP effects</string>
-    <string name="studio_apply_dsp_off_hint">DSP off: only Noise Reduction is applied, with no EQ, compression, or loudness normalization.</string>
-    <string name="studio_need_model_or_dsp">Select a Noise Reduction model or turn on DSP effects to process.</string>
-    <string name="studio_dsp_skipped">DSP effects off (Noise Reduction only)</string>
-    <string name="studio_process_cta">Process Studio Audio</string>
-    <string name="studio_processing">Processing audio…</string>
     <string name="studio_processing_busy">Another recording is still being processed.</string>
     <string name="studio_processing_hint">You can switch apps. Progress also shows in the notification.</string>
     <string name="studio_processing_cancel">Cancel processing</string>
@@ -73,14 +45,8 @@
     <string name="studio_processing_timeout">Processing was stopped by the system time limit. Try again.</string>
     <string name="proc_stage_analyzing">Analyzing</string>
     <string name="proc_stage_noise_reduction">Reducing noise</string>
-    <string name="proc_stage_dsp">Applying DSP</string>
-    <string name="studio_step_ab_export">4. A/B Player &amp; Export</string>
-    <string name="studio_ab_original">Original (Raw)</string>
-    <string name="studio_ab_studio">Studio</string>
-    <string name="studio_export_wav">Export .WAV</string>
-    <string name="studio_export_m4a">Export .M4A</string>
+    <string name="proc_stage_dsp">Polishing audio</string>
     <string name="history_search_label">Search by title or project</string>
-    <string name="history_project_all">All projects</string>
     <plurals name="history_summary_fmt">
         <item quantity="one">%1$d session · %2$s total</item>
         <item quantity="other">%1$d sessions · %2$s total</item>
@@ -97,8 +63,6 @@
     <string name="history_delete_body">The session and its local audio files will be permanently deleted from this device.</string>
     <string name="history_delete_confirm">Delete</string>
 
-    <string name="practice_create_project">Create Project</string>
-    <string name="practice_start_session">Start Practice</string>
     <string name="practice_edit_project">Edit Project</string>
 
     <string name="project_editor_new_title">New Practice Project</string>
@@ -117,7 +81,7 @@
     <string name="session_back_confirm_body">If you leave now, the practice recording in progress will be canceled and deleted.</string>
 
     <string name="review_title">Practice Review</string>
-    <string name="review_open_studio">Open in Record Studio</string>
+    <string name="review_open_studio">Open recording</string>
     <string name="review_metrics_title">Measured Metrics Summary</string>
     <string name="review_waveform_title">Audio Timeline &amp; Markers</string>
     <string name="review_markers_empty">No markers on this timeline yet.</string>
@@ -132,7 +96,7 @@
     <string name="ref_pdf_prev">Previous</string>
     <string name="ref_pdf_next">Next</string>
     <string name="ref_pdf_page_fmt">Page %1$d / %2$d</string>
-    <string name="ref_video_unsupported">Video references are planned for Phase 2.</string>
+    <string name="ref_video_unsupported">Video references aren\'t supported yet.</string>
 
     <string name="review_speed_label">Playback Speed</string>
     <string name="models_action_cancel_download">Cancel</string>
@@ -152,10 +116,8 @@
     <string name="marker_type_long_pause">Long Pause</string>
 
     <!-- Status and error messages -->
-    <string name="recording_init_failed">The 48 kHz mono audio recorder could not be set up.</string>
-    <string name="recording_failed_fmt">Recording failed: %1$s</string>
+    <string name="recording_init_failed">The recorder could not be started. Close other apps that use the microphone and try again.</string>
     <string name="studio_recording_saved">Recording saved.</string>
-    <string name="studio_processing_failed_fmt">Studio could not process the recording: %1$s</string>
     <string name="studio_export_wav_ok">WAV export saved.</string>
     <string name="studio_export_m4a_converting">Converting to M4A…</string>
     <string name="studio_export_m4a_ok">M4A export saved.</string>
@@ -175,29 +137,22 @@
 
     <!-- Noise Reduction models -->
     <string name="model_gtcrn_level">Level 1 · Ultra Fast</string>
-    <string name="model_gtcrn_subtitle">0.5 MB · 16 kHz · Very fast, good for steady noise</string>
+    <string name="model_gtcrn_subtitle">0.5 MB · Very fast, good for steady noise</string>
     <string name="model_dpdfnet_base_level">Level 2 · Fast and Natural</string>
-    <string name="model_dpdfnet_base_subtitle">8.4 MB · 16 kHz · Fast, low vocal distortion</string>
-    <string name="model_dpdfnet2_48k_level">Level 3 · Full 48 kHz</string>
-    <string name="model_dpdfnet2_48k_subtitle">10.1 MB · Full 48 kHz · Clearest vocal detail</string>
+    <string name="model_dpdfnet_base_subtitle">8.4 MB · Fast, low vocal distortion</string>
+    <string name="model_dpdfnet2_48k_level">Level 3 · Clearest detail</string>
+    <string name="model_dpdfnet2_48k_subtitle">10.1 MB · Clearest vocal detail</string>
     <string name="model_dpdfnet8_level">Level 4 · Smoothest</string>
-    <string name="model_dpdfnet8_subtitle">13.9 MB · 16 kHz · Roundest and smoothest vocals</string>
-    <string name="model_mossformer2_int8_level">Pro · 48 kHz for loud noise (94 MB)</string>
+    <string name="model_dpdfnet8_subtitle">13.9 MB · Roundest and smoothest vocals</string>
+    <string name="model_mossformer2_int8_level">Pro · For loud noise (94 MB)</string>
     <string name="model_mossformer2_int8_subtitle">94.3 MB · Strong on loud noise. In a quiet room, DPDFNet is cleaner · 6 GB RAM minimum</string>
-    <string name="model_gtcrn_rtf">~0.08x (very fast)</string>
-    <string name="model_dpdfnet_base_rtf">~0.17x (fast and natural)</string>
-    <string name="model_dpdfnet2_48k_rtf">~0.45x (full 48 kHz)</string>
-    <string name="model_dpdfnet8_rtf">~0.94x (smoothest)</string>
-    <string name="model_mossformer2_int8_rtf">~0.64–0.81x (Pro mode, 4-second window)</string>
     <string name="model_warn_title">Model Size and Performance Warning</string>
     <string name="model_warn_32bit">This device was detected as 32-bit; heavy models may run out of memory.</string>
     <string name="model_warn_ram_fmt">Detected %1$.1f GB of RAM, below the recommended %2$d GB.</string>
-    <string name="model_warn_heavy_fmt">This model is %1$.1f MB and needs heavy computation (%2$s).</string>
+    <string name="model_warn_heavy_fmt">This model is %1$.1f MB and needs heavy processing, so it can be slow on this device.</string>
     <string name="model_warn_device_fmt">Device specs: %1$.1f GB RAM, %2$d CPU cores (%3$s).</string>
-    <string name="models_error_checksum">Model checksum verification failed. Try downloading again.</string>
+    <string name="models_error_checksum">The downloaded model file is damaged. Try downloading again.</string>
     <string name="models_error_save">The model could not be saved on the device.</string>
-    <string name="models_error_download_fmt">Download failed: %1$s</string>
-    <string name="models_spec_fmt">%1$d kHz · RTF %2$s</string>
     <string name="session_title_studio_fmt">Studio recording %1$s</string>
 
     <!-- Sessions, presets, and markers (automatic text is rendered from code/type, not stored) -->
@@ -218,10 +173,6 @@
     <string name="reference_type_video">Video</string>
     <string name="marker_long_pause_fmt">Long pause (%1$.1f s)</string>
     <string name="marker_section_fmt">Section %1$d</string>
-    <string name="studio_ready">Studio ready</string>
-    <string name="studio_raw_48">Raw 48 kHz</string>
-    <string name="studio_report_fmt">Noise Floor: %1$s → %2$s dBFS · Output: %3$s LUFS · Peak: %4$s dBFS · Total: %5$d ms</string>
-    <string name="studio_ab_play">Play A/B</string>
     <string name="studio_ab_pause">Pause</string>
     <string name="studio_ab_stop">Stop</string>
     <string name="reference_pdf_empty">The PDF has no pages.</string>
@@ -234,7 +185,7 @@
     <string name="notif_title_paused">Recording paused</string>
     <string name="notif_title_recording">VOCA is recording</string>
     <string name="notif_text_paused">Tap to resume or finish the recording</string>
-    <string name="notif_text_recording">Local 48 kHz audio recording is active</string>
+    <string name="notif_text_recording">Recording audio on this device</string>
     <string name="proc_channel_name">VOCA audio processing</string>
     <string name="proc_channel_desc">Progress of Studio audio processing</string>
     <string name="proc_notif_title">Processing audio</string>
@@ -342,26 +293,17 @@
     <string name="take_open">Open</string>
     <string name="workspace_delete_tool_body">This tool and its copied file (if any) will be deleted.</string>
     <string name="project_hint_pages">Scripts and reference files are added as tools on the project\'s pages (Text, PDF, Image, Audio), from Pages on the project card.</string>
-    <string name="nav_home">Home</string>
     <string name="home_title">VOCA</string>
-    <string name="home_subtitle">Practice with your own material, or just record.</string>
     <string name="home_continue">Continue</string>
-    <string name="home_quick_record">Quick Record</string>
-    <string name="home_record_studio">Record Studio</string>
-    <string name="home_noise_title">Noise Reduction models</string>
-    <string name="home_noise_status_fmt">%1$d of %2$d models ready on this device</string>
     <string name="preset_quick_name">Quick</string>
     <string name="page_preset_presentation_desc">Countdown timer, slides (PDF), notes, and a level meter.</string>
     <string name="page_preset_voice_acting_desc">Short timer, level meter, script text, and an audio reference.</string>
     <string name="page_preset_singing_desc">Lyrics, a music reference, level meter, and a stopwatch.</string>
     <string name="page_preset_quick_desc">A stopwatch and a level meter. Nothing else.</string>
-    <string name="home_presets_title">Start from a preset</string>
-    <string name="home_presets_subtitle">Creates a project with a ready-made page. Tools can still be changed afterwards.</string>
     <string name="pages_add_from_preset">Add from preset</string>
     <string name="pages_preset_title">Add page from preset</string>
     <string name="pages_preset_apply">Apply preset</string>
     <string name="pages_preset_apply_hint">Only for empty pages. Pages that already have tools are not overwritten.</string>
-    <string name="home_noise_manage">Manage</string>
     <string name="home_record_cta">Record</string>
     <string name="home_record_hint">Quick recording, no script needed</string>
     <string name="home_practice_title">Practice</string>
@@ -399,7 +341,6 @@
     <string name="projects_more_desc">More actions</string>
     <string name="history_cleaned">Noise Reduction applied</string>
     <string name="history_search_open_desc">Search history</string>
-    <string name="history_filter_project">Project</string>
     <string name="record_idle_title">Ready to record</string>
     <string name="record_idle_hint">Tap the button to start. Recordings are saved automatically.</string>
     <string name="record_recording_title">Recording</string>
@@ -416,7 +357,6 @@
     <string name="record_player_forward5">Forward 5 seconds</string>
     <string name="record_waveform_desc">Playback position</string>
     <string name="record_waveform_state_fmt">%1$s of %2$s</string>
-    <string name="record_back_to_enhance">Back to settings</string>
     <string name="enhance_intro">Choose how to improve this recording. The original is always kept.</string>
     <string name="enhance_mode_auto_title">Clean up automatically</string>
     <string name="enhance_mode_auto_desc">Reduces background noise, then evens out volume and tone.</string>
@@ -462,4 +402,6 @@
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_desc">Opens in your browser.</string>
     <string name="settings_model_licenses_desc">Authors and licenses of the Noise Reduction models.</string>
+    <string name="recording_failed">Recording failed. Try again.</string>
+    <string name="models_error_download">Download failed. Check your connection and try again.</string>
 </resources>
