@@ -46,6 +46,7 @@ class StudioProcessingService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastNotifyAtMs = 0L
     private var lastNotifiedKey: Pair<ProcessingStage, Int?>? = null
+    private var lastLoggedKey: Pair<ProcessingStage, Int?>? = null
 
     private val coordinator: StudioProcessingCoordinator
         get() = (application as VocaApplication).container.studioProcessing
@@ -54,6 +55,7 @@ class StudioProcessingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CANCEL) {
+            Log.i(TAG, "Batal diminta dari notifikasi")
             coordinator.cancel()
             return START_NOT_STICKY
         }
@@ -62,12 +64,14 @@ class StudioProcessingService : Service() {
             return START_NOT_STICKY
         }
         acquireWakeLock()
+        Log.i(TAG, "Service naik ke foreground (sdk=${Build.VERSION.SDK_INT}, tipe=0x${foregroundType().toString(16)})")
         if (observeJob == null) observeJob = scope.launch { observe() }
         return START_NOT_STICKY
     }
 
     private suspend fun observe() {
         coordinator.state.collect { state ->
+            logState(state)
             when (state) {
                 is StudioProcessingState.Running -> updateProgress(state)
                 is StudioProcessingState.Done -> finish(terminalNotification(R.string.proc_notif_done_title, R.string.proc_notif_done_text))
@@ -81,6 +85,25 @@ class StudioProcessingService : Service() {
                 )
                 StudioProcessingState.Idle -> finish(null)
             }
+        }
+    }
+
+    /** Mencatat perubahan tahap dan tiap kelipatan 10% saja, supaya logcat tetap ringkas. */
+    private fun logState(state: StudioProcessingState) {
+        when (state) {
+            is StudioProcessingState.Running -> {
+                val stage = state.progress.stage
+                val decile = state.progress.percent?.div(10)
+                val key = stage to decile
+                if (key != lastLoggedKey) {
+                    lastLoggedKey = key
+                    Log.i(TAG, "Berjalan: tahap=$stage persen=${state.progress.percent ?: "?"} app_terlihat=${AppVisibility.isVisible}")
+                }
+            }
+            is StudioProcessingState.Done -> Log.i(TAG, "Selesai")
+            is StudioProcessingState.Failed -> Log.w(TAG, "Gagal: ${state.error}")
+            is StudioProcessingState.Cancelled -> Log.i(TAG, "Dibatalkan (timeout=${state.byTimeout})")
+            StudioProcessingState.Idle -> Log.i(TAG, "Idle")
         }
     }
 
@@ -138,6 +161,7 @@ class StudioProcessingService : Service() {
     override fun onTimeout(startId: Int) = handleTimeout()
 
     private fun handleTimeout() {
+        Log.w(TAG, "onTimeout dari sistem, proses dihentikan")
         coordinator.cancelByTimeout()
         finish(terminalNotification(R.string.proc_notif_timeout_title, R.string.proc_notif_timeout_text))
     }
@@ -213,13 +237,14 @@ class StudioProcessingService : Service() {
     }
 
     override fun onDestroy() {
+        Log.i(TAG, "Service berhenti")
         releaseWakeLock()
         scope.cancel()
         super.onDestroy()
     }
 
     companion object {
-        private const val TAG = "StudioProcessingSvc"
+        private const val TAG = "VocaStudio"
         private const val CHANNEL_ID = "voca_processing_channel"
         private const val NOTIFICATION_ID = 4802
         private const val RESULT_NOTIFICATION_ID = 4803

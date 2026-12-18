@@ -138,7 +138,7 @@ class StudioProcessingCoordinator(
     }
 
     companion object {
-        private const val TAG = "StudioProcessing"
+        private const val TAG = "VocaStudio"
 
         /** Mengganti info Studio pada sesi (berkas hasil, model, preset, loudness) setelah pemrosesan selesai. */
         fun sessionPersister(
