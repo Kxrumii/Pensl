@@ -148,3 +148,10 @@ Sumber: [Understanding Google Play's AI-Generated Content policy](https://suppor
 
 Belum bisa diperiksa dari sini dan tetap terbuka: izin akun di Play Console (unggah dan rilis ke track pengujian dan Production), bukti jenis dan tanggal pembuatan akun, serta unggahan build ke track pengujian (butuh izin eksplisit dan akun yang punya akses).
 
+
+## Catatan verifikasi #15 (privacy policy, jawaban Play Console, listing)
+
+- Privacy policy ditulis ulang dan dibuat dwibahasa (formal), memakai istilah Peredam Noise, menyebut GitHub Releases dan Hugging Face sebagai sumber unduhan, dan menambah `ACCESS_NETWORK_STATE` dan `WAKE_LOCK`. Catatan internal di bagian atas dokumen dihapus karena dokumen ini publik.
+- Audit dependensi runtime (`:app:dependencies`, `releaseRuntimeClasspath`): AndroidX, Compose, Room, Media3, Kotlin, `:dsp`, dan `sherpa-onnx.aar` lokal. Tidak ada Firebase, Play Services, SDK iklan, atau analytics. Jadi Data Safety bisa dijawab "tidak mengumpulkan" selama unduhan paket tetap satu-satunya akses jaringan.
+- Draf jawaban Data Safety, App Content, dan deklarasi foreground service ada di `docs/PLAY_CONSOLE_ANSWERS.md`. Draf listing ada di `docs/store-assets/listing-id.md` dan `listing-en.md` (judul 27 dan 29 karakter, deskripsi singkat 73 dan 76, deskripsi lengkap sekitar 1.100). Isinya hanya fitur yang ada di `main`.
+- **Belum selesai dan tidak bisa dari sini:** URL publik (GitHub Pages baru diaktifkan setelah PR ini di-merge supaya versi lama tidak terbit), tautan privacy policy di dalam aplikasi, aset grafis (ikon 512, feature graphic 1024×500, screenshot), video demonstrasi foreground service, email kontak developer, dan pengisian di Play Console.

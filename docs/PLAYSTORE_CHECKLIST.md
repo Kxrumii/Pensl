@@ -24,11 +24,11 @@
 ## 3. Privasi, Backup & Data Safety
 - [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
 - [x] **Audit merged manifest:** izin, komponen yang diekspor, dan tipe foreground service diperiksa otomatis oleh `scripts/check_manifest.sh` di CI (hasil di [catatan verifikasi #14](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-14-signing-ci-dan-manifest)). Tidak ada izin storage eksternal, lokasi, atau kontak.
-- [ ] **Audit SDK dan aliran data:** `INTERNET` hanya untuk mengunduh paket Peredam Noise dan dijelaskan di privacy policy; SDK pihak ketiga ditinjau untuk Data Safety (#15).
-- [ ] **Privacy Policy Publik:** Aktif pada URL HTTPS publik tanpa login (ID & EN), dapat diakses dari dalam aplikasi dan Play Console, serta 100% selaras dengan hasil audit implementasi final.
-- [ ] **Form Data Safety & Content Rating (IARC):** Diisi berdasarkan audit aliran data aktual kode dan seluruh SDK; target audience sesuai pengguna sasaran.
+- [x] **Audit SDK dan aliran data:** dependensi runtime hanya AndroidX, Compose, Room, Media3, Kotlin, modul `:dsp`, dan `sherpa-onnx.aar` lokal; tidak ada Firebase, Play Services, iklan, atau analytics. `INTERNET` hanya untuk mengunduh paket Peredam Noise. Hasilnya ada di [draf jawaban Play Console](PLAY_CONSOLE_ANSWERS.md).
+- [ ] **Privacy Policy Publik:** teks dwibahasa sudah ditulis ulang mengikuti manifest ([docs/PRIVACY_POLICY.md](PRIVACY_POLICY.md)). Belum ada URL publik: GitHub Pages (`main`, `/docs`) diaktifkan setelah PR #15 di-merge. Tautan dari dalam aplikasi belum ada.
+- [ ] **Form Data Safety & Content Rating (IARC):** jawaban sudah didraf di [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md), belum diisi di Play Console (butuh akses akun).
 
 ## 4. Aset Store Listing (`docs/store-assets/`) & Bukti Publikasi
-- [ ] Judul aplikasi (maks. 30 karakter), *Short Description* (maks. 80 karakter), *Full Description* (maks. 4.000 karakter) — hanya mencantumkan fitur yang benar-benar tersedia dan tervalidasi pada build Production.
+- [ ] Judul (maks. 30 karakter), *Short Description* (maks. 80), *Full Description* (maks. 4.000): draf dwibahasa ada di `docs/store-assets/listing-id.md` dan `listing-en.md`, sudah sesuai batas karakter. Tinjau ulang terhadap fitur yang benar-benar ada di build Production.
 - [ ] App Icon 512×512 px (PNG 32-bit), Feature Graphic 1024×500 px, dan 4–6 screenshot asli rasio 9:16.
 - [ ] Bukti publikasi Production tersimpan: URL listing publik Google Play, `versionCode`/`versionName`, tanggal submit & rollout, SHA-256 `.aab`, dan `mapping.txt`.
