@@ -1,5 +1,6 @@
 package id.voca.audio.ui.record
 
+import id.voca.audio.ui.common.displayTitle
 import id.voca.audio.core.text.asString
 import android.Manifest
 import android.content.Intent
@@ -167,7 +168,7 @@ fun RecordStudioSessionScreen(
             windowInsets = WindowInsets(0),
             title = {
                 Text(
-                    text = uiState.activeSession?.title ?: stringResource(R.string.studio_title),
+                    text = uiState.activeSession?.displayTitle() ?: stringResource(R.string.studio_title),
                 )
             },
             navigationIcon = {
@@ -490,9 +491,8 @@ fun RecordStudioSessionScreen(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = String.format(
-                                    Locale.US,
-                                    "Noise Floor: %s -> %s dBFS · Output: %s LUFS · Peak: %s dBFS · Total: %d ms",
+                                text = stringResource(
+                                    R.string.studio_report_fmt,
                                     formatDb(report.rawNoiseFloorDb, "%.1f"),
                                     formatDb(report.postAiNoiseFloorDb, "%.1f"),
                                     formatDb(report.outputLufs, "%.1f"),
@@ -565,7 +565,7 @@ fun RecordStudioSessionScreen(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = if (abState.isPlaying) "Pause" else "Play A/B",
+                                    text = stringResource(if (abState.isPlaying) R.string.studio_ab_pause else R.string.studio_ab_play),
                                     modifier = Modifier.padding(start = 6.dp),
                                 )
                             }
@@ -579,7 +579,7 @@ fun RecordStudioSessionScreen(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = "Stop",
+                                    text = stringResource(R.string.studio_ab_stop),
                                     modifier = Modifier.padding(start = 6.dp),
                                 )
                             }
@@ -588,7 +588,7 @@ fun RecordStudioSessionScreen(
                         HorizontalDivider()
 
                         val canExport = (uiState.studioFile?.exists() == true) || (uiState.rawFile?.exists() == true)
-                        val baseName = (uiState.activeSession?.title ?: "voca_studio")
+                        val baseName = (uiState.activeSession?.displayTitle() ?: "voca_studio")
                             .lowercase(Locale.US)
                             .replace(Regex("[^a-z0-9]+"), "_")
                             .trim('_')
@@ -633,7 +633,7 @@ fun RecordStudioSessionScreen(
 
 private fun formatDb(value: Double, pattern: String): String {
     if (!value.isFinite()) return "-∞"
-    return String.format(Locale.US, pattern, value)
+    return String.format(Locale.getDefault(), pattern, value)
 }
 
 private fun formatDurationMs(ms: Long): String {

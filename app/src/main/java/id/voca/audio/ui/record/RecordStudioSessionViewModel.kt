@@ -33,9 +33,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class RecordStudioUiState(
     val activeSession: RecordingSessionEntity? = null,
@@ -212,7 +209,6 @@ class RecordStudioSessionViewModel(
             }
 
             val endedAt = System.currentTimeMillis()
-            val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(endedAt))
             val analysis = withContext(Dispatchers.Default) {
                 runCatching {
                     val wav = WavCodec.readMono16Bit(result.file)
@@ -223,7 +219,7 @@ class RecordStudioSessionViewModel(
             val entity = RecordingSessionEntity(
                 projectId = null,
                 mode = SessionMode.STUDIO_RECORD.name,
-                title = "Rekaman Studio $stamp",
+                title = "",
                 rawAudioFileName = result.file.name,
                 studioAudioFileName = null,
                 sampleRateHz = result.sampleRateHz,

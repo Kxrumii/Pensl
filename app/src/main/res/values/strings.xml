@@ -4,7 +4,7 @@
     <string name="nav_practice">Latihan</string>
     <string name="nav_record">Record</string>
     <string name="nav_history">Riwayat</string>
-    <string name="nav_models">Model AI</string>
+    <string name="nav_models">Peredam Noise</string>
 
     <string name="practice_title">Mode Latihan</string>
     <string name="practice_subtitle">Pilih preset latihan atau lanjutkan proyek materi Anda.</string>
@@ -15,13 +15,13 @@
     <string name="practice_preset_custom">Custom</string>
 
     <string name="record_title">Record Studio</string>
-    <string name="record_subtitle">Perekaman 48 kHz offline dengan AI Denoiser, Studio DSP, dan Export.</string>
+    <string name="record_subtitle">Perekaman 48 kHz offline dengan Peredam Noise, efek Studio, dan export.</string>
     <string name="record_solo_title">Solo Vocal (Rekam Jernih)</string>
-    <string name="record_solo_desc">Alur Studio: Rekam 48 kHz -> AI Denoiser -> Efek DSP -> A/B Player -> Export (.wav / .m4a).</string>
+    <string name="record_solo_desc">Alur Studio: rekam 48 kHz → Peredam Noise → efek DSP → A/B Player → export (.wav / .m4a).</string>
     <string name="record_mix_title">Mix Lagu (Fase 2)</string>
     <string name="record_mix_desc">Rekam vokal sambil memutar backing track dengan kalibrasi Sync Offset ±200 ms. Dijadwalkan pada Fase 2.</string>
-    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d model AI Denoiser siap di perangkat.</string>
-    <string name="record_open_models_cta">Kelola Model AI</string>
+    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d paket Peredam Noise siap di perangkat.</string>
+    <string name="record_open_models_cta">Kelola Paket Peredam Noise</string>
 
     <string name="history_title">Riwayat Sesi</string>
     <string name="history_storage_fmt">Penyimpanan audio lokal terpakai: %1$s</string>
@@ -30,7 +30,7 @@
     <string name="history_filter_record">Record</string>
     <string name="history_empty">Belum ada rekaman sesi yang tersimpan di perangkat ini.</string>
 
-    <string name="models_title">Model AI Offline</string>
+    <string name="models_title">Paket Peredam Noise</string>
     <string name="models_subtitle" tools:ignore="PluralsCandidate">Unduh model sesuai kebutuhan agar ukuran aplikasi tetap ringan. Pemrosesan audio berjalan 100% offline.</string>
     <string name="models_device_spec_fmt" tools:ignore="PluralsCandidate">Perangkat: RAM %1$.1f GB · %2$d core CPU · %3$s</string>
     <string name="models_status_ready">Siap dipakai</string>
@@ -62,13 +62,13 @@
     <string name="studio_back_confirm_body">Jika Anda keluar sekarang, rekaman yang sedang berjalan akan dibatalkan dan dihapus.</string>
     <string name="studio_back_confirm_discard">Batalkan &amp; Hapus</string>
     <string name="studio_back_confirm_keep">Lanjut Merekam</string>
-    <string name="studio_step_denoiser">2. AI Denoiser Offline</string>
-    <string name="studio_denoiser_none">Tanpa AI (DSP-only)</string>
-    <string name="studio_denoiser_manage_cta">Unduh / Kelola Model AI</string>
+    <string name="studio_step_denoiser">2. Peredam Noise Offline</string>
+    <string name="studio_denoiser_none">Tanpa Peredam Noise (DSP saja)</string>
+    <string name="studio_denoiser_manage_cta">Unduh / Kelola Paket Peredam Noise</string>
     <string name="studio_atten_limit_fmt">Batas Redaman DPDFNet: %1$d dB</string>
-    <string name="studio_wet_mix_fmt">Campuran AI (Wet Mix): %1$d%%</string>
+    <string name="studio_wet_mix_fmt">Campuran Peredam Noise (Wet Mix): %1$d%%</string>
     <string name="studio_step_dsp">3. Efek Studio DSP</string>
-    <string name="studio_auto_expander">Auto Post-AI Expander</string>
+    <string name="studio_auto_expander">Auto Expander setelah Peredam Noise</string>
     <string name="studio_process_cta">Proses Audio Studio</string>
     <string name="studio_processing">Memproses audio…</string>
     <string name="studio_step_ab_export">4. A/B Player &amp; Export</string>
@@ -139,9 +139,9 @@
     <string name="review_speed_label">Kecepatan Putar</string>
     <string name="models_action_cancel_download">Batal</string>
     <string name="models_info_title">Informasi Aplikasi &amp; Penyimpanan</string>
-    <string name="models_info_storage_fmt">Audio: %1$s · Model AI: %2$s</string>
+    <string name="models_info_storage_fmt">Audio: %1$s · Paket Peredam Noise: %2$s</string>
     <string name="models_info_version_fmt">Versi %1$s · 100%% pemrosesan offline · Backup cloud/transfer dinonaktifkan</string>
-    <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Yatim</string>
+    <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Terputus</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
     <string name="session_recovered_title_fmt">Rekaman dipulihkan %1$s</string>
     <string name="recording_service_start_failed">Layanan perekaman latar belakang tidak bisa dimulai. Rekaman tetap berjalan selama layar ini terbuka, tetapi bisa terhenti bila aplikasi dipindah ke latar belakang atau layar dikunci.</string>
@@ -150,8 +150,8 @@
     <string name="studio_out_of_memory">Memori perangkat tidak cukup untuk memproses rekaman ini. Tutup aplikasi lain, lalu coba lagi, atau pakai rekaman yang lebih pendek.</string>
     <string name="recording_interrupted_too_short">Rekaman terhenti dan terlalu singkat untuk disimpan.</string>
     <string name="recording_interrupted_saved">Rekaman terhenti di tengah jalan. Bagian yang sudah terekam disimpan.</string>
-    <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d file audio yatim dibersihkan.</string>
-    <string name="models_cleanup_orphans_none">Tidak ditemukan file audio yatim.</string>
+    <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d file audio terputus dibersihkan.</string>
+    <string name="models_cleanup_orphans_none">Tidak ditemukan file audio terputus.</string>
     <string name="marker_type_user_note">Catatan Pengguna</string>
     <string name="marker_type_section">Penanda Bagian</string>
     <string name="marker_type_long_pause">Jeda Panjang</string>
@@ -203,4 +203,59 @@
     <string name="models_error_save">Paket gagal disimpan di perangkat.</string>
     <string name="models_error_download_fmt">Unduhan gagal: %1$s</string>
     <string name="models_spec_fmt">%1$d kHz · RTF %2$s</string>
+    <string name="session_title_studio_fmt">Rekaman Studio %1$s</string>
+
+    <!-- Sesi, preset, dan marker (teks otomatis dirender dari kode/tipe, bukan disimpan) -->
+    <string name="history_mode_practice">Mode Latihan</string>
+    <string name="history_mode_record">Mode Record</string>
+    <string name="history_meta_fmt">%1$s · %2$s · %3$d Hz</string>
+    <string name="history_denoiser_fmt">Peredam Noise: %1$s</string>
+    <string name="preset_presentation_name">Presentasi</string>
+    <string name="preset_presentation_desc">Latihan presentasi atau sidang dengan timer target, skrip, materi referensi, dan rekaman.</string>
+    <string name="preset_voice_acting_name">Voice Acting</string>
+    <string name="preset_voice_acting_desc">Latihan naskah voice acting dengan timer, teks naskah, referensi audio atau gambar, dan rekaman.</string>
+    <string name="preset_singing_name">Menyanyi</string>
+    <string name="preset_singing_desc">Latihan vokal dengan lirik, referensi musik atau partitur, dan opsi rekam untuk Studio.</string>
+    <string name="preset_toggle_timer">Timer Target</string>
+    <string name="preset_toggle_text">Tampilan Teks</string>
+    <string name="preset_toggle_reference">Tampilan Referensi</string>
+    <string name="preset_toggle_record">Rekam Sambil Latihan</string>
+    <string name="chip_timer_fmt">Timer (%1$s)</string>
+    <string name="chip_text">Teks</string>
+    <string name="chip_reference">Referensi</string>
+    <string name="chip_record_48k">Rekam 48 kHz</string>
+    <string name="project_target_fmt">Target %1$s</string>
+    <string name="project_ref_fmt">Ref: %1$s</string>
+    <string name="project_ref_item_fmt">%1$s: %2$s</string>
+    <string name="reference_type_none">Tanpa referensi</string>
+    <string name="reference_type_pdf">PDF</string>
+    <string name="reference_type_image">Gambar</string>
+    <string name="reference_type_audio">Audio</string>
+    <string name="reference_type_video">Video</string>
+    <string name="markers_marked_fmt">Bagian ditandai: %1$d</string>
+    <string name="marker_long_pause_fmt">Jeda panjang (%1$.1f dtk)</string>
+    <string name="marker_section_fmt">Bagian %1$d</string>
+    <string name="review_duration_fmt">Durasi Rekaman: %1$s (Target: %2$s)</string>
+    <string name="review_speaking_fmt">Bicara Aktif: %1$s · Rasio Jeda: %2$d%%</string>
+    <string name="review_long_pauses_fmt">Jeda Panjang (≥ 1,5 dtk): %1$d</string>
+    <string name="studio_ready">Studio siap</string>
+    <string name="studio_raw_48">Raw 48 kHz</string>
+    <string name="studio_report_fmt">Noise Floor: %1$s → %2$s dBFS · Output: %3$s LUFS · Peak: %4$s dBFS · Total: %5$d ms</string>
+    <string name="studio_ab_play">Play A/B</string>
+    <string name="studio_ab_pause">Pause</string>
+    <string name="studio_ab_stop">Stop</string>
+    <string name="reference_pdf_empty">PDF tidak memiliki halaman.</string>
+    <string name="reference_pdf_render_failed_fmt">Gagal merender PDF: %1$s</string>
+    <string name="reference_image_failed_fmt">Gagal memuat gambar: %1$s</string>
+    <string name="reference_audio_pause">Pause</string>
+    <string name="reference_audio_play">Putar Referensi</string>
+    <string name="notif_channel_name">Perekaman Audio VOCA</string>
+    <string name="notif_channel_desc">Notifikasi status perekaman lokal VOCA</string>
+    <string name="notif_title_paused">Rekaman dijeda</string>
+    <string name="notif_title_recording">VOCA sedang merekam</string>
+    <string name="notif_text_paused">Ketuk untuk melanjutkan atau menyelesaikan rekaman</string>
+    <string name="notif_text_recording">Perekaman audio lokal 48 kHz aktif</string>
+    <string name="review_play">Putar</string>
+    <string name="review_seek_back_5s">-5 dtk</string>
+    <string name="review_seek_forward_5s">+5 dtk</string>
 </resources>

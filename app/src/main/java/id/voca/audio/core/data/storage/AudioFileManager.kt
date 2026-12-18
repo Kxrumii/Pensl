@@ -11,7 +11,7 @@ import java.util.UUID
 
 /**
  * Mengelola seluruh berkas privat aplikasi di bawah filesDir dengan validasi canonical path
- * untuk mencegah path traversal dan file yatim.
+ * untuk mencegah path traversal dan file terputus.
  */
 class AudioFileManager(rootFilesDir: File) {
 

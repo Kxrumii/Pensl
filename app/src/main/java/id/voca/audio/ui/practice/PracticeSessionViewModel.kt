@@ -217,15 +217,11 @@ class PracticeSessionViewModel(
                         durationMs = pause.durationMs,
                         type = ValidatedMarkerType.LONG_PAUSE.name,
                         source = MarkerSource.SYSTEM.name,
-                        label = String.format(
-                            Locale.US,
-                            "Jeda panjang (%.1f dtk)",
-                            pause.durationMs / 1000.0,
-                        ),
+                        label = "",
                     )
                 }
                 sessionRepository.replaceSystemMarkers(id, systemPauseMarkers)
-                markersSnapshot.forEachIndexed { idx, ts ->
+                markersSnapshot.forEach { ts ->
                     sessionRepository.addMarker(
                         TimelineMarkerEntity(
                             sessionId = id,
@@ -233,7 +229,7 @@ class PracticeSessionViewModel(
                             durationMs = 0L,
                             type = ValidatedMarkerType.SECTION_MARKER.name,
                             source = MarkerSource.USER.name,
-                            label = "Bagian ${idx + 1}",
+                            label = "",
                         ),
                     )
                 }

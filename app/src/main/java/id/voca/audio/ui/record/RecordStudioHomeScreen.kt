@@ -1,5 +1,6 @@
 package id.voca.audio.ui.record
 
+import id.voca.audio.ui.common.displayTitle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -174,12 +175,14 @@ private fun StudioSessionSummaryCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = session.title,
+                text = session.displayTitle(),
                 style = MaterialTheme.typography.titleMedium,
             )
             val totalSec = session.recordedAudioDurationMs / 1_000L
             val durationFormatted = String.format(Locale.US, "%d:%02d", totalSec / 60L, totalSec % 60L)
-            val statusSuffix = if (session.studioAudioFileName != null) "Studio siap" else "Raw 48 kHz"
+            val statusSuffix = stringResource(
+                if (session.studioAudioFileName != null) R.string.studio_ready else R.string.studio_raw_48,
+            )
             Text(
                 text = "$durationFormatted · $statusSuffix",
                 style = MaterialTheme.typography.bodySmall,

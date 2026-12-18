@@ -70,16 +70,16 @@ class MicrophoneRecordingService : Service() {
 
     private fun ensureNotificationChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Perekaman Audio VOCA",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = "Notifikasi status perekaman lokal VOCA"
-            }
-            manager.createNotificationChannel(channel)
+        // Dipanggil ulang tiap start: createNotificationChannel memperbarui nama dan deskripsi
+        // channel yang sudah ada, jadi teksnya ikut bahasa sistem saat ini.
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.notif_channel_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = getString(R.string.notif_channel_desc)
         }
+        manager.createNotificationChannel(channel)
     }
 
     private fun buildNotification(isPaused: Boolean): Notification {
@@ -93,12 +93,8 @@ class MicrophoneRecordingService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val title = if (isPaused) "Rekaman dijeda" else "VOCA sedang merekam"
-        val text = if (isPaused) {
-            "Ketuk untuk melanjutkan atau menyelesaikan rekaman"
-        } else {
-            "Perekaman audio lokal 48 kHz aktif"
-        }
+        val title = getString(if (isPaused) R.string.notif_title_paused else R.string.notif_title_recording)
+        val text = getString(if (isPaused) R.string.notif_text_paused else R.string.notif_text_recording)
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_mic)

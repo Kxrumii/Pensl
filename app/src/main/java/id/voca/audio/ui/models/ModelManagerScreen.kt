@@ -49,8 +49,6 @@ import id.voca.audio.core.data.storage.AudioFileManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -202,18 +200,13 @@ fun ModelManagerScreen(
                     }
                     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
                     val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
-                    val recoveredTitleFmt = stringResource(R.string.session_recovered_title_fmt)
                     OutlinedButton(
                         onClick = {
                             scope.launch {
                                 val result = withContext(Dispatchers.IO) {
                                     sessionRepository.recoverOrphanRecordings(
                                         excludedFileNames = recordingController.inUseFileNames(),
-                                    ) { endedAtMs ->
-                                        val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
-                                            .format(Date(endedAtMs))
-                                        String.format(Locale.getDefault(), recoveredTitleFmt, stamp)
-                                    }
+                                    )
                                 }
                                 storageRefreshTrigger++
                                 cleanupMessage = buildList {
@@ -370,7 +363,7 @@ private fun ModelItemCard(
 private fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
+    if (kb < 1024.0) return String.format(Locale.getDefault(), "%.1f KB", kb)
     val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
+    return String.format(Locale.getDefault(), "%.1f MB", mb)
 }

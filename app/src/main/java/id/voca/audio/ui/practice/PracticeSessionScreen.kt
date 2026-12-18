@@ -325,7 +325,7 @@ fun PracticeSessionScreen(
 
                                 if (uiState.pendingSectionMarkers.isNotEmpty()) {
                                     Text(
-                                        text = "Bagian ditandai: ${uiState.pendingSectionMarkers.size}",
+                                        text = stringResource(R.string.markers_marked_fmt, uiState.pendingSectionMarkers.size),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )

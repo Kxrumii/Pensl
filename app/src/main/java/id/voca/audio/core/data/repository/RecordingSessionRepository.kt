@@ -74,11 +74,10 @@ class RecordingSessionRepository(
      * - Berkas yang bukan WAV PCM 16-bit dikenali: dibiarkan, karena tidak dapat dipastikan aman dihapus.
      *
      * [excludedFileNames] memuat berkas yang masih dipakai perekam (aktif atau baru selesai dan belum
-     * dicatat). [titleFor] membentuk judul sesi dari waktu berakhir (epoch ms).
+     * dicatat). Judul sesi dikosongkan: tampilan membentuknya dari waktu selesai sesuai bahasa sistem.
      */
     suspend fun recoverOrphanRecordings(
         excludedFileNames: Set<String> = emptySet(),
-        titleFor: (endedAtMs: Long) -> String,
     ): OrphanRecoveryResult {
         val recoveredIds = mutableListOf<Long>()
         var deleted = 0
@@ -105,7 +104,7 @@ class RecordingSessionRepository(
                                 // Mode asal tidak bisa diketahui dari file. PRACTICE dipilih agar
                                 // History membuka Review yang punya pemutar, bukan Studio.
                                 mode = SessionMode.PRACTICE.name,
-                                title = titleFor(endedAt),
+                                title = "",
                                 rawAudioFileName = orphan.name,
                                 sampleRateHz = recovered.sampleRate,
                                 channelCount = recovered.channels,

@@ -1,5 +1,7 @@
 package id.voca.audio.ui.practice
 
+import id.voca.audio.core.text.asString
+import id.voca.audio.core.text.UiText
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -95,7 +97,7 @@ private fun PdfReferenceViewer(file: File) {
     var pageIndex by remember(file.absolutePath) { mutableIntStateOf(0) }
     var pageCount by remember(file.absolutePath) { mutableIntStateOf(0) }
     var pageBitmap by remember(file.absolutePath) { mutableStateOf<Bitmap?>(null) }
-    var errorMessage by remember(file.absolutePath) { mutableStateOf<String?>(null) }
+    var errorMessage by remember(file.absolutePath) { mutableStateOf<UiText?>(null) }
 
     val renderMutex = remember(file.absolutePath) { Mutex() }
 
@@ -108,7 +110,7 @@ private fun PdfReferenceViewer(file: File) {
                             val count = renderer.pageCount
                             pageCount = count
                             if (count <= 0) {
-                                errorMessage = "PDF tidak memiliki halaman."
+                                errorMessage = UiText.of(R.string.reference_pdf_empty)
                                 return@use
                             }
                             val clampedIdx = pageIndex.coerceIn(0, count - 1)
@@ -128,7 +130,7 @@ private fun PdfReferenceViewer(file: File) {
                         }
                     }
                 }.onFailure { err ->
-                    errorMessage = "Gagal merender PDF: ${err.message}"
+                    errorMessage = UiText.of(R.string.reference_pdf_render_failed_fmt, err.message.orEmpty())
                 }
             }
         }
@@ -136,7 +138,7 @@ private fun PdfReferenceViewer(file: File) {
 
     errorMessage?.let { msg ->
         Text(
-            text = msg,
+            text = msg.asString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
@@ -183,7 +185,7 @@ private fun PdfReferenceViewer(file: File) {
 @Composable
 private fun ImageReferenceViewer(file: File) {
     var bitmap by remember(file.absolutePath) { mutableStateOf<Bitmap?>(null) }
-    var errorMessage by remember(file.absolutePath) { mutableStateOf<String?>(null) }
+    var errorMessage by remember(file.absolutePath) { mutableStateOf<UiText?>(null) }
 
     LaunchedEffect(file.absolutePath) {
         withContext(Dispatchers.IO) {
@@ -197,19 +199,19 @@ private fun ImageReferenceViewer(file: File) {
                 }
                 val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
                 BitmapFactory.decodeFile(file.absolutePath, decodeOpts)
-                    ?: error("Format gambar tidak dikenali.")
+                    ?: error("Unrecognized image format")
             }.onSuccess { decoded ->
                 bitmap = decoded
                 errorMessage = null
             }.onFailure { err ->
-                errorMessage = "Gagal memuat gambar: ${err.message}"
+                errorMessage = UiText.of(R.string.reference_image_failed_fmt, err.message.orEmpty())
             }
         }
     }
 
     errorMessage?.let { msg ->
         Text(
-            text = msg,
+            text = msg.asString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
@@ -309,7 +311,7 @@ private fun AudioReferenceViewer(file: File) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = if (isPlaying) "Pause" else "Putar Referensi",
+                    text = stringResource(if (isPlaying) R.string.reference_audio_pause else R.string.reference_audio_play),
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
@@ -326,7 +328,7 @@ private fun AudioReferenceViewer(file: File) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Stop",
+                    text = stringResource(R.string.studio_ab_stop),
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }

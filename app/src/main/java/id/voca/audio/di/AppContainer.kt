@@ -18,9 +18,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Kontainer Dependency Injection manual aplikasi VOCA (tanpa Hilt).
@@ -83,10 +80,7 @@ class AppContainer(context: Context) {
             modelManager.syncWithDisk()
             sessionRepository.recoverOrphanRecordings(
                 excludedFileNames = recordingController.inUseFileNames(),
-            ) { endedAtMs ->
-                val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(endedAtMs))
-                appContext.getString(R.string.session_recovered_title_fmt, stamp)
-            }
+            )
         }
     }
 }
