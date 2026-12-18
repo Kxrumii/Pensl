@@ -1,6 +1,13 @@
 package id.voca.audio.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import id.voca.audio.ui.theme.VocaMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -299,4 +307,89 @@ fun VocaTopBar(
             titleContentColor = MaterialTheme.colorScheme.onBackground,
         ),
     )
+}
+
+/**
+ * Umpan balik tekan: elemen mengecil sedikit selama ditekan. Nilai skala dibaca di fase
+ * gambar, jadi menekan tidak memicu recomposition anak-anaknya.
+ */
+@Composable
+fun Modifier.pressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = VocaMotion.PressedScale,
+): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale = animateFloatAsState(
+        targetValue = if (pressed) pressedScale else 1f,
+        animationSpec = VocaMotion.standard(VocaMotion.Fast),
+        label = "pressScale",
+    )
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
+/**
+ * Baris navigasi penuh lebar tanpa kotak: judul, ringkasan, lalu angka dan panah di kanan.
+ * Angka dan panah yang membuat baris ini terbaca bisa diketuk. Tinggi minimal 72 dp.
+ */
+@Composable
+fun NavRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    count: String? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressedTint = animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = VocaMotion.standard(VocaMotion.Fast),
+        label = "rowTint",
+    )
+    val tint = MaterialTheme.colorScheme.onBackground
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .drawBehind { drawRect(tint.copy(alpha = 0.06f * pressedTint.value)) }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!summary.isNullOrBlank()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (!count.isNullOrBlank()) {
+            NumericText(
+                text = count,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp),
+            )
+        }
+        Icon(
+            painter = painterResource(id = R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp).size(24.dp),
+        )
+    }
 }

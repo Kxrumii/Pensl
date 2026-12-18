@@ -2,6 +2,12 @@ package id.voca.audio.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +21,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.ui.unit.dp
+import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.VocaTokens
+import id.voca.audio.ui.theme.rememberMotionEnabled
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -109,6 +117,9 @@ private val topLevelDestinations = listOf(
     ),
 )
 
+private fun isTabSwitch(from: String?, to: String?): Boolean =
+    topLevelDestinations.any { it.route == from } && topLevelDestinations.any { it.route == to }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VocaNavGraph(
@@ -119,6 +130,7 @@ fun VocaNavGraph(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val showBottomBar = topLevelDestinations.any { it.route == currentDestination?.route }
+    val motionEnabled by rememberMotionEnabled()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -182,6 +194,45 @@ fun VocaNavGraph(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            // Layar anak masuk dari kanan sedikit sambil memudar, layar induk bergeser pelan ke kiri.
+            // Perpindahan antar tab hanya memudar karena tidak ada hubungan induk dan anak.
+            // Predictive back memakai pasangan pop yang sama.
+            enterTransition = {
+                when {
+                    !motionEnabled -> EnterTransition.None
+                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
+                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
+                    else -> slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { it / 6 } +
+                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
+                }
+            },
+            exitTransition = {
+                when {
+                    !motionEnabled -> ExitTransition.None
+                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
+                        fadeOut(VocaMotion.exit())
+                    else -> slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { -it / 10 } +
+                        fadeOut(VocaMotion.exit())
+                }
+            },
+            popEnterTransition = {
+                when {
+                    !motionEnabled -> EnterTransition.None
+                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
+                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
+                    else -> slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { -it / 10 } +
+                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
+                }
+            },
+            popExitTransition = {
+                when {
+                    !motionEnabled -> ExitTransition.None
+                    isTabSwitch(initialState.destination.route, targetState.destination.route) ->
+                        fadeOut(VocaMotion.exit())
+                    else -> slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { it / 6 } +
+                        fadeOut(VocaMotion.exit())
+                }
+            },
         ) {
             composable(route = VocaRoutes.HOME) {
                 HomeScreen(
