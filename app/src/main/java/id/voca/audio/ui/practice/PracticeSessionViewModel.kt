@@ -3,6 +3,7 @@ package id.voca.audio.ui.practice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import id.voca.audio.R
 import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.data.local.BuiltInPresets
 import id.voca.audio.core.data.local.MarkerSource
@@ -53,6 +54,7 @@ class PracticeSessionViewModel(
     private val sessionRepository: RecordingSessionRepository,
     private val audioFileManager: AudioFileManager,
     val recordingController: RecordingSessionController,
+    private val interruptedTooShortNotice: String,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PracticeSessionUiState())
@@ -61,7 +63,11 @@ class PracticeSessionViewModel(
     private var sessionStartMs: Long = 0L
     private var timerOnlyJob: Job? = null
 
+    /** True sejak perekaman dimulai dari layar ini sampai pengguna menghentikan atau membatalkannya. */
+    private var ownsRecording = false
+
     init {
+        observeRecording()
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 val loadedProject = projectRepository.getById(projectId)
@@ -72,6 +78,29 @@ class PracticeSessionViewModel(
                 _uiState.update {
                     it.copy(project = loadedProject, preset = loadedPreset)
                 }
+            }
+        }
+    }
+
+    /**
+     * Menampilkan peringatan service dan galat perekam, dan menyimpan rekaman yang terhenti sendiri
+     * (mis. mikrofon direbut panggilan masuk) supaya bagian yang sudah terekam tidak hilang.
+     */
+    private fun observeRecording() {
+        viewModelScope.launch {
+            recordingController.serviceWarning.collect { warning ->
+                if (warning != null) _uiState.update { it.copy(statusNotice = warning) }
+            }
+        }
+        viewModelScope.launch {
+            var wasRecording = false
+            recordingController.state.collect { capture ->
+                capture.errorMessage?.let { msg -> _uiState.update { it.copy(statusNotice = msg) } }
+                val stoppedByItself = wasRecording && !capture.isRecording && capture.lastRecordedFile != null
+                if (stoppedByItself && ownsRecording) {
+                    stopAndAnalyze(interruptedTooShortNotice)
+                }
+                wasRecording = capture.isRecording
             }
         }
     }
@@ -108,6 +137,7 @@ class PracticeSessionViewModel(
         sessionStartMs = System.currentTimeMillis()
         val rawName = audioFileManager.createNewRawRecordingFileName()
         val targetFile = audioFileManager.resolveRecordingFile(rawName)
+        ownsRecording = true
         recordingController.start(targetFile)
     }
 
@@ -127,6 +157,7 @@ class PracticeSessionViewModel(
     fun stopAndAnalyze(shortRecordingNotice: String) {
         val proj = _uiState.value.project ?: return
         if (_uiState.value.isSavingAnalysis) return
+        ownsRecording = false
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingAnalysis = true) }
@@ -217,6 +248,7 @@ class PracticeSessionViewModel(
     }
 
     fun cancelRecording(onCancelled: () -> Unit) {
+        ownsRecording = false
         viewModelScope.launch {
             recordingController.cancelAndDelete()
             onCancelled()
@@ -244,6 +276,8 @@ class PracticeSessionViewModel(
                         sessionRepository = container.sessionRepository,
                         audioFileManager = container.audioFileManager,
                         recordingController = container.recordingController,
+                        interruptedTooShortNotice =
+                            container.appContext.getString(R.string.recording_interrupted_too_short),
                     ) as T
             }
     }

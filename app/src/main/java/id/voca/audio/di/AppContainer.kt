@@ -1,6 +1,7 @@
 package id.voca.audio.di
 
 import android.content.Context
+import id.voca.audio.R
 import id.voca.audio.core.audio.AudioExporter
 import id.voca.audio.core.audio.MossFormerSpeechDenoiser
 import id.voca.audio.core.audio.RecordingSessionController
@@ -17,12 +18,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Kontainer Dependency Injection manual aplikasi VOCA (tanpa Hilt).
  */
 class AppContainer(context: Context) {
-    private val appContext = context.applicationContext
+    val appContext: Context = context.applicationContext
 
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -77,9 +81,12 @@ class AppContainer(context: Context) {
         applicationScope.launch(Dispatchers.IO) {
             presetRepository.ensureBuiltInPresetsSeeded()
             modelManager.syncWithDisk()
-            sessionRepository.cleanupOrphanRecordingFiles(
-                activeRecordingFileName = recordingController.state.value.activeFile?.name,
-            )
+            sessionRepository.recoverOrphanRecordings(
+                excludedFileNames = recordingController.inUseFileNames(),
+            ) { endedAtMs ->
+                val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(endedAtMs))
+                appContext.getString(R.string.session_recovered_title_fmt, stamp)
+            }
         }
     }
 }

@@ -6,6 +6,8 @@ import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.core.data.local.TimelineMarkerDao
 import id.voca.audio.core.data.local.TimelineMarkerEntity
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.domain.model.AnalysisStatus
+import id.voca.dsp.WavHeader
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
@@ -62,14 +64,72 @@ class RecordingSessionRepository(
         return audioFileManager.findOrphanRecordingFiles(known)
     }
 
-    suspend fun cleanupOrphanRecordingFiles(activeRecordingFileName: String? = null): Int {
-        var deletedCount = 0
+    /**
+     * Memproses WAV yang ada di direktori rekaman tetapi tidak punya sesi, misalnya karena proses
+     * mati saat merekam sebelum sesi tercatat.
+     *
+     * - WAV valid berdurasi minimal [MIN_RECOVERABLE_DURATION_MS]: header diperbaiki dari panjang file
+     *   lalu dibuatkan sesi baru (mode Studio, tanpa proyek, tanpa analisis).
+     * - WAV valid yang lebih pendek, atau berkas yang lebih kecil dari satu header: dihapus.
+     * - Berkas yang bukan WAV PCM 16-bit dikenali: dibiarkan, karena tidak dapat dipastikan aman dihapus.
+     *
+     * [excludedFileNames] memuat berkas yang masih dipakai perekam (aktif atau baru selesai dan belum
+     * dicatat). [titleFor] membentuk judul sesi dari waktu berakhir (epoch ms).
+     */
+    suspend fun recoverOrphanRecordings(
+        excludedFileNames: Set<String> = emptySet(),
+        titleFor: (endedAtMs: Long) -> String,
+    ): OrphanRecoveryResult {
+        val recoveredIds = mutableListOf<Long>()
+        var deleted = 0
+        var skipped = 0
         for (orphan in findOrphanRecordingFiles()) {
-            if (orphan.name == activeRecordingFileName) continue
-            if (audioFileManager.deleteRecordingFileSafely(orphan.name)) {
-                deletedCount++
+            if (orphan.name in excludedFileNames) continue
+
+            if (orphan.length() < WavHeader.HEADER_SIZE_BYTES) {
+                if (audioFileManager.deleteRecordingFileSafely(orphan.name)) deleted++ else skipped++
+                continue
+            }
+            val recovered = runCatching { WavHeader.recoverFromFileLength(orphan) }.getOrNull()
+            when {
+                recovered == null -> skipped++
+                recovered.durationMs < MIN_RECOVERABLE_DURATION_MS -> {
+                    if (audioFileManager.deleteRecordingFileSafely(orphan.name)) deleted++ else skipped++
+                }
+                else -> {
+                    val endedAt = orphan.lastModified()
+                    val id = runCatching {
+                        sessionDao.insert(
+                            RecordingSessionEntity(
+                                projectId = null,
+                                mode = SessionMode.STUDIO_RECORD.name,
+                                title = titleFor(endedAt),
+                                rawAudioFileName = orphan.name,
+                                sampleRateHz = recovered.sampleRate,
+                                channelCount = recovered.channels,
+                                recordedAudioDurationMs = recovered.durationMs,
+                                analysisStatus = AnalysisStatus.PENDING.name,
+                                startedAt = endedAt - recovered.durationMs,
+                                endedAt = endedAt,
+                            ),
+                        )
+                    }.getOrNull()
+                    if (id != null) recoveredIds += id else skipped++
+                }
             }
         }
-        return deletedCount
+        return OrphanRecoveryResult(recoveredSessionIds = recoveredIds, deletedCount = deleted, skippedCount = skipped)
     }
+
+    companion object {
+        const val MIN_RECOVERABLE_DURATION_MS = 1_000L
+    }
+}
+
+data class OrphanRecoveryResult(
+    val recoveredSessionIds: List<Long>,
+    val deletedCount: Int,
+    val skippedCount: Int,
+) {
+    val recoveredCount: Int get() = recoveredSessionIds.size
 }

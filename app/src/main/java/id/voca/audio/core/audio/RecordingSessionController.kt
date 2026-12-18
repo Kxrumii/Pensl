@@ -1,8 +1,12 @@
 package id.voca.audio.core.audio
 
 import android.content.Context
+import id.voca.audio.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
@@ -17,9 +21,32 @@ class RecordingSessionController(
 
     val state: StateFlow<CaptureState> = captureEngine.state
 
+    private val _serviceWarning = MutableStateFlow<String?>(null)
+
+    /**
+     * Pesan untuk pengguna bila foreground service gagal dimulai. Rekaman tetap dijalankan karena
+     * pengguna bisa saja sedang membuka layar, tetapi bisa terhenti di latar belakang.
+     */
+    val serviceWarning: StateFlow<String?> = _serviceWarning.asStateFlow()
+
+    init {
+        scope.launch {
+            MicrophoneRecordingService.startFailures.collect { showServiceWarning() }
+        }
+    }
+
+    /** Nama berkas yang masih dipakai perekam: sedang direkam atau baru selesai dan belum dicatat. */
+    fun inUseFileNames(): Set<String> =
+        setOfNotNull(state.value.activeFile?.name, state.value.lastRecordedFile?.name)
+
     fun start(targetFile: File) {
-        runCatching { MicrophoneRecordingService.start(appContext) }
+        _serviceWarning.value = null
+        MicrophoneRecordingService.start(appContext).onFailure { showServiceWarning() }
         captureEngine.startRecording(targetFile)
+    }
+
+    private fun showServiceWarning() {
+        _serviceWarning.value = appContext.getString(R.string.recording_service_start_failed)
     }
 
     fun pause() {

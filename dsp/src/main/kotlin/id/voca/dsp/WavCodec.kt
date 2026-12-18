@@ -19,10 +19,52 @@ data class WavData(
 )
 
 /**
+ * Hasil pemulihan header WAV yang tidak sempat difinalisasi (mis. proses mati saat merekam).
+ */
+data class RecoveredWav(
+    val sampleRate: Int,
+    val channels: Int,
+    val dataBytes: Long,
+) {
+    val durationMs: Long
+        get() = if (sampleRate <= 0 || channels <= 0) 0L else (dataBytes / (2L * channels)) * 1_000L / sampleRate
+}
+
+/**
  * Streaming RIFF/WAVE header writer and patcher for PCM 16-bit recording.
  */
 object WavHeader {
     const val HEADER_SIZE_BYTES = 44
+
+    /**
+     * Memperbaiki ukuran RIFF dan data dari panjang file untuk WAV PCM 16-bit berheader 44 byte
+     * yang ditulis [writePlaceholder] tetapi tidak pernah diselesaikan oleh [patchSizes].
+     *
+     * Mengembalikan `null` tanpa mengubah file bila isinya bukan WAV PCM 16-bit seperti itu.
+     * Byte sisa yang tidak membentuk satu frame penuh diabaikan.
+     */
+    fun recoverFromFileLength(file: File): RecoveredWav? {
+        if (file.length() < HEADER_SIZE_BYTES) return null
+        val header = ByteArray(HEADER_SIZE_BYTES)
+        RandomAccessFile(file, "r").use { it.readFully(header) }
+
+        fun tag(offset: Int) = String(header, offset, 4, Charsets.US_ASCII)
+        if (tag(0) != "RIFF" || tag(8) != "WAVE" || tag(12) != "fmt " || tag(36) != "data") return null
+
+        val bb = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+        val fmtSize = bb.getInt(16)
+        val audioFormat = bb.getShort(20).toInt() and 0xFFFF
+        val channels = bb.getShort(22).toInt() and 0xFFFF
+        val sampleRate = bb.getInt(24)
+        val bitsPerSample = bb.getShort(34).toInt() and 0xFFFF
+        if (fmtSize != 16 || audioFormat != 1 || bitsPerSample != 16 || channels < 1 || sampleRate <= 0) return null
+
+        val frameBytes = 2L * channels
+        val payload = file.length() - HEADER_SIZE_BYTES
+        val dataBytes = (payload / frameBytes) * frameBytes
+        patchSizes(file, dataBytes)
+        return RecoveredWav(sampleRate = sampleRate, channels = channels, dataBytes = dataBytes)
+    }
 
     fun writePlaceholder(
         output: OutputStream,
