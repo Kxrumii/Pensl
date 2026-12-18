@@ -427,7 +427,7 @@ fun PracticeReviewScreen(
                     .sortedBy { it.timestampMs }
                     .mapIndexed { index, m -> m.id to index + 1 }
                     .toMap()
-                items(markers, key = { it.id }) { marker ->
+                items(markers, key = { it.id }, contentType = { "marker" }) { marker ->
                     MarkerItemRow(
                         marker = marker,
                         sectionNumber = sectionNumberById[marker.id],

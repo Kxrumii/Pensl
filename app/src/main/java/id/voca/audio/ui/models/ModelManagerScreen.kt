@@ -136,7 +136,7 @@ fun ModelManagerScreen(
             }
         }
 
-        items(models, key = { it.spec.model.name }) { item ->
+        items(models, key = { it.spec.model.name }, contentType = { "model" }) { item ->
             ModelItemCard(
                 item = item,
                 onDownloadClick = {

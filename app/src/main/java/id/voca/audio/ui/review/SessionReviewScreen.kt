@@ -135,7 +135,7 @@ fun SessionReviewScreen(
                 }
             }
 
-            items(state.takes, key = { it.id }) { take ->
+            items(state.takes, key = { it.id }, contentType = { "take" }) { take ->
                 TakeCard(take = take, onOpen = { onOpenTake(take.id) })
             }
         }

@@ -222,10 +222,14 @@ fun HistoryScreen(
             }
         } else {
             groups.forEach { (date, entries) ->
-                item(key = "header_$date") {
+                item(key = "header_$date", contentType = "header") {
                     SectionLabel(text = formatDay(date), modifier = Modifier.padding(top = 8.dp))
                 }
-                items(entries, key = { entryKey(it) }) { entry ->
+                items(
+                    entries,
+                    key = { entryKey(it) },
+                    contentType = { if (it is HistoryEntry.Practice) "practice" else "recording" },
+                ) { entry ->
                     when (entry) {
                         is HistoryEntry.Practice -> PracticeCard(
                             entry = entry,
