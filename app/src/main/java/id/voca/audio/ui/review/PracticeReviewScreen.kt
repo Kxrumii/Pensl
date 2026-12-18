@@ -68,6 +68,7 @@ import id.voca.audio.core.data.local.TimelineMarkerEntity
 import id.voca.audio.core.data.local.ValidatedMarkerType
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.theme.VocaMarkerColors
+import id.voca.audio.ui.theme.VocaTokens
 import id.voca.dsp.PracticeAudioAnalyzer
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -480,6 +481,7 @@ private fun WaveformWithMarkersCanvas(
     val barColor = MaterialTheme.colorScheme.primary
     val inactiveBarColor = MaterialTheme.colorScheme.surfaceVariant
     val sectionColor = MaterialTheme.colorScheme.tertiary
+    val darkTheme = VocaTokens.extras.dark
     val playheadColor = MaterialTheme.colorScheme.onSurface
 
     val safeDuration = durationMs.coerceAtLeast(1L).toFloat()
@@ -513,8 +515,8 @@ private fun WaveformWithMarkersCanvas(
         markers.forEach { marker ->
             val mx = ((marker.timestampMs.toFloat() / safeDuration).coerceIn(0f, 1f)) * size.width
             val color = when (marker.type) {
-                ValidatedMarkerType.LONG_PAUSE.name -> VocaMarkerColors.LongPause
-                ValidatedMarkerType.USER_NOTE.name -> VocaMarkerColors.UserNote
+                ValidatedMarkerType.LONG_PAUSE.name -> VocaMarkerColors.longPause(darkTheme)
+                ValidatedMarkerType.USER_NOTE.name -> VocaMarkerColors.userNote(darkTheme)
                 else -> sectionColor
             }
             drawLine(

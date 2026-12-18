@@ -38,6 +38,7 @@ import id.voca.audio.ui.models.ModelManagerScreen
 import id.voca.audio.ui.pages.PageOverviewScreen
 import id.voca.audio.ui.practice.ProjectEditorScreen
 import id.voca.audio.ui.record.RecordStudioHomeScreen
+import id.voca.audio.ui.settings.SettingsScreen
 import id.voca.audio.ui.record.RecordStudioSessionScreen
 import id.voca.audio.ui.review.PracticeReviewScreen
 import id.voca.audio.ui.review.SessionReviewScreen
@@ -49,6 +50,7 @@ object VocaRoutes {
     const val RECORD_STUDIO = "record_studio"
     const val HISTORY = "history"
     const val MODELS = "models"
+    const val SETTINGS = "settings"
 
     // Sub-routes
     const val PRACTICE_PROJECT_EDITOR = "practice_project_editor"
@@ -186,6 +188,18 @@ fun VocaNavGraph(
                         }
                     },
                     onOpenModelManager = {
+                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
+                    },
+                    onOpenSettings = {
+                        navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(route = VocaRoutes.SETTINGS) {
+                SettingsScreen(
+                    repository = container.appearanceRepository,
+                    onBack = { navController.popBackStack() },
+                    onOpenModels = {
                         navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
                     },
                 )

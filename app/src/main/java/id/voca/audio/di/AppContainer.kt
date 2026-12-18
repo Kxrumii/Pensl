@@ -1,6 +1,8 @@
 package id.voca.audio.di
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import id.voca.audio.R
 import id.voca.audio.core.audio.AudioExporter
 import id.voca.audio.core.audio.MossFormerSpeechDenoiser
@@ -17,6 +19,7 @@ import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.core.settings.AppearanceRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +35,14 @@ class AppContainer(context: Context) {
 
     val database: VocaDatabase by lazy { VocaDatabase.build(appContext) }
     val audioFileManager: AudioFileManager by lazy { AudioFileManager(appContext) }
+
+    val appearanceRepository: AppearanceRepository by lazy {
+        AppearanceRepository(
+            PreferenceDataStoreFactory.create(scope = applicationScope) {
+                appContext.preferencesDataStoreFile("appearance")
+            },
+        )
+    }
 
     val presetRepository: PracticePresetRepository by lazy {
         PracticePresetRepository(database.practicePresetDao())
