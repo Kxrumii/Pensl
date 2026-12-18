@@ -1,5 +1,6 @@
 package id.voca.audio.ui.record
 
+import id.voca.audio.core.text.UiText
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -47,7 +48,7 @@ data class RecordStudioUiState(
     val autoPostAiExpander: Boolean = true,
     val isProcessing: Boolean = false,
     val processingReport: ProcessingReport? = null,
-    val statusNotice: String? = null,
+    val statusNotice: UiText? = null,
 )
 
 class RecordStudioSessionViewModel(
@@ -58,10 +59,6 @@ class RecordStudioSessionViewModel(
     private val studioPipeline: StudioProcessingPipeline,
     private val audioExporter: AudioExporter,
     val recordingController: RecordingSessionController,
-    private val interruptedTooShortNotice: String,
-    private val interruptedSavedNotice: String,
-    private val inputTooLongNoticeFormat: String,
-    private val outOfMemoryNotice: String,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecordStudioUiState())
@@ -129,7 +126,10 @@ class RecordStudioSessionViewModel(
             recordingController.state.collect { capture ->
                 val stoppedByItself = wasRecording && !capture.isRecording && capture.lastRecordedFile != null
                 if (stoppedByItself && ownsRecording) {
-                    stopAndSaveRecording(interruptedTooShortNotice, savedNotice = interruptedSavedNotice)
+                    stopAndSaveRecording(
+                        shortRecordingNotice = UiText.of(R.string.recording_interrupted_too_short),
+                        savedNotice = UiText.of(R.string.recording_interrupted_saved),
+                    )
                 }
                 wasRecording = capture.isRecording
             }
@@ -198,7 +198,10 @@ class RecordStudioSessionViewModel(
         }
     }
 
-    fun stopAndSaveRecording(shortRecordingNotice: String, savedNotice: String? = null) {
+    fun stopAndSaveRecording(
+        shortRecordingNotice: UiText = UiText.of(R.string.studio_short_recording_discarded),
+        savedNotice: UiText? = null,
+    ) {
         ownsRecording = false
         viewModelScope.launch {
             val result = recordingController.stop()
@@ -239,7 +242,7 @@ class RecordStudioSessionViewModel(
                     activeSession = entity.copy(id = insertedId),
                     rawFile = result.file,
                     studioFile = null,
-                    statusNotice = savedNotice ?: "Rekaman 48 kHz disimpan. Pilih AI Denoiser & proses Studio.",
+                    statusNotice = savedNotice ?: UiText.of(R.string.studio_recording_saved),
                 )
             }
         }
@@ -310,14 +313,14 @@ class RecordStudioSessionViewModel(
         }
     }
 
-    private fun processingFailureNotice(err: Throwable): String = when (err) {
-        is StudioInputTooLongException -> String.format(
-            inputTooLongNoticeFormat,
+    private fun processingFailureNotice(err: Throwable): UiText = when (err) {
+        is StudioInputTooLongException -> UiText.of(
+            R.string.studio_input_too_long_fmt,
             maxOf(1L, err.actualDurationMs / 60_000L),
             maxOf(1L, err.maxDurationMs / 60_000L),
         )
-        is OutOfMemoryError -> outOfMemoryNotice
-        else -> "Gagal memproses studio: ${err.message}"
+        is OutOfMemoryError -> UiText.of(R.string.studio_out_of_memory)
+        else -> UiText.of(R.string.studio_processing_failed_fmt, err.message ?: "")
     }
 
     fun exportWav(uri: Uri) {
@@ -325,8 +328,8 @@ class RecordStudioSessionViewModel(
         if (!source.exists()) return
         viewModelScope.launch {
             runCatching { audioExporter.exportWav(source, uri) }
-                .onSuccess { _uiState.update { it.copy(statusNotice = "Export WAV berhasil disimpan.") } }
-                .onFailure { err -> _uiState.update { it.copy(statusNotice = "Gagal export WAV: ${err.message}") } }
+                .onSuccess { _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_wav_ok)) } }
+                .onFailure { err -> _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_failed_fmt, "WAV", err.message ?: "")) } }
         }
     }
 
@@ -334,10 +337,10 @@ class RecordStudioSessionViewModel(
         val source = _uiState.value.studioFile ?: _uiState.value.rawFile ?: return
         if (!source.exists()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(statusNotice = "Mengonversi ke M4A…") }
+            _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_m4a_converting)) }
             runCatching { audioExporter.exportM4a(source, uri) }
-                .onSuccess { _uiState.update { it.copy(statusNotice = "Export M4A berhasil disimpan.") } }
-                .onFailure { err -> _uiState.update { it.copy(statusNotice = "Gagal export M4A: ${err.message}") } }
+                .onSuccess { _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_m4a_ok)) } }
+                .onFailure { err -> _uiState.update { it.copy(statusNotice = UiText.of(R.string.studio_export_failed_fmt, "M4A", err.message ?: "")) } }
         }
     }
 
@@ -359,14 +362,6 @@ class RecordStudioSessionViewModel(
                         studioPipeline = container.studioPipeline,
                         audioExporter = container.audioExporter,
                         recordingController = container.recordingController,
-                        interruptedTooShortNotice =
-                            container.appContext.getString(R.string.recording_interrupted_too_short),
-                        interruptedSavedNotice =
-                            container.appContext.getString(R.string.recording_interrupted_saved),
-                        inputTooLongNoticeFormat =
-                            container.appContext.getString(R.string.studio_input_too_long_fmt),
-                        outOfMemoryNotice =
-                            container.appContext.getString(R.string.studio_out_of_memory),
                     ) as T
             }
     }

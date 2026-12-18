@@ -1,5 +1,6 @@
 package id.voca.audio.ui.practice
 
+import id.voca.audio.core.text.asString
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -128,7 +129,7 @@ fun ProjectEditorScreen(
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = msg,
+                            text = msg.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(12.dp),
                         )

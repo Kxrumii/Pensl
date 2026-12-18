@@ -1,5 +1,6 @@
 package id.voca.audio.ui.review
 
+import id.voca.audio.core.text.asString
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -84,7 +85,6 @@ fun PracticeReviewScreen(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val markers by viewModel.markersFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val savedNotice = stringResource(R.string.review_notes_saved)
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -188,7 +188,7 @@ fun PracticeReviewScreen(
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = msg,
+                            text = msg.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(12.dp),
                         )
@@ -432,7 +432,7 @@ fun PracticeReviewScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
-                            Button(onClick = { viewModel.saveEvaluation(savedNotice) }) {
+                            Button(onClick = { viewModel.saveEvaluation() }) {
                                 Text(text = stringResource(R.string.review_save_notes_cta))
                             }
                         }

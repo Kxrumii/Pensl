@@ -155,4 +155,17 @@
     <string name="marker_type_user_note">Catatan Pengguna</string>
     <string name="marker_type_section">Penanda Bagian</string>
     <string name="marker_type_long_pause">Jeda Panjang</string>
+
+    <!-- Pesan status dan error (dulu string literal di ViewModel dan core) -->
+    <string name="recording_init_failed">Perekam audio 48 kHz mono gagal disiapkan.</string>
+    <string name="recording_failed_fmt">Rekaman gagal: %1$s</string>
+    <string name="studio_recording_saved">Rekaman 48 kHz disimpan. Pilih Peredam Noise lalu proses di Studio.</string>
+    <string name="studio_processing_failed_fmt">Studio gagal memproses rekaman: %1$s</string>
+    <string name="studio_export_wav_ok">Ekspor WAV berhasil disimpan.</string>
+    <string name="studio_export_m4a_converting">Mengonversi ke M4A…</string>
+    <string name="studio_export_m4a_ok">Ekspor M4A berhasil disimpan.</string>
+    <string name="studio_export_failed_fmt">Ekspor %1$s gagal: %2$s</string>
+    <string name="project_ref_unsupported">Tipe file referensi tidak didukung. Gunakan PDF, gambar, atau audio.</string>
+    <string name="project_ref_saved_fmt">Referensi disimpan di perangkat: %1$s</string>
+    <string name="project_ref_copy_failed_fmt">Referensi gagal disalin: %1$s</string>
 </resources>

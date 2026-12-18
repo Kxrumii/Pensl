@@ -1,5 +1,7 @@
 package id.voca.audio.core.audio
 
+import id.voca.audio.R
+import id.voca.audio.core.text.UiText
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
@@ -36,7 +38,7 @@ data class CaptureState(
     val activeFile: File? = null,
     val lastRecordedFile: File? = null,
     val lastRecordedBytes: Long = 0L,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     /** True bila sampel yang masuk nol selama beberapa detik (mikrofon dibisukan sistem). */
     val micSilenced: Boolean = false,
 )
@@ -68,7 +70,7 @@ class AudioCaptureEngine(
         if (_state.value.isRecording) return
 
         val (audioRecord, sourceLabel) = createAudioRecord() ?: run {
-            _state.update { it.copy(errorMessage = "Gagal inisialisasi AudioRecord 48 kHz mono.") }
+            _state.update { it.copy(errorMessage = UiText.of(R.string.recording_init_failed)) }
             return
         }
 
@@ -156,7 +158,7 @@ class AudioCaptureEngine(
                     out.flush()
                 }
             } catch (t: Throwable) {
-                _state.update { it.copy(errorMessage = "Rekam gagal: ${t.message}") }
+                _state.update { it.copy(errorMessage = UiText.of(R.string.recording_failed_fmt, t.message ?: t.javaClass.simpleName)) }
             } finally {
                 runCatching {
                     if (audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {

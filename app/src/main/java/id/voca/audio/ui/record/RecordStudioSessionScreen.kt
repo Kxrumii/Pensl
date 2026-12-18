@@ -1,5 +1,6 @@
 package id.voca.audio.ui.record
 
+import id.voca.audio.core.text.asString
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -87,7 +88,6 @@ fun RecordStudioSessionScreen(
     val abState by viewModel.abPlayer.state.collectAsStateWithLifecycle()
 
     var showBackConfirmDialog by remember { mutableStateOf(false) }
-    val shortRecordingNotice = stringResource(R.string.studio_short_recording_discarded)
 
     KeepScreenOn(enabled = captureState.isRecording || uiState.isProcessing)
 
@@ -238,7 +238,7 @@ fun RecordStudioSessionScreen(
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = notice,
+                            text = notice.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(12.dp),
                         )
@@ -283,7 +283,7 @@ fun RecordStudioSessionScreen(
 
                         captureState.errorMessage?.let { err ->
                             Text(
-                                text = err,
+                                text = err.asString(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
@@ -338,7 +338,7 @@ fun RecordStudioSessionScreen(
                                 }
 
                                 Button(
-                                    onClick = { viewModel.stopAndSaveRecording(shortRecordingNotice) },
+                                    onClick = { viewModel.stopAndSaveRecording() },
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_stop),
