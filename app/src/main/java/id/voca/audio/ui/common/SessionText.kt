@@ -16,6 +16,10 @@ import java.util.Locale
  */
 fun RecordingSessionEntity.displayTitle(context: Context): String {
     if (title.isNotBlank()) return title
+    // Take dari sesi latihan: "Take N", dirender dari urutannya.
+    if (mode == SessionMode.PRACTICE.name && takeIndex != null) {
+        return context.getString(R.string.session_review_take_fmt, takeIndex)
+    }
     val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(endedAt))
     val resId = if (mode == SessionMode.STUDIO_RECORD.name) {
         R.string.session_title_studio_fmt

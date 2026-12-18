@@ -69,6 +69,20 @@
     <string name="studio_ab_studio">Studio</string>
     <string name="studio_export_wav">Export .WAV</string>
     <string name="studio_export_m4a">Export .M4A</string>
+    <string name="history_search_label">Search by title or project</string>
+    <string name="history_project_all">All projects</string>
+    <plurals name="history_summary_fmt">
+        <item quantity="one">%1$d session · %2$s total</item>
+        <item quantity="other">%1$d sessions · %2$s total</item>
+    </plurals>
+    <plurals name="history_practice_meta_fmt">
+        <item quantity="one">%1$s · %2$d take · %3$s</item>
+        <item quantity="other">%1$s · %2$d takes · %3$s</item>
+    </plurals>
+    <string name="history_no_results">Nothing matches the current filters.</string>
+    <string name="history_practice_untitled">Practice session</string>
+    <string name="history_practice_no_takes_fmt">%1$s · no recording</string>
+    <string name="history_delete_practice_body">The session, all of its takes, and their local audio files will be permanently deleted from this device.</string>
     <string name="history_delete_title">Delete Recorded Session?</string>
     <string name="history_delete_body">The session and its local audio files will be permanently deleted from this device.</string>
     <string name="history_delete_confirm">Delete</string>
