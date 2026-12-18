@@ -62,6 +62,12 @@ fun NoiseReductionSettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            NavRow(
+                title = stringResource(R.string.settings_nr_manage),
+                summary = stringResource(R.string.settings_nr_models_desc),
+                onClick = onOpenModels,
+            )
+            SettingsDivider()
             Text(
                 text = stringResource(R.string.settings_nr_default_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -79,11 +85,6 @@ fun NoiseReductionSettingsScreen(
                     onSelect = { scope.launch { preferences.setDefaultModel(model) } },
                 )
             }
-            NavRow(
-                title = stringResource(R.string.settings_nr_manage),
-                summary = stringResource(R.string.settings_nr_models_desc),
-                onClick = onOpenModels,
-            )
         }
     }
 }

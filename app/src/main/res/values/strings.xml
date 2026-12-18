@@ -12,7 +12,6 @@
 
     <string name="models_title">Noise Reduction models</string>
     <string name="models_subtitle" tools:ignore="PluralsCandidate">Download only the models you need to keep the app small. Audio processing runs 100% offline.</string>
-    <string name="models_device_spec_fmt" tools:ignore="PluralsCandidate">Device: %1$.1f GB RAM · %2$d CPU cores · %3$s</string>
     <string name="models_status_ready">Ready to use</string>
     <string name="models_status_not_downloaded">Not downloaded</string>
     <string name="models_status_downloading">Downloading… %1$d%%</string>
@@ -59,7 +58,7 @@
     <string name="history_practice_untitled">Practice session</string>
     <string name="history_practice_no_takes_fmt">%1$s · no recording</string>
     <string name="history_delete_practice_body">The session, all of its takes, and their local audio files will be permanently deleted from this device.</string>
-    <string name="history_delete_title">Delete Recorded Session?</string>
+    <string name="history_delete_title">Delete this recording?</string>
     <string name="history_delete_body">The session and its local audio files will be permanently deleted from this device.</string>
     <string name="history_delete_confirm">Delete</string>
 
@@ -117,7 +116,6 @@
 
     <!-- Status and error messages -->
     <string name="recording_init_failed">The recorder could not be started. Close other apps that use the microphone and try again.</string>
-    <string name="studio_recording_saved">Recording saved.</string>
     <string name="studio_export_wav_ok">WAV export saved.</string>
     <string name="studio_export_m4a_converting">Converting to M4A…</string>
     <string name="studio_export_m4a_ok">M4A export saved.</string>
@@ -153,11 +151,11 @@
     <string name="model_warn_device_fmt">Device specs: %1$.1f GB RAM, %2$d CPU cores (%3$s).</string>
     <string name="models_error_checksum">The downloaded model file is damaged. Try downloading again.</string>
     <string name="models_error_save">The model could not be saved on the device.</string>
-    <string name="session_title_studio_fmt">Studio recording %1$s</string>
+    <string name="session_title_studio_fmt">Recording %1$s</string>
 
     <!-- Sessions, presets, and markers (automatic text is rendered from code/type, not stored) -->
     <string name="history_mode_practice">Practice Mode</string>
-    <string name="history_mode_record">Record Mode</string>
+    <string name="history_mode_record">Recording</string>
     <string name="history_meta_fmt">%1$s · %2$s</string>
     <string name="preset_presentation_name">Presentation</string>
     <string name="preset_presentation_desc">Practice presentations or thesis defenses with a target timer, script, reference material, and recording.</string>
@@ -352,8 +350,6 @@
     <string name="record_stage_result_title">Result</string>
     <string name="record_player_play">Play</string>
     <string name="record_player_pause">Pause</string>
-    <string name="record_player_back5">Back 5 seconds</string>
-    <string name="record_player_forward5">Forward 5 seconds</string>
     <string name="record_waveform_desc">Playback position</string>
     <string name="record_waveform_state_fmt">%1$s of %2$s</string>
     <string name="enhance_intro">Choose how to improve this recording. The original is always kept.</string>
@@ -404,4 +400,6 @@
     <string name="recording_failed">Recording failed. Try again.</string>
     <string name="models_error_download">Download failed. Check your connection and try again.</string>
     <string name="workspace_edit_done">Done</string>
+    <string name="record_player_back10">Back 10 seconds</string>
+    <string name="record_player_forward10">Forward 10 seconds</string>
 </resources>

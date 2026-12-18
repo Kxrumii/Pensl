@@ -121,6 +121,7 @@ class RecordStudioSessionViewModel(
                         runCatching { DenoiserModel.valueOf(id) }.getOrNull()
                     }
                     val loadedMode = modeOf(
+                        hasResult = loadedStudio != null,
                         modelId = loaded.appliedDenoiserModelId,
                         dspPreset = loaded.appliedDspPreset,
                         noDspMarker = StudioProcessingCoordinator.DSP_NONE,
@@ -338,7 +339,7 @@ class RecordStudioSessionViewModel(
                     activeSession = entity.copy(id = insertedId),
                     rawFile = result.file,
                     studioFile = null,
-                    statusNotice = savedNotice ?: UiText.of(R.string.studio_recording_saved),
+                    statusNotice = savedNotice,
                 )
             }
         }

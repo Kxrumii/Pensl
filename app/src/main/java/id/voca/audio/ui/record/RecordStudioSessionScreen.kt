@@ -417,13 +417,6 @@ private fun RecordingPhase(viewModel: RecordStudioSessionViewModel) {
             color = VocaTokens.extras.recordText,
         )
         NumericText(text = formatClock(capture.elapsedMs), style = MaterialTheme.typography.displayMedium)
-        if (capture.audioSourceLabel.isNotBlank()) {
-            Text(
-                text = capture.audioSourceLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         Spacer(Modifier.height(24.dp))
         val levelDesc = stringResource(R.string.pb_level_desc)
         LevelMeter(

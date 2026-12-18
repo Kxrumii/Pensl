@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import id.voca.audio.R
@@ -338,6 +339,9 @@ fun Modifier.pressScale(
  * Baris navigasi penuh lebar tanpa kotak: judul, ringkasan, lalu angka dan panah di kanan.
  * Angka dan panah yang membuat baris ini terbaca bisa diketuk. Tinggi minimal 72 dp.
  */
+/** Skala font sistem di atas ini dianggap teks besar: tata letak dipadatkan dan angka pindah ke bawah judul. */
+const val LargeFontScale = 1.3f
+
 @Composable
 fun NavRow(
     title: String,
@@ -354,6 +358,8 @@ fun NavRow(
         label = "rowTint",
     )
     val tint = MaterialTheme.colorScheme.onBackground
+    // Pada teks besar, angka di kanan menyempitkan judul sampai terpotong, jadi angka dipindah ke bawah judul.
+    val stackCount = LocalDensity.current.fontScale > LargeFontScale
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -368,7 +374,7 @@ fun NavRow(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+                maxLines = if (stackCount) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!summary.isNullOrBlank()) {
@@ -376,12 +382,19 @@ fun NavRow(
                     text = summary,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = if (stackCount) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (stackCount && !count.isNullOrBlank()) {
+                NumericText(
+                    text = count,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        if (!count.isNullOrBlank()) {
+        if (!stackCount && !count.isNullOrBlank()) {
             NumericText(
                 text = count,
                 style = MaterialTheme.typography.titleMedium,

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,7 @@ import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.components.LargeFontScale
 import id.voca.audio.ui.components.NavRow
 import id.voca.audio.ui.components.RecordHeroButton
 import id.voca.audio.ui.components.VocaPanel
@@ -70,7 +72,8 @@ fun HomeScreen(
     }.collectAsStateWithLifecycle(initialValue = 0)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val compact = maxHeight < CompactHeight
+        // Teks besar membuat isi lebih tinggi dari layar, jadi tampilan ringkas yang bisa di-scroll dipakai.
+        val compact = maxHeight < CompactHeight || LocalDensity.current.fontScale > LargeFontScale
         val scroll = rememberScrollState()
         Column(
             modifier = Modifier
