@@ -1,18 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">VOCA</string>
 
-    <string name="nav_practice">Practice</string>
     <string name="nav_record">Record</string>
     <string name="nav_history">History</string>
-    <string name="nav_models">Noise Reduction</string>
 
-    <string name="practice_title">Practice Mode</string>
-    <string name="practice_subtitle">Pick a practice preset or continue a project with your material.</string>
-    <string name="practice_presets_section">Practice Presets</string>
     <string name="practice_projects_section">Practice Projects</string>
     <string name="practice_projects_empty">No practice projects yet. Tap Create Project to add your practice material.</string>
-    <string name="practice_preset_builtin">Built-in</string>
-    <string name="practice_preset_custom">Custom</string>
 
     <string name="record_title">Record Studio</string>
     <string name="record_subtitle">Offline 48 kHz recording with Noise Reduction, Studio effects, and export.</string>
@@ -80,23 +73,14 @@
     <string name="history_delete_body">The session and its local audio files will be permanently deleted from this device.</string>
     <string name="history_delete_confirm">Delete</string>
 
-    <string name="practice_create_preset">Create Custom Preset</string>
     <string name="practice_create_project">Create Project</string>
     <string name="practice_start_session">Start Practice</string>
     <string name="practice_edit_project">Edit Project</string>
-    <string name="practice_preset_dialog_title">Custom Practice Preset</string>
-    <string name="practice_preset_name_label">Preset Name</string>
-    <string name="practice_preset_desc_label">Description (optional)</string>
-    <string name="practice_preset_target_label">Default Target Duration (seconds)</string>
-    <string name="practice_preset_save">Save Preset</string>
-    <string name="practice_preset_delete_title">Delete Custom Preset?</string>
-    <string name="practice_preset_delete_body">This custom preset will be deleted. Existing projects are not affected.</string>
 
     <string name="project_editor_new_title">New Practice Project</string>
     <string name="project_editor_edit_title">Edit Practice Project</string>
     <string name="project_title_label">Project Title</string>
     <string name="project_desc_label">Description (optional)</string>
-    <string name="project_preset_label">Choose Preset</string>
     <string name="project_target_min_label">Minutes</string>
     <string name="project_target_sec_label">Seconds</string>
     <string name="project_save_cta">Save Project</string>
@@ -206,16 +190,7 @@
     <string name="preset_voice_acting_desc">Practice voice acting scripts with a timer, script text, audio or image references, and recording.</string>
     <string name="preset_singing_name">Singing</string>
     <string name="preset_singing_desc">Practice vocals with lyrics, music or sheet references, and a record option for Studio.</string>
-    <string name="preset_toggle_timer">Target Timer</string>
-    <string name="preset_toggle_text">Text View</string>
-    <string name="preset_toggle_reference">Reference View</string>
-    <string name="preset_toggle_record">Record While Practicing</string>
-    <string name="chip_timer_fmt">Timer (%1$s)</string>
-    <string name="chip_text">Text</string>
-    <string name="chip_reference">Reference</string>
-    <string name="chip_record_48k">Record 48 kHz</string>
     <string name="project_target_fmt">Target %1$s</string>
-    <string name="project_ref_fmt">Ref: %1$s</string>
     <string name="reference_type_none">No reference</string>
     <string name="reference_type_pdf">PDF</string>
     <string name="reference_type_image">Image</string>
@@ -325,4 +300,13 @@
     <string name="take_open">Open</string>
     <string name="workspace_delete_tool_body">This tool and its copied file (if any) will be deleted.</string>
     <string name="project_hint_pages">Scripts and reference files are added as tools on the project\'s pages (Text, PDF, Image, Audio), from Pages on the project card.</string>
+    <string name="nav_home">Home</string>
+    <string name="home_title">VOCA</string>
+    <string name="home_subtitle">Practice with your own material, or just record.</string>
+    <string name="home_continue">Continue</string>
+    <string name="home_quick_record">Quick Record</string>
+    <string name="home_record_studio">Record Studio</string>
+    <string name="home_noise_title">Noise Reduction packs</string>
+    <string name="home_noise_status_fmt">%1$d of %2$d packs ready on this device</string>
+    <string name="home_noise_manage">Manage</string>
 </resources>

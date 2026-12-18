@@ -2,11 +2,15 @@ package id.voca.audio.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -29,9 +33,9 @@ import id.voca.audio.R
 import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.history.HistoryScreen
+import id.voca.audio.ui.home.HomeScreen
 import id.voca.audio.ui.models.ModelManagerScreen
 import id.voca.audio.ui.pages.PageOverviewScreen
-import id.voca.audio.ui.practice.PracticeHomeScreen
 import id.voca.audio.ui.practice.ProjectEditorScreen
 import id.voca.audio.ui.record.RecordStudioHomeScreen
 import id.voca.audio.ui.record.RecordStudioSessionScreen
@@ -39,8 +43,8 @@ import id.voca.audio.ui.review.PracticeReviewScreen
 import id.voca.audio.ui.workspace.WorkspaceScreen
 
 object VocaRoutes {
-    // Top-level tabs (2 Mode Utama + Riwayat + Model AI)
-    const val PRACTICE_HOME = "practice_home"
+    // Tab utama: Home, Studio, dan Riwayat. Paket Peredam Noise (MODELS) dibuka dari Home dan Studio.
+    const val HOME = "home"
     const val RECORD_STUDIO = "record_studio"
     const val HISTORY = "history"
     const val MODELS = "models"
@@ -77,9 +81,9 @@ private data class TopLevelDestination(
 
 private val topLevelDestinations = listOf(
     TopLevelDestination(
-        route = VocaRoutes.PRACTICE_HOME,
-        labelRes = R.string.nav_practice,
-        iconRes = R.drawable.ic_practice,
+        route = VocaRoutes.HOME,
+        labelRes = R.string.nav_home,
+        iconRes = R.drawable.ic_home,
     ),
     TopLevelDestination(
         route = VocaRoutes.RECORD_STUDIO,
@@ -91,13 +95,9 @@ private val topLevelDestinations = listOf(
         labelRes = R.string.nav_history,
         iconRes = R.drawable.ic_history,
     ),
-    TopLevelDestination(
-        route = VocaRoutes.MODELS,
-        labelRes = R.string.nav_models,
-        iconRes = R.drawable.ic_tune,
-    ),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VocaNavGraph(
     container: AppContainer,
@@ -144,15 +144,16 @@ fun VocaNavGraph(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = VocaRoutes.PRACTICE_HOME,
+            startDestination = VocaRoutes.HOME,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            composable(route = VocaRoutes.PRACTICE_HOME) {
-                PracticeHomeScreen(
-                    presetRepository = container.presetRepository,
+            composable(route = VocaRoutes.HOME) {
+                HomeScreen(
                     projectRepository = container.projectRepository,
+                    sessionRepository = container.practiceSessionRepository,
+                    modelManager = container.modelManager,
                     onCreateProject = {
                         navController.navigate(VocaRoutes.practiceProjectEditor(0L))
                     },
@@ -164,6 +165,19 @@ fun VocaNavGraph(
                     },
                     onOpenPages = { projectId ->
                         navController.navigate(VocaRoutes.projectPages(projectId))
+                    },
+                    onQuickRecord = {
+                        navController.navigate(VocaRoutes.recordSessionStudio(0L))
+                    },
+                    onOpenStudio = {
+                        navController.navigate(VocaRoutes.RECORD_STUDIO) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onOpenModelManager = {
+                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
                     },
                 )
             }
@@ -178,13 +192,7 @@ fun VocaNavGraph(
                         navController.navigate(VocaRoutes.recordSessionStudio(sessionId))
                     },
                     onOpenModelManager = {
-                        navController.navigate(VocaRoutes.MODELS) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true }
                     },
                 )
             }
@@ -202,12 +210,27 @@ fun VocaNavGraph(
                 )
             }
             composable(route = VocaRoutes.MODELS) {
-                ModelManagerScreen(
-                    modelManager = container.modelManager,
-                    audioFileManager = container.audioFileManager,
-                    sessionRepository = container.sessionRepository,
-                    recordingController = container.recordingController,
-                )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    TopAppBar(
+                        windowInsets = WindowInsets(0),
+                        title = { Text(stringResource(R.string.models_title)) },
+                        navigationIcon = {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_arrow_back),
+                                    contentDescription = stringResource(R.string.studio_back_desc),
+                                )
+                            }
+                        },
+                    )
+                    ModelManagerScreen(
+                        modelManager = container.modelManager,
+                        audioFileManager = container.audioFileManager,
+                        sessionRepository = container.sessionRepository,
+                        recordingController = container.recordingController,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
             composable(
                 route = VocaRoutes.PRACTICE_PROJECT_EDITOR_PATTERN,
