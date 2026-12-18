@@ -10,7 +10,7 @@ Draf isian Data Safety dan App Content, disusun dari merged manifest dan kode di
 | Apakah semua data pengguna dienkripsi saat transit? | Tidak berlaku | Tidak ada data pengguna yang dikirim. Unduhan paket Peredam Noise memakai HTTPS. |
 | Apakah pengguna bisa meminta data dihapus? | Tidak berlaku | Tidak ada akun dan tidak ada data di server. Data lokal bisa dihapus dari dalam aplikasi atau lewat Clear Storage. |
 
-Catatan: GitHub dan Hugging Face yang menyajikan unduhan paket dapat mencatat alamat IP permintaan. Itu terjadi di layanan mereka, bukan data yang dikumpulkan VOCA, dan dijelaskan di privacy policy bagian Data dan Izin.
+Catatan: GitHub yang menyajikan unduhan paket (GitHub Releases) dapat mencatat alamat IP permintaan. Itu terjadi di layanan mereka, bukan data yang dikumpulkan VOCA, dan dijelaskan di privacy policy bagian Data dan Izin.
 
 ## App Content
 
