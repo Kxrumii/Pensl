@@ -1,0 +1,112 @@
+package id.voca.dsp
+
+enum class StudioPreset(
+    val displayName: String,
+    val description: String,
+    val hpfHz: Double,
+    val lowBand: EqBandConfig,
+    val midBand: EqBandConfig,
+    val highBand: EqBandConfig,
+    val expanderConfig: ExpanderConfig,
+    val deEsserConfig: DeEsserConfig,
+    val compressorConfig: CompressorConfig,
+    val targetLufs: Double = -16.0,
+    val limiterCeilingDb: Double = -1.0,
+) {
+    NATURAL_CLEAN(
+        displayName = "Natural Clean",
+        description = "Transparan, bersihkan gemuruh & boxiness ringan",
+        hpfHz = 85.0,
+        lowBand = EqBandConfig(EqBandType.LOW_SHELF, frequencyHz = 150.0, gainDb = 0.0),
+        midBand = EqBandConfig(EqBandType.PEAKING, frequencyHz = 320.0, gainDb = -1.5, q = 1.2),
+        highBand = EqBandConfig(EqBandType.HIGH_SHELF, frequencyHz = 6000.0, gainDb = 1.0),
+        expanderConfig = ExpanderConfig(
+            enabled = true,
+            thresholdDb = -46.0,
+            ratio = 2.0,
+            maxRangeDb = 12.0,
+        ),
+        deEsserConfig = DeEsserConfig(
+            enabled = true,
+            centerFreqHz = 6500.0,
+            thresholdDb = -21.0,
+            maxReductionDb = 4.5,
+        ),
+        compressorConfig = CompressorConfig(
+            thresholdDb = -18.0,
+            ratio = 2.2,
+            kneeDb = 6.0,
+            attackMs = 12.0,
+            releaseMs = 120.0,
+        ),
+    ),
+    PODCAST_WARM(
+        displayName = "Podcast Warm",
+        description = "Hangat & penuh di low-end, kontrol dinamika mantap",
+        hpfHz = 80.0,
+        lowBand = EqBandConfig(EqBandType.LOW_SHELF, frequencyHz = 160.0, gainDb = 3.0),
+        midBand = EqBandConfig(EqBandType.PEAKING, frequencyHz = 400.0, gainDb = -2.5, q = 1.4),
+        highBand = EqBandConfig(EqBandType.HIGH_SHELF, frequencyHz = 5500.0, gainDb = 1.5),
+        expanderConfig = ExpanderConfig(
+            enabled = true,
+            thresholdDb = -44.0,
+            ratio = 2.4,
+            maxRangeDb = 14.0,
+        ),
+        deEsserConfig = DeEsserConfig(
+            enabled = true,
+            centerFreqHz = 6500.0,
+            thresholdDb = -22.0,
+            maxReductionDb = 5.5,
+        ),
+        compressorConfig = CompressorConfig(
+            thresholdDb = -20.0,
+            ratio = 3.0,
+            kneeDb = 6.0,
+            attackMs = 10.0,
+            releaseMs = 140.0,
+        ),
+    ),
+    VOICEOVER_CRISP(
+        displayName = "Voiceover Crisp",
+        description = "Artikulasi tajam & present, cocok narasi/VO",
+        hpfHz = 100.0,
+        lowBand = EqBandConfig(EqBandType.LOW_SHELF, frequencyHz = 180.0, gainDb = 1.0),
+        midBand = EqBandConfig(EqBandType.PEAKING, frequencyHz = 350.0, gainDb = -3.0, q = 1.5),
+        highBand = EqBandConfig(EqBandType.HIGH_SHELF, frequencyHz = 4500.0, gainDb = 3.5),
+        expanderConfig = ExpanderConfig(
+            enabled = true,
+            thresholdDb = -42.0,
+            ratio = 2.6,
+            maxRangeDb = 16.0,
+        ),
+        deEsserConfig = DeEsserConfig(
+            enabled = true,
+            centerFreqHz = 6800.0,
+            thresholdDb = -23.0,
+            maxReductionDb = 7.0,
+        ),
+        compressorConfig = CompressorConfig(
+            thresholdDb = -22.0,
+            ratio = 3.5,
+            kneeDb = 6.0,
+            attackMs = 6.0,
+            releaseMs = 100.0,
+        ),
+    );
+
+    fun toDspConfig(): StudioDspConfig = StudioDspConfig(
+        hpfEnabled = true,
+        hpfCutoffHz = hpfHz,
+        expander = expanderConfig,
+        eqEnabled = true,
+        lowBand = lowBand,
+        midBand = midBand,
+        highBand = highBand,
+        deEsser = deEsserConfig,
+        compressorEnabled = true,
+        compressor = compressorConfig,
+        targetLufs = targetLufs,
+        limiterCeilingDb = limiterCeilingDb,
+    )
+}

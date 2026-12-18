@@ -1,0 +1,320 @@
+package id.voca.audio.ui.record
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import id.voca.audio.core.audio.AudioExporter
+import id.voca.audio.core.audio.DenoiseOptions
+import id.voca.audio.core.audio.DenoiserModel
+import id.voca.audio.core.audio.ProcessingReport
+import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.audio.StudioProcessingPipeline
+import id.voca.audio.core.audio.SyncedAbAudioPlayer
+import id.voca.audio.core.audio.model.AiModelManager
+import id.voca.audio.core.data.local.ModelDownloadStatus
+import id.voca.audio.core.data.local.RecordingSessionEntity
+import id.voca.audio.core.data.local.SessionMode
+import id.voca.audio.core.data.repository.RecordingSessionRepository
+import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.di.AppContainer
+import id.voca.audio.domain.model.AnalysisStatus
+import id.voca.dsp.PracticeAudioAnalyzer
+import id.voca.dsp.StudioPreset
+import id.voca.dsp.WavCodec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class RecordStudioUiState(
+    val activeSession: RecordingSessionEntity? = null,
+    val rawFile: File? = null,
+    val studioFile: File? = null,
+    val selectedModel: DenoiserModel? = null,
+    val attenuationLimitDb: Float = 30f,
+    val wetMix: Float = 1.0f,
+    val selectedPreset: StudioPreset = StudioPreset.NATURAL_CLEAN,
+    val autoPostAiExpander: Boolean = true,
+    val isProcessing: Boolean = false,
+    val processingReport: ProcessingReport? = null,
+    val statusNotice: String? = null,
+)
+
+class RecordStudioSessionViewModel(
+    private val sessionId: Long,
+    private val sessionRepository: RecordingSessionRepository,
+    private val audioFileManager: AudioFileManager,
+    private val modelManager: AiModelManager,
+    private val studioPipeline: StudioProcessingPipeline,
+    private val audioExporter: AudioExporter,
+    val recordingController: RecordingSessionController,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(RecordStudioUiState())
+    val uiState: StateFlow<RecordStudioUiState> = _uiState.asStateFlow()
+
+    val abPlayer = SyncedAbAudioPlayer(viewModelScope)
+    val modelsFlow = modelManager.observeModels()
+
+    private var recordingStartMs: Long = 0L
+
+    init {
+        if (sessionId > 0L) {
+            viewModelScope.launch {
+                val loaded = withContext(Dispatchers.IO) { sessionRepository.getById(sessionId) }
+                if (loaded != null) {
+                    val loadedRaw = audioFileManager.resolveRecordingFile(loaded.rawAudioFileName)
+                        .takeIf { it.exists() }
+                    val loadedStudio = loaded.studioAudioFileName?.let {
+                        audioFileManager.resolveRecordingFile(it)
+                    }?.takeIf { it.exists() }
+
+                    val loadedModel = loaded.appliedDenoiserModelId?.let { id ->
+                        runCatching { DenoiserModel.valueOf(id) }.getOrNull()
+                    }
+                    val loadedPreset = loaded.appliedDspPreset?.let { presetName ->
+                        runCatching { StudioPreset.valueOf(presetName) }.getOrDefault(StudioPreset.NATURAL_CLEAN)
+                    } ?: StudioPreset.NATURAL_CLEAN
+
+                    if (loadedRaw != null && loadedStudio != null) {
+                        withContext(Dispatchers.IO) {
+                            runCatching { abPlayer.load(loadedRaw, loadedStudio) }
+                        }
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            activeSession = loaded,
+                            rawFile = loadedRaw,
+                            studioFile = loadedStudio,
+                            selectedModel = loadedModel,
+                            selectedPreset = loadedPreset,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun syncReadyModels(readyModels: List<DenoiserModel>) {
+        _uiState.update { state ->
+            val current = state.selectedModel
+            when {
+                current == null && readyModels.isNotEmpty() && state.activeSession?.appliedDenoiserModelId == null -> {
+                    val preferred = if (DenoiserModel.DPDFNET2_48K in readyModels) {
+                        DenoiserModel.DPDFNET2_48K
+                    } else {
+                        readyModels.first()
+                    }
+                    state.copy(selectedModel = preferred)
+                }
+                current != null && current !in readyModels -> state.copy(selectedModel = null)
+                else -> state
+            }
+        }
+    }
+
+    fun selectModel(model: DenoiserModel?) {
+        _uiState.update { it.copy(selectedModel = model) }
+    }
+
+    fun updateAttenuationLimit(db: Float) {
+        _uiState.update { it.copy(attenuationLimitDb = db) }
+    }
+
+    fun updateWetMix(mix: Float) {
+        _uiState.update { it.copy(wetMix = mix) }
+    }
+
+    fun selectPreset(preset: StudioPreset) {
+        _uiState.update { it.copy(selectedPreset = preset) }
+    }
+
+    fun setAutoPostAiExpander(enabled: Boolean) {
+        _uiState.update { it.copy(autoPostAiExpander = enabled) }
+    }
+
+    fun startRecording() {
+        abPlayer.stop()
+        _uiState.update {
+            it.copy(
+                studioFile = null,
+                processingReport = null,
+                statusNotice = null,
+            )
+        }
+        recordingStartMs = System.currentTimeMillis()
+        val fileName = audioFileManager.createNewRawRecordingFileName()
+        val target = audioFileManager.resolveRecordingFile(fileName)
+        recordingController.start(target)
+    }
+
+    fun togglePauseResume() {
+        if (recordingController.state.value.isPaused) {
+            recordingController.resume()
+        } else {
+            recordingController.pause()
+        }
+    }
+
+    fun stopAndSaveRecording(shortRecordingNotice: String) {
+        viewModelScope.launch {
+            val result = recordingController.stop()
+            if (result == null || result.durationMs < 1_000L) {
+                result?.file?.delete()
+                _uiState.update { it.copy(statusNotice = shortRecordingNotice) }
+                return@launch
+            }
+
+            val endedAt = System.currentTimeMillis()
+            val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(endedAt))
+            val analysis = withContext(Dispatchers.Default) {
+                runCatching {
+                    val wav = WavCodec.readMono16Bit(result.file)
+                    PracticeAudioAnalyzer.analyze(wav.samples, wav.sampleRate)
+                }.getOrNull()
+            }
+
+            val entity = RecordingSessionEntity(
+                projectId = null,
+                mode = SessionMode.STUDIO_RECORD.name,
+                title = "Rekaman Studio $stamp",
+                rawAudioFileName = result.file.name,
+                studioAudioFileName = null,
+                sampleRateHz = result.sampleRateHz,
+                channelCount = 1,
+                recordedAudioDurationMs = result.durationMs,
+                activeSpeakingDurationMs = analysis?.activeSpeakingDurationMs,
+                pauseRatio = analysis?.pauseRatio,
+                waveformPeaksCsv = analysis?.let { PracticeAudioAnalyzer.peaksToCsv(it.waveformPeaks) },
+                analysisStatus = if (analysis != null) AnalysisStatus.COMPLETED.name else AnalysisStatus.FAILED.name,
+                startedAt = recordingStartMs.takeIf { it > 0L } ?: (endedAt - result.durationMs),
+                endedAt = endedAt,
+            )
+            val insertedId = withContext(Dispatchers.IO) { sessionRepository.insertSession(entity) }
+            _uiState.update {
+                it.copy(
+                    activeSession = entity.copy(id = insertedId),
+                    rawFile = result.file,
+                    studioFile = null,
+                    statusNotice = "Rekaman 48 kHz disimpan. Pilih AI Denoiser & proses Studio.",
+                )
+            }
+        }
+    }
+
+    fun cancelRecording(onCancelled: () -> Unit) {
+        viewModelScope.launch {
+            recordingController.cancelAndDelete()
+            onCancelled()
+        }
+    }
+
+    fun processStudioAudio() {
+        val state = _uiState.value
+        val targetRaw = state.rawFile ?: return
+        if (!targetRaw.exists() || state.isProcessing) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessing = true, statusNotice = null) }
+            abPlayer.stop()
+            runCatching {
+                val denoiseOpts = state.selectedModel?.let {
+                    DenoiseOptions(
+                        model = it,
+                        attenuationLimitDb = state.attenuationLimitDb,
+                        wetMix = state.wetMix,
+                    )
+                }
+                val report = studioPipeline.processRecording(
+                    rawWavFile = targetRaw,
+                    preset = state.selectedPreset,
+                    dspConfig = state.selectedPreset.toDspConfig(),
+                    denoiseOptions = denoiseOpts,
+                    autoPostAiExpander = state.autoPostAiExpander,
+                )
+                withContext(Dispatchers.IO) {
+                    abPlayer.load(targetRaw, report.studioFile)
+                }
+                state.activeSession?.let { current ->
+                    val updated = current.copy(
+                        studioAudioFileName = report.studioFile.name,
+                        appliedDenoiserModelId = if (report.aiDenoiserUsed) state.selectedModel?.name else null,
+                        appliedDspPreset = state.selectedPreset.name,
+                        outputLufs = report.outputLufs,
+                        peakAfterLimitDb = report.peakAfterLimitDb,
+                    )
+                    withContext(Dispatchers.IO) { sessionRepository.updateSession(updated) }
+                    updated
+                } to report
+            }.onSuccess { (updatedSession, report) ->
+                _uiState.update {
+                    it.copy(
+                        activeSession = updatedSession ?: it.activeSession,
+                        studioFile = report.studioFile,
+                        processingReport = report,
+                        isProcessing = false,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isProcessing = false,
+                        statusNotice = "Gagal memproses studio: ${err.message}",
+                    )
+                }
+            }
+        }
+    }
+
+    fun exportWav(uri: Uri) {
+        val source = _uiState.value.studioFile ?: _uiState.value.rawFile ?: return
+        if (!source.exists()) return
+        viewModelScope.launch {
+            runCatching { audioExporter.exportWav(source, uri) }
+                .onSuccess { _uiState.update { it.copy(statusNotice = "Export WAV berhasil disimpan.") } }
+                .onFailure { err -> _uiState.update { it.copy(statusNotice = "Gagal export WAV: ${err.message}") } }
+        }
+    }
+
+    fun exportM4a(uri: Uri) {
+        val source = _uiState.value.studioFile ?: _uiState.value.rawFile ?: return
+        if (!source.exists()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(statusNotice = "Mengonversi ke M4A…") }
+            runCatching { audioExporter.exportM4a(source, uri) }
+                .onSuccess { _uiState.update { it.copy(statusNotice = "Export M4A berhasil disimpan.") } }
+                .onFailure { err -> _uiState.update { it.copy(statusNotice = "Gagal export M4A: ${err.message}") } }
+        }
+    }
+
+    override fun onCleared() {
+        abPlayer.release()
+        super.onCleared()
+    }
+
+    companion object {
+        fun factory(sessionId: Long, container: AppContainer): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    RecordStudioSessionViewModel(
+                        sessionId = sessionId,
+                        sessionRepository = container.sessionRepository,
+                        audioFileManager = container.audioFileManager,
+                        modelManager = container.modelManager,
+                        studioPipeline = container.studioPipeline,
+                        audioExporter = container.audioExporter,
+                        recordingController = container.recordingController,
+                    ) as T
+            }
+    }
+}

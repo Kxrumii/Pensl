@@ -1,0 +1,545 @@
+package id.voca.audio.core.audio
+
+import android.util.Log
+import id.voca.dsp.NoiseFloorAnalyzer
+import id.voca.dsp.StudioDspChain
+import id.voca.dsp.StudioDspConfig
+import id.voca.dsp.StudioPreset
+import id.voca.dsp.WavCodec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.sqrt
+
+data class ProcessingReport(
+    val rawFile: File,
+    val studioFile: File,
+    val preset: StudioPreset,
+    val aiDenoiserRequested: Boolean,
+    val aiDenoiserUsed: Boolean,
+    val aiCacheHit: Boolean,
+    val aiStatusMessage: String,
+    val aiDiagnosticNote: String? = null,
+    val aiDiffRatioDb: Double? = null,
+    val rawNoiseFloorDb: Double,
+    val postAiNoiseFloorDb: Double,
+    val preGainDb: Double = 0.0,
+    val effectiveExpanderThresholdDb: Double,
+    val denoiseMs: Long,
+    val dspMs: Long,
+    val totalMs: Long,
+    val inputLufs: Double,
+    val outputLufs: Double,
+    val peakAfterLimitDb: Double,
+    val durationMs: Long,
+)
+
+data class BenchmarkModelEntry(
+    val key: String,
+    val displayName: String,
+    val family: String,
+    val fileName: String,
+    val aiUsed: Boolean,
+    val statusMessage: String,
+    val diagnosticNote: String?,
+    val denoiseMs: Long,
+    val dspMs: Long,
+    val totalMs: Long,
+    val rtf: Double,
+    val rawNoiseFloorDb: Double,
+    val postAiNoiseFloorDb: Double,
+    val aiDiffRatioDb: Double?,
+    val inputLufs: Double,
+    val outputLufs: Double,
+    val peakAfterLimitDb: Double,
+    val aiWavFileName: String?,
+    val studioWavFileName: String,
+)
+
+data class BenchmarkSummary(
+    val outputDir: File,
+    val summaryJsonFile: File,
+    val durationMs: Long,
+    val rawNoiseFloorDb: Double,
+    val entries: List<BenchmarkModelEntry>,
+)
+
+/**
+ * Coordinates offline post-recording processing with intermediate AI denoiser caching and
+ * automatic post-AI expander thresholding across Sherpa-ONNX and MossFormer2.
+ */
+class StudioProcessingPipeline(
+    private val sherpaDenoiser: SherpaSpeechDenoiser,
+    private val mossFormerDenoiser: MossFormerSpeechDenoiser,
+) {
+    private data class DenoiseCacheKey(
+        val rawPath: String,
+        val rawLastModified: Long,
+        val rawLength: Long,
+        val model: DenoiserModel,
+        val attenuationLimitDb: Float,
+        val wetMix: Float,
+    )
+
+    private data class CachedDenoise(
+        val key: DenoiseCacheKey,
+        val memorySamples: FloatArray?,
+        val diskFile: File?,
+        val diagnosticNote: String?,
+    )
+
+    @Volatile
+    private var cachedDenoise: CachedDenoise? = null
+
+    fun clearCache() {
+        cachedDenoise?.diskFile?.delete()
+        cachedDenoise = null
+    }
+
+    suspend fun processRecording(
+        rawWavFile: File,
+        preset: StudioPreset,
+        dspConfig: StudioDspConfig,
+        denoiseOptions: DenoiseOptions?,
+        autoPostAiExpander: Boolean = true,
+    ): ProcessingReport = withContext(Dispatchers.Default) {
+        val totalStartNanos = System.nanoTime()
+        val wavData = WavCodec.readMono16Bit(rawWavFile)
+        val rawSamples = wavData.samples
+        val sampleRate = wavData.sampleRate
+        val rawNoiseFloorDb = NoiseFloorAnalyzer.measureNoiseFloorDb(rawSamples, sampleRate)
+        var workingSamples = rawSamples
+
+        var aiUsed = false
+        var aiCacheHit = false
+        var denoiseMs = 0L
+        var aiDiagnosticNote: String? = null
+        val aiStatusMessage: String
+
+        if (denoiseOptions != null) {
+            val supportsAttenLimit = denoiseOptions.model.backend == DenoiserBackend.SHERPA_DPDFNET
+            val effectiveLimit = if (supportsAttenLimit) denoiseOptions.attenuationLimitDb else 0f
+
+            val cacheKey = DenoiseCacheKey(
+                rawPath = rawWavFile.absolutePath,
+                rawLastModified = rawWavFile.lastModified(),
+                rawLength = rawWavFile.length(),
+                model = denoiseOptions.model,
+                attenuationLimitDb = effectiveLimit,
+                wetMix = denoiseOptions.wetMix,
+            )
+
+            val cached = loadFromCache(cacheKey)
+            if (cached != null) {
+                workingSamples = cached.first
+                aiDiagnosticNote = cached.second
+                aiUsed = true
+                aiCacheHit = true
+                aiStatusMessage = "${denoiseOptions.model.displayName} (cache hit — instan)"
+            } else {
+                val result = when (denoiseOptions.model.backend) {
+                    DenoiserBackend.SHERPA_GTCRN,
+                    DenoiserBackend.SHERPA_DPDFNET,
+                    -> sherpaDenoiser.denoise(workingSamples, sampleRate, denoiseOptions)
+                    DenoiserBackend.MOSSFORMER2 ->
+                        mossFormerDenoiser.denoise(workingSamples, sampleRate, denoiseOptions)
+                }
+
+                when (result) {
+                    is DenoiseResult.Success -> {
+                        workingSamples = result.samples
+                        denoiseMs = result.elapsedMs
+                        aiDiagnosticNote = result.diagnosticNote
+                        aiUsed = true
+                        saveToCache(cacheKey, rawWavFile, result.samples, sampleRate, result.diagnosticNote)
+                        val mixPct = (denoiseOptions.wetMix * 100f).toInt()
+                        aiStatusMessage = if (!supportsAttenLimit) {
+                            "${result.model.displayName} aktif (mix $mixPct%, ${result.elapsedMs} ms)"
+                        } else {
+                            val limitLabel = if (denoiseOptions.attenuationLimitDb <= 0f) {
+                                "Maks"
+                            } else {
+                                String.format(Locale.US, "%.0f dB", denoiseOptions.attenuationLimitDb)
+                            }
+                            "${result.model.displayName} aktif (batas $limitLabel, mix $mixPct%, ${result.elapsedMs} ms)"
+                        }
+                    }
+                    is DenoiseResult.FallbackDspOnly -> {
+                        denoiseMs = result.elapsedMs
+                        aiStatusMessage = result.reason
+                    }
+                }
+            }
+        } else {
+            aiStatusMessage = "AI Denoiser dimatikan (DSP-only)"
+        }
+
+        val postAiNoiseFloorDb = if (aiUsed) {
+            NoiseFloorAnalyzer.measureNoiseFloorDb(workingSamples, sampleRate)
+        } else {
+            rawNoiseFloorDb
+        }
+        val aiDiffRatioDb = if (aiUsed) {
+            computeDiffRatioDb(rawSamples, workingSamples)
+        } else {
+            null
+        }
+        Log.i(
+            TAG,
+            "Pipeline summary: aiUsed=$aiUsed status=\"$aiStatusMessage\" " +
+                "noiseFloor=${String.format(Locale.US, "%.1f->%.1f", rawNoiseFloorDb, postAiNoiseFloorDb)}dBFS " +
+                "aiDelta=${aiDiffRatioDb?.let { String.format(Locale.US, "%.1f dB", it) } ?: "N/A"} " +
+                "diag=${aiDiagnosticNote ?: "none"}",
+        )
+
+        val effectiveConfig = dspConfig.copy(autoExpanderThreshold = autoPostAiExpander)
+
+        val dspResult = StudioDspChain.process(
+            inputSamples = workingSamples,
+            sampleRate = sampleRate,
+            config = effectiveConfig,
+        )
+
+        val studioFile = File(
+            rawWavFile.parentFile,
+            rawWavFile.nameWithoutExtension.removeSuffix("_raw") + "_studio.wav",
+        )
+        WavCodec.writeMono16Bit(studioFile, dspResult.samples, sampleRate)
+
+        val totalMs = (System.nanoTime() - totalStartNanos) / 1_000_000L
+        val durationMs = (dspResult.samples.size * 1000L) / sampleRate
+
+        ProcessingReport(
+            rawFile = rawWavFile,
+            studioFile = studioFile,
+            preset = preset,
+            aiDenoiserRequested = denoiseOptions != null,
+            aiDenoiserUsed = aiUsed,
+            aiCacheHit = aiCacheHit,
+            aiStatusMessage = aiStatusMessage,
+            aiDiagnosticNote = aiDiagnosticNote,
+            aiDiffRatioDb = aiDiffRatioDb,
+            rawNoiseFloorDb = rawNoiseFloorDb,
+            postAiNoiseFloorDb = postAiNoiseFloorDb,
+            preGainDb = dspResult.preGainDb,
+            effectiveExpanderThresholdDb = dspResult.effectiveExpanderThresholdDb,
+            denoiseMs = denoiseMs,
+            dspMs = dspResult.elapsedMs,
+            totalMs = totalMs,
+            inputLufs = dspResult.inputLufs,
+            outputLufs = dspResult.outputLufs,
+            peakAfterLimitDb = dspResult.peakAfterLimitDb,
+            durationMs = durationMs,
+        )
+    }
+
+    suspend fun runBatchBenchmark(
+        rawWavFile: File,
+        outputRootDir: File,
+        models: List<DenoiserModel>,
+        preset: StudioPreset,
+        dspConfig: StudioDspConfig,
+        attenuationLimitDb: Float,
+        autoPostAiExpander: Boolean = true,
+        deviceSummary: String,
+        onProgress: (stepIndex: Int, totalSteps: Int, label: String) -> Unit,
+    ): BenchmarkSummary = withContext(Dispatchers.Default) {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val benchDir = File(outputRootDir, "bench_$stamp").apply { mkdirs() }
+        rawWavFile.copyTo(File(benchDir, "raw.wav"), overwrite = true)
+
+        val wavData = WavCodec.readMono16Bit(rawWavFile)
+        val rawSamples = wavData.samples
+        val sampleRate = wavData.sampleRate
+        val durationMs = (rawSamples.size * 1000L) / sampleRate
+        val rawNoiseFloorDb = NoiseFloorAnalyzer.measureNoiseFloorDb(rawSamples, sampleRate)
+
+        val totalSteps = models.size + 1
+        val entries = ArrayList<BenchmarkModelEntry>(totalSteps)
+
+        val batchDspConfig = dspConfig.copy(autoExpanderThreshold = autoPostAiExpander)
+
+        // Step 1: DSP-only baseline
+        onProgress(1, totalSteps, "DSP-only")
+        val dspOnlyRes = StudioDspChain.process(rawSamples, sampleRate, batchDspConfig)
+        val dspOnlyFile = "dsp_only_studio.wav"
+        WavCodec.writeMono16Bit(File(benchDir, dspOnlyFile), dspOnlyRes.samples, sampleRate)
+        entries += BenchmarkModelEntry(
+            key = "dsp_only",
+            displayName = "DSP-only (Tanpa AI)",
+            family = "DSP",
+            fileName = "",
+            aiUsed = false,
+            statusMessage = "AI Denoiser dimatikan (baseline DSP-only)",
+            diagnosticNote = null,
+            denoiseMs = 0L,
+            dspMs = dspOnlyRes.elapsedMs,
+            totalMs = dspOnlyRes.elapsedMs,
+            rtf = 0.0,
+            rawNoiseFloorDb = rawNoiseFloorDb,
+            postAiNoiseFloorDb = rawNoiseFloorDb,
+            aiDiffRatioDb = null,
+            inputLufs = dspOnlyRes.inputLufs,
+            outputLufs = dspOnlyRes.outputLufs,
+            peakAfterLimitDb = dspOnlyRes.peakAfterLimitDb,
+            aiWavFileName = null,
+            studioWavFileName = dspOnlyFile,
+        )
+        Log.i(TAG, "Benchmark [1/$totalSteps] DSP-only selesai (${dspOnlyRes.elapsedMs} ms)")
+
+        // Steps 2..N+1: Every installed AI model at 100% wetMix
+        for ((idx, model) in models.withIndex()) {
+            val step = idx + 2
+            onProgress(step, totalSteps, model.displayName)
+            val key = model.name.lowercase(Locale.US)
+            val opts = DenoiseOptions(
+                model = model,
+                attenuationLimitDb = attenuationLimitDb,
+                wetMix = 1.0f,
+            )
+
+            val runStartNanos = System.nanoTime()
+            val result = runCatching {
+                when (model.backend) {
+                    DenoiserBackend.SHERPA_GTCRN,
+                    DenoiserBackend.SHERPA_DPDFNET,
+                    -> sherpaDenoiser.denoise(rawSamples, sampleRate, opts)
+                    DenoiserBackend.MOSSFORMER2 ->
+                        mossFormerDenoiser.denoise(rawSamples, sampleRate, opts)
+                }
+            }.getOrElse { err ->
+                DenoiseResult.FallbackDspOnly(
+                    samples = rawSamples,
+                    reason = "Exception ${err.javaClass.simpleName}: ${err.message}",
+                    elapsedMs = (System.nanoTime() - runStartNanos) / 1_000_000L,
+                )
+            }
+
+            val aiUsed: Boolean
+            val workingSamples: FloatArray
+            val denoiseMs: Long
+            val statusMsg: String
+            val diagNote: String?
+            val aiWavName: String?
+            val postAiNoiseFloorDb: Double
+            val aiDiffRatioDb: Double?
+
+            when (result) {
+                is DenoiseResult.Success -> {
+                    aiUsed = true
+                    workingSamples = result.samples
+                    denoiseMs = result.elapsedMs
+                    statusMsg = "${model.displayName} aktif (100% mix, ${result.elapsedMs} ms)"
+                    diagNote = result.diagnosticNote
+                    aiWavName = "${key}_ai.wav"
+                    WavCodec.writeMono16Bit(File(benchDir, aiWavName), workingSamples, sampleRate)
+                    postAiNoiseFloorDb = NoiseFloorAnalyzer.measureNoiseFloorDb(workingSamples, sampleRate)
+                    aiDiffRatioDb = computeDiffRatioDb(rawSamples, workingSamples)
+                }
+                is DenoiseResult.FallbackDspOnly -> {
+                    aiUsed = false
+                    workingSamples = rawSamples
+                    denoiseMs = result.elapsedMs
+                    statusMsg = result.reason
+                    diagNote = null
+                    aiWavName = null
+                    postAiNoiseFloorDb = rawNoiseFloorDb
+                    aiDiffRatioDb = null
+                }
+            }
+
+            val dspRes = StudioDspChain.process(workingSamples, sampleRate, batchDspConfig)
+            val studioWavName = "${key}_studio.wav"
+            WavCodec.writeMono16Bit(File(benchDir, studioWavName), dspRes.samples, sampleRate)
+
+            val totalMs = denoiseMs + dspRes.elapsedMs
+            val rtf = denoiseMs.toDouble() / durationMs.coerceAtLeast(1L).toDouble()
+            entries += BenchmarkModelEntry(
+                key = key,
+                displayName = model.displayName,
+                family = model.family.shortName,
+                fileName = model.fileName,
+                aiUsed = aiUsed,
+                statusMessage = statusMsg,
+                diagnosticNote = diagNote,
+                denoiseMs = denoiseMs,
+                dspMs = dspRes.elapsedMs,
+                totalMs = totalMs,
+                rtf = rtf,
+                rawNoiseFloorDb = rawNoiseFloorDb,
+                postAiNoiseFloorDb = postAiNoiseFloorDb,
+                aiDiffRatioDb = aiDiffRatioDb,
+                inputLufs = dspRes.inputLufs,
+                outputLufs = dspRes.outputLufs,
+                peakAfterLimitDb = dspRes.peakAfterLimitDb,
+                aiWavFileName = aiWavName,
+                studioWavFileName = studioWavName,
+            )
+            Log.i(
+                TAG,
+                "Benchmark [$step/$totalSteps] ${model.displayName} aiUsed=$aiUsed " +
+                    "denoise=${denoiseMs}ms rtf=${String.format(Locale.US, "%.2f", rtf)} " +
+                    "nf=${String.format(Locale.US, "%.1f->%.1f", rawNoiseFloorDb, postAiNoiseFloorDb)}dBFS",
+            )
+        }
+
+        val summaryFile = File(benchDir, "summary.json")
+        summaryFile.writeText(
+            buildBenchmarkJson(
+                timestamp = stamp,
+                rawFileName = rawWavFile.name,
+                sampleRate = sampleRate,
+                durationMs = durationMs,
+                rawNoiseFloorDb = rawNoiseFloorDb,
+                preset = preset,
+                attenuationLimitDb = attenuationLimitDb,
+                autoPostAiExpander = autoPostAiExpander,
+                deviceSummary = deviceSummary,
+                entries = entries,
+            ),
+        )
+
+        BenchmarkSummary(
+            outputDir = benchDir,
+            summaryJsonFile = summaryFile,
+            durationMs = durationMs,
+            rawNoiseFloorDb = rawNoiseFloorDb,
+            entries = entries,
+        )
+    }
+
+    private fun buildBenchmarkJson(
+        timestamp: String,
+        rawFileName: String,
+        sampleRate: Int,
+        durationMs: Long,
+        rawNoiseFloorDb: Double,
+        preset: StudioPreset,
+        attenuationLimitDb: Float,
+        autoPostAiExpander: Boolean,
+        deviceSummary: String,
+        entries: List<BenchmarkModelEntry>,
+    ): String = buildString {
+        appendLine("{")
+        appendLine("""  "timestamp": "${jsonEscape(timestamp)}",""")
+        appendLine("""  "rawFile": "${jsonEscape(rawFileName)}",""")
+        appendLine("""  "sampleRate": $sampleRate,""")
+        appendLine("""  "durationMs": $durationMs,""")
+        appendLine(String.format(Locale.US, """  "rawNoiseFloorDb": %.3f,""", rawNoiseFloorDb))
+        appendLine("""  "preset": "${jsonEscape(preset.name)}",""")
+        appendLine(String.format(Locale.US, """  "attenuationLimitDb": %.2f,""", attenuationLimitDb))
+        appendLine("""  "benchmarkWetMix": 1.0,""")
+        appendLine("""  "autoPostAiExpander": $autoPostAiExpander,""")
+        appendLine("""  "deviceSummary": "${jsonEscape(deviceSummary)}",""")
+        appendLine("""  "entries": [""")
+        entries.forEachIndexed { idx, e ->
+            appendLine("    {")
+            appendLine("""      "key": "${jsonEscape(e.key)}",""")
+            appendLine("""      "displayName": "${jsonEscape(e.displayName)}",""")
+            appendLine("""      "family": "${jsonEscape(e.family)}",""")
+            appendLine("""      "fileName": "${jsonEscape(e.fileName)}",""")
+            appendLine("""      "aiUsed": ${e.aiUsed},""")
+            appendLine("""      "statusMessage": "${jsonEscape(e.statusMessage)}",""")
+            appendLine("""      "diagnosticNote": ${e.diagnosticNote?.let { "\"${jsonEscape(it)}\"" } ?: "null"},""")
+            appendLine("""      "denoiseMs": ${e.denoiseMs},""")
+            appendLine("""      "dspMs": ${e.dspMs},""")
+            appendLine("""      "totalMs": ${e.totalMs},""")
+            appendLine(String.format(Locale.US, """      "rtf": %.4f,""", e.rtf))
+            appendLine(String.format(Locale.US, """      "rawNoiseFloorDb": %.3f,""", e.rawNoiseFloorDb))
+            appendLine(String.format(Locale.US, """      "postAiNoiseFloorDb": %.3f,""", e.postAiNoiseFloorDb))
+            appendLine("""      "aiDiffRatioDb": ${e.aiDiffRatioDb?.let { String.format(Locale.US, "%.3f", it) } ?: "null"},""")
+            appendLine(String.format(Locale.US, """      "inputLufs": %.3f,""", e.inputLufs))
+            appendLine(String.format(Locale.US, """      "outputLufs": %.3f,""", e.outputLufs))
+            appendLine(String.format(Locale.US, """      "peakAfterLimitDb": %.3f,""", e.peakAfterLimitDb))
+            appendLine("""      "aiWavFileName": ${e.aiWavFileName?.let { "\"${jsonEscape(it)}\"" } ?: "null"},""")
+            appendLine("""      "studioWavFileName": "${jsonEscape(e.studioWavFileName)}"""")
+            val comma = if (idx < entries.lastIndex) "," else ""
+            appendLine("    }$comma")
+        }
+        appendLine("  ]")
+        appendLine("}")
+    }
+
+    private fun jsonEscape(s: String): String = buildString(s.length) {
+        for (ch in s) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+        }
+    }
+
+    private fun computeDiffRatioDb(raw: FloatArray, processed: FloatArray): Double {
+        val count = minOf(raw.size, processed.size)
+        if (count == 0) return -96.0
+        var rawSq = 0.0
+        var diffSq = 0.0
+        for (i in 0 until count) {
+            val r = raw[i].toDouble()
+            val d = processed[i].toDouble() - r
+            rawSq += r * r
+            diffSq += d * d
+        }
+        val rawRms = sqrt(rawSq / count)
+        val diffRms = sqrt(diffSq / count)
+        val ratio = diffRms / max(rawRms, 1e-12)
+        if (ratio <= 1e-12) return -96.0
+        return (20.0 * log10(ratio)).coerceIn(-96.0, 24.0)
+    }
+
+    private fun loadFromCache(key: DenoiseCacheKey): Pair<FloatArray, String?>? {
+        val current = cachedDenoise ?: return null
+        if (current.key != key) return null
+        current.memorySamples?.let { return it to current.diagnosticNote }
+        val file = current.diskFile ?: return null
+        return if (file.exists()) {
+            WavCodec.readMono16Bit(file).samples to current.diagnosticNote
+        } else {
+            null
+        }
+    }
+
+    private fun saveToCache(
+        key: DenoiseCacheKey,
+        rawWavFile: File,
+        samples: FloatArray,
+        sampleRate: Int,
+        diagnosticNote: String?,
+    ) {
+        cachedDenoise?.diskFile?.delete()
+        if (samples.size <= MAX_IN_MEMORY_CACHE_SAMPLES) {
+            cachedDenoise = CachedDenoise(
+                key = key,
+                memorySamples = samples,
+                diskFile = null,
+                diagnosticNote = diagnosticNote,
+            )
+        } else {
+            val cacheFile = File(
+                rawWavFile.parentFile,
+                rawWavFile.nameWithoutExtension.removeSuffix("_raw") + "_denoised.wav",
+            )
+            WavCodec.writeMono16Bit(cacheFile, samples, sampleRate)
+            cachedDenoise = CachedDenoise(
+                key = key,
+                memorySamples = null,
+                diskFile = cacheFile,
+                diagnosticNote = diagnosticNote,
+            )
+        }
+    }
+
+    companion object {
+        private const val TAG = "VocaDenoiser"
+        private const val MAX_IN_MEMORY_CACHE_SAMPLES = 48_000 * 180
+    }
+}

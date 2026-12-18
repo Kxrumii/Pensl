@@ -1,0 +1,85 @@
+package id.voca.audio.di
+
+import android.content.Context
+import id.voca.audio.core.audio.AudioExporter
+import id.voca.audio.core.audio.MossFormerSpeechDenoiser
+import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.audio.SherpaSpeechDenoiser
+import id.voca.audio.core.audio.StudioProcessingPipeline
+import id.voca.audio.core.audio.model.AiModelManager
+import id.voca.audio.core.audio.model.DeviceCapabilityChecker
+import id.voca.audio.core.data.local.VocaDatabase
+import id.voca.audio.core.data.repository.PracticePresetRepository
+import id.voca.audio.core.data.repository.ProjectRepository
+import id.voca.audio.core.data.repository.RecordingSessionRepository
+import id.voca.audio.core.data.storage.AudioFileManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/**
+ * Kontainer Dependency Injection manual aplikasi VOCA (tanpa Hilt).
+ */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val database: VocaDatabase by lazy { VocaDatabase.build(appContext) }
+    val audioFileManager: AudioFileManager by lazy { AudioFileManager(appContext) }
+
+    val presetRepository: PracticePresetRepository by lazy {
+        PracticePresetRepository(database.practicePresetDao())
+    }
+    val projectRepository: ProjectRepository by lazy {
+        ProjectRepository(
+            projectDao = database.projectDao(),
+            audioFileManager = audioFileManager,
+        )
+    }
+    val sessionRepository: RecordingSessionRepository by lazy {
+        RecordingSessionRepository(
+            sessionDao = database.recordingSessionDao(),
+            markerDao = database.timelineMarkerDao(),
+            audioFileManager = audioFileManager,
+        )
+    }
+
+    val deviceCapabilityChecker: DeviceCapabilityChecker by lazy { DeviceCapabilityChecker() }
+    val modelManager: AiModelManager by lazy {
+        AiModelManager(
+            context = appContext,
+            modelDao = database.downloadedModelDao(),
+            audioFileManager = audioFileManager,
+            deviceCapabilityChecker = deviceCapabilityChecker,
+            scope = applicationScope,
+        )
+    }
+
+    val sherpaDenoiser: SherpaSpeechDenoiser by lazy { SherpaSpeechDenoiser(appContext) }
+    val mossFormerDenoiser: MossFormerSpeechDenoiser by lazy { MossFormerSpeechDenoiser(appContext) }
+    val studioPipeline: StudioProcessingPipeline by lazy {
+        StudioProcessingPipeline(
+            sherpaDenoiser = sherpaDenoiser,
+            mossFormerDenoiser = mossFormerDenoiser,
+        )
+    }
+    val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }
+    val recordingController: RecordingSessionController by lazy {
+        RecordingSessionController(
+            context = appContext,
+            scope = applicationScope,
+        )
+    }
+
+    fun initializeAsync() {
+        applicationScope.launch(Dispatchers.IO) {
+            presetRepository.ensureBuiltInPresetsSeeded()
+            modelManager.syncWithDisk()
+            sessionRepository.cleanupOrphanRecordingFiles(
+                activeRecordingFileName = recordingController.state.value.activeFile?.name,
+            )
+        }
+    }
+}

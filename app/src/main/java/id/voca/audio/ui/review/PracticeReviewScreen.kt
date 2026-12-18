@@ -1,0 +1,561 @@
+package id.voca.audio.ui.review
+
+import android.net.Uri
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import id.voca.audio.R
+import id.voca.audio.core.data.local.MarkerSource
+import id.voca.audio.core.data.local.TimelineMarkerEntity
+import id.voca.audio.core.data.local.ValidatedMarkerType
+import id.voca.audio.di.AppContainer
+import id.voca.audio.ui.theme.VocaMarkerColors
+import id.voca.dsp.PracticeAudioAnalyzer
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PracticeReviewScreen(
+    sessionId: Long,
+    container: AppContainer,
+    onNavigateBack: () -> Unit,
+    onOpenInStudio: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val viewModel: PracticeReviewViewModel = viewModel(
+        key = "practice_review_$sessionId",
+        factory = PracticeReviewViewModel.factory(sessionId, container),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val markers by viewModel.markersFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val savedNotice = stringResource(R.string.review_notes_saved)
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.reloadSession()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val activeSession = uiState.session
+    val audioFile = uiState.audioFile
+
+    val player = remember(audioFile?.absolutePath) {
+        audioFile?.let { file ->
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
+                .build()
+            ExoPlayer.Builder(context)
+                .setAudioAttributes(audioAttributes, true)
+                .build()
+                .apply {
+                    setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+                    prepare()
+                }
+        }
+    }
+
+    var isPlaying by remember(player) { mutableStateOf(false) }
+    var positionMs by remember(player) { mutableLongStateOf(0L) }
+    var playerDurationMs by remember(player) { mutableLongStateOf(0L) }
+
+    LaunchedEffect(player, uiState.playbackSpeed) {
+        player?.setPlaybackSpeed(uiState.playbackSpeed)
+    }
+
+    DisposableEffect(player) {
+        if (player == null) {
+            onDispose {}
+        } else {
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying = playing
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    val dur = player.duration
+                    if (dur > 0L) playerDurationMs = dur
+                }
+            }
+            player.addListener(listener)
+            onDispose {
+                player.removeListener(listener)
+                player.release()
+            }
+        }
+    }
+
+    LaunchedEffect(player, isPlaying) {
+        if (player != null) {
+            while (true) {
+                positionMs = player.currentPosition.coerceAtLeast(0L)
+                val dur = player.duration
+                if (dur > 0L) playerDurationMs = dur
+                delay(if (isPlaying) 150L else 500L)
+            }
+        }
+    }
+
+    val totalDurationMs = when {
+        playerDurationMs > 0L -> playerDurationMs
+        activeSession != null -> activeSession.recordedAudioDurationMs
+        else -> 0L
+    }
+    val waveformPeaks = remember(activeSession?.waveformPeaksCsv) {
+        PracticeAudioAnalyzer.csvToPeaks(activeSession?.waveformPeaksCsv)
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        TopAppBar(
+            windowInsets = WindowInsets(0),
+            title = { Text(text = activeSession?.title ?: stringResource(R.string.review_title)) },
+            navigationIcon = {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.studio_back_desc),
+                    )
+                }
+            },
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            uiState.statusNotice?.let { msg ->
+                item {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+            }
+
+            if (activeSession != null) {
+                item {
+                    Button(
+                        onClick = {
+                            player?.pause()
+                            onOpenInStudio(activeSession.id)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = stringResource(R.string.review_open_studio))
+                    }
+                }
+
+                item {
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.review_waveform_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+
+                            if (audioFile == null || player == null) {
+                                Text(
+                                    text = stringResource(R.string.review_audio_missing),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            } else {
+                                WaveformWithMarkersCanvas(
+                                    peaks = waveformPeaks,
+                                    markers = markers,
+                                    positionMs = positionMs,
+                                    durationMs = totalDurationMs,
+                                )
+
+                                Slider(
+                                    value = positionMs.toFloat(),
+                                    enabled = totalDurationMs > 0L,
+                                    onValueChange = { target ->
+                                        val clamped = target.toLong().coerceIn(0L, totalDurationMs.coerceAtLeast(1L))
+                                        positionMs = clamped
+                                        player.seekTo(clamped)
+                                    },
+                                    valueRange = 0f..(totalDurationMs.coerceAtLeast(1L)).toFloat(),
+                                )
+
+                                Text(
+                                    text = "${formatDurationMs(positionMs)} / ${formatDurationMs(totalDurationMs)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val target = (player.currentPosition - 5_000L).coerceAtLeast(0L)
+                                            player.seekTo(target)
+                                            positionMs = target
+                                        },
+                                    ) {
+                                        Text(text = "-5 dtk")
+                                    }
+                                    Button(
+                                        onClick = {
+                                            if (player.isPlaying) {
+                                                player.pause()
+                                            } else {
+                                                if (player.playbackState == Player.STATE_ENDED) {
+                                                    player.seekTo(0L)
+                                                }
+                                                player.play()
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(
+                                                if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                                            ),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = if (isPlaying) "Pause" else "Putar",
+                                            modifier = Modifier.padding(start = 6.dp),
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val maxMs = totalDurationMs.coerceAtLeast(0L)
+                                            val target = (player.currentPosition + 5_000L).coerceAtMost(maxMs)
+                                            player.seekTo(target)
+                                            positionMs = target
+                                        },
+                                    ) {
+                                        Text(text = "+5 dtk")
+                                    }
+                                }
+
+                                Text(
+                                    text = stringResource(R.string.review_speed_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    PracticeReviewViewModel.PLAYBACK_SPEEDS.forEach { speed ->
+                                        val speedLabel = if ((speed * 100f).toInt() % 10 == 0) {
+                                            String.format(Locale.US, "%.1fx", speed)
+                                        } else {
+                                            String.format(Locale.US, "%.2fx", speed)
+                                        }
+                                        FilterChip(
+                                            selected = uiState.playbackSpeed == speed,
+                                            onClick = { viewModel.setPlaybackSpeed(speed) },
+                                            label = { Text(speedLabel) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    val longPauseCount = markers.count { it.type == ValidatedMarkerType.LONG_PAUSE.name }
+                    val targetSec = activeSession.targetDurationSecSnapshot
+                    val actualSec = activeSession.recordedAudioDurationMs / 1_000L
+
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.review_metrics_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            val targetLabel = targetSec?.let { formatDurationMs(it * 1_000L) } ?: "-"
+                            Text(
+                                text = "Durasi Rekaman: ${formatDurationMs(actualSec * 1_000L)} (Target: $targetLabel)",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            activeSession.activeSpeakingDurationMs?.let { speakingMs ->
+                                val ratioPct = ((activeSession.pauseRatio ?: 0f) * 100f).toInt()
+                                Text(
+                                    text = "Bicara Aktif: ${formatDurationMs(speakingMs)} · Rasio Jeda: $ratioPct%",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                            Text(
+                                text = "Jeda Panjang (≥ 1,5 dtk): $longPauseCount",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = uiState.noteInput,
+                                onValueChange = viewModel::updateNoteInput,
+                                label = {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.review_add_note_label,
+                                            formatDurationMs(positionMs),
+                                        ),
+                                    )
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Button(
+                                enabled = uiState.noteInput.isNotBlank(),
+                                onClick = { viewModel.addTimestampNote(positionMs) },
+                            ) {
+                                Text(text = stringResource(R.string.review_add_note_cta))
+                            }
+
+                            HorizontalDivider()
+
+                            if (markers.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.review_markers_empty),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                items(markers, key = { it.id }) { marker ->
+                    MarkerItemRow(
+                        marker = marker,
+                        onSeek = {
+                            player?.seekTo(marker.timestampMs)
+                            positionMs = marker.timestampMs
+                        },
+                        onDelete = { viewModel.deleteMarker(marker.id) },
+                    )
+                }
+
+                item {
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.review_self_rating_label),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                (1..5).forEach { rating ->
+                                    FilterChip(
+                                        selected = uiState.selfRatingInput == rating,
+                                        onClick = { viewModel.selectRating(rating) },
+                                        label = { Text("$rating ★") },
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = uiState.generalNotesInput,
+                                onValueChange = viewModel::updateGeneralNotes,
+                                label = { Text(stringResource(R.string.review_general_notes_label)) },
+                                minLines = 3,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            Button(onClick = { viewModel.saveEvaluation(savedNotice) }) {
+                                Text(text = stringResource(R.string.review_save_notes_cta))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaveformWithMarkersCanvas(
+    peaks: List<Float>,
+    markers: List<TimelineMarkerEntity>,
+    positionMs: Long,
+    durationMs: Long,
+) {
+    val barColor = MaterialTheme.colorScheme.primary
+    val inactiveBarColor = MaterialTheme.colorScheme.surfaceVariant
+    val sectionColor = MaterialTheme.colorScheme.tertiary
+    val playheadColor = MaterialTheme.colorScheme.onSurface
+
+    val safeDuration = durationMs.coerceAtLeast(1L).toFloat()
+    val progressRatio = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(92.dp),
+    ) {
+        val midY = size.height / 2f
+        val maxHalfHeight = (size.height * 0.42f).coerceAtLeast(4f)
+
+        if (peaks.isNotEmpty()) {
+            val stepX = size.width / peaks.size.toFloat()
+            val strokeW = (stepX * 0.65f).coerceAtLeast(2f)
+            peaks.forEachIndexed { idx, amp ->
+                val x = (idx + 0.5f) * stepX
+                val barHalf = (amp.coerceIn(0.05f, 1f) * maxHalfHeight)
+                val played = (idx.toFloat() / peaks.size.toFloat()) <= progressRatio
+                drawLine(
+                    color = if (played) barColor else inactiveBarColor,
+                    start = Offset(x, midY - barHalf),
+                    end = Offset(x, midY + barHalf),
+                    strokeWidth = strokeW,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+
+        markers.forEach { marker ->
+            val mx = ((marker.timestampMs.toFloat() / safeDuration).coerceIn(0f, 1f)) * size.width
+            val color = when (marker.type) {
+                ValidatedMarkerType.LONG_PAUSE.name -> VocaMarkerColors.LongPause
+                ValidatedMarkerType.USER_NOTE.name -> VocaMarkerColors.UserNote
+                else -> sectionColor
+            }
+            drawLine(
+                color = color,
+                start = Offset(mx, 0f),
+                end = Offset(mx, size.height),
+                strokeWidth = 3f,
+            )
+        }
+
+        val playheadX = progressRatio * size.width
+        drawLine(
+            color = playheadColor,
+            start = Offset(playheadX, 0f),
+            end = Offset(playheadX, size.height),
+            strokeWidth = 4f,
+        )
+    }
+}
+
+@Composable
+private fun MarkerItemRow(
+    marker: TimelineMarkerEntity,
+    onSeek: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSeek),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "${formatDurationMs(marker.timestampMs)} · ${marker.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val typeLabel = when (marker.type) {
+                    ValidatedMarkerType.USER_NOTE.name -> stringResource(R.string.marker_type_user_note)
+                    ValidatedMarkerType.SECTION_MARKER.name -> stringResource(R.string.marker_type_section)
+                    ValidatedMarkerType.LONG_PAUSE.name -> stringResource(R.string.marker_type_long_pause)
+                    else -> marker.type
+                }
+                Text(
+                    text = typeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (marker.source == MarkerSource.USER.name) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(R.string.models_action_delete),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatDurationMs(ms: Long): String {
+    val totalSec = (ms / 1_000L).coerceAtLeast(0L)
+    return String.format(Locale.US, "%02d:%02d", totalSec / 60L, totalSec % 60L)
+}

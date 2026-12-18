@@ -1,0 +1,18 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+# Keep sherpa-onnx & ONNX Runtime JNI classes when R8 minification is enabled
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-keep class ai.onnxruntime.** { *; }
+
+# Room generated implementations & entities
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class * { *; }
+-dontwarn androidx.room.paging.**
+
+# Media3 ExoPlayer reflection/load control safety
+-keepclassmembers class androidx.media3.** { *; }
+-dontwarn androidx.media3.**

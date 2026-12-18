@@ -1,0 +1,150 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">VOCA</string>
+
+    <string name="nav_practice">Latihan</string>
+    <string name="nav_record">Record</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_models">Model AI</string>
+
+    <string name="practice_title">Mode Latihan</string>
+    <string name="practice_subtitle">Pilih preset latihan atau lanjutkan proyek materi Anda.</string>
+    <string name="practice_presets_section">Preset Latihan</string>
+    <string name="practice_projects_section">Proyek Latihan</string>
+    <string name="practice_projects_empty">Belum ada proyek latihan. Ketuk Buat Proyek untuk menambahkan materi latihan Anda.</string>
+    <string name="practice_preset_builtin">Bawaan</string>
+    <string name="practice_preset_custom">Custom</string>
+
+    <string name="record_title">Record Studio</string>
+    <string name="record_subtitle">Perekaman 48 kHz offline dengan AI Denoiser, Studio DSP, dan Export.</string>
+    <string name="record_solo_title">Solo Vocal (Rekam Jernih)</string>
+    <string name="record_solo_desc">Alur Studio: Rekam 48 kHz -> AI Denoiser -> Efek DSP -> A/B Player -> Export (.wav / .m4a).</string>
+    <string name="record_mix_title">Mix Lagu (Fase 2)</string>
+    <string name="record_mix_desc">Rekam vokal sambil memutar backing track dengan kalibrasi Sync Offset ±200 ms. Dijadwalkan pada Fase 2.</string>
+    <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d model AI Denoiser siap di perangkat.</string>
+    <string name="record_open_models_cta">Kelola Model AI</string>
+
+    <string name="history_title">Riwayat Sesi</string>
+    <string name="history_storage_fmt">Penyimpanan audio lokal terpakai: %1$s</string>
+    <string name="history_filter_all">Semua</string>
+    <string name="history_filter_practice">Latihan</string>
+    <string name="history_filter_record">Record</string>
+    <string name="history_empty">Belum ada rekaman sesi yang tersimpan di perangkat ini.</string>
+
+    <string name="models_title">Model AI Offline</string>
+    <string name="models_subtitle" tools:ignore="PluralsCandidate">Unduh model sesuai kebutuhan agar ukuran aplikasi tetap ringan. Pemrosesan audio berjalan 100% offline.</string>
+    <string name="models_device_spec_fmt" tools:ignore="PluralsCandidate">Perangkat: RAM %1$.1f GB · %2$d core CPU · %3$s</string>
+    <string name="models_status_ready">Siap dipakai</string>
+    <string name="models_status_not_downloaded">Belum diunduh</string>
+    <string name="models_status_downloading">Mengunduh… %1$d%%</string>
+    <string name="models_status_failed">Gagal mengunduh</string>
+    <string name="models_action_download">Unduh</string>
+    <string name="models_action_retry">Coba Lagi</string>
+    <string name="models_action_delete">Hapus</string>
+    <string name="models_dialog_continue">Tetap Unduh</string>
+    <string name="models_dialog_cancel">Batal</string>
+
+    <string name="studio_title">Solo Vocal Studio</string>
+    <string name="studio_start_new">Mulai Rekam Solo Vocal</string>
+    <string name="studio_recent_sessions">Rekaman Studio Terakhir</string>
+    <string name="studio_empty_sessions">Belum ada rekaman Studio. Ketuk Mulai Rekam Solo Vocal untuk memulai.</string>
+    <string name="studio_back_desc">Kembali</string>
+    <string name="studio_permission_title">Izin Mikrofon Diperlukan</string>
+    <string name="studio_permission_rationale">VOCA membutuhkan akses mikrofon untuk merekam audio 48 kHz secara lokal di perangkat Anda.</string>
+    <string name="studio_permission_grant">Berikan Izin Mikrofon</string>
+    <string name="studio_permission_settings">Buka Pengaturan</string>
+    <string name="studio_step_record">1. Rekam 48 kHz</string>
+    <string name="studio_action_record">Mulai Rekam</string>
+    <string name="studio_action_pause">Jeda</string>
+    <string name="studio_action_resume">Lanjut</string>
+    <string name="studio_action_stop_save">Selesai &amp; Simpan</string>
+    <string name="studio_short_recording_discarded">Rekaman terlalu singkat (&lt; 1 detik) dan langsung dihapus.</string>
+    <string name="studio_back_confirm_title">Rekaman Sedang Berlangsung</string>
+    <string name="studio_back_confirm_body">Jika Anda keluar sekarang, rekaman yang sedang berjalan akan dibatalkan dan dihapus.</string>
+    <string name="studio_back_confirm_discard">Batalkan &amp; Hapus</string>
+    <string name="studio_back_confirm_keep">Lanjut Merekam</string>
+    <string name="studio_step_denoiser">2. AI Denoiser Offline</string>
+    <string name="studio_denoiser_none">Tanpa AI (DSP-only)</string>
+    <string name="studio_denoiser_manage_cta">Unduh / Kelola Model AI</string>
+    <string name="studio_atten_limit_fmt">Batas Redaman DPDFNet: %1$d dB</string>
+    <string name="studio_wet_mix_fmt">Campuran AI (Wet Mix): %1$d%%</string>
+    <string name="studio_step_dsp">3. Efek Studio DSP</string>
+    <string name="studio_auto_expander">Auto Post-AI Expander</string>
+    <string name="studio_process_cta">Proses Audio Studio</string>
+    <string name="studio_processing">Memproses audio…</string>
+    <string name="studio_step_ab_export">4. A/B Player &amp; Export</string>
+    <string name="studio_ab_original">Asli (Raw)</string>
+    <string name="studio_ab_studio">Studio</string>
+    <string name="studio_export_wav">Export .WAV</string>
+    <string name="studio_export_m4a">Export .M4A</string>
+    <string name="history_delete_title">Hapus Sesi Rekaman?</string>
+    <string name="history_delete_body">Sesi dan berkas audio lokalnya akan dihapus permanen dari perangkat ini.</string>
+    <string name="history_delete_confirm">Hapus</string>
+
+    <string name="practice_create_preset">Buat Preset Custom</string>
+    <string name="practice_create_project">Buat Proyek</string>
+    <string name="practice_start_session">Mulai Latihan</string>
+    <string name="practice_edit_project">Edit Proyek</string>
+    <string name="practice_preset_dialog_title">Preset Latihan Custom</string>
+    <string name="practice_preset_name_label">Nama Preset</string>
+    <string name="practice_preset_desc_label">Deskripsi (opsional)</string>
+    <string name="practice_preset_target_label">Target Durasi Default (detik)</string>
+    <string name="practice_preset_save">Simpan Preset</string>
+    <string name="practice_preset_delete_title">Hapus Preset Custom?</string>
+    <string name="practice_preset_delete_body">Preset custom ini akan dihapus. Proyek yang sudah ada tetap aman.</string>
+
+    <string name="project_editor_new_title">Proyek Latihan Baru</string>
+    <string name="project_editor_edit_title">Edit Proyek Latihan</string>
+    <string name="project_title_label">Judul Proyek</string>
+    <string name="project_desc_label">Deskripsi (opsional)</string>
+    <string name="project_preset_label">Pilih Preset</string>
+    <string name="project_target_min_label">Menit</string>
+    <string name="project_target_sec_label">Detik</string>
+    <string name="project_script_label">Teks / Skrip / Lirik</string>
+    <string name="project_reference_section">Referensi (PDF / Gambar / Audio)</string>
+    <string name="project_reference_pick">Pilih File Referensi</string>
+    <string name="project_reference_clear">Lepas Referensi</string>
+    <string name="project_reference_ppt_hint">Punya file .pptx? Ekspor ke PDF terlebih dahulu agar bisa ditampilkan langsung di VOCA.</string>
+    <string name="project_save_cta">Simpan Proyek</string>
+    <string name="project_delete_cta">Hapus Proyek</string>
+    <string name="project_delete_title">Hapus Proyek Ini?</string>
+    <string name="project_delete_body">Proyek dan salinan file referensinya akan dihapus dari perangkat.</string>
+
+    <string name="session_timer_label">Timer Latihan</string>
+    <string name="session_mark_section">Tandai Bagian</string>
+    <string name="session_finish_analyze">Selesai &amp; Analisis</string>
+    <string name="session_finish_no_audio">Selesai Latihan</string>
+    <string name="session_back_confirm_title">Sesi Latihan Sedang Berlangsung</string>
+    <string name="session_back_confirm_body">Jika keluar sekarang, rekaman latihan yang sedang berjalan akan dibatalkan dan dihapus.</string>
+    <string name="session_text_smaller">A-</string>
+    <string name="session_text_larger">A+</string>
+
+    <string name="review_title">Review Latihan</string>
+    <string name="review_open_studio">Buka di Studio Record</string>
+    <string name="review_metrics_title">Ringkasan Metrik Nyata</string>
+    <string name="review_waveform_title">Linimasa Audio &amp; Marker</string>
+    <string name="review_markers_empty">Belum ada marker pada linimasa ini.</string>
+    <string name="review_add_note_label">Catatan pada posisi %1$s</string>
+    <string name="review_add_note_cta">Tambah Catatan</string>
+    <string name="review_self_rating_label">Penilaian Diri</string>
+    <string name="review_general_notes_label">Catatan Evaluasi Umum</string>
+    <string name="review_save_notes_cta">Simpan Evaluasi</string>
+    <string name="review_notes_saved">Evaluasi sesi tersimpan.</string>
+    <string name="review_audio_missing">File audio tidak ditemukan di penyimpanan privat.</string>
+
+    <string name="ref_pdf_prev">Sebelumnya</string>
+    <string name="ref_pdf_next">Berikutnya</string>
+    <string name="ref_pdf_page_fmt">Halaman %1$d / %2$d</string>
+    <string name="ref_video_unsupported">Referensi video dijadwalkan pada Fase 2.</string>
+
+    <string name="review_speed_label">Kecepatan Putar</string>
+    <string name="models_action_cancel_download">Batal</string>
+    <string name="models_info_title">Informasi Aplikasi &amp; Penyimpanan</string>
+    <string name="models_info_storage_fmt">Audio: %1$s · Model AI: %2$s</string>
+    <string name="models_info_version_fmt">Versi %1$s · 100%% pemrosesan offline · Backup cloud/transfer dinonaktifkan</string>
+    <string name="models_cleanup_orphans_cta">Bersihkan File Audio Yatim</string>
+    <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d file audio yatim dibersihkan.</string>
+    <string name="models_cleanup_orphans_none">Tidak ditemukan file audio yatim.</string>
+    <string name="marker_type_user_note">Catatan Pengguna</string>
+    <string name="marker_type_section">Penanda Bagian</string>
+    <string name="marker_type_long_pause">Jeda Panjang</string>
+</resources>

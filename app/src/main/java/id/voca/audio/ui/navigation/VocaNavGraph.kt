@@ -1,0 +1,283 @@
+package id.voca.audio.ui.navigation
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import id.voca.audio.R
+import id.voca.audio.core.data.local.SessionMode
+import id.voca.audio.di.AppContainer
+import id.voca.audio.ui.history.HistoryScreen
+import id.voca.audio.ui.models.ModelManagerScreen
+import id.voca.audio.ui.practice.PracticeHomeScreen
+import id.voca.audio.ui.practice.PracticeSessionScreen
+import id.voca.audio.ui.practice.ProjectEditorScreen
+import id.voca.audio.ui.record.RecordStudioHomeScreen
+import id.voca.audio.ui.record.RecordStudioSessionScreen
+import id.voca.audio.ui.review.PracticeReviewScreen
+
+object VocaRoutes {
+    // Top-level tabs (2 Mode Utama + Riwayat + Model AI)
+    const val PRACTICE_HOME = "practice_home"
+    const val RECORD_STUDIO = "record_studio"
+    const val HISTORY = "history"
+    const val MODELS = "models"
+
+    // Sub-routes
+    const val PRACTICE_PROJECT_EDITOR = "practice_project_editor"
+    const val PRACTICE_SESSION = "practice_session"
+    const val PRACTICE_REVIEW = "practice_review"
+    const val RECORD_SESSION_STUDIO = "record_session_studio"
+
+    const val ARG_PROJECT_ID = "projectId"
+    const val ARG_SESSION_ID = "sessionId"
+
+    const val PRACTICE_PROJECT_EDITOR_PATTERN = "$PRACTICE_PROJECT_EDITOR/{$ARG_PROJECT_ID}"
+    const val PRACTICE_SESSION_PATTERN = "$PRACTICE_SESSION/{$ARG_PROJECT_ID}"
+    const val PRACTICE_REVIEW_PATTERN = "$PRACTICE_REVIEW/{$ARG_SESSION_ID}"
+    const val RECORD_SESSION_STUDIO_PATTERN = "$RECORD_SESSION_STUDIO/{$ARG_SESSION_ID}"
+
+    fun practiceProjectEditor(projectId: Long = 0L): String = "$PRACTICE_PROJECT_EDITOR/$projectId"
+    fun practiceSession(projectId: Long): String = "$PRACTICE_SESSION/$projectId"
+    fun practiceReview(sessionId: Long): String = "$PRACTICE_REVIEW/$sessionId"
+    fun recordSessionStudio(sessionId: Long = 0L): String = "$RECORD_SESSION_STUDIO/$sessionId"
+}
+
+private data class TopLevelDestination(
+    val route: String,
+    @param:StringRes val labelRes: Int,
+    @param:DrawableRes val iconRes: Int,
+)
+
+private val topLevelDestinations = listOf(
+    TopLevelDestination(
+        route = VocaRoutes.PRACTICE_HOME,
+        labelRes = R.string.nav_practice,
+        iconRes = R.drawable.ic_practice,
+    ),
+    TopLevelDestination(
+        route = VocaRoutes.RECORD_STUDIO,
+        labelRes = R.string.nav_record,
+        iconRes = R.drawable.ic_mic,
+    ),
+    TopLevelDestination(
+        route = VocaRoutes.HISTORY,
+        labelRes = R.string.nav_history,
+        iconRes = R.drawable.ic_history,
+    ),
+    TopLevelDestination(
+        route = VocaRoutes.MODELS,
+        labelRes = R.string.nav_models,
+        iconRes = R.drawable.ic_tune,
+    ),
+)
+
+@Composable
+fun VocaNavGraph(
+    container: AppContainer,
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    val showBottomBar = topLevelDestinations.any { it.route == currentDestination?.route }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    topLevelDestinations.forEach { destination ->
+                        val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(id = destination.iconRes),
+                                    contentDescription = stringResource(id = destination.labelRes),
+                                )
+                            },
+                            label = {
+                                Text(text = stringResource(id = destination.labelRes))
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = VocaRoutes.PRACTICE_HOME,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            composable(route = VocaRoutes.PRACTICE_HOME) {
+                PracticeHomeScreen(
+                    presetRepository = container.presetRepository,
+                    projectRepository = container.projectRepository,
+                    onCreateProject = {
+                        navController.navigate(VocaRoutes.practiceProjectEditor(0L))
+                    },
+                    onEditProject = { projectId ->
+                        navController.navigate(VocaRoutes.practiceProjectEditor(projectId))
+                    },
+                    onStartPractice = { projectId ->
+                        navController.navigate(VocaRoutes.practiceSession(projectId))
+                    },
+                )
+            }
+            composable(route = VocaRoutes.RECORD_STUDIO) {
+                RecordStudioHomeScreen(
+                    modelManager = container.modelManager,
+                    sessionRepository = container.sessionRepository,
+                    onStartNewStudioSession = {
+                        navController.navigate(VocaRoutes.recordSessionStudio(0L))
+                    },
+                    onOpenSession = { sessionId ->
+                        navController.navigate(VocaRoutes.recordSessionStudio(sessionId))
+                    },
+                    onOpenModelManager = {
+                        navController.navigate(VocaRoutes.MODELS) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
+            composable(route = VocaRoutes.HISTORY) {
+                HistoryScreen(
+                    sessionRepository = container.sessionRepository,
+                    audioFileManager = container.audioFileManager,
+                    onOpenSession = { session ->
+                        if (session.mode == SessionMode.PRACTICE.name) {
+                            navController.navigate(VocaRoutes.practiceReview(session.id))
+                        } else {
+                            navController.navigate(VocaRoutes.recordSessionStudio(session.id))
+                        }
+                    },
+                )
+            }
+            composable(route = VocaRoutes.MODELS) {
+                ModelManagerScreen(
+                    modelManager = container.modelManager,
+                    audioFileManager = container.audioFileManager,
+                    sessionRepository = container.sessionRepository,
+                    recordingController = container.recordingController,
+                )
+            }
+            composable(
+                route = VocaRoutes.PRACTICE_PROJECT_EDITOR_PATTERN,
+                arguments = listOf(
+                    navArgument(VocaRoutes.ARG_PROJECT_ID) {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    },
+                ),
+            ) { backStackEntry ->
+                val projectId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PROJECT_ID) ?: 0L
+                ProjectEditorScreen(
+                    projectId = projectId,
+                    container = container,
+                    onNavigateBack = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = VocaRoutes.PRACTICE_SESSION_PATTERN,
+                arguments = listOf(
+                    navArgument(VocaRoutes.ARG_PROJECT_ID) {
+                        type = NavType.LongType
+                    },
+                ),
+            ) { backStackEntry ->
+                val projectId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PROJECT_ID) ?: 0L
+                PracticeSessionScreen(
+                    projectId = projectId,
+                    container = container,
+                    onNavigateBack = { navController.popBackStack() },
+                    onSessionCompleted = { sessionId ->
+                        navController.navigate(VocaRoutes.practiceReview(sessionId)) {
+                            popUpTo(VocaRoutes.PRACTICE_HOME) {
+                                inclusive = false
+                            }
+                        }
+                    },
+                )
+            }
+            composable(
+                route = VocaRoutes.PRACTICE_REVIEW_PATTERN,
+                arguments = listOf(
+                    navArgument(VocaRoutes.ARG_SESSION_ID) {
+                        type = NavType.LongType
+                    },
+                ),
+            ) { backStackEntry ->
+                val sessionId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_SESSION_ID) ?: 0L
+                PracticeReviewScreen(
+                    sessionId = sessionId,
+                    container = container,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenInStudio = { studioSessionId ->
+                        navController.navigate(VocaRoutes.recordSessionStudio(studioSessionId))
+                    },
+                )
+            }
+            composable(
+                route = VocaRoutes.RECORD_SESSION_STUDIO_PATTERN,
+                arguments = listOf(
+                    navArgument(VocaRoutes.ARG_SESSION_ID) {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    },
+                ),
+            ) { backStackEntry ->
+                val sessionId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_SESSION_ID) ?: 0L
+                RecordStudioSessionScreen(
+                    sessionId = sessionId,
+                    container = container,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenModelManager = {
+                        navController.navigate(VocaRoutes.MODELS) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
