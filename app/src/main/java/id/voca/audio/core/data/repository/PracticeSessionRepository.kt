@@ -3,6 +3,7 @@ package id.voca.audio.core.data.repository
 import id.voca.audio.core.canvas.TakeNumbering
 import id.voca.audio.core.data.local.PracticeSessionDao
 import id.voca.audio.core.data.local.PracticeSessionEntity
+import id.voca.audio.core.data.local.ProjectUsage
 import id.voca.audio.core.data.local.RecordingSessionDao
 import id.voca.audio.core.data.local.RecordingSessionEntity
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,10 @@ class PracticeSessionRepository(
     fun observeSession(sessionId: Long): Flow<PracticeSessionEntity?> = sessionDao.observeById(sessionId)
 
     fun observeAll(): Flow<List<PracticeSessionEntity>> = sessionDao.observeAll()
+
+    fun observeCount(): Flow<Int> = sessionDao.observeCount()
+
+    fun observeProjectUsage(): Flow<List<ProjectUsage>> = sessionDao.observeProjectUsage()
 
     fun observeTakes(sessionId: Long): Flow<List<RecordingSessionEntity>> = recordingDao.observeTakesOfSession(sessionId)
 

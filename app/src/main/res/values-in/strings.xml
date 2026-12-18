@@ -14,7 +14,7 @@
     <string name="record_models_ready_fmt" tools:ignore="PluralsCandidate">%1$d dari %2$d model Noise Reduction siap di perangkat.</string>
     <string name="record_open_models_cta">Kelola model Noise Reduction</string>
 
-    <string name="history_title">Riwayat Sesi</string>
+    <string name="history_title">Riwayat</string>
     <string name="history_storage_fmt">Penyimpanan audio lokal terpakai: %1$s</string>
     <string name="history_filter_all">Semua</string>
     <string name="history_filter_practice">Latihan</string>
@@ -204,8 +204,7 @@
     <!-- Sesi, preset, dan marker (teks otomatis dirender dari kode/tipe, bukan disimpan) -->
     <string name="history_mode_practice">Mode Latihan</string>
     <string name="history_mode_record">Mode Record</string>
-    <string name="history_meta_fmt">%1$s · %2$s · %3$d Hz</string>
-    <string name="history_denoiser_fmt">Noise Reduction: %1$s</string>
+    <string name="history_meta_fmt">%1$s · %2$s</string>
     <string name="preset_presentation_name">Presentasi</string>
     <string name="preset_presentation_desc">Latihan presentasi atau sidang dengan timer target, skrip, materi referensi, dan rekaman.</string>
     <string name="preset_voice_acting_name">Voice Acting</string>
@@ -364,4 +363,39 @@
     <string name="pages_preset_apply">Terapkan preset</string>
     <string name="pages_preset_apply_hint">Hanya untuk halaman kosong. Halaman yang sudah berisi alat tidak ditimpa.</string>
     <string name="home_noise_manage">Kelola</string>
+    <string name="home_record_cta">Rekam</string>
+    <string name="home_record_hint">Rekam cepat, tanpa naskah</string>
+    <string name="home_practice_title">Latihan</string>
+    <string name="home_practice_summary">Naskah, timer, dan take</string>
+    <string name="home_history_title">Riwayat</string>
+    <string name="home_history_summary">Rekaman dan sesi latihan</string>
+    <string name="home_empty_title">Buat proyek latihan pertamamu</string>
+    <string name="home_empty_body">Tambahkan naskah, timer, dan referensi, lalu rekam tiap take.</string>
+    <plurals name="home_projects_count">
+        <item quantity="other">%1$d proyek</item>
+    </plurals>
+    <plurals name="home_recordings_count">
+        <item quantity="other">%1$d rekaman</item>
+    </plurals>
+    <string name="projects_title">Latihan</string>
+    <string name="projects_search_open_desc">Cari proyek</string>
+    <string name="projects_search_close_desc">Tutup pencarian</string>
+    <string name="projects_search_label">Cari berdasarkan judul atau deskripsi</string>
+    <string name="projects_filter_all">Semua</string>
+    <string name="projects_filter_trained">Sudah dilatih</string>
+    <string name="projects_filter_untrained">Belum dilatih</string>
+    <string name="projects_new_cta">Proyek baru</string>
+    <string name="projects_new_sheet_title">Mulai dari</string>
+    <string name="projects_new_blank">Proyek kosong</string>
+    <string name="projects_new_blank_desc">Atur alatnya sendiri</string>
+    <string name="projects_empty">Belum ada proyek latihan. Mulai dari preset atau proyek kosong.</string>
+    <string name="projects_no_results">Tidak ada proyek yang cocok dengan pencarian.</string>
+    <string name="projects_never_practiced">Belum pernah dilatih</string>
+    <plurals name="projects_sessions_fmt">
+        <item quantity="other">%1$d sesi</item>
+    </plurals>
+    <string name="projects_more_desc">Aksi lainnya</string>
+    <string name="history_cleaned">Noise Reduction diterapkan</string>
+    <string name="history_search_open_desc">Cari riwayat</string>
+    <string name="history_filter_project">Proyek</string>
 </resources>

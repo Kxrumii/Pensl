@@ -36,6 +36,19 @@ interface ProjectDao {
     @Query("SELECT * FROM projects ORDER BY updatedAt DESC, id DESC")
     fun observeAll(): Flow<List<ProjectEntity>>
 
+    @Query("SELECT COUNT(*) FROM projects")
+    fun observeCount(): Flow<Int>
+
+    /** Project dari sesi latihan terbaru yang masih punya project. Kosong bila belum pernah berlatih. */
+    @Query(
+        "SELECT * FROM projects WHERE id = " +
+            "(SELECT projectId FROM practice_sessions WHERE projectId IS NOT NULL ORDER BY startedAt DESC, id DESC LIMIT 1)",
+    )
+    fun observeLastTrained(): Flow<ProjectEntity?>
+
+    @Query("SELECT * FROM projects ORDER BY updatedAt DESC, id DESC LIMIT 1")
+    fun observeLastEdited(): Flow<ProjectEntity?>
+
     @Query("SELECT * FROM projects WHERE presetId = :presetId ORDER BY updatedAt DESC, id DESC")
     fun observeByPreset(presetId: Long): Flow<List<ProjectEntity>>
 
@@ -54,6 +67,13 @@ interface ProjectDao {
 interface RecordingSessionDao {
     @Query("SELECT * FROM recording_sessions ORDER BY startedAt DESC, id DESC")
     fun observeAll(): Flow<List<RecordingSessionEntity>>
+
+    /** Rekaman yang berdiri sendiri di riwayat, yaitu yang bukan take dari sebuah sesi latihan. */
+    @Query(
+        "SELECT COUNT(*) FROM recording_sessions " +
+            "WHERE sessionId IS NULL OR sessionId NOT IN (SELECT id FROM practice_sessions)",
+    )
+    fun observeStandaloneCount(): Flow<Int>
 
     @Query("SELECT * FROM recording_sessions WHERE mode = :mode ORDER BY startedAt DESC, id DESC")
     fun observeByMode(mode: String): Flow<List<RecordingSessionEntity>>
@@ -196,6 +216,16 @@ interface PracticeSessionDao {
     @Query("SELECT * FROM practice_sessions ORDER BY startedAt DESC, id DESC")
     fun observeAll(): Flow<List<PracticeSessionEntity>>
 
+    @Query("SELECT COUNT(*) FROM practice_sessions")
+    fun observeCount(): Flow<Int>
+
+    /** Jumlah sesi dan waktu mulai terakhir tiap project, untuk filter dan urutan daftar Latihan. */
+    @Query(
+        "SELECT projectId AS projectId, COUNT(*) AS sessionCount, MAX(startedAt) AS lastStartedAt " +
+            "FROM practice_sessions WHERE projectId IS NOT NULL GROUP BY projectId",
+    )
+    fun observeProjectUsage(): Flow<List<ProjectUsage>>
+
     @Insert
     suspend fun insert(session: PracticeSessionEntity): Long
 
@@ -205,3 +235,10 @@ interface PracticeSessionDao {
     @Query("DELETE FROM practice_sessions WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 }
+
+/** Ringkasan pemakaian satu project dari tabel sesi latihan. */
+data class ProjectUsage(
+    val projectId: Long,
+    val sessionCount: Int,
+    val lastStartedAt: Long,
+)

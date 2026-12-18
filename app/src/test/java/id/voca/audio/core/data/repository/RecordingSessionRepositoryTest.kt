@@ -33,6 +33,8 @@ class RecordingSessionRepositoryTest {
         private var nextId = 1L
 
         override fun observeAll(): Flow<List<RecordingSessionEntity>> = items
+        override fun observeStandaloneCount(): Flow<Int> =
+            items.map { list -> list.count { it.sessionId == null } }
         override fun observeByMode(mode: String): Flow<List<RecordingSessionEntity>> =
             items.map { list -> list.filter { it.mode == mode } }
         override fun observeByProject(projectId: Long): Flow<List<RecordingSessionEntity>> =

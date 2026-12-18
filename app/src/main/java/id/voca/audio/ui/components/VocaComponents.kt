@@ -55,6 +55,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.voca.audio.ui.theme.ResolvedStyle
 import id.voca.audio.ui.theme.VocaTokens
@@ -391,5 +395,47 @@ fun NavRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp).size(24.dp),
         )
+    }
+}
+
+/**
+ * Tombol rekam besar untuk layar utama. Lingkaran berwarna rekam dengan cincin tipis di
+ * sekelilingnya, tanpa animasi yang berjalan terus. Skala tekan dibaca di fase gambar.
+ */
+@Composable
+fun RecordHeroButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 168.dp,
+) {
+    val extras = VocaTokens.extras
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .size(size)
+            .pressScale(interaction, pressedScale = 0.95f)
+            .drawBehind {
+                drawCircle(color = extras.record.copy(alpha = 0.14f))
+                drawCircle(color = extras.record.copy(alpha = 0.35f), style = Stroke(width = 1.5.dp.toPx()))
+            }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size * 0.72f)
+                .clip(CircleShape)
+                .background(extras.record),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_mic),
+                contentDescription = null,
+                tint = extras.onRecord,
+                modifier = Modifier.size(size * 0.28f),
+            )
+        }
     }
 }

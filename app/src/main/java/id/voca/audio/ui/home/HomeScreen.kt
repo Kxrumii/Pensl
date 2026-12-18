@@ -1,273 +1,197 @@
 package id.voca.audio.ui.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
-import id.voca.audio.core.audio.model.AiModelCatalog
-import id.voca.audio.core.audio.model.AiModelManager
-import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.core.data.local.ProjectEntity
-import id.voca.audio.core.canvas.PagePresets
-import id.voca.audio.core.data.repository.CanvasRepository
 import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
-import id.voca.audio.ui.common.descriptionRes
-import id.voca.audio.ui.common.nameRes
+import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.ui.components.NumericText
-import id.voca.audio.ui.components.SectionLabel
-import id.voca.audio.ui.components.VocaButton
-import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.NavRow
+import id.voca.audio.ui.components.RecordHeroButton
 import id.voca.audio.ui.components.VocaPanel
 import java.util.Locale
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+
+/** Di bawah tinggi ini (mis. landscape) isi layar boleh digulir supaya tidak terpotong. */
+private val CompactHeight = 560.dp
 
 /**
- * Pintu masuk aplikasi: project terakhir untuk dilanjutkan, project baru, Quick Record, Studio,
- * pengelolaan model Noise Reduction, dan daftar semua project.
+ * Layar utama berupa hub tanpa navbar: tombol Rekam sebagai aksi utama, satu kartu untuk
+ * melanjutkan latihan, lalu dua baris menuju Latihan dan Riwayat. Angka di baris dihitung
+ * lewat query COUNT, bukan dari daftar penuh.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     projectRepository: ProjectRepository,
-    canvasRepository: CanvasRepository,
-    sessionRepository: PracticeSessionRepository,
-    modelManager: AiModelManager,
-    onCreateProject: () -> Unit,
-    onProjectFromPreset: (Long) -> Unit,
-    onEditProject: (Long) -> Unit,
-    onStartPractice: (Long) -> Unit,
-    onOpenPages: (Long) -> Unit,
-    onQuickRecord: () -> Unit,
-    onOpenStudio: () -> Unit,
-    onOpenModelManager: () -> Unit,
+    practiceSessionRepository: PracticeSessionRepository,
+    recordingRepository: RecordingSessionRepository,
+    onRecord: () -> Unit,
+    onContinuePractice: (Long) -> Unit,
+    onOpenProjects: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val projects by projectRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val sessions by sessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val models by modelManager.observeModels().collectAsStateWithLifecycle(initialValue = emptyList())
+    val lastProject by remember(projectRepository) { projectRepository.observeLast() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val projectCount by remember(projectRepository) { projectRepository.observeCount() }
+        .collectAsStateWithLifecycle(initialValue = 0)
+    val historyCount by remember(practiceSessionRepository, recordingRepository) {
+        combine(practiceSessionRepository.observeCount(), recordingRepository.observeStandaloneCount()) { a, b -> a + b }
+    }.collectAsStateWithLifecycle(initialValue = 0)
 
-    // Project terakhir: yang terakhir dilatih, atau yang terakhir diubah bila belum pernah berlatih.
-    val lastProject = remember(projects, sessions) { pickLastProject(projects, sessions) }
-    val scope = rememberCoroutineScope()
-    val presetTitles = PagePresets.all.associate { it.code to stringResource(it.nameRes()) }
-    val readyCount = models.count { it.status == ModelDownloadStatus.READY }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compact = maxHeight < CompactHeight
+        val scroll = rememberScrollState()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (compact) Modifier.verticalScroll(scroll) else Modifier)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) {
+            HomeHeader(onOpenSettings = onOpenSettings)
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = stringResource(R.string.home_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = stringResource(R.string.settings_open_desc),
-                    )
-                }
-            }
-        }
-
-        // Bagian utama: lanjutkan project terakhir (hero) dan tombol aksi.
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                lastProject?.let { project ->
-                    VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SectionLabel(text = stringResource(R.string.home_continue))
-                            Text(text = project.title, style = MaterialTheme.typography.titleLarge)
-                            VocaButton(onClick = { onStartPractice(project.id) }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_play),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(text = stringResource(R.string.practice_start_session), modifier = Modifier.padding(start = 8.dp))
-                            }
-                        }
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VocaOutlinedButton(onClick = onCreateProject) { Text(stringResource(R.string.practice_create_project)) }
-                    VocaOutlinedButton(onClick = onQuickRecord) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_mic),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(text = stringResource(R.string.home_quick_record), modifier = Modifier.padding(start = 8.dp))
-                    }
-                    VocaOutlinedButton(onClick = onOpenStudio) { Text(stringResource(R.string.home_record_studio)) }
-                }
-            }
-        }
-
-        // Preset: baris datar dengan pemisah, bukan deretan kartu.
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SectionLabel(text = stringResource(R.string.home_presets_title))
+            // Ruang tombol Rekam: mengisi sisa tinggi dan menaruh tombol di tengahnya.
+            val heroModifier = if (compact) Modifier.padding(vertical = 16.dp) else Modifier.weight(1f)
+            Column(
+                modifier = heroModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                RecordHeroButton(
+                    label = stringResource(R.string.home_record_cta),
+                    onClick = onRecord,
+                    size = if (compact) 120.dp else 168.dp,
+                )
+                Spacer(Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.home_presets_subtitle),
+                    text = stringResource(R.string.home_record_cta),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = stringResource(R.string.home_record_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                )
-                PagePresets.all.forEachIndexed { index, preset ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button) {
-                                scope.launch {
-                                    val id = canvasRepository.createProjectFromPreset(
-                                        projectRepository,
-                                        presetTitles.getValue(preset.code),
-                                        preset.code,
-                                    )
-                                    if (id != null) onProjectFromPreset(id)
-                                }
-                            }
-                            .padding(vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(text = presetTitles.getValue(preset.code), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = stringResource(preset.descriptionRes()),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(text = stringResource(R.string.home_noise_title), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = stringResource(R.string.home_noise_status_fmt, readyCount, AiModelCatalog.specs.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                VocaOutlinedButton(onClick = onOpenModelManager) { Text(stringResource(R.string.home_noise_manage)) }
-            }
-        }
-
-        item {
-            SectionLabel(text = stringResource(R.string.practice_projects_section))
-        }
-        if (projects.isEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.practice_projects_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    VocaButton(onClick = onCreateProject) { Text(stringResource(R.string.practice_create_project)) }
-                }
-            }
-        } else {
-            items(projects, key = { "project_${it.id}" }) { project ->
-                ProjectCard(
-                    project = project,
-                    onStartPractice = { onStartPractice(project.id) },
-                    onEditProject = { onEditProject(project.id) },
-                    onOpenPages = { onOpenPages(project.id) },
+                    textAlign = TextAlign.Center,
                 )
             }
+
+            ContinueCard(
+                project = lastProject,
+                onContinue = onContinuePractice,
+                onCreate = onOpenProjects,
+            )
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NavRow(
+                title = stringResource(R.string.home_practice_title),
+                summary = stringResource(R.string.home_practice_summary),
+                count = if (projectCount > 0) pluralStringResource(R.plurals.home_projects_count, projectCount, projectCount) else null,
+                onClick = onOpenProjects,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NavRow(
+                title = stringResource(R.string.home_history_title),
+                summary = stringResource(R.string.home_history_summary),
+                count = if (historyCount > 0) pluralStringResource(R.plurals.home_recordings_count, historyCount, historyCount) else null,
+                onClick = onOpenHistory,
+            )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProjectCard(
-    project: ProjectEntity,
-    onStartPractice: () -> Unit,
-    onEditProject: () -> Unit,
-    onOpenPages: () -> Unit,
+private fun HomeHeader(onOpenSettings: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
+        IconButton(onClick = onOpenSettings) {
+            Icon(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = stringResource(R.string.settings_open_desc),
+            )
+        }
+    }
+}
+
+/** Satu kartu: lanjutkan project terakhir, atau ajakan membuat project pertama. */
+@Composable
+private fun ContinueCard(
+    project: ProjectEntity?,
+    onContinue: (Long) -> Unit,
+    onCreate: () -> Unit,
 ) {
-    VocaPanel(modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = project.title, style = MaterialTheme.typography.titleMedium)
+    VocaPanel(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { if (project != null) onContinue(project.id) else onCreate() },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(if (project != null) R.string.home_continue else R.string.home_empty_title),
+                    style = if (project != null) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                    color = if (project != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
+                )
+                if (project != null) {
+                    Text(
+                        text = project.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     NumericText(
                         text = stringResource(R.string.project_target_fmt, formatDurationSec(project.targetDurationSec)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                }
-                IconButton(onClick = onEditProject) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = stringResource(R.string.practice_edit_project),
+                } else {
+                    Text(
+                        text = stringResource(R.string.home_empty_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            if (project.description.isNotBlank()) {
-                Text(
-                    text = project.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                VocaButton(onClick = onStartPractice) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_play),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(text = stringResource(R.string.practice_start_session), modifier = Modifier.padding(start = 8.dp))
-                }
-                VocaOutlinedButton(onClick = onOpenPages) { Text(stringResource(R.string.pages_open_cta)) }
-            }
+            Icon(
+                painter = painterResource(if (project != null) R.drawable.ic_play else R.drawable.ic_add),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
+            )
         }
     }
 }
