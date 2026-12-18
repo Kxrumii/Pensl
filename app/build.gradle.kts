@@ -30,6 +30,15 @@ android {
 
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
+            // keystore.properties hanya ada di mesin yang menandatangani rilis dan tidak pernah di-commit.
+            // Berkas yang ada tapi tidak lengkap menghentikan build dengan pesan jelas, bukan menghasilkan
+            // paket tanpa tanda tangan secara diam-diam.
+            val requiredKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+            val missingKeys = requiredKeys.filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+            require(missingKeys.isEmpty()) {
+                "keystore.properties tidak lengkap, kunci yang kosong: ${missingKeys.joinToString()}. " +
+                    "Lihat keystore.properties.example."
+            }
             create("release") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
