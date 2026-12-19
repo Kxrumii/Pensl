@@ -4,7 +4,7 @@
     <string name="settings_open_desc">Settings</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_mode">Mode</string>
-    <string name="settings_mode_system">System default</string>
+    <string name="settings_mode_system">System</string>
     <string name="settings_mode_light">Light</string>
     <string name="settings_mode_dark">Dark</string>
     <string name="settings_theme">Theme</string>

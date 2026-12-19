@@ -1,13 +1,10 @@
 package id.voca.audio.ui.record
 
+import id.voca.audio.ui.common.MicPermission
+import id.voca.audio.ui.common.MicPermissionContent
 import id.voca.audio.ui.common.displayTitle
+import id.voca.audio.ui.common.rememberMicPermission
 import id.voca.audio.core.text.asString
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.compose.animation.AnimatedContent
@@ -63,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,7 +67,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
@@ -108,7 +103,6 @@ fun RecordStudioSessionScreen(
     onOpenModelManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val viewModel: RecordStudioSessionViewModel = viewModel(
         key = "record_studio_$sessionId",
         factory = RecordStudioSessionViewModel.factory(sessionId, container),
@@ -141,45 +135,11 @@ fun RecordStudioSessionScreen(
         if (uiState.processingReport != null && step == RecordStep.ENHANCE) step = RecordStep.RESULT
     }
 
-    var hasRecordPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.RECORD_AUDIO,
-            ) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-
-    val notificationLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { _ -> }
+    val mic = rememberMicPermission()
 
     fun startRecordingWithNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val notifGranted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!notifGranted) {
-                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        mic.ensureNotifications()
         viewModel.startRecording()
-    }
-
-    val recordPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        hasRecordPermission = granted
-        if (granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val notifGranted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!notifGranted) {
-                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
     }
 
     val exportWavLauncher = rememberLauncherForActivityResult(
@@ -270,8 +230,7 @@ fun RecordStudioSessionScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isRecording = isRecording,
-                        hasRecordPermission = hasRecordPermission,
-                        onRequestPermission = { recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                        mic = mic,
                         onStartRecording = ::startRecordingWithNotificationPermission,
                         onEnhance = { step = RecordStep.ENHANCE },
                         canExport = canExport,
@@ -304,15 +263,13 @@ private fun RecordStage(
     viewModel: RecordStudioSessionViewModel,
     uiState: RecordStudioUiState,
     isRecording: Boolean,
-    hasRecordPermission: Boolean,
-    onRequestPermission: () -> Unit,
+    mic: MicPermission,
     onStartRecording: () -> Unit,
     onEnhance: () -> Unit,
     canExport: Boolean,
     onSaveM4a: () -> Unit,
     onSaveWav: () -> Unit,
 ) {
-    val context = LocalContext.current
     val phase = when {
         isRecording -> 1
         uiState.rawFile != null -> 2
@@ -331,8 +288,7 @@ private fun RecordStage(
             2 -> DonePhase(
                 viewModel = viewModel,
                 uiState = uiState,
-                hasRecordPermission = hasRecordPermission,
-                onRequestPermission = onRequestPermission,
+                mic = mic,
                 onStartRecording = onStartRecording,
                 onEnhance = onEnhance,
                 canExport = canExport && !uiState.isProcessing,
@@ -344,13 +300,13 @@ private fun RecordStage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                if (!hasRecordPermission) PermissionPanel(onRequestPermission = onRequestPermission, context = context)
+                if (!mic.granted) PermissionPanel(mic)
                 Spacer(Modifier.height(24.dp))
                 NumericText(text = formatClock(0L), style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(16.dp))
                 RecordHeroButton(
                     label = stringResource(R.string.studio_action_record),
-                    onClick = if (hasRecordPermission) onStartRecording else onRequestPermission,
+                    onClick = if (mic.granted) onStartRecording else mic::request,
                     size = 168.dp,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -370,36 +326,8 @@ private fun RecordStage(
 }
 
 @Composable
-private fun PermissionPanel(onRequestPermission: () -> Unit, context: android.content.Context) {
-    VocaPanel(modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.studio_permission_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.studio_permission_rationale),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VocaButton(onClick = onRequestPermission) {
-                    Text(text = stringResource(R.string.studio_permission_grant))
-                }
-                VocaOutlinedButton(
-                    onClick = {
-                        val intent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null),
-                        )
-                        context.startActivity(intent)
-                    },
-                ) {
-                    Text(text = stringResource(R.string.studio_permission_settings))
-                }
-            }
-        }
-    }
+private fun PermissionPanel(mic: MicPermission) {
+    VocaPanel(modifier = Modifier.fillMaxWidth()) { MicPermissionContent(mic) }
 }
 
 /** Sedang merekam: waktu, level, jeda atau lanjut, dan berhenti. Hanya panel ini yang membaca waktu dan level. */
@@ -461,8 +389,7 @@ private fun RecordingPhase(viewModel: RecordStudioSessionViewModel) {
 private fun DonePhase(
     viewModel: RecordStudioSessionViewModel,
     uiState: RecordStudioUiState,
-    hasRecordPermission: Boolean,
-    onRequestPermission: () -> Unit,
+    mic: MicPermission,
     onStartRecording: () -> Unit,
     onEnhance: () -> Unit,
     canExport: Boolean,
@@ -496,7 +423,7 @@ private fun DonePhase(
             }
         }
         TextButton(
-            onClick = if (hasRecordPermission) onStartRecording else onRequestPermission,
+            onClick = if (mic.granted) onStartRecording else mic::request,
             enabled = !uiState.isProcessing,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {

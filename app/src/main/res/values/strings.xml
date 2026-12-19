@@ -28,6 +28,8 @@
     <string name="studio_permission_rationale">VOCA needs microphone access to record your voice. Audio stays on your device.</string>
     <string name="studio_permission_grant">Grant Microphone Permission</string>
     <string name="studio_permission_settings">Open Settings</string>
+    <string name="studio_permission_blocked_title">Microphone Access Blocked</string>
+    <string name="studio_permission_blocked_body">Android will not ask for microphone access again. Turn on Microphone for VOCA in Settings, then come back.</string>
     <string name="studio_action_record">Start Recording</string>
     <string name="studio_action_pause">Pause</string>
     <string name="studio_action_resume">Resume</string>
@@ -39,6 +41,7 @@
     <string name="studio_back_confirm_keep">Keep Recording</string>
     <string name="studio_processing_busy">Another recording is still being processed.</string>
     <string name="studio_processing_hint">You can switch apps. Progress also shows in the notification.</string>
+    <string name="studio_processing_hint_no_notif">You can switch apps. Processing keeps running in the background.</string>
     <string name="studio_processing_cancel">Cancel processing</string>
     <string name="studio_processing_cancelled">Processing cancelled.</string>
     <string name="studio_processing_timeout">Processing was stopped by the system time limit. Try again.</string>

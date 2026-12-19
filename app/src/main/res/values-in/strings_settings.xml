@@ -4,7 +4,7 @@
     <string name="settings_open_desc">Pengaturan</string>
     <string name="settings_appearance">Tampilan</string>
     <string name="settings_mode">Mode</string>
-    <string name="settings_mode_system">Ikuti sistem</string>
+    <string name="settings_mode_system">Sistem</string>
     <string name="settings_mode_light">Terang</string>
     <string name="settings_mode_dark">Gelap</string>
     <string name="settings_theme">Tema</string>
