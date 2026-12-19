@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -86,6 +87,7 @@ import id.voca.audio.core.data.local.ToolType
 import id.voca.audio.core.text.asString
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.common.MicPermission
+import id.voca.audio.ui.pages.PresetPickerDialog
 import id.voca.audio.ui.common.MicPermissionContent
 import id.voca.audio.ui.common.rememberMicPermission
 import id.voca.audio.ui.common.KeepScreenOn
@@ -119,6 +121,7 @@ fun WorkspaceScreen(
     var timerSettings by remember { mutableStateOf<PageToolEntity?>(null) }
     var pickingFor by remember { mutableStateOf<PageToolEntity?>(null) }
     var deleting by remember { mutableStateOf<PageToolEntity?>(null) }
+    var addingPage by remember { mutableStateOf(false) }
 
     KeepScreenOn(enabled = state.practiceMode || capture.isRecording || timers.values.any { it.isRunning })
 
@@ -181,6 +184,22 @@ fun WorkspaceScreen(
             },
         )
     }
+    if (addingPage) {
+        PresetPickerDialog(
+            title = stringResource(R.string.pages_add),
+            hint = null,
+            onDismiss = { addingPage = false },
+            onPick = { code ->
+                viewModel.addPage(code)
+                addingPage = false
+            },
+            onPickBlank = {
+                viewModel.addPage(null)
+                addingPage = false
+            },
+        )
+    }
+
     deleting?.let { tool ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -221,7 +240,8 @@ fun WorkspaceScreen(
             },
         )
 
-        if (state.pages.size > 1) {
+        // Di mode Edit deret page selalu tampil, supaya page baru bisa ditambah langsung dari sini.
+        if (state.pages.size > 1 || !state.practiceMode) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -233,6 +253,17 @@ fun WorkspaceScreen(
                         onClick = { viewModel.selectPage(page.id) },
                         label = { Text(page.title.ifBlank { stringResource(R.string.pages_default_title_fmt, index + 1) }) },
                     )
+                }
+                if (!state.practiceMode) {
+                    item(key = "add_page", contentType = "add_page") {
+                        AssistChip(
+                            onClick = { addingPage = true },
+                            label = { Text(stringResource(R.string.pages_add)) },
+                            leadingIcon = {
+                                Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -293,7 +324,9 @@ fun WorkspaceScreen(
                 }
             }
             val tools = state.tools.filter { it.toolType() != null }
-            if (tools.isEmpty()) {
+            if (!state.toolsLoaded) {
+                // Daftar alat belum sampai: tidak menampilkan apa pun, supaya "halaman kosong" tidak berkedip.
+            } else if (tools.isEmpty()) {
                 Text(
                     text = stringResource(R.string.workspace_empty_page),
                     style = MaterialTheme.typography.bodyMedium,
@@ -349,16 +382,16 @@ fun WorkspaceScreen(
                             }
                             ToolType.TEXT -> TextToolContent(
                                 tool = tool,
+                                size = size,
                                 onSmaller = { viewModel.changeFontSize(tool, -2) },
                                 onLarger = { viewModel.changeFontSize(tool, 2) },
                                 onEdit = { editingText = tool },
-                                editing = !state.practiceMode,
                             )
                             ToolType.PDF, ToolType.IMAGE, ToolType.AUDIO -> MediaToolContent(
                                 tool = tool,
                                 type = type,
+                                size = size,
                                 files = container.audioFileManager,
-                                editing = !state.practiceMode,
                                 onPick = {
                                     pickingFor = tool
                                     mediaPicker.launch(spec.mediaMimeTypes.toTypedArray())

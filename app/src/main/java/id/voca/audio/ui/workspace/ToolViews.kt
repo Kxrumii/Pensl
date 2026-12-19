@@ -234,23 +234,25 @@ fun TimerToolContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Isi alat Teks. Teks selalu mendapat seluruh ruang sel; tombol A-/A+ hanya tampil di ukuran M ke atas
+ * karena di sel S ruangnya habis oleh kontrol (ukuran huruf tetap bisa diubah dari pengaturan alat).
+ * Mengedit teks lewat menu ⋮ di mode Edit, atau lewat tombol di kartu kosong.
+ */
 @Composable
 fun TextToolContent(
     tool: PageToolEntity,
+    size: ToolSize,
     onSmaller: () -> Unit,
     onLarger: () -> Unit,
     onEdit: () -> Unit,
-    editing: Boolean,
 ) {
+    val blank = tool.textContent.isBlank()
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onSmaller, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A−") }
-            TextButton(onClick = onLarger, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A+") }
-            if (editing) {
-                VocaOutlinedButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
-                    Text(stringResource(R.string.text_edit_title))
-                }
+        if (!blank && size != ToolSize.S) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onSmaller, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A−") }
+                TextButton(onClick = onLarger, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).widthIn(min = MIN_TOUCH_TARGET)) { Text("A+") }
             }
         }
         Box(
@@ -259,11 +261,12 @@ fun TextToolContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            if (tool.textContent.isBlank()) {
-                Text(
-                    text = stringResource(R.string.text_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (blank) {
+                EmptyToolPrompt(
+                    message = stringResource(R.string.text_empty),
+                    action = stringResource(R.string.text_write),
+                    onAction = onEdit,
+                    showMessage = size != ToolSize.S,
                 )
             } else {
                 Text(
@@ -276,43 +279,60 @@ fun TextToolContent(
     }
 }
 
+/** Kartu kosong: satu kalimat singkat dan satu tombol aksi, tersedia di mode Latihan dan Edit. */
+@Composable
+private fun EmptyToolPrompt(message: String, action: String, onAction: () -> Unit, showMessage: Boolean, isError: Boolean = false) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (showMessage) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        VocaOutlinedButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
+            Text(text = action, textAlign = TextAlign.Center)
+        }
+    }
+}
+
 @Composable
 fun MediaToolContent(
     tool: PageToolEntity,
     type: ToolType,
+    size: ToolSize,
     files: AudioFileManager,
-    editing: Boolean,
     onPick: () -> Unit,
 ) {
     val fileName = tool.mediaFileName
     val file = remember(fileName) { fileName?.let { runCatching { files.resolveReferenceFile(it) }.getOrNull() } }
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when {
-            fileName == null -> Text(
-                text = stringResource(R.string.media_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            file == null || !file.exists() -> Text(
-                text = stringResource(R.string.media_missing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            else -> {
-                val refType = when (type) {
-                    ToolType.PDF -> ReferenceType.PDF
-                    ToolType.IMAGE -> ReferenceType.IMAGE
-                    else -> ReferenceType.AUDIO
-                }
-                Box(modifier = Modifier.weight(1f, fill = false)) {
-                    ReferenceViewer(referenceType = refType, file = file, displayName = tool.mediaDisplayName)
-                }
+    when {
+        fileName == null -> EmptyToolPrompt(
+            message = stringResource(R.string.media_empty),
+            action = stringResource(R.string.media_pick),
+            onAction = onPick,
+            showMessage = size != ToolSize.S,
+        )
+        file == null || !file.exists() -> EmptyToolPrompt(
+            message = stringResource(R.string.media_missing),
+            action = stringResource(R.string.media_pick),
+            onAction = onPick,
+            showMessage = size != ToolSize.S,
+            isError = true,
+        )
+        else -> {
+            val refType = when (type) {
+                ToolType.PDF -> ReferenceType.PDF
+                ToolType.IMAGE -> ReferenceType.IMAGE
+                else -> ReferenceType.AUDIO
             }
-        }
-        if (editing) {
-            VocaOutlinedButton(onClick = onPick, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
-                Text(stringResource(if (fileName == null) R.string.media_pick else R.string.media_replace))
-            }
+            ReferenceViewer(referenceType = refType, file = file)
         }
     }
 }

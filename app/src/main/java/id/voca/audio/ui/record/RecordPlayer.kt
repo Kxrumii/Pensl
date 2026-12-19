@@ -39,7 +39,9 @@ import id.voca.audio.ui.components.NumericText
 import id.voca.audio.ui.theme.VocaTokens
 import id.voca.dsp.PracticeAudioAnalyzer
 import java.util.Locale
+import kotlin.math.log10
 import kotlin.math.max
+import kotlin.math.pow
 
 /** Jumlah batang gelombang maksimal. Puncak dari analisis diringkas ke sini supaya gambar tetap murah. */
 private const val MaxWaveformBars = 120
@@ -56,7 +58,9 @@ fun RecordPlayer(
     modifier: Modifier = Modifier,
 ) {
     val state = player.state.collectAsStateWithLifecycle()
-    val bars = remember(waveformPeaksCsv) { downsamplePeaks(PracticeAudioAnalyzer.csvToPeaks(waveformPeaksCsv), MaxWaveformBars) }
+    val bars = remember(waveformPeaksCsv) {
+        waveformDisplayLevels(downsamplePeaks(PracticeAudioAnalyzer.csvToPeaks(waveformPeaksCsv), MaxWaveformBars))
+    }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WaveformSeekBar(
@@ -152,7 +156,7 @@ private fun WaveformSeekBar(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(88.dp)
+            .height(112.dp)
             .pointerInput(Unit) {
                 detectTapGestures { offset -> onSeek((offset.x / size.width).coerceIn(0f, 1f)) }
             }
@@ -207,6 +211,26 @@ internal fun downsamplePeaks(peaks: List<Float>, maxBars: Int): List<Float> {
     }
     return out
 }
+
+/**
+ * Memetakan puncak linear (0..1 terhadap full-scale) ke tinggi batang 0..1 untuk tampilan. Rekaman dari
+ * mikrofon biasanya pelan (puncak 0,02 sampai 0,07), jadi memakai nilai linear membuat bicara dan hening
+ * sama-sama pendek. Puncak dinormalisasi terhadap persentil ke-98 (sehingga satu batuk keras tidak
+ * menekan semuanya), diubah ke dB dengan lantai [floorDb], lalu dilengkungkan [gamma] supaya jeda dan
+ * noise rendah terlihat jelas lebih pendek dari bicara.
+ */
+internal fun waveformDisplayLevels(peaks: List<Float>, floorDb: Float = -36f, gamma: Float = 1.5f): List<Float> {
+    if (peaks.isEmpty()) return emptyList()
+    val sorted = peaks.sorted()
+    val ref = sorted[((sorted.size - 1) * 0.98f).toInt()].coerceAtLeast(MinPeakReference)
+    return peaks.map { peak ->
+        val db = 20f * log10(max(peak, 1e-6f) / ref)
+        val linear = ((db - floorDb) / -floorDb).coerceIn(0f, 1f)
+        linear.pow(gamma)
+    }
+}
+
+private const val MinPeakReference = 1e-3f
 
 internal fun formatClock(ms: Long): String {
     val totalSec = (ms / 1_000L).coerceAtLeast(0L)
