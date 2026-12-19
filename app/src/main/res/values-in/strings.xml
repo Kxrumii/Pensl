@@ -19,7 +19,7 @@
     <string name="models_action_download">Unduh</string>
     <string name="models_action_retry">Coba Lagi</string>
     <string name="models_delete_title_fmt">Hapus %1$s?</string>
-    <string name="models_delete_body_fmt">Ruang %1$s dibebaskan. Model bisa diunduh lagi nanti.</string>
+    <string name="models_delete_body_fmt">Ruang %1$s akan dibebaskan. Model bisa diunduh lagi nanti.</string>
     <string name="models_action_delete">Hapus</string>
     <string name="models_dialog_continue">Tetap Unduh</string>
     <string name="models_dialog_cancel">Batal</string>
