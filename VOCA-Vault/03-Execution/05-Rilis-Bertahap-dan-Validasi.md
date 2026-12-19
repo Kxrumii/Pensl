@@ -2,7 +2,7 @@
 title: "Rilis bertahap dan validasi VOCA"
 type: roadmap
 status: needs-review
-updated: 2026-12-18
+updated: 2026-12-19
 tags: [voca, release, roadmap, quality]
 ---
 
@@ -79,6 +79,57 @@ Semua butir berikut **belum diuji**. Catat build, perangkat dan hasil aktual saa
 - [ ] Baca dan gulir naskah saat layout terkunci. Latihan tanpa izin mikrofon, sesi tanpa rekaman, dua take, Quick Record tanpa project.
 - [ ] Buka take dari project dan History global, proses di Studio, bandingkan A/B dan ekspor. Riwayat lama tetap terbuka.
 - [ ] Impor Copy, hapus tampilan dari halaman. File di Media Library tetap ada.
+
+## Hasil uji di HP (19 Desember 2026)
+
+Perangkat: Infinix X6871, Android 16, satu HP fisik tanpa emulator. Build debug dari `main` ditambah PR perbaikan, dipasang baru dengan data dihapus. Dipakai mode gelap dan bahasa Inggris, lalu bahasa Indonesia untuk layar utama. Daftar skenario di atas tetap belum dicentang karena uji ini bukan pengganti skenario tersebut.
+
+### Temuan dan penanganan
+
+Uji menyeluruh menghasilkan 22 temuan. Hampir semuanya diperbaiki dan diuji ulang di HP.
+
+| Kelompok | Isi | PR |
+|---|---|---|
+| Izin mikrofon dan Appearance | Kartu izin tergencet, izin yang ditolak permanen tidak ada pesan, status izin tidak dibaca ulang setelah kembali dari Settings, petunjuk notifikasi, label Mode terpotong | #84 |
+| Alat latihan, tambah page, waveform, kedip | Text S, PDF L, dan Image S tidak terlihat atau tanpa navigasi, kartu kosong tanpa tombol aksi, page tidak bisa ditambah dari Workspace (D-061), waveform datar, empty state palsu saat membuka History dan Workspace | #86 |
+| Practice Review dan rekaman pulihan | Layar masih bergaya lama, istilah teknis, label "Practice Mode" pada rekaman pulihan (D-062) | #88 |
+| Portrait, cache, offline, teks | Kunci portrait (D-060), label Paused, cache pemrosesan (D-063), pesan offline dan konfirmasi hapus model (D-064), gelombang take hening, penyeragaman teks | #90 |
+
+Dicatat tanpa diubah:
+
+- Tipe foreground service di HiOS. Aplikasi meminta `mediaProcessing|dataSync` (0x2001), tetapi `dumpsys` di Infinix melaporkan 0x1. Belum bisa dipastikan apakah itu cara HiOS melaporkan atau tipe `mediaProcessing` tidak aktif. Perlu dicek di perangkat non-Transsion.
+- Nama preset project tersimpan dalam bahasa saat dibuat dan tidak ikut berganti. Itu teks milik pengguna.
+
+### Verifikasi lima model Noise Reduction
+
+Bahan: dua rekaman bicara sekitar 30 detik dari pengembang. Rekaman 0801 bernoise rendah. Rekaman 0802 bernoise tinggi (noise outdoor dari YouTube yang dikeraskan). Semua model diunduh dan dijalankan dalam mode "Noise Reduction saja" di HP, jadi sepuluh proses.
+
+Rekaman asli: pada 0801 level jeda -67,9 dBFS, bicara -43,7 dBFS, LUFS -46,3, puncak -23,7 dBFS. Pada 0802 jeda -61,1 dBFS, bicara -42,7 dBFS, LUFS -46,2, puncak -25,8 dBFS. Keduanya pelan karena capture memakai sumber `UNPROCESSED` tanpa AGC.
+
+| Model | Penurunan level jeda 0801 / 0802 (dB) | SNR dari level bicara dan jeda 0801 / 0802 (dB) | Waktu proses 0802 (detik) |
+|---|---|---|---|
+| GTCRN | 22,2 / 26,4 | 44,6 / 43,7 | 5,7 |
+| DPDFNet Base | 28,3 / 27,3 | 51,1 / 45,1 | 11,0 |
+| DPDFNet2 48k | 26,8 / 26,0 | 50,3 / 44,1 | 22,5 |
+| DPDFNet8 | 27,3 / 25,8 | 49,9 / 43,5 | 33,6 |
+| MossFormer2 INT8 | 2,3 / 7,8 | 26,3 / 25,9 | 26,9 |
+
+Yang terbukti dari angka:
+
+- Kesepuluh proses selesai tanpa crash, NaN, atau clipping, dan durasi hasil sama dengan rekaman asli.
+- Empat model selain MossFormer2 menurunkan level jeda 22 sampai 28 dB, ke sekitar -87 sampai -96 dBFS.
+- MossFormer2 hanya menurunkan 2 sampai 8 dB dan jedanya tetap sekitar -70 dBFS pada kedua rekaman. Pengukuran memakai mode Noise Reduction saja tanpa DSP, jadi lantai itu berasal dari modelnya sendiri, bukan dari tahap DSP. Ini cocok dengan pengamatan bahwa pada noise rendah hasilnya tidak sesenyap model lain, sedangkan pada noise keras hasilnya tetap baik (D-052).
+
+Perkiraan, bukan hasil dengar: setelah gain tahap Polish sekitar +30 dB, lantai MossFormer2 naik ke sekitar -40 dBFS (desis tipis), sedangkan DPDFNet8 sekitar -64 dBFS.
+
+Batas verifikasi: hanya level yang diukur dan kualitas dengar belum dinilai (file hasil disimpan di luar repo untuk didengarkan). Dua rekaman dari satu pembicara di satu perangkat. Waktu proses 0802 termasuk sekitar 3 detik jeda pembacaan layar oleh skrip uji.
+
+### Belum diuji
+
+- Tema Paper, font 2,0, dan layar besar atau tablet (kunci portrait diabaikan di sana, D-060).
+- Dialog jaringan berbayar, status izin mikrofon ditolak permanen di Workspace, dan rekaman pulihan yang sungguhan dari app yang dimatikan paksa (hanya tes unit).
+- Bahasa Indonesia pada panel izin mikrofon dan dialog offline.
+- Panggilan masuk, penyimpanan penuh, dan rekaman 10 sampai 20 menit di HP.
 
 ## Titik lanjut diskusi
 

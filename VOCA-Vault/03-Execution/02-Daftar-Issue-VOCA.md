@@ -92,6 +92,10 @@ Semua PR berikut di-merge dengan squash ke `main`. PR yang bertumpuk di-rebase k
 | #50 | #51 | Mekanik canvas dan Timer mulai bersama rekaman |
 | #52 | #53 | Istilah Noise Reduction |
 | #54 | #55 | Art direction Studio dan Paper |
+| #83 | #84 | Panel izin mikrofon, label Mode di Appearance, dan petunjuk notifikasi |
+| #85 | #86 | Alat latihan di ukuran kecil, tambah page dari Workspace, waveform, dan kedip saat membuka layar |
+| #87 | #88 | Redesign Practice Review dan label rekaman pulihan di History |
+| #89 | #90 | Kunci portrait di HP, cache pemrosesan di Storage, pesan offline, dan sisa temuan uji |
 
 PR memakai `Refs`, bukan `Closes`, bila ada kriteria yang belum terpenuhi (umumnya uji di perangkat fisik), jadi issue-nya sengaja masih terbuka. Konflik saat merge hanya terjadi di dua berkas checklist rilis antara #31 dan #35, diselesaikan dengan mempertahankan hasil verifikasi dari #31 dan #33 serta catatan ikon dan Predictive Back dari #35.
 
