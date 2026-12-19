@@ -10,7 +10,7 @@ tags: [voca, project-status]
 
 Kembali ke [[README|Beranda VOCA]].
 
-## Status per 18 Desember 2026
+## Status per 19 Desember 2026
 
 Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Project-Management/02-Decision-Log]]. Backlog ada di GitHub (issue #1 sampai #28), petanya di [[03-Execution/02-Daftar-Issue-VOCA]].
 
@@ -24,19 +24,19 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Memori Studio | Guard dan streaming di `main` | Guard dan `largeHeap` (#8, PR #26) dan pemrosesan per potongan (#27, PR #37): puncak heap Java 3 sampai 27 MB untuk rekaman 1 sampai 20 menit (emulator). Kualitas suara pada ucapan nyata belum didengar |
 | Noise Reduction | Di `main` | Lima model neural network yang diunduh sekali. Mirror di GitHub Release `models-v1`, atribusi lisensi, dan peringatan jaringan berbayar (#10, PR #36). Unduhan dari Release belum dicoba di HP |
 | Analisis ucapan | Tidak masuk v1 | STT, WPM, filler dan monotone ditunda (D-004 sampai D-007 SUPERSEDED) |
-| Bahasa | Di `main` | Indonesia dan English (#9, PR #30; D-034). `values/` English (default), `values-in/` Indonesia. Belum diuji di HP |
+| Bahasa | Di `main` | Indonesia dan English (#9, PR #30; D-034). `values/` English (default), `values-in/` Indonesia. Layar utama dicek di HP dalam bahasa Indonesia pada 19 Desember. Panel izin mikrofon, dialog offline, dan dialog jaringan berbayar belum dilihat dalam bahasa Indonesia |
 | Pemrosesan Studio di latar | Di `main`, sebagian dicoba di HP | Foreground service `mediaProcessing\|dataSync` dengan progres dan tombol batal (#46, PR #47; D-048). Dicoba di emulator (rekaman 3:46 dan WAV sintetis 8 menit) dan di HP dengan rekaman 21 detik, termasuk tombol batal. Rekaman panjang di HP dengan VOCA ditinggal ke aplikasi lain belum tercatat |
 | Mode Noise Reduction saja | Di `main`, sebagian dicoba di HP | Tanpa DSP (#48, PR #49; D-049). Jalur streaming Sherpa dan switch mati dicoba di HP. Jalur MossFormer2 dan pemulihan mode saat layar dibuka lagi belum dicoba |
-| Tampilan | Di `main`, sebagian dicoba di HP | Tema Studio dan Paper, pilihan Mode dan Tema di Settings, dan semua layar memakai komponen yang sama (#54, PR #55; D-051). Dicoba di HP pada layar utama. Tampilan bahasa Indonesia, Practice Review, dan Page Overview belum dilihat |
+| Tampilan | Di `main`, sebagian dicoba di HP | Tema Studio dan Paper, pilihan Mode dan Tema di Settings, dan semua layar memakai komponen yang sama (#54, PR #55; D-051). Dicoba di HP pada layar utama dan Practice Review sudah mengikuti desain baru (#87). Tema Paper dan Page Overview belum dilihat |
 | Canvas | Di `main` | Skema v2 dan migrasi (#38), workspace dan Session ke Take (#39), Hybrid Home (#40), preset halaman (#41), Review Sesi (#42), History global (#43), tes inti (#44). Diuji di emulator, belum di perangkat fisik. Mekanik dirapikan: tinggi baris mengikuti font scale, geser untuk menyusun ulang, dan Timer mulai bersama rekaman (#50, PR #51; D-050), dicoba di HP |
-| Redesign UI/UX v1.0 | Disepakati, dalam pengerjaan | Home hub tanpa navbar, Record satu layar dengan pemutar dan ekspor, Settings dipisah, motion, dan Baseline Profile (D-053 sampai D-058). Riwayat versi hasil dan import audio ke v1.1 (D-057). Belum ada yang diuji di HP |
+| Redesign UI/UX v1.0 | Di `main`, diuji di HP | Home hub tanpa navbar, Record satu layar dengan pemutar dan ekspor, Settings dipisah, dan motion (D-053 sampai D-058). Uji menyeluruh di HP pada 19 Desember menghasilkan 22 temuan yang diperbaiki di #84, #86, #88, dan #90 (D-060 sampai D-064). Baseline Profile ditunda ke 1.0.1. Riwayat versi hasil dan import audio ke v1.1 (D-057). Hasil dan batas pengujiannya ada di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] |
 | Build rilis | Di `main`, belum diunggah | Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), AAB 58 MB dengan unduhan per ABI 14 sampai 17 MB (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
 | Play Console | Belum | Aplikasi "Apl Kelompok 2" sudah dibuat akun kampus. Akun yang dipakai hanya diundang. Izin unggah dan rilis belum diverifikasi, belum ada build yang diunggah |
 | Tenggat | 8 Januari 2027 | Production di Google Play (D-010, D-012) |
 
-Semua PR pekerjaan v1.0 (#30 sampai #55) sudah di-merge ke `main` pada 18 Desember 2026. Yang tersisa bukan kode, tetapi uji di perangkat fisik, kunci rilis, build bertanda tangan, dan unggahan oleh pemilik akun. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
+PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, disusul perbaikan hasil uji HP (#84, #86, #88, #90) pada 19 Desember. Yang tersisa bukan kode fitur, tetapi uji di perangkat fisik, kunci rilis, build bertanda tangan, dan unggahan oleh pemilik akun. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
 
 ## Asumsi yang tidak boleh dianggap fakta
 
