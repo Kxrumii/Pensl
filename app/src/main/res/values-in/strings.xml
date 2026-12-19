@@ -28,6 +28,8 @@
     <string name="studio_permission_rationale">VOCA butuh akses mikrofon untuk merekam suara. Audio tetap tersimpan di perangkat.</string>
     <string name="studio_permission_grant">Berikan Izin Mikrofon</string>
     <string name="studio_permission_settings">Buka Pengaturan</string>
+    <string name="studio_permission_blocked_title">Akses Mikrofon Diblokir</string>
+    <string name="studio_permission_blocked_body">Android tidak akan meminta izin mikrofon lagi. Aktifkan Mikrofon untuk VOCA di Pengaturan, lalu kembali ke sini.</string>
     <string name="studio_action_record">Mulai Rekam</string>
     <string name="studio_action_pause">Jeda</string>
     <string name="studio_action_resume">Lanjut</string>
@@ -39,6 +41,7 @@
     <string name="studio_back_confirm_keep">Lanjut Merekam</string>
     <string name="studio_processing_busy">Rekaman lain masih diproses.</string>
     <string name="studio_processing_hint">Boleh pindah aplikasi. Progres juga tampil di notifikasi.</string>
+    <string name="studio_processing_hint_no_notif">Boleh pindah aplikasi. Proses tetap berjalan di latar belakang.</string>
     <string name="studio_processing_cancel">Batalkan proses</string>
     <string name="studio_processing_cancelled">Pemrosesan dibatalkan.</string>
     <string name="studio_processing_timeout">Pemrosesan dihentikan oleh batas waktu sistem. Coba lagi.</string>

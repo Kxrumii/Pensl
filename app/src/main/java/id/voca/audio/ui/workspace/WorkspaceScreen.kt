@@ -1,12 +1,7 @@
 package id.voca.audio.ui.workspace
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,7 +57,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.voca.audio.R
@@ -91,6 +85,9 @@ import id.voca.audio.core.data.local.PageToolEntity
 import id.voca.audio.core.data.local.ToolType
 import id.voca.audio.core.text.asString
 import id.voca.audio.di.AppContainer
+import id.voca.audio.ui.common.MicPermission
+import id.voca.audio.ui.common.MicPermissionContent
+import id.voca.audio.ui.common.rememberMicPermission
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.labelRes
 
@@ -129,20 +126,7 @@ fun WorkspaceScreen(
         viewModel.timerAlarms.collect { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     }
 
-    var hasRecordPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val recordPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        hasRecordPermission = granted
-        if (granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
+    val mic = rememberMicPermission()
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val tool = pickingFor
         pickingFor = null
@@ -417,23 +401,13 @@ fun WorkspaceScreen(
         }
 
         RecordingBar(
-            hasPermission = hasRecordPermission,
+            mic = mic,
             capture = capture,
             nextTakeNumber = state.nextTakeNumber,
             saving = state.isSavingTake,
             canRecord = state.project != null,
-            onRequestPermission = { recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-            onOpenSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                )
-            },
             onStart = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
+                mic.ensureNotifications()
                 viewModel.startRecording()
             },
             onPauseResume = viewModel::togglePauseResume,
@@ -551,13 +525,11 @@ private fun CanvasGrid(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecordingBar(
-    hasPermission: Boolean,
+    mic: MicPermission,
     capture: id.voca.audio.core.audio.CaptureState,
     nextTakeNumber: Int,
     saving: Boolean,
     canRecord: Boolean,
-    onRequestPermission: () -> Unit,
-    onOpenSettings: () -> Unit,
     onStart: () -> Unit,
     onPauseResume: () -> Unit,
     onMark: () -> Unit,
@@ -569,12 +541,8 @@ private fun RecordingBar(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!hasPermission) {
-                Text(stringResource(R.string.studio_permission_rationale), style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VocaButton(onClick = onRequestPermission) { Text(stringResource(R.string.studio_permission_grant)) }
-                    VocaOutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.studio_permission_settings)) }
-                }
+            if (!mic.granted) {
+                MicPermissionContent(mic)
             } else {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

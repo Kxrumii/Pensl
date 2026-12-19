@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.core.settings.AppearanceRepository
@@ -83,8 +84,10 @@ fun AppearanceSettingsScreen(
                             selected = appearance.mode == mode,
                             onClick = { scope.launch { repository.setMode(mode) } },
                             shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                            // Warna sudah membedakan pilihan aktif; ikon centang hanya membuat label sempit terpotong.
+                            icon = {},
                         ) {
-                            Text(text = stringResource(label), maxLines = 1)
+                            Text(text = stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

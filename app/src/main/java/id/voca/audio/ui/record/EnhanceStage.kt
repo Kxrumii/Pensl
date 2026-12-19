@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -359,6 +360,8 @@ private fun AdvancedOptions(
 @Composable
 private fun ProcessingPanel(viewModel: RecordStudioSessionViewModel, uiState: RecordStudioUiState) {
     val progress = uiState.processingProgress
+    val context = LocalContext.current
+    val notificationsOn = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
     VocaPanel(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (progress != null) {
@@ -384,7 +387,7 @@ private fun ProcessingPanel(viewModel: RecordStudioSessionViewModel, uiState: Re
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             Text(
-                text = stringResource(R.string.studio_processing_hint),
+                text = stringResource(if (notificationsOn) R.string.studio_processing_hint else R.string.studio_processing_hint_no_notif),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
