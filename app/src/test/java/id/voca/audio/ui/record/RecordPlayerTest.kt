@@ -58,6 +58,14 @@ class RecordPlayerTest {
     }
 
     @Test
+    fun nearlySilentRecordingStaysShort() {
+        // Take tanpa suara bicara (noise ruangan saja, puncak 0,002 sampai 0,005) tidak boleh tampak seperti bicara.
+        val noiseOnly = List(80) { 0.002f + (it % 4) * 0.001f }
+        val out = waveformDisplayLevels(noiseOnly)
+        assertTrue("noise saja harus pendek: ${out.max()}", out.max() < 0.5f)
+    }
+
+    @Test
     fun singleLoudSpikeDoesNotFlattenTheRest() {
         // Satu puncak keras (misalnya batuk) hanya 1 dari 100 batang: persentil ke-98 mengabaikannya.
         val peaks = List(99) { 0.02f } + listOf(0.9f)
