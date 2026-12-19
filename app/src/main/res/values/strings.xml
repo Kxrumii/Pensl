@@ -98,6 +98,7 @@
     <string name="ref_pdf_prev">Previous</string>
     <string name="ref_pdf_next">Next</string>
     <string name="ref_pdf_page_fmt">Page %1$d / %2$d</string>
+    <string name="ref_pdf_page_short_fmt">%1$d / %2$d</string>
     <string name="ref_video_unsupported">Video references aren\'t supported yet.</string>
 
     <string name="review_speed_label">Playback Speed</string>
@@ -225,6 +226,8 @@
     <string name="pages_open_cta">Pages</string>
     <string name="pages_default_title_fmt">Page %1$d</string>
     <string name="pages_add">Add page</string>
+    <string name="pages_blank_title">Blank page</string>
+    <string name="pages_blank_desc">Start empty and add tools yourself.</string>
     <string name="pages_empty">No tools yet.</string>
     <string name="pages_open">Open</string>
     <string name="pages_rename">Rename</string>
@@ -266,7 +269,7 @@
     <string name="text_edit_title">Edit text</string>
     <string name="text_empty">No text yet.</string>
     <string name="media_pick">Choose file</string>
-    <string name="media_replace">Replace file</string>
+    <string name="text_write">Write text</string>
     <string name="media_missing">The file was not found.</string>
     <string name="media_empty">No file yet.</string>
     <string name="monitoring_idle">Not recording</string>

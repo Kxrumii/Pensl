@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.canvas.formatElapsedMs
+import id.voca.audio.core.data.local.PracticeSessionEntity
+import id.voca.audio.core.data.local.ProjectEntity
 import id.voca.audio.core.data.local.RecordingSessionEntity
 import id.voca.audio.core.data.repository.PracticeSessionRepository
 import id.voca.audio.core.data.repository.ProjectRepository
@@ -80,9 +82,15 @@ fun HistoryScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val recordings by sessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val practiceSessions by practiceSessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val projects by projectRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    // null berarti data belum sampai. Dengan daftar kosong sebagai nilai awal, teks "belum ada rekaman" dan
+    // ringkasan "0 sesi" sempat tampil sekejap lalu berganti isi sebenarnya (terasa seperti kedip).
+    val recordingsOrNull: List<RecordingSessionEntity>? by sessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = null)
+    val practiceOrNull: List<PracticeSessionEntity>? by practiceSessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = null)
+    val projectsOrNull: List<ProjectEntity>? by projectRepository.observeAll().collectAsStateWithLifecycle(initialValue = null)
+    val loaded = recordingsOrNull != null && practiceOrNull != null && projectsOrNull != null
+    val recordings = recordingsOrNull.orEmpty()
+    val practiceSessions = practiceOrNull.orEmpty()
+    val projects = projectsOrNull.orEmpty()
     val projectTitles = remember(projects) { projects.associate { it.id to it.title } }
 
     val titleOf: (RecordingSessionEntity) -> String = { it.displayTitle(context) }
@@ -132,12 +140,16 @@ fun HistoryScreen(
     Column(modifier = modifier.fillMaxSize()) {
     VocaTopBar(
         title = stringResource(R.string.history_title),
-        subtitle = pluralStringResource(
-            R.plurals.history_summary_fmt,
-            summary.entryCount,
-            summary.entryCount,
-            formatElapsedMs(summary.totalDurationMs),
-        ),
+        subtitle = if (loaded) {
+            pluralStringResource(
+                R.plurals.history_summary_fmt,
+                summary.entryCount,
+                summary.entryCount,
+                formatElapsedMs(summary.totalDurationMs),
+            )
+        } else {
+            null
+        },
         onBack = onBack,
         actions = {
             IconButton(onClick = {
@@ -204,7 +216,9 @@ fun HistoryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
 
-        if (filtered.isEmpty()) {
+        if (!loaded) {
+            // Belum ada data: tidak menampilkan apa pun, supaya tidak ada empty state palsu.
+        } else if (filtered.isEmpty()) {
             item {
                 VocaPanel(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

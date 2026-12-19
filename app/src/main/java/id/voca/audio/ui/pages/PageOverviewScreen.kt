@@ -243,12 +243,14 @@ private fun RenamePageDialog(
     )
 }
 
+/** Pilihan preset untuk halaman baru. Bila [onPickBlank] diberikan, ada pilihan "Page kosong" di paling atas. */
 @Composable
-private fun PresetPickerDialog(
+internal fun PresetPickerDialog(
     title: String,
     hint: String?,
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
+    onPickBlank: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -257,6 +259,22 @@ private fun PresetPickerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 hint?.let {
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                onPickBlank?.let { pickBlank ->
+                    VocaPanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = pickBlank,
+                        contentPadding = PaddingValues(12.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(text = stringResource(R.string.pages_blank_title), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = stringResource(R.string.pages_blank_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 PagePresets.all.forEach { preset ->
                     VocaPanel(

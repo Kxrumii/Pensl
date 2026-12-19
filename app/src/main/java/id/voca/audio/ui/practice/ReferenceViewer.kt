@@ -12,16 +12,15 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -51,9 +50,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import id.voca.audio.R
 import id.voca.audio.core.data.local.ReferenceType
 import id.voca.audio.ui.components.NumericText
-import id.voca.audio.ui.components.VocaButton
-import id.voca.audio.ui.components.VocaOutlinedButton
-import id.voca.audio.ui.components.VocaPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -62,41 +58,31 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Penampil referensi yang mengisi seluruh ruang yang diberikan alat di canvas. Tidak membungkus dirinya
+ * dengan panel sendiri: kartu alat sudah menjadi bingkainya, dan panel kedua hanya memakan ruang di sel kecil.
+ */
 @Composable
 fun ReferenceViewer(
     referenceType: ReferenceType,
     file: File,
-    displayName: String?,
     modifier: Modifier = Modifier,
 ) {
-    VocaPanel(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (!displayName.isNullOrBlank()) {
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-
-            when (referenceType) {
-                ReferenceType.PDF -> PdfReferenceViewer(file = file)
-                ReferenceType.IMAGE -> ImageReferenceViewer(file = file)
-                ReferenceType.AUDIO -> AudioReferenceViewer(file = file)
-                ReferenceType.VIDEO -> Text(
-                    text = stringResource(R.string.ref_video_unsupported),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                ReferenceType.NONE -> Unit
-            }
+    Box(modifier = modifier.fillMaxSize()) {
+        when (referenceType) {
+            ReferenceType.PDF -> PdfReferenceViewer(file = file)
+            ReferenceType.IMAGE -> ImageReferenceViewer(file = file)
+            ReferenceType.AUDIO -> AudioReferenceViewer(file = file)
+            ReferenceType.VIDEO -> Text(
+                text = stringResource(R.string.ref_video_unsupported),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ReferenceType.NONE -> Unit
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PdfReferenceViewer(file: File) {
     var pageIndex by remember(file.absolutePath) { mutableIntStateOf(0) }
@@ -141,50 +127,57 @@ private fun PdfReferenceViewer(file: File) {
         }
     }
 
-    errorMessage?.let { msg ->
-        Text(
-            text = msg.asString(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-
-    pageBitmap?.let { bmp ->
-        val ratio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()).coerceIn(0.4f, 2.5f)
-        val pageDesc = stringResource(R.string.pa_ref_pdf_page_desc)
-        Image(
-            bitmap = bmp.asImageBitmap(),
-            contentDescription = pageDesc,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(ratio),
-        )
-    }
-
-    if (pageCount > 0) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            VocaOutlinedButton(
-                enabled = pageIndex > 0,
-                onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) },
-            ) {
-                Text(text = stringResource(R.string.ref_pdf_prev))
-            }
-            NumericText(
-                text = stringResource(R.string.ref_pdf_page_fmt, pageIndex + 1, pageCount),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        errorMessage?.let { msg ->
+            Text(
+                text = msg.asString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
             )
-            VocaOutlinedButton(
-                enabled = pageIndex < pageCount - 1,
-                onClick = { pageIndex = (pageIndex + 1).coerceAtMost(pageCount - 1) },
+        }
+        // Halaman mengisi sisa tinggi sel dan navigasi selalu menempel di bawah, jadi tidak terdorong
+        // keluar oleh halaman yang tinggi (A4 portrait lebih tinggi dari sel L).
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            pageBitmap?.let { bmp ->
+                val pageDesc = stringResource(R.string.pa_ref_pdf_page_desc)
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = pageDesc,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        if (pageCount > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = stringResource(R.string.ref_pdf_next))
+                IconButton(
+                    enabled = pageIndex > 0,
+                    onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.ref_pdf_prev),
+                        modifier = Modifier.graphicsLayer { scaleX = -1f },
+                    )
+                }
+                NumericText(
+                    text = stringResource(R.string.ref_pdf_page_short_fmt, pageIndex + 1, pageCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                IconButton(
+                    enabled = pageIndex < pageCount - 1,
+                    onClick = { pageIndex = (pageIndex + 1).coerceAtMost(pageCount - 1) },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.ref_pdf_next),
+                    )
+                }
             }
         }
     }
@@ -231,14 +224,11 @@ private fun ImageReferenceViewer(file: File) {
             bitmap = bmp.asImageBitmap(),
             contentDescription = imageDesc,
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 360.dp),
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioReferenceViewer(file: File) {
     val context = LocalContext.current
@@ -287,24 +277,10 @@ private fun AudioReferenceViewer(file: File) {
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Slider(
-            value = positionMs.toFloat(),
-            enabled = durationMs > 0L,
-            onValueChange = { target ->
-                val clamped = target.toLong().coerceIn(0L, durationMs.coerceAtLeast(1L))
-                positionMs = clamped
-                player.seekTo(clamped)
-            },
-            valueRange = 0f..(durationMs.coerceAtLeast(1L)).toFloat(),
-        )
-        NumericText(
-            text = "${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            VocaButton(
+    // Tata letak ringkas supaya muat di sel S (sekitar 176 x 128 dp): putar/jeda, penggeser, lalu waktu.
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconButton(
                 onClick = {
                     if (player.isPlaying) {
                         player.pause()
@@ -318,32 +294,27 @@ private fun AudioReferenceViewer(file: File) {
             ) {
                 Icon(
                     painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(if (isPlaying) R.string.reference_audio_pause else R.string.reference_audio_play),
-                    modifier = Modifier.padding(start = 6.dp),
+                    contentDescription = stringResource(if (isPlaying) R.string.reference_audio_pause else R.string.reference_audio_play),
                 )
             }
-            VocaOutlinedButton(
-                onClick = {
-                    player.pause()
-                    player.seekTo(0L)
-                    positionMs = 0L
+            Slider(
+                value = positionMs.toFloat(),
+                enabled = durationMs > 0L,
+                onValueChange = { target ->
+                    val clamped = target.toLong().coerceIn(0L, durationMs.coerceAtLeast(1L))
+                    positionMs = clamped
+                    player.seekTo(clamped)
                 },
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_stop),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.studio_ab_stop),
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-            }
+                valueRange = 0f..(durationMs.coerceAtLeast(1L)).toFloat(),
+                modifier = Modifier.weight(1f),
+            )
         }
+        NumericText(
+            text = "${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
     }
 }
 

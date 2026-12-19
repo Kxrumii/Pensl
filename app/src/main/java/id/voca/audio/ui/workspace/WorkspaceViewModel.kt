@@ -62,6 +62,8 @@ data class WorkspaceUiState(
     val pages: List<ProjectPageEntity> = emptyList(),
     val selectedPageId: Long? = null,
     val tools: List<PageToolEntity> = emptyList(),
+    /** Benar setelah daftar alat halaman terpilih sampai untuk pertama kali; sebelum itu "halaman kosong" belum boleh tampil. */
+    val toolsLoaded: Boolean = false,
     /**
      * Mode berlatih: toolbar editor disembunyikan dan layar tetap menyala. Menjadi tampilan awal supaya
      * layar bersih; mode Edit dibuka dari bar atas.
@@ -134,7 +136,7 @@ class WorkspaceViewModel(
             _uiState.map { it.selectedPageId }.distinctUntilChanged()
                 .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else canvasRepository.observeTools(id) }
                 .collect { tools ->
-                    _uiState.update { it.copy(tools = tools) }
+                    _uiState.update { it.copy(tools = tools, toolsLoaded = it.toolsLoaded || it.selectedPageId != null) }
                     syncTimers(tools)
                 }
         }
@@ -212,6 +214,18 @@ class WorkspaceViewModel(
     // --- Mode dan halaman ---
 
     fun selectPage(pageId: Long) = _uiState.update { it.copy(selectedPageId = pageId) }
+
+    /** Menambah halaman di akhir (kosong, atau dari preset bila [presetCode] diberikan) lalu langsung membukanya. */
+    fun addPage(presetCode: String?) {
+        viewModelScope.launch {
+            val id = if (presetCode == null) {
+                canvasRepository.addPage(projectId)
+            } else {
+                canvasRepository.addPageFromPreset(projectId, presetCode)
+            }
+            if (id != null) selectPage(id)
+        }
+    }
 
     fun setPracticeMode(enabled: Boolean) = _uiState.update { it.copy(practiceMode = enabled) }
 

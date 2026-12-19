@@ -96,6 +96,7 @@
     <string name="ref_pdf_prev">Sebelumnya</string>
     <string name="ref_pdf_next">Berikutnya</string>
     <string name="ref_pdf_page_fmt">Halaman %1$d / %2$d</string>
+    <string name="ref_pdf_page_short_fmt">%1$d / %2$d</string>
     <string name="ref_video_unsupported">Referensi video belum didukung.</string>
 
     <string name="review_speed_label">Kecepatan Putar</string>
@@ -223,6 +224,8 @@
     <string name="pages_open_cta">Halaman</string>
     <string name="pages_default_title_fmt">Halaman %1$d</string>
     <string name="pages_add">Tambah halaman</string>
+    <string name="pages_blank_title">Page kosong</string>
+    <string name="pages_blank_desc">Mulai dari kosong dan tambahkan alat sendiri.</string>
     <string name="pages_empty">Belum ada alat.</string>
     <string name="pages_open">Buka</string>
     <string name="pages_rename">Ganti nama</string>
@@ -263,8 +266,8 @@
     <string name="timer_link_to_fmt">Timer %1$d</string>
     <string name="text_edit_title">Ubah teks</string>
     <string name="text_empty">Belum ada teks.</string>
+    <string name="text_write">Tulis teks</string>
     <string name="media_pick">Pilih file</string>
-    <string name="media_replace">Ganti file</string>
     <string name="media_missing">File tidak ditemukan.</string>
     <string name="media_empty">Belum ada file.</string>
     <string name="monitoring_idle">Tidak merekam</string>

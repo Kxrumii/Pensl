@@ -33,4 +33,41 @@ class RecordPlayerTest {
         assertEquals("01:05", formatClock(65_900L))
         assertEquals("100:00", formatClock(6_000_000L))
     }
+
+    @Test
+    fun displayLevelsEmptyInputGivesEmpty() {
+        assertTrue(waveformDisplayLevels(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun displayLevelsStayWithinZeroToOne() {
+        val out = waveformDisplayLevels(listOf(0f, 0.0001f, 0.01f, 0.5f, 1f))
+        assertTrue(out.all { it in 0f..1f })
+    }
+
+    @Test
+    fun quietRecordingStillSeparatesSpeechFromSilence() {
+        // Bentuk seperti rekaman pelan di HP: hening sekitar 0,002, bicara 0,013 sampai 0,065.
+        val silence = List(40) { 0.002f }
+        val speech = List(40) { 0.013f + (it % 5) * 0.013f }
+        val out = waveformDisplayLevels(silence + speech)
+        val silenceMax = out.take(40).max()
+        val speechMedian = out.drop(40).sorted()[20]
+        assertTrue("hening harus rendah: $silenceMax", silenceMax < 0.2f)
+        assertTrue("bicara harus jelas lebih tinggi: $speechMedian", speechMedian > 0.45f)
+    }
+
+    @Test
+    fun singleLoudSpikeDoesNotFlattenTheRest() {
+        // Satu puncak keras (misalnya batuk) hanya 1 dari 100 batang: persentil ke-98 mengabaikannya.
+        val peaks = List(99) { 0.02f } + listOf(0.9f)
+        val out = waveformDisplayLevels(peaks)
+        assertTrue(out.first() > 0.7f)
+    }
+
+    @Test
+    fun louderPeakNeverDrawsShorterThanQuieterOne() {
+        val out = waveformDisplayLevels(listOf(0.005f, 0.01f, 0.02f, 0.04f))
+        assertEquals(out.sorted(), out)
+    }
 }
