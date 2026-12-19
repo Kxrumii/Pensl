@@ -230,7 +230,11 @@ internal fun waveformDisplayLevels(peaks: List<Float>, floorDb: Float = -36f, ga
     }
 }
 
-private const val MinPeakReference = 1e-3f
+/**
+ * Batas bawah acuan puncak (sekitar -30 dBFS). Tanpa batas ini rekaman yang nyaris hening tetap
+ * dinormalisasi ke tinggi penuh, sehingga noise ruangan tampak seperti bicara.
+ */
+private const val MinPeakReference = 0.03f
 
 internal fun formatClock(ms: Long): String {
     val totalSec = (ms / 1_000L).coerceAtLeast(0L)

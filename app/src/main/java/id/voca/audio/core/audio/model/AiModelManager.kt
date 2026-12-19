@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -36,6 +37,9 @@ data class ManagedModelState(
     val actualSizeBytes: Long,
     val lastError: ModelDownloadError?,
 )
+
+/** Keadaan koneksi saat akan mengunduh model. */
+enum class NetworkState { OFFLINE, METERED, UNMETERED }
 
 /**
  * Mengelola pengunduhan on-demand, pembatalan, verifikasi SHA-256, sinkronisasi disk, dan penghapusan
@@ -76,13 +80,22 @@ class AiModelManager(
     fun readDeviceSpec(): DeviceSpec = deviceCapabilityChecker.readDeviceSpec(context)
 
     /**
-     * True bila koneksi aktif berbayar (mis. data seluler) atau status jaringan tidak bisa dibaca.
-     * Dipakai untuk menampilkan peringatan beserta ukuran berkas sebelum mengunduh.
+     * Keadaan jaringan sebelum mengunduh: [NetworkState.OFFLINE] bila tidak ada koneksi internet,
+     * [NetworkState.METERED] bila berbayar (mis. data seluler) atau status tidak bisa dibaca, selain itu
+     * [NetworkState.UNMETERED]. Dipakai untuk pesan "tidak ada koneksi" dan peringatan ukuran berkas.
      */
-    fun isActiveNetworkMetered(): Boolean {
+    fun networkState(): NetworkState {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return true
-        return runCatching { manager.isActiveNetworkMetered }.getOrDefault(true)
+            ?: return NetworkState.METERED
+        return runCatching {
+            val network = manager.activeNetwork ?: return@runCatching NetworkState.OFFLINE
+            val capabilities = manager.getNetworkCapabilities(network) ?: return@runCatching NetworkState.OFFLINE
+            when {
+                !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> NetworkState.OFFLINE
+                manager.isActiveNetworkMetered -> NetworkState.METERED
+                else -> NetworkState.UNMETERED
+            }
+        }.getOrDefault(NetworkState.METERED)
     }
 
     fun evaluateWarning(model: DenoiserModel): ModelDeviceWarning? =

@@ -116,7 +116,29 @@ class AudioFileManager(rootFilesDir: File) {
             .sumOf { it.length() }
     }
 
-    fun computeRecordingsStorageBytes(): Long = computeDirectoryBytes(recordingsDir)
+    /** Ruang rekaman tanpa cache pemrosesan, yang dihitung terpisah di [computeProcessingCacheBytes]. */
+    fun computeRecordingsStorageBytes(): Long =
+        (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && !isProcessingCache(it) }.sumOf { it.length() }
+
+    /**
+     * Cache hasil Noise Reduction (`*_denoised.f32`) yang disimpan supaya pemrosesan ulang dengan
+     * pengaturan lain tidak perlu menjalankan model lagi. Ukurannya sekitar dua kali rekaman asli.
+     */
+    fun computeProcessingCacheBytes(): Long =
+        (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && isProcessingCache(it) }.sumOf { it.length() }
+
+    /** Menghapus cache pemrosesan. Rekaman dan hasil Studio tidak disentuh. Mengembalikan jumlah byte yang dibebaskan. */
+    fun deleteProcessingCache(): Long {
+        var freed = 0L
+        (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && isProcessingCache(it) }.forEach { file ->
+            val size = file.length()
+            if (runCatching { file.delete() }.getOrDefault(false)) freed += size
+        }
+        return freed
+    }
+
+    private fun isProcessingCache(file: File): Boolean =
+        file.name.endsWith("_denoised.f32") || file.name.endsWith("_denoised.f32.tmp")
 
     fun computeModelsStorageBytes(): Long = computeDirectoryBytes(modelsDir)
 

@@ -340,9 +340,9 @@ private fun RecordingPhase(viewModel: RecordStudioSessionViewModel) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(R.string.record_recording_title),
+            text = stringResource(if (capture.isPaused) R.string.record_paused_title else R.string.record_recording_title),
             style = MaterialTheme.typography.labelLarge,
-            color = VocaTokens.extras.recordText,
+            color = if (capture.isPaused) MaterialTheme.colorScheme.onSurfaceVariant else VocaTokens.extras.recordText,
         )
         NumericText(text = formatClock(capture.elapsedMs), style = MaterialTheme.typography.displayMedium)
         Spacer(Modifier.height(24.dp))

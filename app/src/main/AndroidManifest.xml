@@ -29,6 +29,8 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity"
             android:theme="@style/Theme.VOCA.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

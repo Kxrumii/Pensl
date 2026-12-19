@@ -7,7 +7,7 @@
     <string name="history_title">Riwayat</string>
     <string name="history_filter_all">Semua</string>
     <string name="history_filter_practice">Latihan</string>
-    <string name="history_filter_record">Record</string>
+    <string name="history_filter_record">Rekam</string>
     <string name="history_empty">Belum ada rekaman sesi yang tersimpan di perangkat ini.</string>
 
     <string name="models_title">Model Noise Reduction</string>
@@ -18,17 +18,19 @@
     <string name="models_status_failed">Gagal mengunduh</string>
     <string name="models_action_download">Unduh</string>
     <string name="models_action_retry">Coba Lagi</string>
+    <string name="models_delete_title_fmt">Hapus %1$s?</string>
+    <string name="models_delete_body_fmt">Ruang %1$s dibebaskan. Model bisa diunduh lagi nanti.</string>
     <string name="models_action_delete">Hapus</string>
     <string name="models_dialog_continue">Tetap Unduh</string>
     <string name="models_dialog_cancel">Batal</string>
 
     <string name="studio_title">Rekaman</string>
     <string name="studio_back_desc">Kembali</string>
-    <string name="studio_permission_title">Izin Mikrofon Diperlukan</string>
+    <string name="studio_permission_title">Izin mikrofon diperlukan</string>
     <string name="studio_permission_rationale">VOCA butuh akses mikrofon untuk merekam suara. Audio tetap tersimpan di perangkat.</string>
-    <string name="studio_permission_grant">Berikan Izin Mikrofon</string>
+    <string name="studio_permission_grant">Berikan izin mikrofon</string>
     <string name="studio_permission_settings">Buka Pengaturan</string>
-    <string name="studio_permission_blocked_title">Akses Mikrofon Diblokir</string>
+    <string name="studio_permission_blocked_title">Akses mikrofon diblokir</string>
     <string name="studio_permission_blocked_body">Android tidak akan meminta izin mikrofon lagi. Aktifkan Mikrofon untuk VOCA di Pengaturan, lalu kembali ke sini.</string>
     <string name="studio_action_record">Mulai Rekam</string>
     <string name="studio_action_pause">Jeda</string>
@@ -100,7 +102,7 @@
 
     <string name="review_speed_label">Kecepatan</string>
     <string name="models_action_cancel_download">Batal</string>
-    <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Terputus</string>
+    <string name="models_cleanup_orphans_cta">Pulihkan dan bersihkan file audio terputus</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
     <string name="session_recovered_title_fmt">Rekaman dipulihkan %1$s</string>
     <string name="recording_service_start_failed">Layanan perekaman latar belakang tidak bisa dimulai. Rekaman tetap berjalan selama layar ini terbuka, tetapi bisa terhenti bila aplikasi dipindah ke latar belakang atau layar dikunci.</string>
@@ -202,6 +204,9 @@
     <string name="models_license_intro">Noise Reduction memakai model buatan pihak ketiga. Pembuat asli dan lisensinya tercantum di bawah. Teks lengkap lisensi terlampir di rilis tempat model diunduh.</string>
     <string name="models_license_open">Buka lisensi</string>
     <string name="models_license_close">Tutup</string>
+    <string name="models_offline_title">Tidak ada koneksi</string>
+    <string name="models_offline_body">Sambungkan ke Wi-Fi atau data seluler untuk mengunduh model, lalu coba lagi.</string>
+    <string name="models_offline_ok">OK</string>
     <string name="models_metered_title">Koneksi berbayar</string>
     <string name="models_metered_body_fmt">Model ini berukuran %1$s. Koneksi saat ini sepertinya berbayar (misalnya data seluler), jadi unduhan bisa memakai kuota.</string>
     <string name="action_cancel">Batal</string>
@@ -292,7 +297,7 @@
     <string name="project_hint_pages">Naskah dan file referensi ditambahkan sebagai alat di halaman project (Teks, PDF, Gambar, Audio), lewat Halaman di kartu project.</string>
     <string name="home_title">VOCA</string>
     <string name="home_continue">Lanjutkan</string>
-    <string name="preset_quick_name">Cepat</string>
+    <string name="preset_quick_name">Minimal</string>
     <string name="page_preset_presentation_desc">Timer hitung mundur, slide (PDF), catatan, dan indikator level suara.</string>
     <string name="page_preset_voice_acting_desc">Timer singkat, indikator level suara, teks naskah, dan referensi audio.</string>
     <string name="page_preset_singing_desc">Lirik, referensi musik, indikator level suara, dan stopwatch.</string>
@@ -338,6 +343,7 @@
     <string name="record_idle_title">Siap merekam</string>
     <string name="record_idle_hint">Ketuk tombol untuk mulai. Rekaman tersimpan otomatis.</string>
     <string name="record_recording_title">Sedang merekam</string>
+    <string name="record_paused_title">Dijeda</string>
     <string name="record_done_title">Rekaman tersimpan</string>
     <string name="record_enhance_cta">Perbaiki suara</string>
     <string name="record_save_m4a">Simpan sebagai M4A</string>
@@ -386,9 +392,13 @@
     <string name="settings_storage_summary">Rekaman, model, dan pemulihan</string>
     <string name="settings_about_summary">Versi, lisensi, kebijakan privasi</string>
     <string name="settings_nr_default_title">Model bawaan</string>
-    <string name="settings_nr_default_desc">Dipakai Bersihkan otomatis saat memperbaiki rekaman. Kalau belum diunduh, model diunduh saat dibutuhkan.</string>
+    <string name="settings_nr_default_desc">Dipakai saat memilih “Bersihkan otomatis” untuk memperbaiki rekaman. Kalau belum diunduh, model diunduh saat dibutuhkan.</string>
     <string name="settings_nr_manage">Kelola model</string>
     <string name="settings_storage_recordings_fmt">Rekaman: %1$s</string>
+    <string name="settings_storage_cache_fmt">Cache pemrosesan: %1$s</string>
+    <string name="settings_storage_cache_desc">Disimpan setelah Noise Reduction supaya pemrosesan ulang dengan pengaturan lain lebih cepat. Menghapusnya tidak menyentuh rekaman, tetapi pemrosesan berikutnya jadi lebih lama.</string>
+    <string name="settings_storage_cache_clear">Hapus cache pemrosesan</string>
+    <string name="settings_storage_cache_cleared_fmt">Cache dihapus, %1$s dibebaskan.</string>
     <string name="settings_storage_models_fmt">Model Noise Reduction: %1$s</string>
     <string name="settings_storage_recover_desc">Kalau aplikasi tertutup saat merekam, file audio yang terputus bisa dipulihkan ke Riwayat.</string>
     <string name="settings_privacy_policy">Kebijakan privasi</string>

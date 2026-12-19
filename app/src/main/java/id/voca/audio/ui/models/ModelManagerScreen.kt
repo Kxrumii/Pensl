@@ -40,6 +40,7 @@ import id.voca.audio.core.audio.model.AiModelCatalog
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.ManagedModelState
 import id.voca.audio.core.audio.model.ModelDeviceWarning
+import id.voca.audio.core.audio.model.NetworkState
 import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.ui.components.VocaButton
 import id.voca.audio.ui.components.VocaOutlinedButton
@@ -57,6 +58,37 @@ fun ModelManagerScreen(
     val scope = rememberCoroutineScope()
 
     var pendingDownload by remember { mutableStateOf<PendingDownload?>(null) }
+    var showOffline by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<ManagedModelState?>(null) }
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(text = stringResource(R.string.models_delete_title_fmt, target.spec.model.displayName)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.models_delete_body_fmt,
+                        formatBytes(target.actualSizeBytes.takeIf { it > 0L } ?: target.spec.expectedSizeBytes),
+                    ),
+                )
+            },
+            confirmButton = {
+                VocaButton(
+                    onClick = {
+                        val model = target.spec.model
+                        pendingDelete = null
+                        scope.launch { modelManager.deleteModel(model) }
+                    },
+                ) { Text(text = stringResource(R.string.models_action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(text = stringResource(R.string.models_dialog_cancel))
+                }
+            },
+        )
+    }
+    if (showOffline) NoConnectionDialog(onDismiss = { showOffline = false })
     pendingDownload?.let { pending ->
         AlertDialog(
             onDismissRequest = { pendingDownload = null },
@@ -128,25 +160,35 @@ fun ModelManagerScreen(
             ModelItemCard(
                 item = item,
                 onDownloadClick = {
+                    val network = modelManager.networkState()
                     val warning = modelManager.evaluateWarning(item.spec.model)
-                    val metered = modelManager.isActiveNetworkMetered()
-                    if (warning != null || metered) {
-                        pendingDownload = PendingDownload(item.spec.model, warning, metered)
-                    } else {
-                        modelManager.startDownload(item.spec.model)
+                    val metered = network == NetworkState.METERED
+                    when {
+                        network == NetworkState.OFFLINE -> showOffline = true
+                        warning != null || metered -> pendingDownload = PendingDownload(item.spec.model, warning, metered)
+                        else -> modelManager.startDownload(item.spec.model)
                     }
                 },
                 onCancelClick = {
                     modelManager.cancelDownload(item.spec.model)
                 },
-                onDeleteClick = {
-                    scope.launch {
-                        modelManager.deleteModel(item.spec.model)
-                    }
-                },
+                onDeleteClick = { pendingDelete = item },
             )
         }
     }
+}
+
+/** Pesan saat tidak ada koneksi internet, supaya tidak muncul peringatan data seluler yang menyesatkan. */
+@Composable
+internal fun NoConnectionDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.models_offline_title)) },
+        text = { Text(text = stringResource(R.string.models_offline_body)) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.models_offline_ok)) }
+        },
+    )
 }
 
 private data class PendingDownload(
@@ -335,10 +377,12 @@ private fun ModelItemCard(
     }
 }
 
+/** Ukuran dalam satuan SI (1 MB = 1.000.000 B), sama dengan pengelola penyimpanan Android dan ukuran berkas di GitHub. */
 internal fun formatBytes(bytes: Long): String {
-    if (bytes < 1024L) return "$bytes B"
-    val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.getDefault(), "%.1f KB", kb)
-    val mb = kb / 1024.0
-    return String.format(Locale.getDefault(), "%.1f MB", mb)
+    if (bytes < 1_000L) return "$bytes B"
+    val kb = bytes / 1_000.0
+    if (kb < 1_000.0) return String.format(Locale.getDefault(), "%.1f KB", kb)
+    val mb = kb / 1_000.0
+    if (mb < 1_000.0) return String.format(Locale.getDefault(), "%.1f MB", mb)
+    return String.format(Locale.getDefault(), "%.1f GB", mb / 1_000.0)
 }

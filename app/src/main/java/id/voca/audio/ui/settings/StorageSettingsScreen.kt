@@ -19,8 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.audio.StudioProcessingCoordinator
+import id.voca.audio.core.audio.StudioProcessingState
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.ui.components.VocaOutlinedButton
@@ -38,6 +41,7 @@ import java.util.Locale
 @Composable
 fun StorageSettingsScreen(
     audioFileManager: AudioFileManager,
+    processingCoordinator: StudioProcessingCoordinator,
     sessionRepository: RecordingSessionRepository,
     recordingController: RecordingSessionController,
     onBack: () -> Unit,
@@ -46,14 +50,21 @@ fun StorageSettingsScreen(
     val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
-    val usage by produceState(initialValue = 0L to 0L, key1 = refresh) {
+    val usage by produceState(initialValue = Triple(0L, 0L, 0L), key1 = refresh) {
         value = withContext(Dispatchers.IO) {
-            audioFileManager.computeRecordingsStorageBytes() to audioFileManager.computeModelsStorageBytes()
+            Triple(
+                audioFileManager.computeRecordingsStorageBytes(),
+                audioFileManager.computeModelsStorageBytes(),
+                audioFileManager.computeProcessingCacheBytes(),
+            )
         }
     }
+    val processingState by processingCoordinator.state.collectAsStateWithLifecycle()
+    val processing = processingState is StudioProcessingState.Running
     val noneText = stringResource(R.string.models_cleanup_orphans_none)
     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
     val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
+    val cacheClearedFmt = stringResource(R.string.settings_storage_cache_cleared_fmt)
 
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.settings_storage), onBack = onBack)
@@ -72,6 +83,27 @@ fun StorageSettingsScreen(
                 text = stringResource(R.string.settings_storage_models_fmt, formatBytes(usage.second)),
                 style = MaterialTheme.typography.titleMedium,
             )
+            Text(
+                text = stringResource(R.string.settings_storage_cache_fmt, formatBytes(usage.third)),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.settings_storage_cache_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            VocaOutlinedButton(
+                enabled = usage.third > 0L && !processing,
+                onClick = {
+                    scope.launch {
+                        val freed = withContext(Dispatchers.IO) { audioFileManager.deleteProcessingCache() }
+                        refresh++
+                        message = String.format(Locale.getDefault(), cacheClearedFmt, formatBytes(freed))
+                    }
+                },
+            ) {
+                Text(text = stringResource(R.string.settings_storage_cache_clear))
+            }
             Text(
                 text = stringResource(R.string.settings_storage_recover_desc),
                 style = MaterialTheme.typography.bodyMedium,

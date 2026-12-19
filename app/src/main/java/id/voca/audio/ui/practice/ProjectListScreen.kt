@@ -59,6 +59,7 @@ import id.voca.audio.ui.common.descriptionRes
 import id.voca.audio.ui.common.nameRes
 import id.voca.audio.ui.components.NumericText
 import id.voca.audio.ui.components.VocaButton
+import id.voca.audio.ui.components.VocaPanel
 import id.voca.audio.ui.components.VocaTopBar
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -159,17 +160,18 @@ fun ProjectListScreen(
         }
 
         if (visible.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            VocaPanel(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                contentPadding = PaddingValues(20.dp),
             ) {
-                Text(
-                    text = stringResource(if (projects.isEmpty()) R.string.projects_empty else R.string.projects_no_results),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (projects.isEmpty()) {
-                    VocaButton(onClick = { showNewSheet = true }) { Text(stringResource(R.string.projects_new_cta)) }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(if (projects.isEmpty()) R.string.projects_empty else R.string.projects_no_results),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (projects.isEmpty()) {
+                        VocaButton(onClick = { showNewSheet = true }) { Text(stringResource(R.string.projects_new_cta)) }
+                    }
                 }
             }
         } else {

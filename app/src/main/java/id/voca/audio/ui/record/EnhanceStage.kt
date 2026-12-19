@@ -1,6 +1,5 @@
 package id.voca.audio.ui.record
 
-import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,9 @@ import id.voca.audio.core.audio.DenoiserBackend
 import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.audio.labelRes
 import id.voca.audio.core.audio.model.AiModelCatalog
+import id.voca.audio.core.audio.model.NetworkState
+import id.voca.audio.ui.models.NoConnectionDialog
+import id.voca.audio.ui.models.formatBytes
 import id.voca.audio.ui.components.NumericText
 import id.voca.audio.ui.components.VocaButton
 import id.voca.audio.ui.components.VocaOutlinedButton
@@ -71,9 +73,12 @@ internal fun EnhanceStage(
     val context = LocalContext.current
     var advanced by rememberSaveable { mutableStateOf(false) }
     var confirmMetered by remember { mutableStateOf<DenoiserModel?>(null) }
+    var showOffline by remember { mutableStateOf(false) }
     val plan = uiState.plan
     val missing = plan.model?.takeIf { !uiState.isReady(it) }
     val busy = uiState.isProcessing || uiState.awaitingModel != null
+
+    if (showOffline) NoConnectionDialog(onDismiss = { showOffline = false })
 
     confirmMetered?.let { model ->
         AlertDialog(
@@ -83,7 +88,7 @@ internal fun EnhanceStage(
                 Text(
                     stringResource(
                         R.string.models_metered_body_fmt,
-                        Formatter.formatShortFileSize(context, AiModelCatalog.specFor(model).expectedSizeBytes),
+                        formatBytes(AiModelCatalog.specFor(model).expectedSizeBytes),
                     ),
                 )
             },
@@ -183,10 +188,11 @@ internal fun EnhanceStage(
                         enabled = !isRecording && uiState.rawFile?.exists() == true,
                         onClick = {
                             val needs = viewModel.modelToDownload()
-                            if (needs != null && viewModel.isNetworkMetered()) {
-                                confirmMetered = needs
-                            } else {
-                                viewModel.processStudioAudio()
+                            val network = if (needs != null) viewModel.networkState() else NetworkState.UNMETERED
+                            when {
+                                network == NetworkState.OFFLINE -> showOffline = true
+                                network == NetworkState.METERED -> confirmMetered = needs
+                                else -> viewModel.processStudioAudio()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -246,7 +252,7 @@ private fun ModelStatusLine(uiState: RecordStudioUiState, model: DenoiserModel) 
         else -> stringResource(
             R.string.enhance_model_missing_fmt,
             model.displayName,
-            Formatter.formatShortFileSize(context, AiModelCatalog.specFor(model).expectedSizeBytes),
+            formatBytes(AiModelCatalog.specFor(model).expectedSizeBytes),
         )
     }
     Text(

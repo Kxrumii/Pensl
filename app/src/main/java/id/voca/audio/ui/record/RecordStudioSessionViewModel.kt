@@ -21,6 +21,7 @@ import id.voca.audio.core.audio.StudioProcessingService
 import id.voca.audio.core.audio.StudioProcessingState
 import id.voca.audio.core.audio.SyncedAbAudioPlayer
 import id.voca.audio.core.audio.model.AiModelManager
+import id.voca.audio.core.audio.model.NetworkState
 import id.voca.audio.core.audio.model.ManagedModelState
 import id.voca.audio.core.data.local.ModelDownloadStatus
 import id.voca.audio.core.data.local.RecordingSessionEntity
@@ -238,8 +239,8 @@ class RecordStudioSessionViewModel(
         _uiState.update { it.copy(modelOverride = model) }
     }
 
-    /** True bila koneksi aktif berbayar atau tidak diketahui, supaya pengguna diberi tahu sebelum mengunduh. */
-    fun isNetworkMetered(): Boolean = modelManager.isActiveNetworkMetered()
+    /** Keadaan koneksi saat ini, supaya pengguna diberi tahu bila offline atau berbayar sebelum mengunduh. */
+    fun networkState(): NetworkState = modelManager.networkState()
 
     /** Model yang harus diunduh dulu sebelum pemrosesan bisa jalan, atau kosong bila semuanya siap. */
     fun modelToDownload(): DenoiserModel? {

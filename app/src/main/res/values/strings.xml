@@ -19,16 +19,18 @@
     <string name="models_action_download">Download</string>
     <string name="models_action_retry">Try Again</string>
     <string name="models_action_delete">Delete</string>
+    <string name="models_delete_title_fmt">Delete %1$s?</string>
+    <string name="models_delete_body_fmt">This frees %1$s. You can download the model again later.</string>
     <string name="models_dialog_continue">Download Anyway</string>
     <string name="models_dialog_cancel">Cancel</string>
 
     <string name="studio_title">Recording</string>
     <string name="studio_back_desc">Back</string>
-    <string name="studio_permission_title">Microphone Permission Needed</string>
+    <string name="studio_permission_title">Microphone permission needed</string>
     <string name="studio_permission_rationale">VOCA needs microphone access to record your voice. Audio stays on your device.</string>
-    <string name="studio_permission_grant">Grant Microphone Permission</string>
+    <string name="studio_permission_grant">Grant microphone permission</string>
     <string name="studio_permission_settings">Open Settings</string>
-    <string name="studio_permission_blocked_title">Microphone Access Blocked</string>
+    <string name="studio_permission_blocked_title">Microphone access blocked</string>
     <string name="studio_permission_blocked_body">Android will not ask for microphone access again. Turn on Microphone for VOCA in Settings, then come back.</string>
     <string name="studio_action_record">Start Recording</string>
     <string name="studio_action_pause">Pause</string>
@@ -102,7 +104,7 @@
 
     <string name="review_speed_label">Speed</string>
     <string name="models_action_cancel_download">Cancel</string>
-    <string name="models_cleanup_orphans_cta">Recover and Clean Up Interrupted Audio Files</string>
+    <string name="models_cleanup_orphans_cta">Recover and clean up interrupted audio files</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d recordings recovered to History.</string>
     <string name="session_recovered_title_fmt">Recovered recording %1$s</string>
     <string name="recording_service_start_failed">The background recording service could not start. Recording continues while this screen is open, but it may stop if the app moves to the background or the screen locks.</string>
@@ -204,6 +206,9 @@
     <string name="models_license_intro">Noise Reduction uses models made by third parties. The original authors and licenses are listed below. The full license texts are attached to the release the models are downloaded from.</string>
     <string name="models_license_open">Open license</string>
     <string name="models_license_close">Close</string>
+    <string name="models_offline_title">No connection</string>
+    <string name="models_offline_body">Connect to Wi-Fi or mobile data to download the model, then try again.</string>
+    <string name="models_offline_ok">OK</string>
     <string name="models_metered_title">Metered connection</string>
     <string name="models_metered_body_fmt">This model is %1$s. The current connection looks metered (for example mobile data), so the download may use your data plan.</string>
     <string name="action_cancel">Cancel</string>
@@ -294,7 +299,7 @@
     <string name="project_hint_pages">Scripts and reference files are added as tools on the project\'s pages (Text, PDF, Image, Audio), from Pages on the project card.</string>
     <string name="home_title">VOCA</string>
     <string name="home_continue">Continue</string>
-    <string name="preset_quick_name">Quick</string>
+    <string name="preset_quick_name">Minimal</string>
     <string name="page_preset_presentation_desc">Countdown timer, slides (PDF), notes, and a level meter.</string>
     <string name="page_preset_voice_acting_desc">Short timer, level meter, script text, and an audio reference.</string>
     <string name="page_preset_singing_desc">Lyrics, a music reference, level meter, and a stopwatch.</string>
@@ -343,6 +348,7 @@
     <string name="record_idle_title">Ready to record</string>
     <string name="record_idle_hint">Tap the button to start. Recordings are saved automatically.</string>
     <string name="record_recording_title">Recording</string>
+    <string name="record_paused_title">Paused</string>
     <string name="record_done_title">Recording saved</string>
     <string name="record_enhance_cta">Enhance audio</string>
     <string name="record_save_m4a">Save as M4A</string>
@@ -391,9 +397,13 @@
     <string name="settings_storage_summary">Recordings, models, and recovery</string>
     <string name="settings_about_summary">Version, licenses, privacy policy</string>
     <string name="settings_nr_default_title">Default model</string>
-    <string name="settings_nr_default_desc">Used by Clean up automatically when enhancing a recording. If it is not downloaded yet, it is fetched when needed.</string>
+    <string name="settings_nr_default_desc">Used when you choose “Clean up automatically” to enhance a recording. If it is not downloaded yet, it is fetched when needed.</string>
     <string name="settings_nr_manage">Manage models</string>
     <string name="settings_storage_recordings_fmt">Recordings: %1$s</string>
+    <string name="settings_storage_cache_fmt">Processing cache: %1$s</string>
+    <string name="settings_storage_cache_desc">Kept after Noise Reduction so reprocessing with other settings is faster. Deleting it does not touch your recordings, but the next processing takes longer.</string>
+    <string name="settings_storage_cache_clear">Clear processing cache</string>
+    <string name="settings_storage_cache_cleared_fmt">Cache cleared, %1$s freed.</string>
     <string name="settings_storage_models_fmt">Noise Reduction models: %1$s</string>
     <string name="settings_storage_recover_desc">If the app closed while recording, interrupted audio files can be recovered into History.</string>
     <string name="settings_privacy_policy">Privacy policy</string>
