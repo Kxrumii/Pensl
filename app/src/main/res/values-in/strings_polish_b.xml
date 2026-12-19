@@ -5,8 +5,8 @@
     <string name="pb_waveform_desc_fmt">Waveform rekaman dengan %1$d marker</string>
     <string name="pb_metric_duration">Durasi</string>
     <string name="pb_metric_target">Target</string>
-    <string name="pb_metric_speaking">Bicara aktif</string>
-    <string name="pb_metric_pause_ratio">Rasio jeda</string>
+    <string name="pb_metric_speaking">Waktu bicara</string>
+    <string name="pb_metric_pause_ratio">Waktu jeda</string>
     <string name="pb_metric_long_pauses">Jeda panjang</string>
     <string name="pb_metric_takes">Jumlah take</string>
     <string name="pb_metric_longest">Take terpanjang</string>

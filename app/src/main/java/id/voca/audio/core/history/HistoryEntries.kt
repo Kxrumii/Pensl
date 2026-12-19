@@ -34,7 +34,20 @@ sealed interface HistoryEntry {
         override val sortTime: Long get() = recording.endedAt
         override val projectId: Long? get() = recording.projectId
         override val durationMs: Long get() = recording.recordedAudioDurationMs
-        val isPracticeMode: Boolean get() = recording.mode == SessionMode.PRACTICE.name
+
+        /**
+         * Rekaman hasil pemulihan: mode asalnya tidak diketahui, jadi disimpan sebagai PRACTICE (agar
+         * dibuka di Review yang punya pemutar) tanpa project, sesi, urutan take, atau judul.
+         */
+        val isRecovered: Boolean
+            get() = recording.mode == SessionMode.PRACTICE.name &&
+                recording.projectId == null &&
+                recording.sessionId == null &&
+                recording.takeIndex == null &&
+                recording.title.isBlank()
+
+        /** Dihitung sebagai latihan di filter dan label History. Rekaman pulihan dihitung sebagai Record. */
+        val isPracticeMode: Boolean get() = recording.mode == SessionMode.PRACTICE.name && !isRecovered
     }
 }
 

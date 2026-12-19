@@ -85,6 +85,25 @@ class HistoryEntriesTest {
     }
 
     @Test
+    fun recoveredRecordingCountsAsRecordNotPractice() {
+        val recordings = listOf(
+            rec(1, "PRACTICE"),
+            rec(2, "PRACTICE", projectId = 2),
+            rec(3, "PRACTICE", title = "Judul sendiri"),
+            rec(4, "PRACTICE", sessionId = 10, takeIndex = 1),
+        )
+        val entries = HistoryEntries.build(recordings, listOf(session(10)), titles)
+        val byId = entries.filterIsInstance<HistoryEntry.Recording>().associateBy { it.recording.id }
+        assertTrue(byId.getValue(1L).isRecovered)
+        assertTrue(!byId.getValue(1L).isPracticeMode)
+        assertTrue(!byId.getValue(2L).isRecovered)
+        assertTrue(byId.getValue(2L).isPracticeMode)
+        assertTrue(!byId.getValue(3L).isRecovered)
+        val record = HistoryEntries.build(recordings, listOf(session(10)), titles, HistoryMode.RECORD)
+        assertEquals(listOf(1L), record.map { (it as HistoryEntry.Recording).recording.id })
+    }
+
+    @Test
     fun projectFilterAndSearchByTitleOrProject() {
         val recordings = listOf(
             rec(1, "PRACTICE", projectId = 1, title = "Latihan pagi"),
