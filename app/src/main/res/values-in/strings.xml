@@ -81,15 +81,14 @@
     <string name="session_back_confirm_body">Jika keluar sekarang, rekaman latihan yang sedang berjalan akan dibatalkan dan dihapus.</string>
 
     <string name="review_title">Review Latihan</string>
-    <string name="review_open_studio">Buka rekaman</string>
-    <string name="review_metrics_title">Ringkasan Metrik Nyata</string>
-    <string name="review_waveform_title">Linimasa Audio &amp; Marker</string>
+    <string name="review_open_studio">Perbaiki atau ekspor</string>
+    <string name="review_metrics_title">Ringkasan</string>
     <string name="review_markers_empty">Belum ada marker pada linimasa ini.</string>
     <string name="review_add_note_label">Catatan pada posisi %1$s</string>
-    <string name="review_add_note_cta">Tambah Catatan</string>
-    <string name="review_self_rating_label">Penilaian Diri</string>
-    <string name="review_general_notes_label">Catatan Evaluasi Umum</string>
-    <string name="review_save_notes_cta">Simpan Evaluasi</string>
+    <string name="review_add_note_cta">Tambah catatan</string>
+    <string name="review_self_rating_label">Penilaianmu</string>
+    <string name="review_general_notes_label">Catatan tentang sesi ini</string>
+    <string name="review_save_notes_cta">Simpan</string>
     <string name="review_notes_saved">Evaluasi sesi tersimpan.</string>
     <string name="review_audio_missing">File audio tidak ditemukan di penyimpanan privat.</string>
 
@@ -99,7 +98,7 @@
     <string name="ref_pdf_page_short_fmt">%1$d / %2$d</string>
     <string name="ref_video_unsupported">Referensi video belum didukung.</string>
 
-    <string name="review_speed_label">Kecepatan Putar</string>
+    <string name="review_speed_label">Kecepatan</string>
     <string name="models_action_cancel_download">Batal</string>
     <string name="models_cleanup_orphans_cta">Pulihkan dan Bersihkan File Audio Terputus</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
@@ -112,9 +111,9 @@
     <string name="recording_interrupted_saved">Rekaman terhenti di tengah jalan. Bagian yang sudah terekam disimpan.</string>
     <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d file audio terputus dibersihkan.</string>
     <string name="models_cleanup_orphans_none">Tidak ditemukan file audio terputus.</string>
-    <string name="marker_type_user_note">Catatan Pengguna</string>
-    <string name="marker_type_section">Penanda Bagian</string>
-    <string name="marker_type_long_pause">Jeda Panjang</string>
+    <string name="marker_type_user_note">Catatan</string>
+    <string name="marker_type_section">Bagian</string>
+    <string name="marker_type_long_pause">Jeda panjang</string>
 
     <!-- Pesan status dan error (dulu string literal di ViewModel dan core) -->
     <string name="recording_init_failed">Perekam gagal dimulai. Tutup aplikasi lain yang memakai mikrofon, lalu coba lagi.</string>
@@ -197,9 +196,6 @@
     <string name="proc_notif_failed_text">Buka VOCA untuk melihat penyebabnya dan coba lagi</string>
     <string name="proc_notif_timeout_title">Pemrosesan dihentikan</string>
     <string name="proc_notif_timeout_text">Batas waktu sistem tercapai. Buka VOCA dan coba lagi</string>
-    <string name="review_play">Putar</string>
-    <string name="review_seek_back_5s">-5 dtk</string>
-    <string name="review_seek_forward_5s">+5 dtk</string>
     <string name="models_license_line_fmt">%1$s · Lisensi: %2$s</string>
     <string name="models_license_cta">Lisensi model</string>
     <string name="models_license_title">Lisensi dan atribusi</string>

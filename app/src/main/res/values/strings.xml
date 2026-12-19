@@ -83,15 +83,14 @@
     <string name="session_back_confirm_body">If you leave now, the practice recording in progress will be canceled and deleted.</string>
 
     <string name="review_title">Practice Review</string>
-    <string name="review_open_studio">Open recording</string>
-    <string name="review_metrics_title">Measured Metrics Summary</string>
-    <string name="review_waveform_title">Audio Timeline &amp; Markers</string>
+    <string name="review_open_studio">Enhance or export</string>
+    <string name="review_metrics_title">Summary</string>
     <string name="review_markers_empty">No markers on this timeline yet.</string>
     <string name="review_add_note_label">Note at position %1$s</string>
-    <string name="review_add_note_cta">Add Note</string>
-    <string name="review_self_rating_label">Self Rating</string>
-    <string name="review_general_notes_label">General Evaluation Notes</string>
-    <string name="review_save_notes_cta">Save Evaluation</string>
+    <string name="review_add_note_cta">Add note</string>
+    <string name="review_self_rating_label">Your rating</string>
+    <string name="review_general_notes_label">Notes about this session</string>
+    <string name="review_save_notes_cta">Save</string>
     <string name="review_notes_saved">Session evaluation saved.</string>
     <string name="review_audio_missing">The audio file was not found in private storage.</string>
 
@@ -101,7 +100,7 @@
     <string name="ref_pdf_page_short_fmt">%1$d / %2$d</string>
     <string name="ref_video_unsupported">Video references aren\'t supported yet.</string>
 
-    <string name="review_speed_label">Playback Speed</string>
+    <string name="review_speed_label">Speed</string>
     <string name="models_action_cancel_download">Cancel</string>
     <string name="models_cleanup_orphans_cta">Recover and Clean Up Interrupted Audio Files</string>
     <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d recordings recovered to History.</string>
@@ -114,9 +113,9 @@
     <string name="recording_interrupted_saved">The recording stopped partway. The part that was already recorded has been saved.</string>
     <string name="models_cleanup_orphans_result_fmt" tools:ignore="PluralsCandidate">%1$d interrupted audio files cleaned up.</string>
     <string name="models_cleanup_orphans_none">No interrupted audio files found.</string>
-    <string name="marker_type_user_note">User Note</string>
-    <string name="marker_type_section">Section Marker</string>
-    <string name="marker_type_long_pause">Long Pause</string>
+    <string name="marker_type_user_note">Note</string>
+    <string name="marker_type_section">Section</string>
+    <string name="marker_type_long_pause">Long pause</string>
 
     <!-- Status and error messages -->
     <string name="recording_init_failed">The recorder could not be started. Close other apps that use the microphone and try again.</string>
@@ -199,9 +198,6 @@
     <string name="proc_notif_failed_text">Open VOCA to see the reason and try again</string>
     <string name="proc_notif_timeout_title">Processing stopped</string>
     <string name="proc_notif_timeout_text">The system time limit was reached. Open VOCA and try again</string>
-    <string name="review_play">Play</string>
-    <string name="review_seek_back_5s">-5 s</string>
-    <string name="review_seek_forward_5s">+5 s</string>
     <string name="models_license_line_fmt">%1$s · License: %2$s</string>
     <string name="models_license_cta">Model licenses</string>
     <string name="models_license_title">Licenses and credits</string>

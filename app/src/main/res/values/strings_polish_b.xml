@@ -5,8 +5,8 @@
     <string name="pb_waveform_desc_fmt">Recording waveform with %1$d markers</string>
     <string name="pb_metric_duration">Duration</string>
     <string name="pb_metric_target">Target</string>
-    <string name="pb_metric_speaking">Active speaking</string>
-    <string name="pb_metric_pause_ratio">Pause ratio</string>
+    <string name="pb_metric_speaking">Speaking time</string>
+    <string name="pb_metric_pause_ratio">Time in pauses</string>
     <string name="pb_metric_long_pauses">Long pauses</string>
     <string name="pb_metric_takes">Takes</string>
     <string name="pb_metric_longest">Longest take</string>

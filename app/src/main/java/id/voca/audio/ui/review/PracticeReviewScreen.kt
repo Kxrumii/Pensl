@@ -75,6 +75,17 @@ import id.voca.audio.ui.theme.VocaMarkerColors
 import id.voca.audio.ui.theme.VocaTokens
 import id.voca.dsp.PracticeAudioAnalyzer
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import id.voca.audio.ui.record.downsamplePeaks
+import id.voca.audio.ui.record.waveformDisplayLevels
+import kotlin.math.max
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -199,8 +210,6 @@ fun PracticeReviewScreen(
             if (activeSession != null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionLabel(text = stringResource(R.string.review_waveform_title))
-
                         if (audioFile == null || player == null) {
                             Text(
                                 text = stringResource(R.string.review_audio_missing),
@@ -208,101 +217,77 @@ fun PracticeReviewScreen(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         } else {
-                            WaveformWithMarkersCanvas(
-                                peaks = waveformPeaks,
+                            val levels = remember(waveformPeaks) { waveformDisplayLevels(downsamplePeaks(waveformPeaks, ReviewWaveformBars)) }
+                            ReviewWaveform(
+                                levels = levels,
                                 markers = markers,
-                                positionMs = positionMs,
+                                positionProvider = { positionMs },
                                 durationMs = totalDurationMs,
-                            )
-
-                            val seekDesc = stringResource(R.string.pb_seek_desc)
-                            Slider(
-                                value = positionMs.toFloat(),
-                                enabled = totalDurationMs > 0L,
-                                onValueChange = { target ->
-                                    val clamped = target.toLong().coerceIn(0L, totalDurationMs.coerceAtLeast(1L))
-                                    positionMs = clamped
-                                    player.seekTo(clamped)
+                                onSeek = { fraction ->
+                                    val target = (fraction * totalDurationMs).toLong().coerceIn(0L, totalDurationMs)
+                                    player.seekTo(target)
+                                    positionMs = target
                                 },
-                                valueRange = 0f..(totalDurationMs.coerceAtLeast(1L)).toFloat(),
-                                modifier = Modifier.semantics { contentDescription = seekDesc },
                             )
+                            ReviewPositionLabels(positionProvider = { positionMs }, durationMs = totalDurationMs)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                NumericText(
-                                    text = formatDurationMs(positionMs),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                NumericText(
-                                    text = formatDurationMs(totalDurationMs),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                itemVerticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                VocaOutlinedButton(
+                                IconButton(
                                     onClick = {
-                                        val target = (player.currentPosition - 5_000L).coerceAtLeast(0L)
+                                        val target = (player.currentPosition - SkipMs).coerceAtLeast(0L)
                                         player.seekTo(target)
                                         positionMs = target
                                     },
+                                    modifier = Modifier.size(48.dp),
                                 ) {
-                                    Text(text = stringResource(R.string.review_seek_back_5s))
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_replay_10),
+                                        contentDescription = stringResource(R.string.record_player_back10),
+                                    )
                                 }
-                                VocaButton(
+                                IconButton(
                                     onClick = {
                                         if (player.isPlaying) {
                                             player.pause()
                                         } else {
-                                            if (player.playbackState == Player.STATE_ENDED) {
-                                                player.seekTo(0L)
-                                            }
+                                            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
                                             player.play()
                                         }
                                     },
+                                    modifier = Modifier.size(64.dp),
                                 ) {
                                     Icon(
-                                        painter = painterResource(
-                                            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(if (isPlaying) R.string.studio_ab_pause else R.string.review_play),
-                                        modifier = Modifier.padding(start = 6.dp),
+                                        painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                                        contentDescription = stringResource(if (isPlaying) R.string.record_player_pause else R.string.record_player_play),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(40.dp),
                                     )
                                 }
-                                VocaOutlinedButton(
+                                IconButton(
                                     onClick = {
-                                        val maxMs = totalDurationMs.coerceAtLeast(0L)
-                                        val target = (player.currentPosition + 5_000L).coerceAtMost(maxMs)
+                                        val target = (player.currentPosition + SkipMs).coerceAtMost(totalDurationMs.coerceAtLeast(0L))
                                         player.seekTo(target)
                                         positionMs = target
                                     },
+                                    modifier = Modifier.size(48.dp),
                                 ) {
-                                    Text(text = stringResource(R.string.review_seek_forward_5s))
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_forward_10),
+                                        contentDescription = stringResource(R.string.record_player_forward10),
+                                    )
                                 }
                             }
 
-                            Text(
-                                text = stringResource(R.string.review_speed_label),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                             val numberLocale = ComposeLocale.current.platformLocale
-                            FlowRow(
+                            val speedDesc = stringResource(R.string.review_speed_label)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 PracticeReviewViewModel.PLAYBACK_SPEEDS.forEach { speed ->
                                     val speedLabel = if ((speed * 100f).toInt() % 10 == 0) {
@@ -313,7 +298,17 @@ fun PracticeReviewScreen(
                                     FilterChip(
                                         selected = uiState.playbackSpeed == speed,
                                         onClick = { viewModel.setPlaybackSpeed(speed) },
-                                        label = { Text(speedLabel) },
+                                        label = {
+                                            Text(
+                                                text = speedLabel,
+                                                maxLines = 1,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .semantics { contentDescription = "$speedDesc $speedLabel" },
                                     )
                                 }
                             }
@@ -500,47 +495,80 @@ private fun markerColor(type: String): Color = when (type) {
     else -> MaterialTheme.colorScheme.secondary
 }
 
+private const val ReviewWaveformBars = 64
+private const val SkipMs = 10_000L
+
+/** Waktu berjalan dan total. Posisi dibaca di sini, bukan di layar induk, supaya hanya label ini yang dikomposisi ulang. */
 @Composable
-private fun WaveformWithMarkersCanvas(
-    peaks: List<Float>,
+private fun ReviewPositionLabels(positionProvider: () -> Long, durationMs: Long) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        NumericText(text = formatDurationMs(positionProvider()), style = MaterialTheme.typography.titleMedium)
+        NumericText(
+            text = formatDurationMs(durationMs),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * Gelombang yang bisa diketuk atau digeser untuk pindah posisi, dengan penanda di atasnya. Tinggi batang
+ * memakai pemetaan dB yang sama dengan pemutar rekaman, dan posisi dibaca di fase gambar.
+ */
+@Composable
+private fun ReviewWaveform(
+    levels: List<Float>,
     markers: List<TimelineMarkerEntity>,
-    positionMs: Long,
+    positionProvider: () -> Long,
     durationMs: Long,
+    onSeek: (Float) -> Unit,
 ) {
-    val barColor = MaterialTheme.colorScheme.primary
-    val inactiveBarColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+    val played = MaterialTheme.colorScheme.primary
+    val rest = VocaTokens.extras.meterTrack
     val sectionColor = MaterialTheme.colorScheme.secondary
     val darkTheme = VocaTokens.extras.dark
     val playheadColor = MaterialTheme.colorScheme.onSurface
     val description = stringResource(R.string.pb_waveform_desc_fmt, markers.size)
-
+    val seekDesc = stringResource(R.string.pb_seek_desc)
     val safeDuration = durationMs.coerceAtLeast(1L).toFloat()
-    val progressRatio = (positionMs.toFloat() / safeDuration).coerceIn(0f, 1f)
 
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(92.dp)
-            .semantics { contentDescription = description },
-    ) {
-        val midY = size.height / 2f
-        val maxHalfHeight = (size.height * 0.42f).coerceAtLeast(4f)
-
-        if (peaks.isNotEmpty()) {
-            val stepX = size.width / peaks.size.toFloat()
-            val strokeW = (stepX * 0.65f).coerceAtLeast(2f)
-            peaks.forEachIndexed { idx, amp ->
-                val x = (idx + 0.5f) * stepX
-                val barHalf = (amp.coerceIn(0.05f, 1f) * maxHalfHeight)
-                val played = (idx.toFloat() / peaks.size.toFloat()) <= progressRatio
-                drawLine(
-                    color = if (played) barColor else inactiveBarColor,
-                    start = Offset(x, midY - barHalf),
-                    end = Offset(x, midY + barHalf),
-                    strokeWidth = strokeW,
-                    cap = StrokeCap.Round,
-                )
+            .height(112.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset -> onSeek((offset.x / size.width).coerceIn(0f, 1f)) }
             }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ -> onSeek((change.position.x / size.width).coerceIn(0f, 1f)) }
+            }
+            .semantics {
+                contentDescription = "$description. $seekDesc"
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = positionProvider().toFloat().coerceIn(0f, safeDuration),
+                    range = 0f..safeDuration,
+                )
+                setProgress { target ->
+                    onSeek((target / safeDuration).coerceIn(0f, 1f))
+                    true
+                }
+            },
+    ) {
+        val fraction = (positionProvider().toFloat() / safeDuration).coerceIn(0f, 1f)
+        val count = max(levels.size, 1)
+        val gap = 2.dp.toPx()
+        val barW = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
+        val mid = size.height / 2f
+        val playedBars = fraction * count
+        for (i in 0 until count) {
+            val amp = (levels.getOrNull(i) ?: 0.04f).coerceIn(0.04f, 1f)
+            val h = (size.height * amp).coerceAtLeast(3.dp.toPx())
+            drawRoundRect(
+                color = if (i < playedBars) played else rest,
+                topLeft = Offset(i * (barW + gap), mid - h / 2f),
+                size = Size(barW, h),
+                cornerRadius = CornerRadius(barW / 2f),
+            )
         }
 
         markers.forEach { marker ->
@@ -550,21 +578,11 @@ private fun WaveformWithMarkersCanvas(
                 ValidatedMarkerType.USER_NOTE.name -> VocaMarkerColors.userNote(darkTheme)
                 else -> sectionColor
             }
-            drawLine(
-                color = color,
-                start = Offset(mx, 0f),
-                end = Offset(mx, size.height),
-                strokeWidth = 3f,
-            )
+            drawLine(color = color, start = Offset(mx, 0f), end = Offset(mx, size.height), strokeWidth = 3f)
         }
 
-        val playheadX = progressRatio * size.width
-        drawLine(
-            color = playheadColor,
-            start = Offset(playheadX, 0f),
-            end = Offset(playheadX, size.height),
-            strokeWidth = 4f,
-        )
+        val playheadX = fraction * size.width
+        drawLine(color = playheadColor, start = Offset(playheadX, 0f), end = Offset(playheadX, size.height), strokeWidth = 4f)
     }
 }
 
