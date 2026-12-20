@@ -1,6 +1,14 @@
 # Draf Jawaban Play Console — VOCA
 
-Draf isian Data Safety dan App Content, disusun dari merged manifest dan kode di `main` (diaudit otomatis oleh `scripts/check_manifest.sh`). Isian final tetap diperiksa ulang terhadap build yang diunggah.
+Draf isian Data Safety dan App Content, disusun dari merged manifest dan kode di `main` (diaudit otomatis oleh `scripts/check_manifest.sh`). Diperiksa ulang terhadap AAB 1.0.0 pada 20 Desember 2026 (#108). Bagian yang belum terbukti ditandai **Belum terbukti**.
+
+## Urutan pengisian di Play Console
+
+1. **Store settings:** kategori aplikasi dan **email kontak developer** (wajib, dan dirujuk privacy policy sebagai kontak).
+2. **App content:** kebijakan privasi, iklan, akses aplikasi, content rating, target audiens, aplikasi berita, Data safety, dan deklarasi foreground service.
+3. **Store listing:** teks dari `docs/store-assets/listing-id.md` dan `listing-en.md`, ikon 512, feature graphic 1024×500, dan screenshot.
+
+Isian dilakukan sendiri oleh pemilik akun. Pernyataan di formulir ini atas nama pengembang.
 
 ## Data Safety
 
@@ -16,7 +24,7 @@ Catatan: GitHub yang menyajikan unduhan model (GitHub Releases) dapat mencatat a
 
 | Bagian | Jawaban |
 |---|---|
-| Privacy policy | URL GitHub Pages dari `docs/PRIVACY_POLICY.md` (aktif setelah PR ini di-merge dan Pages diaktifkan) |
+| Privacy policy | `https://kxrumii.github.io/VOCA/PRIVACY_POLICY` (GitHub Pages dari `docs/`, sudah aktif dan dicek 20 Desember 2026) |
 | Iklan | Tidak ada iklan |
 | Akses aplikasi | Semua fitur terbuka tanpa login |
 | Target audiens | 13 tahun ke atas. Bukan aplikasi untuk anak |
@@ -29,17 +37,19 @@ Catatan: GitHub yang menyajikan unduhan model (GitHub Releases) dapat mencatat a
 
 - **Izin:** `FOREGROUND_SERVICE_MICROPHONE`, service `MicrophoneRecordingService` dengan `foregroundServiceType="microphone"`.
 - **Kegunaan:** Perekaman suara yang dimulai pengguna sendiri tetap berjalan saat layar terkunci atau aplikasi berpindah ke latar belakang, dengan notifikasi status rekaman yang terlihat.
-- **Pemicu:** Hanya dimulai dari Activity yang sedang terlihat setelah pengguna menekan tombol rekam. Berhenti saat pengguna menghentikan rekaman.
+- **Pemicu:** Dimulai dari aksi pengguna di layar Record (`RecordingSessionController`), dengan aplikasi di foreground (`uidState: TOP` di log sistem saat diuji). Berhenti saat pengguna menghentikan rekaman.
 - **Dampak bila dihentikan sistem:** Rekaman terpotong. Berkas yang sudah tertulis dipulihkan saat aplikasi dibuka kembali.
-- **Video demonstrasi:** Dibutuhkan Play Console untuk deklarasi ini (mulai rekam, kunci layar, buka notifikasi, hentikan). Belum dibuat.
+- **Video demonstrasi:** Dibutuhkan Play Console untuk deklarasi ini (mulai rekam, kunci layar, buka notifikasi, hentikan). Belum dibuat. Direkam di build rilis setelah semuanya siap.
 
 ## Deklarasi Foreground Service (tipe mediaProcessing dan dataSync)
 
-Satu service (`StudioProcessingService`) dengan `foregroundServiceType="mediaProcessing|dataSync"`. Android 15 ke atas memakai `mediaProcessing`, Android 14 ke bawah memakai `dataSync`, sehingga Play Console perlu dua deklarasi dengan isian yang sama.
+Satu service (`StudioProcessingService`) dengan `foregroundServiceType="mediaProcessing|dataSync"` di manifest. Kode meminta `mediaProcessing|dataSync` di Android 15 ke atas, `dataSync` di Android 10 sampai 14, dan tanpa tipe di bawah itu. Play Console perlu dua deklarasi (`mediaProcessing` dan `dataSync`) dengan isian yang sama, sesuai manifest.
+
+> **Catatan build 1.0.0:** di Android 15 ke atas sistem hanya mencatat `dataSync` (`types=0x1`). Penyebabnya `ServiceCompat.startForeground` di `androidx.core` yang memotong bit `mediaProcessing` (terbukti di emulator Android 17 dan konsisten dengan HP Android 16). Fungsi pemrosesan tidak terganggu. Perbaikan ada di #104 (1.0.1). Android 15 belum diuji.
 
 - **Izin:** `FOREGROUND_SERVICE_MEDIA_PROCESSING` dan `FOREGROUND_SERVICE_DATA_SYNC`.
 - **Kegunaan:** Memproses rekaman di layar Studio (pengurangan noise dan perapian suara) yang pada rekaman panjang bisa memakan beberapa menit sampai puluhan menit. Proses tetap berjalan saat pengguna berpindah aplikasi atau layar mati, dengan notifikasi berisi progres dan tombol Batal.
-- **Pemicu:** Hanya dimulai dari Activity yang sedang terlihat setelah pengguna menekan tombol proses di layar Studio. Berhenti sendiri saat selesai, gagal, atau dibatalkan.
+- **Pemicu:** Dimulai dari aksi pengguna di layar Studio (`RecordStudioSessionViewModel`) dengan aplikasi di foreground. Berhenti sendiri saat selesai, gagal, atau dibatalkan.
 - **Dampak bila ditunda atau dihentikan sistem:** Pemrosesan terhenti dan hasil setengah jadi dibuang. Rekaman asli tidak berubah, jadi pengguna cukup memproses ulang. Batas waktu sistem (sekitar 6 jam per 24 jam) ditangani lewat `onTimeout` dengan menghentikan proses dan memberi tahu pengguna.
 - **Video demonstrasi:** Dibutuhkan untuk kedua deklarasi dan bisa memakai satu rekaman layar: buka Studio, tekan proses, pindah ke aplikasi lain, tarik notifikasi progres, kembali ke VOCA. Belum dibuat.
 
@@ -52,5 +62,5 @@ Satu service (`StudioProcessingService`) dengan `foregroundServiceType="mediaPro
 | `POST_NOTIFICATIONS` | Manifest aplikasi | Opsional, penolakan tidak menghalangi rekaman |
 | `FOREGROUND_SERVICE_MEDIA_PROCESSING`, `FOREGROUND_SERVICE_DATA_SYNC` | Manifest aplikasi | Lihat deklarasi pemrosesan Studio di atas |
 | `INTERNET` | Manifest aplikasi | Hanya untuk mengunduh model Noise Reduction |
-| `ACCESS_NETWORK_STATE` | Library | Mendeteksi jaringan berbayar sebelum mengunduh |
+| `ACCESS_NETWORK_STATE` | Manifest aplikasi | Mendeteksi jaringan berbayar sebelum mengunduh |
 | `WAKE_LOCK` | Manifest aplikasi dan library (Media3) | Menjaga CPU tetap aktif selama pemrosesan Studio (dengan batas waktu) dan pemutaran audio |
