@@ -4,10 +4,10 @@
 > **Target Proyek (`D-010`):** Publikasi pada track **Production** Google Play Store (bukan sekadar menghasilkan `.aab`).
 
 ## 1. Akun Play Console dan jalur testing (`D-016`)
-- [ ] Akun kami boleh mengunggah dan merilis (aplikasi dibuat akun kampus, akun kami diundang).
+- [x] Akun kami boleh mengunggah ke Internal testing (akun kami diundang ke aplikasi). Hak mengajukan Production belum dicoba.
 - [ ] Jenis dan tanggal pembuatan akun tercatat dari Detail akun. Syarat 12 tester × 14 hari hanya berlaku untuk akun personal yang dibuat setelah 13 November 2023.
-- [ ] `applicationId` `app.project.kel2` (`D-013`) cocok dengan aplikasi di Play Console.
-- [ ] Build `.aab` diuji lewat `bundletool` di perangkat fisik dan lewat track Internal testing.
+- [x] `applicationId` `app.project.kel2` (`D-013`) cocok dengan aplikasi di Play Console (AAB 1.0.0 diterima dan terpasang dari Play).
+- [x] Build `.aab` diuji lewat `bundletool` (`validate`, ukuran, alignment 16 KB) dan lewat track Internal testing di satu HP fisik (Infinix, Android 16). HP lain belum diuji.
 
 ## 2. Kepatuhan Teknis Android 16 (API 36)
 - [ ] `compileSdk = 36` dan `targetSdk = 36` (AGP minimal 8.9.1; matriks AGP/Gradle/JDK/Kotlin/Compose/KSP terkunci dan lolos CI).

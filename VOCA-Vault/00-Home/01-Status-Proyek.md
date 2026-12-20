@@ -32,30 +32,31 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Redesign UI/UX v1.0 | Di `main`, diuji di HP | Home hub tanpa navbar, Record satu layar dengan pemutar dan ekspor, Settings dipisah, dan motion (D-053 sampai D-058). Uji menyeluruh di HP pada 19 Desember menghasilkan 22 temuan yang diperbaiki di #84, #86, #88, dan #90 (D-060 sampai D-064). Baseline Profile ditunda ke 1.0.1. Riwayat versi hasil dan import audio ke v1.1 (D-057). Hasil dan batas pengujiannya ada di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] |
 | Transisi dan data kosong | Di PR #96, sebagian diuji di HP | Fade-through untuk semua layar dan tidak ada lagi nilai awal palsu di layar daftar (D-066). Kedip kartu "belum ada project" di Practice hilang. Jank versi Google tidak membaik di build debug (Practice 3,4% ke 3,3%, History 3,0% ke 4,4%), jadi "mulus" belum diklaim. Keadaan nol project, tema Paper, dan predictive back belum dicek di HP |
 | README dan catatan rilis | Di PR #96 | README ditulis ulang dan catatan rilis 1.0.0 ada di `docs/RELEASE_NOTES_1.0.0.md`. Lisensi repo belum ditetapkan (D-067). GitHub Release v1.0.0 (pre-release, tanpa biner) dibuat setelah merge |
-| Build rilis | Di `main`, belum diunggah | Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), AAB 58 MB dengan unduhan per ABI 14 sampai 17 MB (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
+| Build rilis | AAB bertanda tangan sudah diunggah | AAB 1.0.0 (versionCode 1) dibuat dari `main` dengan keystore rilis milik pemilik akun, diunggah ke Internal testing, lalu dipasang dari Play di HP dan diuji. Bukti ukuran, tanda tangan, dan alignment ada di [[05-Release/01-Checklist-Rilis-Play-Store]] bagian "Verifikasi AAB 1.0.0 dan Internal testing". Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), ukuran (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
-| Play Console | Belum | Aplikasi "Apl Kelompok 2" sudah dibuat akun kampus. Akun yang dipakai hanya diundang. Izin unggah dan rilis belum diverifikasi, belum ada build yang diunggah |
+| Play Console | Internal testing jalan | Rilis Internal testing sudah dipublikasikan dari akun yang diundang pada aplikasi "Apl Kelompok 2" dan terpasang dari Play. Play App Signing aktif. Jenis dan tanggal pembuatan akun, formulir App content, Data safety, deklarasi foreground service, dan listing belum diisi atau belum terbukti. Production belum diajukan |
 | Tenggat | 8 Januari 2027 | Production di Google Play (D-010, D-012) |
+| Backlog 1.0.1 | Dibuat | #101 (picker ekspor), #102 (Timer di semua halaman), #103 (Baseline Profile dan ukur build rilis), #104 (tipe foreground service Studio), #105 (landscape, v1.1). Tidak ada yang menghalangi Production |
 
-PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, disusul perbaikan hasil uji HP (#84, #86, #88, #90) pada 19 Desember. Yang tersisa bukan kode fitur, tetapi uji di perangkat fisik, kunci rilis, build bertanda tangan, dan unggahan oleh pemilik akun. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
+PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, disusul perbaikan hasil uji HP (#84, #86, #88, #90) pada 19 Desember. Perbaikan lanjutan (#96, #98, #100) masuk pada 20 Desember, disusul build bertanda tangan dan uji Internal testing. Yang tersisa bukan kode fitur, tetapi formulir Play Console, aset listing, dan pengajuan ke Production. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
 
 ## Asumsi yang tidak boleh dianggap fakta
 
 - Semua perangkat sasaran mendukung perekaman 48 kHz secara identik.
 - Kecepatan (RTF) tiap model Noise Reduction di perangkat sasaran. Angka di katalog berasal dari benchmark lama.
-- Ukuran AAB dan unduhan per ABI sudah diukur (PR #33), tetapi dari keystore sementara. Ukuran build yang diunggah bisa sedikit berbeda.
+- Ukuran AAB dan unduhan per ABI sudah diukur ulang pada AAB bertanda tangan 1.0.0 (60.012.711 byte, unduhan arm64 sekitar 16,1 MB). Ukuran di perangkat lain atau setelah pembaruan bisa berbeda.
 - Jenis akun Play Console (organisasi atau dibuat sebelum 13 November 2023). Belum ada bukti dari Detail akun.
 - Perilaku canvas dan streaming di perangkat fisik. Sudah dijalankan di emulator (alur dari Home sampai Riwayat pada gabungan semua branch, dua bahasa), belum di HP. Skenario gangguan (panggilan masuk, penyimpanan penuh, proses dimatikan) belum dicoba.
 - Kualitas suara hasil streaming pada ucapan nyata. Tes otomatis memakai sinyal sintetis dan menunjukkan selisih level p95 sekitar 5,7 dB pada jendela Sherpa; perlu didengar langsung.
 
 ## Informasi yang perlu dilengkapi
 
-1. Bukti jenis dan tanggal pembuatan akun Play Console, dan konfirmasi bahwa akun yang dipakai boleh mengunggah dan merilis (minta ke pemilik akun kampus).
+1. Bukti jenis dan tanggal pembuatan akun Play Console. Pengunggahan ke Internal testing sudah berhasil, tetapi syarat uji tertutup 12 tester × 14 hari untuk akun personal baru belum bisa dikesampingkan tanpa Detail akun.
 2. Bentuk pengumpulan tugas yang diminta dosen (tautan listing saja, atau ditambah repo atau laporan).
 3. Perangkat Android yang tersedia untuk uji (model dan versi Android).
 4. Negara distribusi dan tanggal pengajuan ke Google Play.
-5. Kunci rilis (keystore) belum ada. Pemilik akun perlu membuat dan menyimpannya (D-046).
+5. Kunci rilis (keystore) sudah dibuat pemilik akun (sertifikat unggah berlaku sampai 2051). Cadangan keystore di luar repo tetap perlu dipastikan (D-046).
 6. Nama dan email kontak developer untuk privacy policy dan listing, feature graphic 1024x500, dan ikon final bila berbeda dari ikon sementara.
 
 ## Aturan pembaruan status

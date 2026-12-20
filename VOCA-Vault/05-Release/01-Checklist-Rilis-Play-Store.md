@@ -16,9 +16,9 @@ Versi ringkas yang ikut repo ada di `docs/PLAYSTORE_CHECKLIST.md`. Dokumen ini l
 
 VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027** (D-010, D-012). Strategi dan jadwal ada di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]].
 
-- [ ] Akun Play Console kami boleh mengunggah dan merilis ke track pengujian dan Production (aplikasi "Apl Kelompok 2" dibuat akun kampus, akun kami diundang).
+- [x] Akun yang diundang bisa mengunggah dan memublikasikan rilis ke Internal testing (20 Des 2026). Hak mengajukan Production belum dicoba.
 - [ ] Bukti jenis akun dan tanggal pembuatan dari Detail akun (diminta ke pemilik akun kampus). Rencana mengasumsikan organisasi atau dibuat sebelum 13 November 2023, sehingga 12 tester × 14 hari tidak berlaku (D-016). Bila ternyata berlaku, tenggat perlu ditinjau ulang.
-- [ ] `applicationId` `app.project.kel2` terkonfirmasi cocok dengan aplikasi di Console sebelum unggahan pertama.
+- [x] `applicationId` `app.project.kel2` cocok dengan aplikasi di Console: AAB 1.0.0 diterima dan terpasang dari Play.
 - [ ] Negara distribusi dan tanggal submit dicatat.
 
 ## 2. Kepatuhan teknis
@@ -156,3 +156,31 @@ Belum bisa diperiksa dari sini dan tetap terbuka: izin akun di Play Console (ung
 - Audit dependensi runtime (`:app:dependencies`, `releaseRuntimeClasspath`): AndroidX, Compose, Room, Media3, Kotlin, `:dsp`, dan `sherpa-onnx.aar` lokal. Tidak ada Firebase, Play Services, SDK iklan, atau analytics. Jadi Data Safety bisa dijawab "tidak mengumpulkan" selama unduhan model tetap satu-satunya akses jaringan.
 - Draf jawaban Data Safety, App Content, dan deklarasi foreground service ada di `docs/PLAY_CONSOLE_ANSWERS.md`. Draf listing ada di `docs/store-assets/listing-id.md` dan `listing-en.md` (judul 27 dan 29 karakter, deskripsi singkat 73 dan 76, deskripsi lengkap sekitar 1.100). Isinya hanya fitur yang ada di `main`.
 - **Belum selesai dan tidak bisa dari sini:** URL publik (GitHub Pages baru diaktifkan setelah PR ini di-merge supaya versi lama tidak terbit), tautan privacy policy di dalam aplikasi, aset grafis (ikon 512, feature graphic 1024×500, screenshot), video demonstrasi foreground service, email kontak developer, dan pengisian di Play Console.
+
+## Verifikasi AAB 1.0.0 dan Internal testing (20 Desember 2026)
+
+AAB dibuat pemilik akun dari `main` (commit `411fc09`) dengan keystore rilis, lalu diukur dari sini. Nilai di bawah hasil perintah, bukan perkiraan.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Berkas | `app/release/app-release.aab`, 60.012.711 byte |
+| SHA-256 AAB | `44a54f691368b65966b8b765c0fceb67ea3e92b7bfaf5de839540f4b14c649c2` |
+| `mapping` R8 | Sudah ikut di dalam AAB (`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`, 52.394.312 byte), jadi tidak perlu diunggah terpisah. SHA-256 `7f817b00aa1560b83a5d547bdf8d8d747a161c92fd0ded99b7aa8acdd25cf6f5` |
+| `bundletool validate` | Lolos (exit 0) |
+| Tanda tangan | `jarsigner -verify`: jar verified. Sertifikat unggah RSA 2048 / SHA256withRSA, berlaku 19 Des 2026 sampai 13 Des 2051 |
+| Manifest | `versionCode` 1, `versionName` 1.0.0, `minSdk` 26, `targetSdk` dan `compileSdk` 36, tanpa `debuggable` dan `testOnly`, `allowBackup="false"`, portrait |
+| Izin | `RECORD_AUDIO`, `FOREGROUND_SERVICE` (+ `MICROPHONE`, `MEDIA_PROCESSING`, `DATA_SYNC`), `WAKE_LOCK`, `POST_NOTIFICATIONS`, `INTERNET`, `ACCESS_NETWORK_STATE` |
+| Perkiraan unduhan `arm64-v8a` | 16.127.820 byte (`get-size total`). Play Console menampilkan ukuran pasang 16,2 MB |
+| 16 KB | `zipalign -c -P 16 4` lolos pada split `arm64` dan master. Tujuh berkas `.so` arm64 punya alignment segmen LOAD `0x4000` |
+| Play App Signing | Aktif ("Ditingkatkan") |
+| Peringatan Console | Simbol debug native tidak ada. Tidak ada kode native milik sendiri, jadi aman diabaikan |
+
+### Hasil uji dari instalasi Play (satu HP: Infinix, Android 16)
+
+Dipasang dari Play setelah build debug dicopot (data terhapus, jadi ini fresh install).
+
+- Dicoba lewat adb dan langsung di HP oleh pemilik akun, hasilnya aman: izin mikrofon (tolak dua kali lalu pulih lewat Settings), izin notifikasi (penolakan tidak memblokir rekam), rekam dengan jeda dan lanjut, layar mati 10 detik tetap merekam, simpan, putar, unduh model, Noise Reduction di latar belakang, bandingkan Original dan Enhanced, ekspor M4A, project latihan dengan marker dan Review, Timer, PDF, Audio, bahasa Indonesia, tema Studio dan Paper, ikon launcher.
+- Temuan: dialog simpan terbuka di akun cloud yang kosong (#101) dan Timer "mulai bersama rekaman" hanya ikut halaman yang aktif (#102). Keduanya tidak menghalangi rilis dan masuk 1.0.1.
+- Tipe foreground service pemrosesan Studio terbaca `0x1` di `dumpsys` meski manifest dan kode menyatakan `0x2001`. Layanan tetap berjalan sebagai foreground. Belum dibuktikan apakah ini hanya tampilan `dumpsys` (#104).
+- **Belum diuji:** HP selain Infinix, Android 15 dan 16 di emulator (emulator yang ada Android 17), tablet dan layar besar, WAV hasil ekspor di build Play, skenario gangguan (panggilan masuk, penyimpanan penuh, proses dimatikan sistem), serta pengukuran hasil tiap model Noise Reduction di build Play. Lewat adb hanya DPDFNet8 yang dijalankan. Pemilik akun menyatakan menu model aman, tanpa angka.
+- Production, formulir App content, Data safety, deklarasi foreground service, dan listing belum diajukan atau diisi.
