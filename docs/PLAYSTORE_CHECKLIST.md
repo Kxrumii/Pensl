@@ -15,7 +15,7 @@
 - [x] **Predictive Back:** `android:enableOnBackInvokedCallback="true"` aktif dan dialog konfirmasi saat merekam memakai `BackHandler`. Dicoba di emulator (API 37.2): back dari tab non-awal kembali ke Latihan, back dari layar awal keluar ke launcher, back saat merekam memunculkan dialog. Belum dicoba di perangkat fisik dan belum semua rute dilihat animasinya satu per satu.
 - [ ] **Izin Mikrofon & FGS:** `RECORD_AUDIO` disertai penjelasan (*rationale*) + pintasan ke Pengaturan; `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MICROPHONE` terkonfigurasi dengan notifikasi aktif dan hanya dimulai dari Activity yang terlihat.
 - [ ] **Izin Notifikasi (`POST_NOTIFICATIONS`):** Diminta secara kontekstual (API 33+); penolakan izin notifikasi **tidak** memblokir perekaman/FGS.
-- [ ] **Adaptive Icon & Splash Screen:** ikon template Android diganti ikon VOCA (mic dan waveform) dengan layer *foreground*, *background*, dan *monochrome* tersendiri. Splash hijau dengan mic putih terlihat benar di emulator, terang dan gelap. Belum diperiksa: tampilan Themed Icons, bentuk mask launcher selain lingkaran, dan perangkat fisik. Ikon ini sementara sampai desain final ada.
+- [x] **Adaptive Icon & Splash Screen:** logo final piringan hitam menggantikan aset stok. Foreground dan monochrome berupa vector drawable, splash memakai latar `#17140F` di mode terang dan gelap. Terlihat benar di HP Infinix (HiOS) pada cold start mode sistem terang dan gelap. Belum diperiksa: Themed Icons Android 13+ di launcher stok, mask lingkaran dan squircle di launcher lain, dan splash di Android 12 ke bawah.
 - [x] **R8 aktif di release** (`optimization { enable = true }`): dex menyusut ke satu `classes.dex` 5,0 MB, nama kelas diobfuskasi, resource shrinking berjalan. Rincian dan batas uji ada di [catatan verifikasi #13](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-13-r8-dan-16-kb).
 - [ ] **`mapping.txt` disimpan per rilis** dan log debug dipastikan hilang dari build release (disimpan sebagai artifact CI di #14).
 - [x] **Kompatibilitas 16 KB (APK release):** semua `.so` di APK debug dan release lolos alignment ELF 16 KB dan `zipalign -P 16`, dan build release berjalan di emulator 16 KB (`PAGE_SIZE` 16384).
@@ -30,5 +30,5 @@
 
 ## 4. Aset Store Listing (`docs/store-assets/`) & Bukti Publikasi
 - [ ] Judul (maks. 30 karakter), *Short Description* (maks. 80), *Full Description* (maks. 4.000): draf dwibahasa ada di `docs/store-assets/listing-id.md` dan `listing-en.md`, sudah sesuai batas karakter. Tinjau ulang terhadap fitur yang benar-benar ada di build Production.
-- [ ] App Icon 512×512 px (PNG 32-bit), Feature Graphic 1024×500 px, dan 4–6 screenshot asli rasio 9:16.
+- [ ] App Icon 512×512 px (PNG 32-bit) sudah ada di `docs/store-assets/icon-512.png`. Feature Graphic 1024×500 px dan 4–6 screenshot asli rasio 9:16 belum dibuat.
 - [ ] Bukti publikasi Production tersimpan: URL listing publik Google Play, `versionCode`/`versionName`, tanggal submit & rollout, SHA-256 `.aab`, dan `mapping.txt`.
