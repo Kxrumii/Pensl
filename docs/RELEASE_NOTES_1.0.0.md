@@ -44,6 +44,8 @@ Rilis pertama VOCA: aplikasi Android buat rekam suara, bersihin noise, dan latih
 - Pengujian fisik baru di satu HP (Infinix, HiOS). Tablet, layar besar, HP merek lain, Themed Icons, dan launcher selain bawaan belum diuji.
 - Transisi: kedip data kosong sudah hilang, tetapi di build debug masih ada sekitar satu frame yang lambat tiap pindah layar (ukuran Google: Practice 3,4% ke 3,3%, History 3,0% ke 4,4%, masih di bawah anggaran 5%). Build release dan Baseline Profile belum diukur dan direncanakan di 1.0.1.
 - Belum dicek di HP: keadaan nol project, tema Paper pada transisi, dan predictive back secara visual.
+- Ekspor ke folder pilihan: di HP uji, dialog pemilih berkas terbuka di akun yang kosong (bukan penyimpanan internal). Folder Download dan penyimpanan internal tetap bisa dipilih lewat menu di dialog. Direncanakan di 1.0.1.
+- Timer yang diatur "mulai bersama rekaman" hanya ikut rekaman saat halamannya sedang aktif. Timer di halaman lain tidak ikut. Direncanakan di 1.0.1.
 
 ## Memasang
 
