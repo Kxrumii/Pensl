@@ -1,39 +1,144 @@
-# VOCA — Studio Vokal & Ruang Latihan Audio Lokal
+<div align="center">
 
-Aplikasi Android native (**Kotlin**, **Jetpack Compose Material 3**) untuk merekam, berlatih, dan membersihkan suara sepenuhnya di perangkat. Dua mode utama berbagi satu mesin audio: **Mode Latihan** (ruang latihan modular) dan **Mode Record Studio** (rekam, Noise Reduction, efek studio, ekspor).
+<img src="docs/store-assets/logo/voca-mark-studio.svg" width="120" alt="Logo VOCA: piringan hitam yang dilihat miring seperti lubang hitam, dengan titik rekam merah di tengah" />
 
-- **Package / applicationId:** `app.project.kel2` (namespace kode `id.voca.audio`)
-- **Platform:** `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, Java `17`
-- **Bahasa antarmuka:** Indonesia dan English, mengikuti bahasa sistem (dalam pengerjaan, [#9](../../issues/9))
-- **Target rilis:** live di track **Production** Google Play paling lambat **8 Januari 2027**
-- **Kebijakan privasi:** [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) · **Checklist rilis:** [docs/PLAYSTORE_CHECKLIST.md](docs/PLAYSTORE_CHECKLIST.md)
+# VOCA
 
-## Tim Pengembang
-Tim Pengembang VOCA — LABKOMIF UIN Bandung.
+**Aplikasi Android buat rekam suara, bersihin noise, dan latihan bicara. Semua jalan di HP, tanpa internet.**
 
-## Arah v1
+[![CI](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml)
+![Versi](https://img.shields.io/badge/versi-1.0.0-F5A524)
+![Android](https://img.shields.io/badge/Android-8.0%2B_(API_26)-3DDC84?logo=android&logoColor=white)
+![Target SDK](https://img.shields.io/badge/target_SDK-36-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?logo=jetpackcompose&logoColor=white)
+![Offline](https://img.shields.io/badge/offline-tanpa_akun_dan_iklan-1F5F5B)
+![Bahasa](https://img.shields.io/badge/bahasa-Indonesia_%C2%B7_English-AE3A19)
+![Google Play](https://img.shields.io/badge/Google_Play-segera-414141?logo=googleplay&logoColor=white)
 
-Rilis v1 dikerjakan bertahap supaya tenggat tetap aman:
+[Tampilan](#tampilan) · [Fitur](#fitur) · [Privasi dan batas](#privasi-dan-batas) · [Arsitektur](#arsitektur) · [Build lokal](#build-lokal) · [Kontribusi](#kontribusi) · [Dokumentasi](#dokumentasi) · [Tim](#tim-dan-hak-cipta)
 
-1. **Build pengaman:** aplikasi dua mode yang sudah ada, ditambah perbaikan ketahanan rekaman, guard memori dan `largeHeap` untuk Studio, distribusi model Noise Reduction, dan dua bahasa. Dikirim lebih dulu ke track pengujian.
-2. **Streaming Studio:** rekaman panjang diproses per potongan supaya memori tetap kecil. Tidak menahan build pengaman; bila belum siap, batas durasi dari guard dijelaskan di listing.
-3. **Canvas ringkas:** Mode Latihan diganti ruang latihan modular. Project terdiri dari beberapa halaman, tiap halaman berisi alat di grid (Timer, Text, PDF, Gambar, Audio, Monitoring), dengan Layout Lock, Practice Mode, preset halaman bawaan, serta Sesi yang berisi satu atau lebih Take. Masuk Production bila lolos pengujian di perangkat fisik; jika terlambat, build pengaman tetap terbit dan canvas menjadi v1.1.
+</div>
 
-Daftar pekerjaan lengkap ada di [Issues](../../issues). Fitur yang sengaja ditunda ke v1.1 dicatat di issue terkait (mis. Smart Replace, Configurable Sync, Link/Relink, Undo/Redo, pemilih bahasa di dalam aplikasi).
+> [!NOTE]
+> VOCA 1.0.0 sudah lengkap dan lagi dalam pengujian akhir. Rilis ke Google Play menyusul. Catatan rilis ada di [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
 
-## Arsitektur Saat Ini (1 Core Engine → 2 Mode)
+---
 
-- **Shared core (`id.voca.audio.core` dan modul `:dsp`):**
-  - `AudioCaptureEngine` + `MicrophoneRecordingService`: perekaman **48 kHz mono PCM 16-bit** ke `.wav` di `filesDir/recordings/` dengan Foreground Service (`FOREGROUND_SERVICE_MICROPHONE`), mendukung pause/resume; durasi dihitung dari frame PCM aktif.
-  - **Modul `:dsp` (`id.voca.dsp`):** `HighPassFilter`, `SoftExpander`, `ParametricEq3Band`, `DeEsser`, `DynamicRangeCompressor`, `LoudnessNormalizer`, `PeakLimiter`, `NoiseFloorAnalyzer`, `AudioMixer`, `MossFormer2Frontend`, `PracticeAudioAnalyzer`, `StudioDspChain`, dan `WavCodec`. Pembungkus model peredam noise (`SherpaSpeechDenoiser`) ada di `:app` (`core/audio`).
-  - **Noise Reduction:** jaringan saraf (neural network) yang berjalan di perangkat, bukan layanan cloud. Model (`GTCRN`, `DPDFNet Base`, `DPDFNet2 48k`, `DPDFNet8`, `MossFormer2 INT8`) diunduh sesuai kebutuhan ke `filesDir/models/` dan diverifikasi SHA-256. Pengunduhan model adalah satu-satunya penggunaan jaringan; izin `INTERNET` hanya untuk itu. Rencana distribusi dan atribusi lisensi: [#10](../../issues/10).
-  - **Room (`VocaDatabase`) dan `AudioFileManager`:** data tersimpan lokal tanpa backup cloud (`allowBackup="false"` dan `dataExtractionRules` exclude-all).
-- **Mode Latihan (saat ini):** preset bawaan, editor proyek dan teks, lampiran referensi (PDF, gambar, audio), timer, rekam 48 kHz, dan layar Review dengan Media3 ExoPlayer, marker, dan catatan timestamp. Akan digantikan canvas ringkas ([#1](../../issues/1), [#2](../../issues/2)).
-- **Mode Record Studio:** `Rekam 48 kHz → Noise Reduction → efek studio DSP → pemutar A/B tersinkron → ekspor (.wav / .m4a lewat SAF)`.
+## Tentang VOCA
 
-## Alur Kerja GitHub
+VOCA punya dua cara pakai yang berbagi satu mesin audio:
 
-`main` adalah satu-satunya branch integrasi (tidak ada `develop`):
+- **Rekam cepat:** tekan satu tombol, rekam, lalu rapikan suaranya dan ekspor.
+- **Latihan:** buat project berisi halaman dengan timer, naskah, PDF, gambar, dan audio referensi, lalu rekam beberapa take dan tinjau hasilnya.
+
+Rekaman diproses langsung di HP. Tidak ada akun, iklan, atau server.
+
+## Tampilan
+
+Ada dua tema: **Studio** (gelap) dan **Paper** (terang). Keduanya bisa mengikuti pengaturan sistem atau dipilih sendiri di Settings.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/readme/home-studio.webp" width="240" alt="Home tema Studio: tombol Rekam besar, lanjutkan project terakhir, serta baris Practice dan History" /></td>
+    <td align="center"><img src="docs/assets/readme/home-paper.webp" width="240" alt="Home tema Paper dengan susunan yang sama di latar kertas terang" /></td>
+    <td align="center"><img src="docs/assets/readme/noise-reduction-studio.webp" width="240" alt="Pengaturan Noise Reduction tema Studio: daftar model beserta ukuran dan karakternya" /></td>
+    <td align="center"><img src="docs/assets/readme/noise-reduction-paper.webp" width="240" alt="Pengaturan Noise Reduction tema Paper" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Home, Studio</sub></td>
+    <td align="center"><sub>Home, Paper</sub></td>
+    <td align="center"><sub>Noise Reduction, Studio</sub></td>
+    <td align="center"><sub>Noise Reduction, Paper</sub></td>
+  </tr>
+</table>
+
+<sub>Tangkapan layar diambil dari HP asli.</sub>
+
+## Fitur
+
+**Rekam**
+- Rekam 48 kHz mono, bisa dijeda dan dilanjut. Rekaman tetap jalan walau layar terkunci (lewat foreground service).
+- Rekaman yang terputus karena aplikasi tertutup atau HP mati bisa dipulihkan.
+- Ada peringatan kalau mikrofon dibisukan.
+
+**Bersihin suara**
+- **Noise Reduction** dengan lima model yang jalan di HP. Pilih sesuai kebutuhan (lihat [Model](#model-noise-reduction)).
+- Efek studio: high-pass, expander, EQ 3 band, de-esser, kompresor, normalisasi loudness, dan limiter, dengan preset natural, podcast, dan voiceover.
+- Bandingkan sebelum dan sesudah, lalu ekspor ke WAV atau M4A ke folder yang dipilih sendiri.
+- Rekaman panjang diproses di latar belakang dengan notifikasi progres. Hasilnya disimpan sebagai cache supaya tidak diproses ulang.
+
+**Latihan**
+- Project dengan beberapa halaman. Tiap halaman berisi alat di grid: timer, teks, PDF, gambar, audio, dan monitoring.
+- Preset halaman bawaan untuk presentasi, voice acting, dan menyanyi.
+- Beberapa take per sesi, marker dengan catatan, dan layar Review dengan pemutar serta gelombang suara.
+
+**Lainnya**
+- History gabungan rekaman dan sesi latihan, bisa dicari dan difilter.
+- Tema Studio dan Paper.
+- Bahasa Indonesia dan English, mengikuti bahasa sistem.
+
+## Privasi dan batas
+
+- Tanpa akun, iklan, atau pengumpulan data. Rekaman, naskah, dan catatan cuma ada di HP, dan cadangan cloud dimatikan (`allowBackup="false"`).
+- Internet cuma dipakai buat mengunduh model Noise Reduction, itu pun opsional. Model dicek SHA-256 sebelum dipakai.
+- Izin yang dipakai: mikrofon, notifikasi (progres rekam dan pemrosesan), dan jaringan (unduh model). Kebijakan lengkap: [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
+- Hasil Noise Reduction tergantung rekaman aslinya. Suara latar yang sangat keras bisa tidak hilang sepenuhnya, dan tiap model punya karakter sendiri.
+- Baru diuji di satu HP (Infinix, HiOS). Tablet, layar besar, dan HP merek lain belum dicoba. Tampilan landscape dikunci ke portrait di HP untuk v1.0.
+
+## Arsitektur
+
+```text
+Rekam 48 kHz ──► Noise Reduction ──► Rantai DSP ──► Pemutar A/B ──► Ekspor
+ (foreground      (model ONNX        (EQ, kompresor,  (sebelum dan     (WAV / M4A,
+  service)         di HP)             limiter, dst.)   sesudah)         lewat SAF)
+```
+
+| Modul | Isi |
+| --- | --- |
+| `:app` | UI Jetpack Compose (Material 3), navigasi, Room, repository, perekaman, pemrosesan, dan pembungkus model (`SherpaSpeechDenoiser`) |
+| `:dsp` | Rantai DSP murni Kotlin yang bisa dites tanpa Android: filter, expander, EQ, de-esser, kompresor, normalisasi loudness, limiter, penganalisis noise floor, dan codec WAV |
+
+Tech stack: Kotlin 2.2.10, Jetpack Compose (BOM 2026.06.01) dengan Material 3, Navigation Compose 2.9, Room 2.8, Media3 1.11, dan sherpa-onnx dengan ONNX Runtime untuk inferensi.
+
+### Model Noise Reduction
+
+Model diunduh sekali ke penyimpanan aplikasi. File-nya dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/VOCA/releases/tag/models-v1) bersama teks lisensinya.
+
+| Model | Ukuran | Karakter | Lisensi |
+| --- | --- | --- | --- |
+| GTCRN | 0,5 MB | Sangat cepat, cocok untuk noise yang stabil | MIT |
+| DPDFNet Base | 8,4 MB | Cepat, distorsi vokal rendah | Apache-2.0 |
+| DPDFNet2 48k | 10,1 MB | Detail vokal paling jernih | Apache-2.0 |
+| DPDFNet8 (bawaan) | 13,9 MB | Vokal paling bulat dan halus | Apache-2.0 |
+| MossFormer2 INT8 | 94,3 MB | Kuat untuk noise keras, butuh RAM 6 GB ke atas | Apache-2.0 |
+
+## Build lokal
+
+Gunakan **JDK lengkap** (bukan JRE) versi 25 seperti di CI, karena Android Gradle Plugin memanggil `jlink`.
+
+1. Siapkan native library (`sherpa-onnx` dan `onnxruntime`, diverifikasi SHA-256):
+
+   ```bash
+   ./scripts/fetch_native_aars.sh
+   ```
+
+2. Jalankan pemeriksaan yang sama dengan CI:
+
+   ```bash
+   ./gradlew :dsp:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+   ./scripts/check_sherpa_16kb.sh
+   ```
+
+3. Untuk `.aab` bertanda tangan, salin `keystore.properties.example` menjadi `keystore.properties` (jangan di-commit), isi kredensial upload keystore lokal, lalu:
+
+   ```bash
+   ./gradlew bundleRelease
+   ```
+
+## Kontribusi
+
+`main` adalah satu-satunya branch integrasi.
 
 1. Satu GitHub Issue = satu branch = satu Pull Request.
 2. Buat branch dari `main` terbaru dengan format `issue/<nomor-issue>-<deskripsi-singkat>`.
@@ -41,29 +146,21 @@ Daftar pekerjaan lengkap ada di [Issues](../../issues). Fitur yang sengaja ditun
 4. CI (`:dsp:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleRelease`, dan `check_sherpa_16kb.sh`) harus lulus.
 5. Merge memakai **Squash and Merge** setelah review.
 
-## Keamanan Repositori
-
 Jangan meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, service account JSON), native AAR besar (`app/libs/*.aar`), file model (`*.onnx`, `*.bin`, `*.tflite`), artefak build (`*.apk`, `*.aab`), rekaman pribadi (`*.wav`), atau folder IDE (`.idea/`).
 
-## Build dan Verifikasi Lokal
+## Dokumentasi
 
-Gunakan **JDK lengkap** (bukan JRE) versi 25 seperti di CI, karena AGP memanggil `jlink`.
+| Dokumen | Isi |
+| --- | --- |
+| [Kebijakan privasi](docs/PRIVACY_POLICY.md) | Data yang disimpan, izin, dan unduhan model |
+| [Catatan rilis 1.0.0](docs/RELEASE_NOTES_1.0.0.md) | Isi rilis, batas, dan hasil uji |
+| [Checklist rilis Play Store](docs/PLAYSTORE_CHECKLIST.md) | Status persiapan rilis dan batas verifikasi |
+| [Listing Play Store](docs/store-assets/listing-id.md) | Teks listing (Indonesia dan [English](docs/store-assets/listing-en.md)) |
+| [Logo dan ikon](docs/store-assets/logo/README.md) | Master SVG dan alasan pemilihan logo |
+| [VOCA-Vault](VOCA-Vault/README.md) | Basis pengetahuan proyek: visi, [scope v1](VOCA-Vault/01-Product/02-Scope-v1.md), arsitektur, [Decision Log](VOCA-Vault/06-Project-Management/02-Decision-Log.md), dan checklist uji |
 
-1. Siapkan native AAR (`sherpa-onnx-2.0.3.aar` dan `onnxruntime-android-1.28.2.aar`, diverifikasi SHA-256):
+## Tim dan hak cipta
 
-   ```bash
-   ./scripts/fetch_native_aars.sh
-   ```
+Dikerjakan oleh tim kecil beranggotakan tiga orang. Hak cipta ada di tim, dan lisensi untuk dipakai ulang belum ditetapkan.
 
-2. Jalankan pemeriksaan baseline (sama dengan CI):
-
-   ```bash
-   ./gradlew :dsp:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
-   ./scripts/check_sherpa_16kb.sh
-   ```
-
-3. Untuk `.aab` yang ditandatangani, salin `keystore.properties.example` menjadi `keystore.properties` (jangan di-commit), isi kredensial upload keystore lokal, lalu:
-
-   ```bash
-   ./gradlew bundleRelease
-   ```
+Kredit pihak ketiga: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) dan [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) sebagai mesin inferensi. Model [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT), [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0), dan [MossFormer2](https://github.com/modelscope/ClearerVoice-Studio) (Apache-2.0) dipakai sesuai lisensi masing-masing. Lisensi lengkapnya ada di layar About dan Noise Reduction di dalam aplikasi.

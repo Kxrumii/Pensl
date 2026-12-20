@@ -2,7 +2,7 @@
 title: "Status Proyek VOCA"
 type: project-status
 status: needs-review
-updated: 2026-12-19
+updated: 2026-12-20
 tags: [voca, project-status]
 ---
 
@@ -30,6 +30,8 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Tampilan | Di `main`, sebagian dicoba di HP | Tema Studio dan Paper, pilihan Mode dan Tema di Settings, dan semua layar memakai komponen yang sama (#54, PR #55; D-051). Dicoba di HP pada layar utama dan Practice Review sudah mengikuti desain baru (#87). Tema Paper dan Page Overview belum dilihat |
 | Canvas | Di `main` | Skema v2 dan migrasi (#38), workspace dan Session ke Take (#39), Hybrid Home (#40), preset halaman (#41), Review Sesi (#42), History global (#43), tes inti (#44). Diuji di emulator, belum di perangkat fisik. Mekanik dirapikan: tinggi baris mengikuti font scale, geser untuk menyusun ulang, dan Timer mulai bersama rekaman (#50, PR #51; D-050), dicoba di HP |
 | Redesign UI/UX v1.0 | Di `main`, diuji di HP | Home hub tanpa navbar, Record satu layar dengan pemutar dan ekspor, Settings dipisah, dan motion (D-053 sampai D-058). Uji menyeluruh di HP pada 19 Desember menghasilkan 22 temuan yang diperbaiki di #84, #86, #88, dan #90 (D-060 sampai D-064). Baseline Profile ditunda ke 1.0.1. Riwayat versi hasil dan import audio ke v1.1 (D-057). Hasil dan batas pengujiannya ada di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] |
+| Transisi dan data kosong | Di PR #96, sebagian diuji di HP | Fade-through untuk semua layar dan tidak ada lagi nilai awal palsu di layar daftar (D-066). Kedip kartu "belum ada project" di Practice hilang. Jank versi Google tidak membaik di build debug (Practice 3,4% ke 3,3%, History 3,0% ke 4,4%), jadi "mulus" belum diklaim. Keadaan nol project, tema Paper, dan predictive back belum dicek di HP |
+| README dan catatan rilis | Di PR #96 | README ditulis ulang dan catatan rilis 1.0.0 ada di `docs/RELEASE_NOTES_1.0.0.md`. Lisensi repo belum ditetapkan (D-067). GitHub Release v1.0.0 (pre-release, tanpa biner) dibuat setelah merge |
 | Build rilis | Di `main`, belum diunggah | Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), AAB 58 MB dengan unduhan per ABI 14 sampai 17 MB (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |

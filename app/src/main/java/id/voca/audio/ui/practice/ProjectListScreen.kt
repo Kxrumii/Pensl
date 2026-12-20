@@ -83,11 +83,16 @@ fun ProjectListScreen(
     onProjectFromPreset: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val projects by remember(projectRepository) { projectRepository.observeAll() }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val usageList by remember(practiceSessionRepository) { practiceSessionRepository.observeProjectUsage() }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val usage = remember(usageList) { usageList.associateBy { it.projectId } }
+    // null berarti data belum sampai. Dengan daftar kosong sebagai nilai awal, kartu "belum ada project" dan label
+    // "belum pernah dilatih" sempat tampil sekejap saat layar dibuka, lalu berganti isi sebenarnya (terlihat sebagai kedip).
+    val projectsOrNull: List<ProjectEntity>? by remember(projectRepository) { projectRepository.observeAll() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val usageOrNull: List<ProjectUsage>? by remember(practiceSessionRepository) {
+        practiceSessionRepository.observeProjectUsage()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val loaded = projectsOrNull != null && usageOrNull != null
+    val projects = projectsOrNull.orEmpty()
+    val usage = remember(usageOrNull) { usageOrNull.orEmpty().associateBy { it.projectId } }
 
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -134,7 +139,7 @@ fun ProjectListScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        if (projects.isNotEmpty()) {
+        if (loaded && projects.isNotEmpty()) {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -159,7 +164,9 @@ fun ProjectListScreen(
             }
         }
 
-        if (visible.isEmpty()) {
+        if (!loaded) {
+            // Data belum sampai: tidak menampilkan apa pun, supaya tidak ada empty state palsu.
+        } else if (visible.isEmpty()) {
             VocaPanel(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 contentPadding = PaddingValues(20.dp),
