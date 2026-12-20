@@ -16,10 +16,10 @@ Versi ringkas yang ikut repo ada di `docs/PLAYSTORE_CHECKLIST.md`. Dokumen ini l
 
 VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027** (D-010, D-012). Strategi dan jadwal ada di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]].
 
-- [x] Akun yang diundang bisa mengunggah dan memublikasikan rilis ke Internal testing (20 Des 2026). Hak mengajukan Production belum dicoba.
+- [x] Akun yang diundang bisa mengunggah ke Internal testing dan mengirim rilis Production (20 Des 2026). Hasil review belum ada.
 - [ ] Bukti jenis akun dan tanggal pembuatan dari Detail akun (diminta ke pemilik akun kampus). Rencana mengasumsikan organisasi atau dibuat sebelum 13 November 2023, sehingga 12 tester × 14 hari tidak berlaku (D-016). Bila ternyata berlaku, tenggat perlu ditinjau ulang.
 - [x] `applicationId` `app.project.kel2` cocok dengan aplikasi di Console: AAB 1.0.0 diterima dan terpasang dari Play.
-- [ ] Negara distribusi dan tanggal submit dicatat.
+- [x] Negara distribusi dan tanggal submit dicatat: 177 negara/wilayah ditambah "tempat lainnya di dunia", dikirim 20 Des 2026 (D-069).
 
 ## 2. Kepatuhan teknis
 
@@ -49,27 +49,27 @@ Data Safety dijawab setelah audit merged manifest dan seluruh SDK. Data yang dip
 
 ## 4. Aset listing dan privacy policy
 
-- [ ] URL privacy policy publik, HTTPS, tanpa login, bukan PDF, tersedia dari dalam aplikasi dan Play Console. Dwibahasa (#15). Sumber: `docs/PRIVACY_POLICY.md`.
-- [ ] Ikon 512×512 PNG 32-bit sudah ada di `docs/store-assets/icon-512.png` (RGBA, dirender dari master SVG, #93). Feature graphic 1024×500 belum dibuat.
-- [ ] Screenshot asli dari build yang dirilis, hanya menampilkan fitur yang benar-benar ada.
-- [ ] Judul (maks. 30 karakter), deskripsi singkat (maks. 80), deskripsi lengkap (maks. 4.000), masing-masing dalam Indonesia dan English.
-- [ ] Kuesioner rating (IARC) dan target audiens dijawab sesuai pengguna yang ditargetkan produk.
+- [x] URL privacy policy publik terpasang di Console dan bisa dibuka (HTTP 200, dicek 20 Des 2026). Dwibahasa (#15). Sumber: `docs/PRIVACY_POLICY.md`. Tautan dari dalam aplikasi belum dicek.
+- [x] Ikon 512×512 (`docs/store-assets/icon-512.png`, #93) dan feature graphic 1024×500 (`docs/store-assets/feature-graphic.png`, #112) sudah diunggah. Keduanya dilabeli aset buatan AI di Console karena logo SVG digambar dengan bantuan AI.
+- [x] Lima screenshot HP (#112) sudah diunggah. Diambil dari build 1.0.0 di emulator dengan data demo. Waveform dan ringkasan di layar Review memakai data sintetis, dan layar Hasil memakai "Poles saja" tanpa Noise Reduction.
+- [x] Judul, deskripsi singkat, dan deskripsi lengkap dalam Indonesia (default) dan English sudah diisi dari `docs/store-assets/listing-id.md` dan `listing-en.md` (#110).
+- [x] Kuesioner rating (IARC) dikirim dan target audiens diisi 13 tahun ke atas. Hasil rating dari Google belum dicek.
 
 ## 5. Alur rilis
 
 1. Unggah AAB ke track pengujian (Internal testing). Verifikasi instalasi, pembaruan, crash dan alur utama di perangkat yang tersedia.
 2. Selesaikan isian Play Console (konten, privasi, Data Safety, rating, audiens, kontak).
-3. Submit ke Production. **Butuh persetujuan eksplisit** sebelum mengunggah atau menerbitkan.
+3. Submit ke Production. Dikirim sendiri oleh pemilik akses Console pada 20 Des 2026.
 4. Periksa hasil review, perbaiki bila ada isu kebijakan, lalu rollout.
 5. Pastikan listing bisa dibuka dari akun pengguna umum untuk wilayah sasaran, dan instal dari Play Store.
 
 ## 6. Bukti publikasi yang disimpan
 
-- [ ] URL listing Production.
-- [ ] `versionName`, `versionCode`, tanggal submit, tanggal approval, tanggal rollout.
+- [ ] URL listing Production (belum ada, menunggu persetujuan).
+- [ ] `versionName` 1.0.0, `versionCode` 1, dan tanggal submit 20 Des 2026 sudah tercatat. Tanggal approval dan rollout belum ada.
 - [ ] Screenshot status di Play Console dan halaman listing publik.
-- [ ] SHA-256 AAB dan `mapping.txt` untuk versi yang sama.
-- [ ] Wilayah dan status rollout.
+- [x] SHA-256 AAB dan `mapping` R8 tercatat di bagian "Verifikasi AAB 1.0.0 dan Internal testing". `mapping` ikut tertanam di dalam AAB.
+- [ ] Wilayah terkirim: 177 negara/wilayah ditambah "tempat lainnya di dunia". Status rollout belum ada.
 - [ ] Catatan isu review dan perbaikannya.
 
 ## 7. Snapshot kebijakan (diperiksa 2 dan 17 Desember 2026)
@@ -183,4 +183,26 @@ Dipasang dari Play setelah build debug dicopot (data terhapus, jadi ini fresh in
 - Temuan: dialog simpan terbuka di akun cloud yang kosong (#101) dan Timer "mulai bersama rekaman" hanya ikut halaman yang aktif (#102). Keduanya tidak menghalangi rilis dan masuk 1.0.1.
 - Tipe foreground service pemrosesan Studio terbaca `0x1` di `dumpsys` meski manifest dan kode menyatakan `0x2001`. Layanan tetap berjalan sebagai foreground. Penyebabnya sudah terbukti (20 Des): `ServiceCompat.startForeground` di `androidx.core` memotong bit `mediaProcessing`, jadi di Android 15 ke atas sistem hanya mencatat `dataSync`. Dicoba di emulator Android 17 (tiga cara panggil), konsisten dengan HP Android 16. Android 15 dan perbaikan di HP belum diuji. Perbaikan dijadwalkan di 1.0.1 (#104), deklarasi Play Console tetap mengikuti manifest.
 - **Belum diuji:** HP selain Infinix, Android 15 dan 16 di emulator (emulator yang ada Android 17), tablet dan layar besar, WAV hasil ekspor di build Play, skenario gangguan (panggilan masuk, penyimpanan penuh, proses dimatikan sistem), serta pengukuran hasil tiap model Noise Reduction di build Play. Lewat adb hanya DPDFNet8 yang dijalankan. Pemilik akun menyatakan menu model aman, tanpa angka.
-- Production, formulir App content, Data safety, deklarasi foreground service, dan listing belum diajukan atau diisi.
+- Production, formulir App content, Data safety, deklarasi foreground service, dan listing belum diajukan atau diisi saat uji ini dibuat. Semuanya diisi dan dikirim sesudahnya (lihat bagian di bawah).
+
+## Pengajuan Production 1.0.0 (20 Desember 2026)
+
+Dibaca dari halaman Ringkasan publikasi di Play Console setelah pengajuan. Isian dibuat dari `docs/PLAY_CONSOLE_ANSWERS.md` dan dikirim sendiri oleh pemilik akses Console.
+
+| Item | Yang terkirim |
+|---|---|
+| Rilis Production | 1 (1.0.0), "Memulai peluncuran penuh". AAB sama dengan yang diuji di Internal testing |
+| Negara | 177 negara/wilayah ditambah "tempat lainnya di dunia" (D-069) |
+| Listing | Indonesia (default) dan English, judul "VOCA: Rekam & Latihan Suara" |
+| Aset | Ikon dan feature graphic berlabel aset buatan AI. Lima screenshot tidak dilabeli |
+| Konten aplikasi | Rating konten (kuesioner baru), target audiens 13 tahun ke atas, URL kebijakan privasi, pernyataan iklan (tanpa iklan), Data safety, pernyataan aplikasi kesehatan, akses aplikasi (semua fungsi tersedia tanpa akses khusus) |
+| Kategori | Aplikasi Musik & Audio |
+| Foreground service | Tiga tipe dideklarasikan: `dataSync`, `mediaProcessing`, `microphone`. Video demo YouTube berstatus Unlisted: satu untuk mikrofon, satu untuk pemrosesan di latar belakang |
+| Publikasi | Publikasi terkelola nonaktif, jadi tayang otomatis setelah disetujui |
+
+Belum diketahui atau belum selesai:
+
+- Hasil review Google (lama dan ada tidaknya permintaan klarifikasi, terutama soal foreground service).
+- Status pedagang (trader) belum dideklarasikan. Banner di Console menunggu pemilik akun (R-19).
+- Syarat uji tertutup untuk akun personal baru belum terbukti tidak berlaku (R-20). Pengajuan tidak menampilkan hambatan, tetapi Google yang menentukan.
+- Tipe foreground service pemrosesan Studio terbaca `0x1` di HP karena `ServiceCompat` memotong `mediaProcessing`. Deklarasi di Console tetap tiga tipe sesuai manifest. Perbaikannya di 1.0.1 (#104).

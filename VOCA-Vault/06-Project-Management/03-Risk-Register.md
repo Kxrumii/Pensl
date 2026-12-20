@@ -2,7 +2,7 @@
 title: "Risk Register VOCA"
 type: risk-register
 status: active
-updated: 2026-12-18
+updated: 2026-12-20
 tags: [voca, risk, project-management]
 ---
 
@@ -31,7 +31,9 @@ Nilai probabilitas dan dampak adalah estimasi awal, bukan hasil kuantitatif. Das
 | R-15 | Penyimpanan project dengan `REPLACE` menghapus data turunan lewat FK (edit project menghapus halaman, alat, dan menautkan rekaman jadi kosong) | Terjadi, sudah diperbaiki | Tinggi | Ditemukan lewat tes saat mengerjakan #1. Diganti `@Upsert`, dan ada tes regresi (PR #38). Periksa ulang bila ada DAO baru yang memakai `OnConflictStrategy.REPLACE` pada tabel induk | #1 |
 | R-16 | Kunci rilis hilang atau belum dibuat | Sedang | Sangat tinggi | Pemilik akun membuat dan menyimpannya; pakai Play App Signing. Repo hanya membaca `keystore.properties` lokal yang tidak di-commit | #14 |
 | R-17 | Belum ada uji di perangkat fisik (panggilan masuk, penyimpanan penuh, proses dimatikan, uji dengar streaming) | Tinggi | Sedang–tinggi | Sisihkan waktu sebelum G3. Hasil emulator sudah ada tetapi tidak menggantikan HP | #17 |
-| R-18 | Tipe foreground service `mediaProcessing` belum teruji di perangkat yang menjalankannya sungguhan (emulator Android 17 hanya mencatat `dataSync`), dan Play Console bisa meminta video demo untuk tiap tipe | Sedang | Sedang | Uji di HP Android 15 ke atas sebelum rilis. Bila bermasalah, turunkan ke `dataSync` saja (satu permission, satu deklarasi) | #46 |
+| R-18 | Tipe foreground service `mediaProcessing` terpotong saat dijalankan (`ServiceCompat` mengubah tipe jadi `dataSync`, terbaca `0x1` di HP Android 16), dan Google bisa meminta klarifikasi atas deklarasi tiga tipe | Sedang | Sedang | Tiga tipe dan dua video demo sudah dikirim 20 Des 2026 sesuai manifest. Layanan tetap berjalan sebagai foreground. Perbaikan tipe di 1.0.1. Bila review meminta, siapkan jawaban dari `docs/PLAY_CONSOLE_ANSWERS.md` | #46, #104 |
+| R-19 | Status pedagang (trader) belum dideklarasikan padahal distribusi mencakup negara EU. Banner di Console meminta deklarasi dan tombolnya nonaktif untuk akun yang diundang | Sedang | Sedang | Minta pemilik akun kampus mengisinya sebelum batas yang tertera di banner (Februari 2027). Bila tidak sempat, kecualikan negara EU dari distribusi | - |
+| R-20 | Syarat uji tertutup (12 tester × 14 hari) berlaku bila akun personal dibuat setelah 13 November 2023. Jenis dan tanggal akun belum terbukti | Rendah–sedang | Tinggi | Minta bukti Detail akun ke pemilik akun kampus. Bila berlaku, tenggat 8 Januari 2027 tidak tercapai dan perlu dibicarakan dengan dosen | - |
 
 ## Aturan pengelolaan
 

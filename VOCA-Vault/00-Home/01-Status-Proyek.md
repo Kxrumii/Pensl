@@ -10,7 +10,7 @@ tags: [voca, project-status]
 
 Kembali ke [[README|Beranda VOCA]].
 
-## Status per 19 Desember 2026
+## Status per 20 Desember 2026
 
 Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Project-Management/02-Decision-Log]]. Backlog ada di GitHub (issue #1 sampai #28), petanya di [[03-Execution/02-Daftar-Issue-VOCA]].
 
@@ -35,7 +35,7 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Build rilis | AAB bertanda tangan sudah diunggah | AAB 1.0.0 (versionCode 1) dibuat dari `main` dengan keystore rilis milik pemilik akun, diunggah ke Internal testing, lalu dipasang dari Play di HP dan diuji. Bukti ukuran, tanda tangan, dan alignment ada di [[05-Release/01-Checklist-Rilis-Play-Store]] bagian "Verifikasi AAB 1.0.0 dan Internal testing". Verifikasi R8 dan 16 KB (#31), signing dan CI (#32), ukuran (#33), privacy policy dan listing (#34), ikon dan splash (#35) |
 | Repo dan CI | Siap | `Kxrumii/VOCA`, riwayat bersih, CI hijau, ruleset `main` aktif (D-035) |
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
-| Play Console | Internal testing jalan | Rilis Internal testing sudah dipublikasikan dari akun yang diundang pada aplikasi "Apl Kelompok 2" dan terpasang dari Play. Play App Signing aktif. Jenis dan tanggal pembuatan akun, formulir App content, Data safety, deklarasi foreground service, dan listing belum diisi atau belum terbukti. Production belum diajukan |
+| Play Console | Production diajukan, sedang ditinjau | Rilis Production 1 (1.0.0) dikirim dari akun yang diundang pada 20 Desember 2026, dengan AAB yang sama dengan yang sudah diuji di Internal testing. Ikut terkirim: listing Indonesia (default) dan English, 177 negara/wilayah ditambah "tempat lainnya di dunia" (D-069), rating konten, target audiens 13 tahun ke atas, URL kebijakan privasi, Data safety, kategori Musik & Audio, dan deklarasi foreground service untuk tiga tipe (`dataSync`, `mediaProcessing`, `microphone`) dengan dua video demo. Publikasi terkelola nonaktif, jadi aplikasi tayang otomatis setelah disetujui. Hasil review belum ada. Rincian dan batasnya ada di [[05-Release/01-Checklist-Rilis-Play-Store]] bagian "Pengajuan Production 1.0.0" |
 | Tenggat | 8 Januari 2027 | Production di Google Play (D-010, D-012) |
 | Backlog 1.0.1 | Dibuat | #101 (picker ekspor), #102 (Timer di semua halaman), #103 (Baseline Profile dan ukur build rilis), #104 (perbaikan tipe foreground service Studio: `mediaProcessing` terpotong `ServiceCompat`), #105 (landscape, v1.1). Tidak ada yang menghalangi Production |
 
@@ -46,18 +46,18 @@ PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, dis
 - Semua perangkat sasaran mendukung perekaman 48 kHz secara identik.
 - Kecepatan (RTF) tiap model Noise Reduction di perangkat sasaran. Angka di katalog berasal dari benchmark lama.
 - Ukuran AAB dan unduhan per ABI sudah diukur ulang pada AAB bertanda tangan 1.0.0 (60.012.711 byte, unduhan arm64 sekitar 16,1 MB). Ukuran di perangkat lain atau setelah pembaruan bisa berbeda.
-- Jenis akun Play Console (organisasi atau dibuat sebelum 13 November 2023). Belum ada bukti dari Detail akun.
+- Jenis akun Play Console (organisasi atau dibuat sebelum 13 November 2023). Belum ada bukti dari Detail akun. Pengajuan Production tidak menampilkan hambatan, tetapi itu belum membuktikan syarat uji tertutup tidak berlaku (R-20).
 - Perilaku canvas dan streaming di perangkat fisik. Sudah dijalankan di emulator (alur dari Home sampai Riwayat pada gabungan semua branch, dua bahasa), belum di HP. Skenario gangguan (panggilan masuk, penyimpanan penuh, proses dimatikan) belum dicoba.
 - Kualitas suara hasil streaming pada ucapan nyata. Tes otomatis memakai sinyal sintetis dan menunjukkan selisih level p95 sekitar 5,7 dB pada jendela Sherpa; perlu didengar langsung.
 
 ## Informasi yang perlu dilengkapi
 
-1. Bukti jenis dan tanggal pembuatan akun Play Console. Pengunggahan ke Internal testing sudah berhasil, tetapi syarat uji tertutup 12 tester × 14 hari untuk akun personal baru belum bisa dikesampingkan tanpa Detail akun.
+1. Bukti jenis dan tanggal pembuatan akun Play Console. Pengajuan Production tidak menampilkan hambatan, tetapi syarat uji tertutup 12 tester × 14 hari untuk akun personal baru hanya bisa dikesampingkan setelah ada Detail akun (R-20).
 2. Bentuk pengumpulan tugas yang diminta dosen (tautan listing saja, atau ditambah repo atau laporan).
 3. Perangkat Android yang tersedia untuk uji (model dan versi Android).
-4. Negara distribusi dan tanggal pengajuan ke Google Play.
+4. Status pedagang (trader) di Play Console. Banner meminta deklarasi karena distribusi mencakup negara EU, dan tombolnya nonaktif untuk akun yang diundang, jadi pemilik akun yang harus mengisi (R-19).
 5. Kunci rilis (keystore) sudah dibuat pemilik akun (sertifikat unggah berlaku sampai 2051). Cadangan keystore di luar repo tetap perlu dipastikan (D-046).
-6. Nama dan email kontak developer untuk privacy policy dan listing, feature graphic 1024x500, dan ikon final bila berbeda dari ikon sementara.
+6. Hasil review Production dan permintaan klarifikasi dari Google, bila ada. Email dan nomor kontak developer sudah diisi di Console (tidak dicatat di repo). Feature graphic dan ikon final sudah ada di `docs/store-assets/`.
 
 ## Aturan pembaruan status
 

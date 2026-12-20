@@ -4,7 +4,7 @@
 > **Target Proyek (`D-010`):** Publikasi pada track **Production** Google Play Store (bukan sekadar menghasilkan `.aab`).
 
 ## 1. Akun Play Console dan jalur testing (`D-016`)
-- [x] Akun kami boleh mengunggah ke Internal testing (akun kami diundang ke aplikasi). Hak mengajukan Production belum dicoba.
+- [x] Akun yang diundang ke aplikasi boleh mengunggah ke Internal testing dan mengirim rilis Production (20 Des 2026). Hasil review belum ada.
 - [ ] Jenis dan tanggal pembuatan akun tercatat dari Detail akun. Syarat 12 tester × 14 hari hanya berlaku untuk akun personal yang dibuat setelah 13 November 2023.
 - [x] `applicationId` `app.project.kel2` (`D-013`) cocok dengan aplikasi di Play Console (AAB 1.0.0 diterima dan terpasang dari Play).
 - [x] Build `.aab` diuji lewat `bundletool` (`validate`, ukuran, alignment 16 KB) dan lewat track Internal testing di satu HP fisik (Infinix, Android 16). HP lain belum diuji.
@@ -26,10 +26,10 @@
 - [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
 - [x] **Audit merged manifest:** izin, komponen yang diekspor, dan tipe foreground service diperiksa otomatis oleh `scripts/check_manifest.sh` di CI (hasil di [catatan verifikasi #14](../VOCA-Vault/05-Release/01-Checklist-Rilis-Play-Store.md#catatan-verifikasi-14-signing-ci-dan-manifest)). Tidak ada izin storage eksternal, lokasi, atau kontak.
 - [x] **Audit SDK dan aliran data:** dependensi runtime hanya AndroidX, Compose, Room, Media3, Kotlin, modul `:dsp`, dan `sherpa-onnx.aar` lokal; tidak ada Firebase, Play Services, iklan, atau analytics. `INTERNET` hanya untuk mengunduh model Noise Reduction. Hasilnya ada di [draf jawaban Play Console](PLAY_CONSOLE_ANSWERS.md).
-- [ ] **Privacy Policy Publik:** teks dwibahasa sudah ditulis ulang mengikuti manifest ([docs/PRIVACY_POLICY.md](PRIVACY_POLICY.md)). Belum ada URL publik: GitHub Pages (`main`, `/docs`) diaktifkan setelah PR #15 di-merge. Tautan dari dalam aplikasi belum ada.
-- [ ] **Form Data Safety & Content Rating (IARC):** jawaban sudah didraf di [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md), belum diisi di Play Console (butuh akses akun).
+- [x] **Privacy Policy Publik:** teks dwibahasa ([docs/PRIVACY_POLICY.md](PRIVACY_POLICY.md)) terbit lewat GitHub Pages (`main`, `/docs`), bisa dibuka publik, dan terpasang di Play Console. Tautan dari dalam aplikasi belum dicek.
+- [x] **Form Data Safety & Content Rating (IARC):** diisi dan dikirim di Play Console pada 20 Des 2026 dari draf [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md). Hasil rating dari Google belum dicek.
 
 ## 4. Aset Store Listing (`docs/store-assets/`) & Bukti Publikasi
-- [ ] Judul (maks. 30 karakter), *Short Description* (maks. 80), *Full Description* (maks. 4.000): draf dwibahasa ada di `docs/store-assets/listing-id.md` dan `listing-en.md`, sudah sesuai batas karakter. Tinjau ulang terhadap fitur yang benar-benar ada di build Production.
-- [ ] App Icon 512×512 px (PNG 32-bit) sudah ada di `docs/store-assets/icon-512.png`. Feature Graphic 1024×500 px dan 4–6 screenshot asli rasio 9:16 belum dibuat.
-- [ ] Bukti publikasi Production tersimpan: URL listing publik Google Play, `versionCode`/`versionName`, tanggal submit & rollout, SHA-256 `.aab`, dan `mapping.txt`.
+- [x] Judul, *Short Description*, dan *Full Description* dalam Indonesia dan English diisi dari `docs/store-assets/listing-id.md` dan `listing-en.md`.
+- [x] App Icon 512×512, Feature Graphic 1024×500, dan lima screenshot HP ada di `docs/store-assets/` dan sudah diunggah.
+- [ ] Bukti publikasi Production tersimpan: `versionCode`/`versionName`, tanggal submit (20 Des 2026), SHA-256 `.aab`, dan `mapping` sudah tercatat di vault. Belum ada: URL listing publik, tanggal approval dan rollout.
