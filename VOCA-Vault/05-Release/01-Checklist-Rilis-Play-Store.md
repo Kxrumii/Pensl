@@ -26,7 +26,7 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 - [x] `compileSdk` 36, `targetSdk` 36, `minSdk` 26.
 - [ ] Edge-to-edge: semua layar Compose menangani `WindowInsets`.
 - [x] Predictive Back: `enableOnBackInvokedCallback` aktif (sudah di manifest); konfirmasi keluar saat merekam memakai `BackHandler`. Dicoba di emulator API 37.2 (back dari tab non-awal, dari layar awal, dan saat merekam). Belum dicoba di perangkat fisik (#12).
-- [ ] Adaptive icon dengan layer monochrome dan Splash Screen API. Ikon template Android (robot hijau) diganti ikon VOCA sementara (mic dan waveform), dengan drawable monokrom sendiri (`ic_launcher_monochrome`) dan splash hijau yang mengikuti mode terang dan gelap. Terlihat benar di emulator. Belum diperiksa: Themed Icons di launcher, mask selain lingkaran, perangkat fisik (#12).
+- [x] Adaptive icon dengan layer monochrome dan Splash Screen API. Logo final piringan hitam (D-065) menggantikan aset stok: foreground dan monochrome berupa vector drawable dengan layer bernama, latar `#17140F`, splash memakai latar yang sama di mode terang dan gelap. Terlihat benar di HP Infinix (HiOS, launcher dengan mask bawaannya) pada cold start mode sistem terang dan gelap. Belum diperiksa: Themed Icons Android 13+ di launcher stok, mask lingkaran dan squircle di launcher lain, dan splash di Android 12 ke bawah (#93).
 - [x] R8 aktif pada build release dan alur inti berjalan di emulator (lihat [[#Catatan verifikasi #13 R8 dan 16 KB]]). Belum: `mapping.txt` disimpan per rilis (#14).
 - [x] 16 KB page size pada APK release: `check_sherpa_16kb.sh` (kini memeriksa APK debug dan release) lolos, dan build release jalan di emulator 16 KB. Pemeriksaan pada AAB per ABI ada di catatan #16.
 - [x] Ukuran AAB dan unduhan per ABI diukur dengan `bundletool` (lihat [[#Catatan verifikasi #16 ukuran AAB dan kebijakan konten AI]]).
@@ -49,7 +49,7 @@ Data Safety dijawab setelah audit merged manifest dan seluruh SDK. Data yang dip
 ## 4. Aset listing dan privacy policy
 
 - [ ] URL privacy policy publik, HTTPS, tanpa login, bukan PDF, tersedia dari dalam aplikasi dan Play Console. Dwibahasa (#15). Sumber: `docs/PRIVACY_POLICY.md`.
-- [ ] Ikon 512×512 PNG 32-bit, feature graphic 1024×500.
+- [ ] Ikon 512×512 PNG 32-bit sudah ada di `docs/store-assets/icon-512.png` (RGBA, dirender dari master SVG, #93). Feature graphic 1024×500 belum dibuat.
 - [ ] Screenshot asli dari build yang dirilis, hanya menampilkan fitur yang benar-benar ada.
 - [ ] Judul (maks. 30 karakter), deskripsi singkat (maks. 80), deskripsi lengkap (maks. 4.000), masing-masing dalam Indonesia dan English.
 - [ ] Kuesioner rating (IARC) dan target audiens dijawab sesuai pengguna yang ditargetkan produk.
