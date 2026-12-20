@@ -379,14 +379,17 @@ fun PracticeReviewScreen(
                         }
                         MetricRow(
                             label = stringResource(R.string.pb_metric_long_pauses),
-                            value = longPauseCount.toString(),
+                            value = if (markersOrNull != null) longPauseCount.toString() else "\u2013",
                         )
                     }
                 }
 
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionLabel(text = stringResource(R.string.pb_marker_count_fmt, markers.size))
+                        // Jumlah baru ditampilkan setelah marker dimuat supaya tidak sempat tertulis 0.
+                        if (markersOrNull != null) {
+                            SectionLabel(text = stringResource(R.string.pb_marker_count_fmt, markers.size))
+                        }
                         OutlinedTextField(
                             value = uiState.noteInput,
                             onValueChange = viewModel::updateNoteInput,
