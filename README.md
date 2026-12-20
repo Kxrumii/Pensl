@@ -4,7 +4,7 @@
 
 # VOCA
 
-**Rekam suara jernih dan berlatih bicara, semuanya di perangkat.**
+**Aplikasi Android buat rekam suara, bersihin noise, dan latihan bicara. Semua jalan di HP, tanpa internet.**
 
 [![CI](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml)
 ![Versi](https://img.shields.io/badge/versi-1.0.0-F5A524)
@@ -21,70 +21,77 @@
 </div>
 
 > [!NOTE]
-> VOCA 1.0.0 sudah lengkap dan sedang menjalani pengujian akhir. Rilis ke Google Play menyusul, target Production paling lambat 8 Januari 2027. Catatan rilis ada di [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
+> VOCA 1.0.0 sudah lengkap dan lagi dalam pengujian akhir. Rilis ke Google Play menyusul. Catatan rilis ada di [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
 
 ---
 
 ## Tentang VOCA
 
-VOCA adalah aplikasi Android native untuk merekam, membersihkan, dan melatih suara. Satu mesin audio dipakai dua cara kerja:
+VOCA punya dua cara pakai yang berbagi satu mesin audio:
 
-- **Rekam cepat:** tekan satu tombol, rekam, lalu perbaiki suaranya dan ekspor.
-- **Latihan:** project berisi halaman dengan timer, naskah, PDF, gambar, dan referensi audio, lalu rekam beberapa take dan tinjau hasilnya.
+- **Rekam cepat:** tekan satu tombol, rekam, lalu rapikan suaranya dan ekspor.
+- **Latihan:** buat project berisi halaman dengan timer, naskah, PDF, gambar, dan audio referensi, lalu rekam beberapa take dan tinjau hasilnya.
 
-Rekaman diproses di HP sendiri. Tidak ada akun, tidak ada iklan, dan tidak ada server.
+Rekaman diproses langsung di HP. Tidak ada akun, iklan, atau server.
 
 ## Tampilan
 
+Ada dua tema: **Studio** (gelap) dan **Paper** (terang). Keduanya bisa mengikuti pengaturan sistem atau dipilih sendiri di Settings.
+
 <table>
   <tr>
-    <td align="center"><img src="docs/assets/readme/home.webp" width="260" alt="Layar Home: tombol Rekam besar, lanjutkan project terakhir, serta baris Practice dan History" /></td>
-    <td align="center"><img src="docs/assets/readme/noise-reduction.webp" width="260" alt="Pengaturan Noise Reduction: daftar model beserta ukuran dan karakternya" /></td>
+    <td align="center"><img src="docs/assets/readme/home-studio.webp" width="240" alt="Home tema Studio: tombol Rekam besar, lanjutkan project terakhir, serta baris Practice dan History" /></td>
+    <td align="center"><img src="docs/assets/readme/home-paper.webp" width="240" alt="Home tema Paper dengan susunan yang sama di latar kertas terang" /></td>
+    <td align="center"><img src="docs/assets/readme/noise-reduction-studio.webp" width="240" alt="Pengaturan Noise Reduction tema Studio: daftar model beserta ukuran dan karakternya" /></td>
+    <td align="center"><img src="docs/assets/readme/noise-reduction-paper.webp" width="240" alt="Pengaturan Noise Reduction tema Paper" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Home: Rekam jadi tombol utama, sisanya satu ketukan dari sini.</sub></td>
-    <td align="center"><sub>Noise Reduction: pilih model sesuai kebutuhan.</sub></td>
+    <td align="center"><sub>Home, Studio</sub></td>
+    <td align="center"><sub>Home, Paper</sub></td>
+    <td align="center"><sub>Noise Reduction, Studio</sub></td>
+    <td align="center"><sub>Noise Reduction, Paper</sub></td>
   </tr>
 </table>
 
-<sub>Tangkapan layar diambil dari HP fisik dengan tema Studio. Tema Paper (terang) tersedia di Settings, bagian Appearance.</sub>
+<sub>Tangkapan layar diambil dari HP asli.</sub>
 
 ## Fitur
 
 **Rekam**
-- Rekam 48 kHz mono, dengan jeda dan lanjut. Rekaman tetap berjalan saat layar terkunci lewat foreground service.
-- Rekaman yang terputus (aplikasi tertutup atau HP mati) bisa dipulihkan.
+- Rekam 48 kHz mono, bisa dijeda dan dilanjut. Rekaman tetap jalan walau layar terkunci (lewat foreground service).
+- Rekaman yang terputus karena aplikasi tertutup atau HP mati bisa dipulihkan.
+- Ada peringatan kalau mikrofon dibisukan.
 
-**Perbaiki suara**
-- **Noise Reduction** dengan lima model yang berjalan di perangkat, dipilih sesuai kebutuhan (lihat [Model](#model-noise-reduction)).
-- Rantai efek studio: high-pass, expander, EQ 3 band, de-esser, kompresor, normalisasi loudness, dan limiter, dengan preset natural, podcast, dan voiceover.
+**Bersihin suara**
+- **Noise Reduction** dengan lima model yang jalan di HP. Pilih sesuai kebutuhan (lihat [Model](#model-noise-reduction)).
+- Efek studio: high-pass, expander, EQ 3 band, de-esser, kompresor, normalisasi loudness, dan limiter, dengan preset natural, podcast, dan voiceover.
 - Bandingkan sebelum dan sesudah, lalu ekspor ke WAV atau M4A ke folder yang dipilih sendiri.
-- Pemrosesan panjang berjalan di latar belakang dengan notifikasi progres, dan hasilnya disimpan sebagai cache supaya tidak diproses ulang.
+- Rekaman panjang diproses di latar belakang dengan notifikasi progres. Hasilnya disimpan sebagai cache supaya tidak diproses ulang.
 
 **Latihan**
 - Project dengan beberapa halaman. Tiap halaman berisi alat di grid: timer, teks, PDF, gambar, audio, dan monitoring.
 - Preset halaman bawaan untuk presentasi, voice acting, dan menyanyi.
-- Beberapa take per sesi, marker dan catatan timestamp, serta layar Review dengan pemutar dan gelombang suara.
+- Beberapa take per sesi, marker dengan catatan, dan layar Review dengan pemutar serta gelombang suara.
 
 **Lainnya**
-- Riwayat gabungan rekaman dan sesi latihan, dengan pencarian dan filter.
-- Tema Studio (gelap) dan Paper (terang), mengikuti pengaturan atau dipilih manual.
+- History gabungan rekaman dan sesi latihan, bisa dicari dan difilter.
+- Tema Studio dan Paper.
 - Bahasa Indonesia dan English, mengikuti bahasa sistem.
 
 ## Privasi dan batas
 
-- Tanpa akun, tanpa iklan, dan tanpa pengumpulan data. Rekaman, naskah, dan catatan hanya ada di perangkat, dan cadangan cloud dimatikan (`allowBackup="false"`).
-- Internet hanya dipakai untuk mengunduh model Noise Reduction, dan unduhan itu opsional. Model diverifikasi SHA-256 sebelum dipakai.
+- Tanpa akun, iklan, atau pengumpulan data. Rekaman, naskah, dan catatan cuma ada di HP, dan cadangan cloud dimatikan (`allowBackup="false"`).
+- Internet cuma dipakai buat mengunduh model Noise Reduction, itu pun opsional. Model dicek SHA-256 sebelum dipakai.
 - Izin yang dipakai: mikrofon, notifikasi (progres rekam dan pemrosesan), dan jaringan (unduh model). Kebijakan lengkap: [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
-- Hasil Noise Reduction bergantung pada rekaman asli. Suara latar yang sangat keras mungkin tidak hilang sepenuhnya, dan model yang berbeda memberi karakter yang berbeda.
-- Pengujian fisik baru di satu HP (Infinix, HiOS). Tablet, layar besar, dan perangkat non-Transsion belum diuji. Tampilan landscape dikunci ke portrait di HP untuk v1.0.
+- Hasil Noise Reduction tergantung rekaman aslinya. Suara latar yang sangat keras bisa tidak hilang sepenuhnya, dan tiap model punya karakter sendiri.
+- Baru diuji di satu HP (Infinix, HiOS). Tablet, layar besar, dan HP merek lain belum dicoba. Tampilan landscape dikunci ke portrait di HP untuk v1.0.
 
 ## Arsitektur
 
 ```text
 Rekam 48 kHz ──► Noise Reduction ──► Rantai DSP ──► Pemutar A/B ──► Ekspor
- (foreground      (model ONNX di     (EQ, kompresor,  (sebelum dan     (WAV / M4A,
-  service)         perangkat)         limiter, dst.)   sesudah)         lewat SAF)
+ (foreground      (model ONNX        (EQ, kompresor,  (sebelum dan     (WAV / M4A,
+  service)         di HP)             limiter, dst.)   sesudah)         lewat SAF)
 ```
 
 | Modul | Isi |
@@ -96,7 +103,7 @@ Tech stack: Kotlin 2.2.10, Jetpack Compose (BOM 2026.06.01) dengan Material 3, N
 
 ### Model Noise Reduction
 
-Model diunduh sesuai kebutuhan ke penyimpanan aplikasi dan dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/VOCA/releases/tag/models-v1) beserta teks lisensinya.
+Model diunduh sekali ke penyimpanan aplikasi. File-nya dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/VOCA/releases/tag/models-v1) bersama teks lisensinya.
 
 | Model | Ukuran | Karakter | Lisensi |
 | --- | --- | --- | --- |
@@ -154,6 +161,6 @@ Jangan meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties
 
 ## Tim dan hak cipta
 
-Tim Pengembang VOCA, LABKOMIF UIN Bandung. Hak cipta ada pada tim, dan lisensi untuk penggunaan ulang belum ditetapkan.
+Dikerjakan oleh tim kecil beranggotakan tiga orang. Hak cipta ada di tim, dan lisensi untuk dipakai ulang belum ditetapkan.
 
-Kredit pihak ketiga: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) dan [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) sebagai mesin inferensi. Model [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT), [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0), dan [MossFormer2](https://github.com/modelscope/ClearerVoice-Studio) (Apache-2.0) dipakai sesuai lisensi masing-masing. Lisensi lengkap ditampilkan di layar About dan Noise Reduction di dalam aplikasi.
+Kredit pihak ketiga: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) dan [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) sebagai mesin inferensi. Model [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT), [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0), dan [MossFormer2](https://github.com/modelscope/ClearerVoice-Studio) (Apache-2.0) dipakai sesuai lisensi masing-masing. Lisensi lengkapnya ada di layar About dan Noise Reduction di dalam aplikasi.

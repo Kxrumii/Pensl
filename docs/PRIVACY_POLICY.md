@@ -11,7 +11,7 @@ VOCA adalah aplikasi Android untuk berlatih presentasi dan merekam suara. Aplika
 ### 1. Pengembang dan Kontak
 
 - **Aplikasi:** VOCA (`app.project.kel2`)
-- **Pengembang:** Tim Pengembang VOCA, LABKOMIF UIN Bandung.
+- **Pengembang:** Tim Pengembang VOCA.
 - **Kontak:** Melalui alamat email kontak developer yang tercantum pada halaman VOCA di Google Play.
 
 ### 2. Data dan Izin yang Digunakan
@@ -52,7 +52,7 @@ VOCA is an Android app for presentation practice and voice recording, with a Pra
 ### 1. Developer and Contact
 
 - **App:** VOCA (`app.project.kel2`)
-- **Developer:** VOCA Development Team, LABKOMIF UIN Bandung.
+- **Developer:** VOCA Development Team.
 - **Contact:** Through the developer contact email address listed on VOCA's Google Play page.
 
 ### 2. Data and Permissions Used

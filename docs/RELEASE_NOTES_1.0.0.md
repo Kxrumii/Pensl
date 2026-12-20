@@ -1,6 +1,6 @@
 # VOCA 1.0.0
 
-Rilis pertama VOCA: aplikasi Android untuk merekam, membersihkan, dan melatih suara, semuanya di perangkat. Rilis ke Google Play menyusul, target Production paling lambat 8 Januari 2027. Catatan ini ditandai pre-release sampai versi di Play sudah live.
+Rilis pertama VOCA: aplikasi Android buat rekam suara, bersihin noise, dan latihan bicara, semuanya jalan di HP. Rilis ke Google Play menyusul. Catatan ini ditandai pre-release sampai versinya live di Play.
 
 ## Isi rilis
 
@@ -9,8 +9,8 @@ Rilis pertama VOCA: aplikasi Android untuk merekam, membersihkan, dan melatih su
 - Rekaman yang terputus (aplikasi tertutup atau HP mati) bisa dipulihkan.
 - Peringatan saat mikrofon dibisukan.
 
-**Perbaiki suara**
-- Noise Reduction dengan lima model di perangkat: GTCRN, DPDFNet, DPDFNet2 48k, DPDFNet8 (bawaan), dan MossFormer2 INT8. Model diunduh sekali lalu dipakai tanpa internet.
+**Bersihin suara**
+- Noise Reduction dengan lima model yang jalan di HP: GTCRN, DPDFNet, DPDFNet2 48k, DPDFNet8 (bawaan), dan MossFormer2 INT8. Model diunduh sekali lalu dipakai tanpa internet.
 - Rantai efek studio: high-pass, expander, EQ 3 band, de-esser, kompresor, normalisasi loudness, dan limiter, dengan preset natural, podcast, dan voiceover. Tersedia juga mode Noise Reduction saja tanpa efek.
 - Bandingkan sebelum dan sesudah, lalu ekspor ke WAV atau M4A ke folder pilihan sendiri.
 - Pemrosesan rekaman panjang berjalan di latar belakang dengan notifikasi progres dan tombol batal. Hasilnya disimpan sebagai cache dan bisa dihapus dari Settings tanpa menyentuh rekaman.
@@ -32,7 +32,7 @@ Rilis pertama VOCA: aplikasi Android untuk merekam, membersihkan, dan melatih su
 
 ## Privasi
 
-- Tanpa akun, tanpa iklan, dan tanpa pengumpulan data. Rekaman, naskah, dan catatan hanya ada di perangkat, dan cadangan cloud dimatikan.
+- Tanpa akun, tanpa iklan, dan tanpa pengumpulan data. Rekaman, naskah, dan catatan cuma ada di HP, dan cadangan cloud dimatikan.
 - Internet hanya dipakai untuk mengunduh model Noise Reduction (opsional). Model diverifikasi SHA-256.
 - Izin: mikrofon, notifikasi, dan jaringan. Kebijakan lengkap: [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 
@@ -41,7 +41,7 @@ Rilis pertama VOCA: aplikasi Android untuk merekam, membersihkan, dan melatih su
 - Hasil Noise Reduction bergantung pada rekaman asli. Suara latar yang sangat keras mungkin tidak hilang sepenuhnya, dan tiap model punya karakter berbeda.
 - MossFormer2 membutuhkan RAM 6 GB ke atas.
 - Layar dikunci ke portrait di HP. Layout landscape menyusul di v1.1.
-- Pengujian fisik baru di satu HP (Infinix, HiOS). Tablet, layar besar, perangkat non-Transsion, Themed Icons, dan launcher selain bawaan belum diuji.
+- Pengujian fisik baru di satu HP (Infinix, HiOS). Tablet, layar besar, HP merek lain, Themed Icons, dan launcher selain bawaan belum diuji.
 - Transisi: kedip data kosong sudah hilang, tetapi di build debug masih ada sekitar satu frame yang lambat tiap pindah layar (ukuran Google: Practice 3,4% ke 3,3%, History 3,0% ke 4,4%, masih di bawah anggaran 5%). Build release dan Baseline Profile belum diukur dan direncanakan di 1.0.1.
 - Belum dicek di HP: keadaan nol project, tema Paper pada transisi, dan predictive back secara visual.
 
@@ -51,4 +51,4 @@ Lewat Google Play setelah versi 1.0.0 live. Rilis ini tidak melampirkan APK.
 
 ## Lisensi dan kredit
 
-Hak cipta ada pada tim, dan lisensi untuk penggunaan ulang belum ditetapkan. Kredit pihak ketiga ada di [README](../README.md#tim-dan-hak-cipta).
+Hak cipta ada di tim, dan lisensi untuk dipakai ulang belum ditetapkan. Kredit pihak ketiga ada di [README](../README.md#tim-dan-hak-cipta).
