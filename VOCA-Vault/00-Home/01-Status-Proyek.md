@@ -37,7 +37,7 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | `applicationId` | Selesai | `app.project.kel2` (D-013) |
 | Play Console | Internal testing jalan | Rilis Internal testing sudah dipublikasikan dari akun yang diundang pada aplikasi "Apl Kelompok 2" dan terpasang dari Play. Play App Signing aktif. Jenis dan tanggal pembuatan akun, formulir App content, Data safety, deklarasi foreground service, dan listing belum diisi atau belum terbukti. Production belum diajukan |
 | Tenggat | 8 Januari 2027 | Production di Google Play (D-010, D-012) |
-| Backlog 1.0.1 | Dibuat | #101 (picker ekspor), #102 (Timer di semua halaman), #103 (Baseline Profile dan ukur build rilis), #104 (tipe foreground service Studio), #105 (landscape, v1.1). Tidak ada yang menghalangi Production |
+| Backlog 1.0.1 | Dibuat | #101 (picker ekspor), #102 (Timer di semua halaman), #103 (Baseline Profile dan ukur build rilis), #104 (perbaikan tipe foreground service Studio: `mediaProcessing` terpotong `ServiceCompat`), #105 (landscape, v1.1). Tidak ada yang menghalangi Production |
 
 PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, disusul perbaikan hasil uji HP (#84, #86, #88, #90) pada 19 Desember. Perbaikan lanjutan (#96, #98, #100) masuk pada 20 Desember, disusul build bertanda tangan dan uji Internal testing. Yang tersisa bukan kode fitur, tetapi formulir Play Console, aset listing, dan pengajuan ke Production. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
 
