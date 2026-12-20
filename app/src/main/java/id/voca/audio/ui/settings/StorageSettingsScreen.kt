@@ -50,7 +50,8 @@ fun StorageSettingsScreen(
     val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
-    val usage by produceState(initialValue = Triple(0L, 0L, 0L), key1 = refresh) {
+    // null berarti ukuran belum selesai dihitung. Nilai awal 0 sempat tampil sebagai "0 B" lalu berganti angka sebenarnya.
+    val usage by produceState<Triple<Long, Long, Long>?>(initialValue = null, key1 = refresh) {
         value = withContext(Dispatchers.IO) {
             Triple(
                 audioFileManager.computeRecordingsStorageBytes(),
@@ -75,25 +76,27 @@ fun StorageSettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.settings_storage_recordings_fmt, formatBytes(usage.first)),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.settings_storage_models_fmt, formatBytes(usage.second)),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.settings_storage_cache_fmt, formatBytes(usage.third)),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            usage?.let { (recordingsBytes, modelsBytes, cacheBytes) ->
+                Text(
+                    text = stringResource(R.string.settings_storage_recordings_fmt, formatBytes(recordingsBytes)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_storage_models_fmt, formatBytes(modelsBytes)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_storage_cache_fmt, formatBytes(cacheBytes)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
             Text(
                 text = stringResource(R.string.settings_storage_cache_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             VocaOutlinedButton(
-                enabled = usage.third > 0L && !processing,
+                enabled = (usage?.third ?: 0L) > 0L && !processing,
                 onClick = {
                     scope.launch {
                         val freed = withContext(Dispatchers.IO) { audioFileManager.deleteProcessingCache() }

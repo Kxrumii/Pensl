@@ -2,10 +2,9 @@ package id.voca.audio.ui.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +43,14 @@ import id.voca.audio.ui.settings.StorageSettingsScreen
 import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.rememberMotionEnabled
 import id.voca.audio.ui.workspace.WorkspaceScreen
+
+private const val FadeOutMillis = 90
+private const val FadeInMillis = 180
+
+private val FadeThroughOut: ExitTransition =
+    fadeOut(tween(durationMillis = FadeOutMillis, easing = VocaMotion.Accelerate))
+private val FadeThroughIn: EnterTransition =
+    fadeIn(tween(durationMillis = FadeInMillis, delayMillis = FadeOutMillis, easing = VocaMotion.Decelerate))
 
 object VocaRoutes {
     // Home adalah hub tanpa navbar. Latihan dan Riwayat dibuka dari baris di Home, Settings lewat ikon.
@@ -104,40 +111,13 @@ fun VocaNavGraph(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            // Layar anak masuk dari kanan sedikit sambil memudar, layar induk bergeser pelan ke kiri.
-            // Predictive back memakai pasangan pop yang sama. Tanpa gerak bila animasi sistem dimatikan.
-            enterTransition = {
-                if (!motionEnabled) {
-                    EnterTransition.None
-                } else {
-                    slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { it / 6 } +
-                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
-                }
-            },
-            exitTransition = {
-                if (!motionEnabled) {
-                    ExitTransition.None
-                } else {
-                    slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { -it / 10 } +
-                        fadeOut(VocaMotion.exit())
-                }
-            },
-            popEnterTransition = {
-                if (!motionEnabled) {
-                    EnterTransition.None
-                } else {
-                    slideInHorizontally(VocaMotion.enter(VocaMotion.Medium)) { -it / 10 } +
-                        fadeIn(VocaMotion.enter(VocaMotion.Medium))
-                }
-            },
-            popExitTransition = {
-                if (!motionEnabled) {
-                    ExitTransition.None
-                } else {
-                    slideOutHorizontally(VocaMotion.exit(VocaMotion.Medium)) { it / 6 } +
-                        fadeOut(VocaMotion.exit())
-                }
-            },
+            // Fade-through: layar lama memudar dulu, baru layar baru muncul. Tanpa geser, jadi tidak ada dua layar
+            // setengah transparan yang bertumpuk dan komposisi pertama layar tujuan tidak berebut dengan gerak.
+            // Pasangan pop sama persis, supaya predictive back konsisten. Tanpa gerak bila animasi sistem dimatikan.
+            enterTransition = { if (motionEnabled) FadeThroughIn else EnterTransition.None },
+            exitTransition = { if (motionEnabled) FadeThroughOut else ExitTransition.None },
+            popEnterTransition = { if (motionEnabled) FadeThroughIn else EnterTransition.None },
+            popExitTransition = { if (motionEnabled) FadeThroughOut else ExitTransition.None },
         ) {
             composable(route = VocaRoutes.HOME) {
                 HomeScreen(

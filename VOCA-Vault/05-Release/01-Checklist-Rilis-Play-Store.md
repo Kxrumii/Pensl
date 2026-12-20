@@ -2,7 +2,7 @@
 title: "Checklist rilis Google Play — VOCA"
 type: release-checklist
 status: needs-review
-updated: 2026-12-18
+updated: 2026-12-20
 tags: [voca, playstore, compliance, privacy, release]
 ---
 
@@ -26,6 +26,7 @@ VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027
 - [x] `compileSdk` 36, `targetSdk` 36, `minSdk` 26.
 - [ ] Edge-to-edge: semua layar Compose menangani `WindowInsets`.
 - [x] Predictive Back: `enableOnBackInvokedCallback` aktif (sudah di manifest); konfirmasi keluar saat merekam memakai `BackHandler`. Dicoba di emulator API 37.2 (back dari tab non-awal, dari layar awal, dan saat merekam). Belum dicoba di perangkat fisik (#12).
+- [ ] **Transisi fade dan layar daftar (D-066):** fade-through untuk semua layar dan tanpa nilai awal palsu di layar daftar. Di HP (build debug): kedip kartu "belum ada project" hilang dan jank versi lama turun separuh, tetapi jank versi Google tidak membaik (Practice 3,4% ke 3,3%, History 3,0% ke 4,4%). Belum dicek: keadaan nol project, tema Paper, bahasa Indonesia, predictive back secara visual, dan build release. Baseline Profile ditunda ke 1.0.1.
 - [x] Adaptive icon dengan layer monochrome dan Splash Screen API. Logo final piringan hitam (D-065) menggantikan aset stok: foreground dan monochrome berupa vector drawable dengan layer bernama, latar `#17140F`, splash memakai latar yang sama di mode terang dan gelap. Terlihat benar di HP Infinix (HiOS, launcher dengan mask bawaannya) pada cold start mode sistem terang dan gelap. Belum diperiksa: Themed Icons Android 13+ di launcher stok, mask lingkaran dan squircle di launcher lain, dan splash di Android 12 ke bawah (#93).
 - [x] R8 aktif pada build release dan alur inti berjalan di emulator (lihat [[#Catatan verifikasi #13 R8 dan 16 KB]]). Belum: `mapping.txt` disimpan per rilis (#14).
 - [x] 16 KB page size pada APK release: `check_sherpa_16kb.sh` (kini memeriksa APK debug dan release) lolos, dan build release jalan di emulator 16 KB. Pemeriksaan pada AAB per ABI ada di catatan #16.

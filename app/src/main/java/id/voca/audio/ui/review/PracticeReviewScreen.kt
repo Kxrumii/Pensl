@@ -104,7 +104,9 @@ fun PracticeReviewScreen(
         factory = PracticeReviewViewModel.factory(sessionId, container),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val markers by viewModel.markersFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    // null berarti marker belum sampai, supaya teks "belum ada marker" tidak sempat tampil lalu hilang.
+    val markersOrNull by viewModel.markersFlow.collectAsStateWithLifecycle(initialValue = null)
+    val markers = markersOrNull.orEmpty()
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -407,7 +409,7 @@ fun PracticeReviewScreen(
                             Text(text = stringResource(R.string.review_add_note_cta), textAlign = TextAlign.Center)
                         }
 
-                        if (markers.isEmpty()) {
+                        if (markersOrNull != null && markers.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.review_markers_empty),
                                 style = MaterialTheme.typography.bodySmall,
