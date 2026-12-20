@@ -70,6 +70,9 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[06-Project-Management/02-Decision-Log]] — keputusan, termasuk yang digantikan.
 - [[06-Project-Management/03-Risk-Register]] — risiko dan mitigasi.
 
+### 07 — Eksplorasi (ide, belum keputusan)
+- [[07-Eksplorasi/01-Ide-Rekam-dan-Olah-Audio-Efek-Canvas-Node-dan-Tema-Pensil]] — ide jangka panjang: efek audio, canvas node, tema pensil, video promosi.
+
 ### 99 — References
 - [[99-References/01-Referensi-Teknis-dan-Kebijakan]] — rujukan Android, Google Play dan sherpa-onnx.
 - [[99-References/02-Referensi-Desain-Canvas]] — rujukan desain canvas.
