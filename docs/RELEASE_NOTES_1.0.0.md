@@ -1,6 +1,6 @@
 # VOCA 1.0.0
 
-Rilis pertama VOCA: aplikasi Android buat rekam suara, bersihin noise, dan latihan bicara, semuanya jalan di HP. Rilis ke Google Play menyusul. Catatan ini ditandai pre-release sampai versinya live di Play.
+Rilis pertama VOCA: aplikasi Android buat rekam suara, bersihin noise, dan latihan bicara, semuanya jalan di HP. Sudah tayang di Google Play.
 
 ## Isi rilis
 
@@ -49,7 +49,7 @@ Rilis pertama VOCA: aplikasi Android buat rekam suara, bersihin noise, dan latih
 
 ## Memasang
 
-Lewat Google Play setelah versi 1.0.0 live. Rilis ini tidak melampirkan APK.
+Lewat [Google Play](https://play.google.com/store/apps/details?id=app.project.kel2). Rilis ini tidak melampirkan APK.
 
 ## Lisensi dan kredit
 

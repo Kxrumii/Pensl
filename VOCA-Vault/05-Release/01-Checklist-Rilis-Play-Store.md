@@ -2,7 +2,7 @@
 title: "Checklist rilis Google Play — VOCA"
 type: release-checklist
 status: needs-review
-updated: 2026-12-20
+updated: 2026-12-21
 tags: [voca, playstore, compliance, privacy, release]
 ---
 
@@ -16,8 +16,8 @@ Versi ringkas yang ikut repo ada di `docs/PLAYSTORE_CHECKLIST.md`. Dokumen ini l
 
 VOCA harus tersedia di Google Play **Production** paling lambat **8 Januari 2027** (D-010, D-012). Strategi dan jadwal ada di [[03-Execution/05-Rilis-Bertahap-dan-Validasi]].
 
-- [x] Akun yang diundang bisa mengunggah ke Internal testing dan mengirim rilis Production (20 Des 2026). Hasil review belum ada.
-- [ ] Bukti jenis akun dan tanggal pembuatan dari Detail akun (diminta ke pemilik akun kampus). Rencana mengasumsikan organisasi atau dibuat sebelum 13 November 2023, sehingga 12 tester × 14 hari tidak berlaku (D-016). Bila ternyata berlaku, tenggat perlu ditinjau ulang.
+- [x] Akun yang diundang bisa mengunggah ke Internal testing dan mengirim rilis Production. Production dikirim 20 Des 2026 dan terlihat tayang 21 Des 2026.
+- [ ] Bukti jenis akun dan tanggal pembuatan dari Detail akun. Tidak lagi menghalangi: Production tayang tanpa uji tertutup (D-016, R-20). Dicatat bila pemilik akun memberikannya.
 - [x] `applicationId` `app.project.kel2` cocok dengan aplikasi di Console: AAB 1.0.0 diterima dan terpasang dari Play.
 - [x] Negara distribusi dan tanggal submit dicatat: 177 negara/wilayah ditambah "tempat lainnya di dunia", dikirim 20 Des 2026 (D-069).
 
@@ -65,12 +65,12 @@ Data Safety dijawab setelah audit merged manifest dan seluruh SDK. Data yang dip
 
 ## 6. Bukti publikasi yang disimpan
 
-- [ ] URL listing Production (belum ada, menunggu persetujuan).
-- [ ] `versionName` 1.0.0, `versionCode` 1, dan tanggal submit 20 Des 2026 sudah tercatat. Tanggal approval dan rollout belum ada.
-- [ ] Screenshot status di Play Console dan halaman listing publik.
+- [x] URL listing Production: https://play.google.com/store/apps/details?id=app.project.kel2. Halaman publik bisa dibuka tanpa login (HTTP 200, memuat judul "VOCA: Rekam & Latihan Suara", dicek 21 Des 2026).
+- [x] `versionName` 1.0.0, `versionCode` 1, dikirim 20 Des 2026, terlihat tayang 21 Des 2026 (dasbor: rilis terbaru 100%). Jam persetujuan tidak tercatat.
+- [ ] Screenshot status di Play Console dan halaman listing publik (belum disimpan di repo).
 - [x] SHA-256 AAB dan `mapping` R8 tercatat di bagian "Verifikasi AAB 1.0.0 dan Internal testing". `mapping` ikut tertanam di dalam AAB.
-- [ ] Wilayah terkirim: 177 negara/wilayah ditambah "tempat lainnya di dunia". Status rollout belum ada.
-- [ ] Catatan isu review dan perbaikannya.
+- [x] Wilayah: 177 negara/wilayah ditambah "tempat lainnya di dunia". Rollout 100%.
+- [x] Catatan isu review: tidak ada permintaan klarifikasi sampai rilis tayang.
 
 ## 7. Snapshot kebijakan (diperiksa 2 dan 17 Desember 2026)
 
@@ -202,7 +202,14 @@ Dibaca dari halaman Ringkasan publikasi di Play Console setelah pengajuan. Isian
 
 Belum diketahui atau belum selesai:
 
-- Hasil review Google (lama dan ada tidaknya permintaan klarifikasi, terutama soal foreground service).
+- Hasil rollout: unduhan, ulasan, dan Android vitals belum terisi (dasbor menampilkan "Data belum tersedia").
 - Status pedagang (trader) belum dideklarasikan. Banner di Console menunggu pemilik akun (R-19).
-- Syarat uji tertutup untuk akun personal baru belum terbukti tidak berlaku (R-20). Pengajuan tidak menampilkan hambatan, tetapi Google yang menentukan.
+- Jenis dan tanggal akun tetap belum terbukti, tetapi Production tayang tanpa uji tertutup, jadi R-20 tidak terjadi untuk rilis ini.
 - Tipe foreground service pemrosesan Studio terbaca `0x1` di HP karena `ServiceCompat` memotong `mediaProcessing`. Deklarasi di Console tetap tiga tipe sesuai manifest. Perbaikannya di 1.0.1 (#104).
+
+## Status tayang (21 Desember 2026)
+
+- Dasbor Play Console: rilis produksi terbaru 100%, tidak ada perubahan yang belum dipublikasikan, ringkasan perlindungan "baik".
+- Halaman publik listing bisa dibuka tanpa login: https://play.google.com/store/apps/details?id=app.project.kel2.
+- Akun tester Internal testing masih melihat label beta internal dan listing tidak muncul di pencarian. Penyebab yang paling masuk akal: build Production dan Internal testing sama-sama versionCode 1, sehingga Play tetap melayani akun tester dari track pengujian, dan aplikasi baru butuh waktu masuk indeks pencarian. Belum dibuktikan lewat akun non-tester. Versi 1.0.1 dengan versionCode lebih tinggi akan menyelesaikannya.
+- Belum ada data unduhan, ulasan, atau Android vitals.

@@ -22,7 +22,7 @@ tags: [voca, android, kotlin, project-vault]
 
 VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih berbicara dan bersuara: presentasi, pidato, menyanyi, voice acting dan dubbing. Pengguna menyusun layar latihan dari alat (timer, naskah, PDF, gambar, audio), merekam, lalu memproses hasilnya di Studio dengan Noise Reduction dan rantai DSP. Semuanya berjalan di perangkat, tanpa akun dan tanpa backend.
 
-**Status per 18 Desember 2026:** aplikasi dengan Latihan, Studio, Riwayat dan model Noise Reduction sudah ada di kode. Canvas, dua bahasa dan perbaikan ketahanan belum dikerjakan. Belum ada build yang diunggah ke Play Console. Dokumen teknis ditandai `needs-review` sampai terbukti di perangkat.
+**Status per 21 Desember 2026:** VOCA 1.0.0 tayang di Google Play Production. Rincian, batas verifikasi, dan hal yang masih terbuka ada di [[00-Home/01-Status-Proyek]]. Dokumen teknis yang belum terbukti di perangkat tetap ditandai `needs-review`.
 
 ## Mulai dari sini
 
