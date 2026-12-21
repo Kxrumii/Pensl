@@ -4,8 +4,8 @@
 > **Target Proyek (`D-010`):** Publikasi pada track **Production** Google Play Store (bukan sekadar menghasilkan `.aab`).
 
 ## 1. Akun Play Console dan jalur testing (`D-016`)
-- [x] Akun yang diundang ke aplikasi boleh mengunggah ke Internal testing dan mengirim rilis Production (20 Des 2026). Hasil review belum ada.
-- [ ] Jenis dan tanggal pembuatan akun tercatat dari Detail akun. Syarat 12 tester × 14 hari hanya berlaku untuk akun personal yang dibuat setelah 13 November 2023.
+- [x] Akun yang diundang ke aplikasi boleh mengunggah ke Internal testing dan mengirim rilis Production. Production dikirim 20 Des 2026 dan terlihat tayang 21 Des 2026.
+- [ ] Jenis dan tanggal pembuatan akun tercatat dari Detail akun. Tidak lagi menghalangi: Production tayang tanpa uji tertutup (syarat 12 tester × 14 hari untuk akun personal setelah 13 November 2023).
 - [x] `applicationId` `app.project.kel2` (`D-013`) cocok dengan aplikasi di Play Console (AAB 1.0.0 diterima dan terpasang dari Play).
 - [x] Build `.aab` diuji lewat `bundletool` (`validate`, ukuran, alignment 16 KB) dan lewat track Internal testing di satu HP fisik (Infinix, Android 16). HP lain belum diuji.
 
@@ -32,4 +32,4 @@
 ## 4. Aset Store Listing (`docs/store-assets/`) & Bukti Publikasi
 - [x] Judul, *Short Description*, dan *Full Description* dalam Indonesia dan English diisi dari `docs/store-assets/listing-id.md` dan `listing-en.md`.
 - [x] App Icon 512×512, Feature Graphic 1024×500, dan lima screenshot HP ada di `docs/store-assets/` dan sudah diunggah.
-- [ ] Bukti publikasi Production tersimpan: `versionCode`/`versionName`, tanggal submit (20 Des 2026), SHA-256 `.aab`, dan `mapping` sudah tercatat di vault. Belum ada: URL listing publik, tanggal approval dan rollout.
+- [x] Bukti publikasi Production tersimpan: URL listing (https://play.google.com/store/apps/details?id=app.project.kel2), `versionCode` 1 / `versionName` 1.0.0, tanggal submit 20 Des 2026 dan terlihat tayang 21 Des 2026, SHA-256 `.aab`, dan `mapping` (tertanam di AAB) tercatat di vault.

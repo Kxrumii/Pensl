@@ -14,14 +14,14 @@
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?logo=jetpackcompose&logoColor=white)
 ![Offline](https://img.shields.io/badge/offline-tanpa_akun_dan_iklan-1F5F5B)
 ![Bahasa](https://img.shields.io/badge/bahasa-Indonesia_%C2%B7_English-AE3A19)
-![Google Play](https://img.shields.io/badge/Google_Play-segera-414141?logo=googleplay&logoColor=white)
+[![Google Play](https://img.shields.io/badge/Google_Play-tersedia-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.project.kel2)
 
 [Tampilan](#tampilan) · [Fitur](#fitur) · [Privasi dan batas](#privasi-dan-batas) · [Arsitektur](#arsitektur) · [Build lokal](#build-lokal) · [Kontribusi](#kontribusi) · [Dokumentasi](#dokumentasi) · [Tim](#tim-dan-hak-cipta)
 
 </div>
 
 > [!NOTE]
-> VOCA 1.0.0 sudah lengkap dan lagi dalam pengujian akhir. Rilis ke Google Play menyusul. Catatan rilis ada di [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
+> VOCA 1.0.0 sudah tayang di [Google Play](https://play.google.com/store/apps/details?id=app.project.kel2). Catatan rilis ada di [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
 
 ---
 
