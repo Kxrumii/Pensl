@@ -8,7 +8,7 @@ tags: [voca, v2, roadmap, gate]
 
 # Roadmap V2.0 dan gate
 
-Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]]. Arsitektur: [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]]. Keputusan: D-070 sampai D-079 di [[06-Project-Management/02-Decision-Log|Decision Log]].
+Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]]. Arsitektur: [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]]. Keputusan: D-070 sampai D-081 di [[06-Project-Management/02-Decision-Log|Decision Log]].
 
 ## Cara kerja V2 (berbeda dari v1)
 
@@ -27,7 +27,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 | 0 | Branch, keputusan, dokumen vault, spike mesin real-time | Graf 8 sampai 10 node berjalan tanpa putus di HP uji | Lolos teknis dengan batas (belum didengar, satu perangkat) |
 | 1 | Mesin audio inti `:engine` (executor graf, Oboe, render offline, JNI) | Pratinjau dan ekspor identik, tanpa klik saat graf berubah | Lolos teknis dengan batas (satu perangkat, belum didengar, uji cabut headphone manual belum) |
 | 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Lolos teknis dengan batas (satu perangkat arm64, Noise Reduction belum diuji dengan model nyata) |
-| 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Belum |
+| 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Lolos dengan catatan (dengar baru lewat speaker, shimmer Signalsmith di atas batas CPU) |
 | 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Belum |
 | 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Belum |
 | 5 | Canvas node editor | Bisa dipakai satu tangan dan dengan TalkBack | Belum |
@@ -140,3 +140,53 @@ Rencana: [[03-Execution/08-Rencana-Implementasi-Tahap-2-Port-DSP-dan-Noise-Reduc
 | Terlalu mirip Purpl | Masalah reputasi atau hukum | Hanya prinsip yang dipakai. Nama, gambar, dan tata letak dibuat sendiri, ditinjau di Tahap 6 |
 | Converter melebar jadi editor video | Lingkup melar | Batas tegas: hanya audio |
 | HP uji hanya satu | Hasil tidak mewakili perangkat lain | Emulator untuk fungsi, satu HP untuk performa. Dicatat sebagai batas verifikasi |
+
+## Status Tahap 3 (23 Desember 2026)
+
+Rencana: [[03-Execution/09-Rencana-Implementasi-Tahap-3-Efek-Kreatif]]. Dikerjakan di branch `v2/audio-editor` dengan eksekusi native dan satu review akhir independen.
+
+**Yang jadi.** Sembilan node baru di `:engine`: saturasi, tremolo, filter dengan LFO, chorus, doubler, reverb FDN 8 jalur, pitch granular, pitch Signalsmith, dan shimmer. Delay ditambah ping-pong, filter di jalur umpan balik, dan ducking. Tipe node-nya ada di `NodeType` dengan batas dua node berat (`PITCH_HQ` dan `SHIMMER`) per graf. Ada alat render host (`engine_render`) dan `scripts/dengar.py` untuk membuat file dengar.
+
+**Hasil uji yang benar-benar dijalankan:**
+
+| Uji | Hasil |
+|---|---|
+| Tes C++ di host (polos, ASan+UBSan, TSan) | 211 tes, 0 gagal di ketiganya |
+| Tes JVM `:dsp`, `:engine`, `:app` | 69, 58, dan 148 tes, 0 gagal |
+| Lint `:app` dan `:engine`, build rilis | lulus |
+| Alignment 16 KB pada AAR rilis `:engine` | 6 berkas `.so` semuanya `0x4000` |
+| Tes perangkat `:engine` di Infinix X6871 | 19 dari 19 lulus, **sebelum** perbaikan dari review akhir |
+
+**Beban di HP** (Infinix X6871, buffer 2× burst, anggaran 5,33 ms per callback, satu perangkat, sebelum perbaikan review akhir):
+
+| Skenario | Rata-rata | Dari anggaran |
+|---|---|---|
+| Efek ringan sendirian (saturasi, tremolo, filter, chorus, doubler, delay) | 0,09 sampai 0,25 ms | 2 sampai 5% |
+| Reverb sendirian | 1,12 ms (1,57 ms sebelum dimurahkan) | 21% |
+| Pitch Signalsmith sendirian | 1,46 ms | 27% |
+| Graf kreatif bercabang, shimmer granular | 2,61 ms | 49%, xrun 0 |
+| Graf yang sama, shimmer Signalsmith | 3,33 ms | 62%, xrun 0 |
+| Dua shimmer Signalsmith dua arah | 4,18 ms, puncak 10,1 ms | 78%, xrun 1 |
+
+Persentase ikut dipengaruhi clock CPU yang turun saat beban ringan. ADPF tetap mati karena pengukuran ulang tidak menunjukkan beda berarti (3,22 ke 3,12 ms).
+
+**Penilaian dengar** (user, lewat speaker, belum lewat headphone): Signalsmith terdengar lebih rapi daripada granular. Kedua algoritma dipertahankan (D-080). File dengar dirender ulang sesudah perbaikan review dan belum didengar lagi.
+
+**Temuan review akhir yang diperbaiki** (masing-masing dengan tes yang gagal dulu):
+
+- Shimmer dua arah bisa membesar sendiri setelah sumber berhenti di sebagian nilai `size`. Gain per arah diturunkan dari 0,55 ke 0,33.
+- Pitch granular yang dikembalikan ke 0 semitone meninggalkan filter sisir, sehingga pratinjau berbeda dari ekspor.
+- Arah atau algoritma shimmer yang dikembalikan memutar lagi suara lama.
+- Mematikan filter wet berbunyi klik dan menyimpan suara lama.
+- Menggeser waktu tunda (delay, pre-delay, doubler) berbunyi lonjakan. Sekarang crossfade 40 ms.
+- Ekor delay panjang terpotong saat ekspor. Batas ekor jadi 20 detik, dengan 2 detik terakhir dipudarkan bila batas tercapai.
+
+**Batas verifikasi dan yang masih terbuka:**
+
+- Perbaikan review akhir belum diuji ulang di HP, termasuk bebannya.
+- Gate CPU hanya lolos dengan shimmer granular (bawaan). Shimmer Signalsmith masih di atas 50%.
+- Batas dua node berat masih meloloskan empat instans Signalsmith. Diputuskan lagi sebelum canvas (Tahap 5), kemungkinan dengan menghitung instans, bukan node.
+- Belum didengar lewat headphone. Uji jangka panjang dan suhu dengan graf kreatif belum ada.
+- Modul `:spike` belum dihapus (permintaan user).
+- Minor yang ditunda: perpindahan mode filter LP ke BP sempat melewati HP, akhir ramp `size` reverb melompat sampai dua sampel, ekor filter terlalu pendek pada Q dan cutoff rendah, resonansi reverb bisa sekitar +26 dB pada `size` 0 dengan decay 12, dan delay tidak membuang denormal di thread tanpa FTZ.
+

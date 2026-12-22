@@ -66,11 +66,11 @@ Wajib untuk 2.0 (D-071):
 
 | Kelompok | Node |
 |---|---|
-| Dasar (dari v1) | High-pass, expander atau gate, EQ 3 band, de-esser, kompresor, limiter, Gain dan Pan, Mix, Split |
+| Dasar (dari v1) | High-pass, expander atau gate, EQ 3 band, de-esser, kompresor, limiter, Gain dan Pan, Mix. Percabangan tidak butuh node: satu keluaran boleh disambung ke banyak node |
 | Modulasi | Chorus, doubler, tremolo |
 | Ruang | Delay atau echo (ping-pong, umpan balik), reverb FDN, shimmer |
 | Warna | Saturasi (opsional hanya di sinyal wet), filter dengan LFO |
-| Pitch | Pitch shift (dipakai juga di jalur shimmer) |
+| Pitch | Pitch shift, dua pilihan: ringan (granular) dan halus (Signalsmith), dipakai juga di jalur shimmer (D-080) |
 | Offline | Noise Reduction (lima model dari v1), hanya menempel langsung di sumber |
 
 Aturan umum: mix wet atau dry per node. Fitur khas plugin yang berlaku umum (ducking wet, saturasi hanya di wet, batas frekuensi wet) boleh dipakai, tapi namanya dibuat sendiri.

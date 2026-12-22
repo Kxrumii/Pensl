@@ -71,7 +71,7 @@ Model Noise Reduction (sherpa-onnx dan onnxruntime, lima model) terlalu berat un
 
 ## 7. Pitch dan shimmer
 
-Dua kandidat diuji di spike: pitch granular buatan sendiri (murah, kualitas sedang) dan Signalsmith Stretch (MIT, bergantung pada Signalsmith Linear, juga MIT). Rubber Band tidak dipakai karena lisensinya GPL atau komersial. Keputusan akhir menunggu hasil dengar dan beban (lihat hasil spike).
+Dua kandidat diuji di spike: pitch granular buatan sendiri (murah, kualitas sedang) dan Signalsmith Stretch (MIT, bergantung pada Signalsmith Linear, juga MIT). Rubber Band tidak dipakai karena lisensinya GPL atau komersial. Di Tahap 3 keduanya dipakai (D-080); rinciannya di bagian 12.
 
 ## 8. Hasil spike (Infinix X6871, Android 16, MT6895, 22 Desember 2026)
 
@@ -118,3 +118,14 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]; pemetaan tahap v1 ke node ada d
 - **Noise Reduction.** `NOISE_REDUCTION` (id 40) hanya ada di Kotlin (`kotlinOnly`) dan ditolak `GraphCodec` dan C++. `GraphValidator` mewajibkan ia satu-satunya konsumen `SOURCE` dan hanya satu. `EnginePlanner.plan` melepasnya dan mengembalikan graf mesin plus permintaan render. `NoiseReductionRenderer` (di `:app`, bisa dites di JVM lewat `SpeechDenoiseEngine` palsu) menghitung `mid`, memanggil adaptor, dan menulis cache dual-mono lewat `PcmCacheWriter` (berkas sementara unik lalu rename atomik; tidak ada cache bila gagal atau dibatalkan). Kunci cache = hash jalur, `lastModified`, panjang berkas, model, batas atenuasi (hanya model DPDFNet), dan `wetMix`.
 - **FGS.** `foregroundTypeFor(sdkInt)` mengembalikan `mediaProcessing or dataSync` di API 35+, `dataSync` di API 29 sampai 34, dan 0 di bawahnya; di API 35+ `startForeground` dipanggil langsung karena `ServiceCompat` memotong bit `0x2000`.
 - **Build.** ABI hanya `arm64-v8a` dan `x86_64` (D-078). `:app` memakai `ndkVersion` yang sama supaya AGP bisa men-strip `.so`.
+
+## 12. Implementasi Tahap 3 (efek kreatif)
+
+- **Node baru** (id): saturasi 20, tremolo 21, filter 22, chorus 23, doubler 24, reverb 25, pitch granular 26, pitch Signalsmith 27, shimmer 28. Tidak ada node Split: satu keluaran boleh disambung ke banyak node.
+- **Blok DSP bersama** di `dsp/`: LFO, delay fraksional, filter TPT, ducking, pembatas frekuensi wet, crossfade waktu tunda, FDN reverb, dan dua pitch shifter.
+- **Pitch** dipisah jadi dua tipe node karena latensi graf dihitung saat kompilasi. Granular tanpa latensi. Signalsmith berlatensi sekitar 6.784 sampel (141 ms), dikompensasi graf, dan dibungkus FIFO 64 sampel supaya hasilnya tidak bergantung pada ukuran blok.
+- **Shimmer** satu node dengan parameter `algorithm`. Pitch ada di jalur umpan balik FDN, diproses mono per 64 sampel, dengan filter 90 Hz sampai 7 kHz dan `tanh` sebagai pengaman. Gain umpan balik dikalikan `sqrt(1 - g²)`; pada arah "keduanya" gain tiap arah 0,33.
+- **Waktu tunda** (delay, pre-delay reverb, doubler) berpindah lewat crossfade 40 ms, bukan ramp.
+- **Ekor** tiap node dibatasi 20 detik. Render offline memudarkan 2 detik terakhir bila ekor graf mencapai batas itu.
+- **Pustaka:** Signalsmith Stretch dan Linear (MIT) disalin ke `third_party/` dengan lisensinya.
+
