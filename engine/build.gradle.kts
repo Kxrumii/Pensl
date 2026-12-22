@@ -44,6 +44,8 @@ dependencies {
     // Pembangkit vektor emas paritas membaca implementasi acuan Kotlin.
     testImplementation(project(":dsp"))
     androidTestImplementation(libs.androidx.junit)
+    // Tes perangkat membandingkan pengukur analisis native dengan acuan Kotlin.
+    androidTestImplementation(project(":dsp"))
     // Dipakai hanya untuk menarik androidx.test:runner (AndroidJUnitRunner); entri katalog yang sudah ada di :app.
     androidTestImplementation(libs.androidx.test.runner)
 }

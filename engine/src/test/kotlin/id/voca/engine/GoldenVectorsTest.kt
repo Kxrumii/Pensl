@@ -9,6 +9,8 @@ import id.voca.dsp.EqBandConfig
 import id.voca.dsp.EqBandType
 import id.voca.dsp.ExpanderConfig
 import id.voca.dsp.HighPassFilter
+import id.voca.dsp.LoudnessNormalizer
+import id.voca.dsp.NoiseFloorAnalyzer
 import id.voca.dsp.ParametricEq3Band
 import id.voca.dsp.PeakLimiter
 import id.voca.dsp.SoftExpander
@@ -103,6 +105,16 @@ class GoldenVectorsTest {
         assertEquals(lines.filter { !it.startsWith("#") }, committed)
     }
 
+    @Test
+    fun committed_analysis_matches_dsp() {
+        val lines = analysisLines()
+        val file = goldenFile("analysis_cases.txt")
+        if (updating()) file.writeText(lines.joinToString("\n", postfix = "\n"))
+        assertTrue("analysis_cases.txt belum ada. Jalankan dengan UPDATE_GOLDEN=1: ${file.path}", file.exists())
+        val committed = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        assertEquals(lines.filter { !it.startsWith("#") }, committed)
+    }
+
     /** Bandingkan `<name>.f32` yang di-commit dengan keluaran `:dsp` baru; `UPDATE_GOLDEN=1` menimpanya. */
     private fun checkCommitted(name: String, generate: () -> FloatArray) {
         val expected = generate()
@@ -187,6 +199,38 @@ class GoldenVectorsTest {
             }
             for ((f, q) in listOf(6_500.0 to 1.6, 6_800.0 to 1.6, 3_000.0 to 0.5)) {
                 add("bandpass", SAMPLE_RATE, f, 0.0, q, BiquadFilter.bandPass(SAMPLE_RATE, f, q))
+            }
+            return out
+        }
+
+        /**
+         * Kasus analisis (sinyal mono 48 kHz) yang dibangun ulang persis di tes C++ (analyzer_test.cpp).
+         * speech = speech_in; speech_x8 = speech_in diulang 8 kali (6 detik); speech_quiet = speech_in dikali -75 dB
+         * (di bawah gerbang absolut, LUFS = -inf); short_* = potongan awal speech_in.
+         */
+        fun analysisCases(): List<Pair<String, FloatArray>> {
+            val s = speechIn()
+            val quiet = (StrictMath.pow(10.0, -75.0 / 20.0)).toFloat()
+            return listOf(
+                "speech" to s,
+                "speech_x8" to FloatArray(s.size * 8) { s[it % s.size] },
+                "speech_quiet" to FloatArray(s.size) { s[it] * quiet },
+                "short_100" to s.copyOf(100),
+                "short_19000" to s.copyOf(19_000),
+                "edge_19200" to s.copyOf(19_200),
+            )
+        }
+
+        /** Satu baris per kasus: nama lufs peakDb noiseFloorDb roomToneDb (Double.toString; -Infinity dipertahankan). */
+        fun analysisLines(): List<String> {
+            val out = mutableListOf("# nama lufs peakDb noiseFloorDb roomToneDb (dari :dsp v1; dibuat GoldenVectorsTest)")
+            for ((name, x) in analysisCases()) {
+                val lufs = LoudnessNormalizer.measureIntegratedLufs(x, SAMPLE_RATE)
+                val peak = x.maxOf { kotlin.math.abs(it.toDouble()) }
+                val peakDb = if (peak > 1e-12) 20.0 * kotlin.math.log10(peak) else Double.NEGATIVE_INFINITY
+                val floor = NoiseFloorAnalyzer.measureNoiseFloorDb(x, SAMPLE_RATE)
+                val tone = NoiseFloorAnalyzer.measureRoomToneDb(x, SAMPLE_RATE)
+                out += listOf(name, lufs, peakDb, floor, tone).joinToString(" ") { "$it" }
             }
             return out
         }

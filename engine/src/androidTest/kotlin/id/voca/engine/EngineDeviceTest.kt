@@ -6,6 +6,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import id.voca.dsp.LoudnessNormalizer
+import id.voca.dsp.NoiseFloorAnalyzer
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -290,5 +292,39 @@ class EngineDeviceTest {
         engine.enableCapture(1000)  // sebelum play: boleh
         engine.play()
         assertThrows(IllegalStateException::class.java) { engine.enableCapture(1_000_000) }
+    }
+
+    @Test
+    fun analyzeMatchesDsp() {
+        // 8 detik sintetis: dua level berbeda supaya gerbang relatif dan persentil noise floor bekerja.
+        val frames = 8 * 48_000
+        var seed = 99
+        val x = FloatArray(frames) { i ->
+            seed = seed * 1664525 + 1013904223
+            val noise = (seed ushr 8).toDouble() / 8388608.0 - 1.0
+            val level = if (i < frames / 2) 0.02 else 0.4
+            (level * (0.8 * Math.sin(2.0 * Math.PI * 220.0 * i / 48_000.0) + 0.05 * noise)).toFloat()
+        }
+        val f = File(dir, "analysis.fxpc")
+        PcmCache.write(f, x)
+
+        val r = NativeEngine.analyze(f.path, 0, -1, true)
+        assertNotNull(NativeEngine.analyzeError(), r)
+        val got = AnalysisResult(r!![0], r[1], r[2], r[3], r[4].toLong())
+        val lufs = LoudnessNormalizer.measureIntegratedLufs(x, 48_000)
+        val floor = NoiseFloorAnalyzer.measureNoiseFloorDb(x, 48_000)
+        val tone = NoiseFloorAnalyzer.measureRoomToneDb(x, 48_000)
+        val peak = x.maxOf { Math.abs(it.toDouble()) }
+        assertEquals(frames.toLong(), got.frames)
+        assertEquals(lufs, got.lufs, 0.01)
+        assertEquals(20.0 * Math.log10(peak), got.peakDb, 0.05)
+        assertEquals(floor, got.noiseFloorDb, 0.05)
+        assertEquals(tone, got.roomToneDb, 0.05)
+    }
+
+    @Test
+    fun analyzeReportsErrorForMissingFile() {
+        assertNull(NativeEngine.analyze(File(dir, "tidak-ada.fxpc").path, 0, -1, true))
+        assertTrue(NativeEngine.analyzeError().isNotEmpty())
     }
 }

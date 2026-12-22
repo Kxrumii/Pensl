@@ -43,6 +43,17 @@ internal object NativeEngine {
     /** `[default0, min0, max0, default1, ...]` tiap parameter tipe node, atau `null` bila tipe tidak dikenal. */
     @JvmStatic external fun paramInfo(type: Int): FloatArray?
 
+    /**
+     * Mengukur LUFS, puncak, noise floor, dan room tone frame `[startFrame, endFrame)` dari berkas cache PCM (FXPC) atau
+     * WAV float hasil render. `endFrame < 0` = sampai akhir. Hasil `[lufs, peakDb, noiseFloorDb, roomToneDb, frames]`,
+     * `-Infinity` dipertahankan; `null` bila gagal (pesan di [analyzeError] pada thread yang sama). Memakai file I/O,
+     * jadi jangan dipanggil dari thread utama.
+     */
+    @JvmStatic external fun analyze(path: String, startFrame: Long, endFrame: Long, monoMode: Boolean): DoubleArray?
+
+    /** Pesan galat panggilan [analyze] terakhir di thread ini; kosong bila panggilan terakhir berhasil. */
+    @JvmStatic external fun analyzeError(): String
+
     // ---- Kait uji (hanya dipakai androidTest) ----
     @JvmStatic external fun debugForceReopen(handle: Long)
 

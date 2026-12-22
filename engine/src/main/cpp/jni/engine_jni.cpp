@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "analysis/analyzer.h"
 #include "engine/engine_core.h"
 #include "graph/graph_desc.h"
 #include "graph/node_registry.h"
@@ -335,6 +336,45 @@ JNIEXPORT jfloatArray JNICALL Java_id_voca_engine_NativeEngine_paramInfo(JNIEnv*
         if (out == nullptr) return nullptr;
         if (!flat.empty()) env->SetFloatArrayRegion(out, 0, static_cast<jsize>(flat.size()), flat.data());
         return out;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+// Pesan galat analisis terakhir pada thread JVM pemanggil (thread JVM selalu dipetakan ke satu thread native).
+thread_local std::string g_analyzeError;
+
+// [lufs, peakDb, noiseFloorDb, roomToneDb, frames] atau null bila gagal (pesan lewat analyzeError). -inf dipertahankan.
+JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_analyze(JNIEnv* env, jclass, jstring path, jlong start,
+                                                                       jlong end, jboolean monoMode) {
+    try {
+        g_analyzeError.clear();
+        if (path == nullptr) {
+            g_analyzeError = "path kosong";
+            return nullptr;
+        }
+        const std::string p = toStd(env, path);
+        AnalysisResult r{};
+        std::string err;
+        if (!analyzeFile(p.c_str(), static_cast<int64_t>(start), static_cast<int64_t>(end), monoMode == JNI_TRUE, &r,
+                         &err)) {
+            g_analyzeError = err.empty() ? "analisis gagal" : err;
+            return nullptr;
+        }
+        const double v[5] = {r.lufs, r.peakDb, r.noiseFloorDb, r.roomToneDb, static_cast<double>(r.frames)};
+        jdoubleArray out = env->NewDoubleArray(5);
+        if (out == nullptr) return nullptr;
+        env->SetDoubleArrayRegion(out, 0, 5, v);
+        return out;
+    } catch (...) {
+        g_analyzeError = "galat tak terduga saat analisis";
+        return nullptr;
+    }
+}
+
+JNIEXPORT jstring JNICALL Java_id_voca_engine_NativeEngine_analyzeError(JNIEnv* env, jclass) {
+    try {
+        return env->NewStringUTF(g_analyzeError.c_str());
     } catch (...) {
         return nullptr;
     }

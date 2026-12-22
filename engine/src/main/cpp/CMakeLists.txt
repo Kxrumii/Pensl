@@ -17,6 +17,7 @@ set(ENGINE_CORE_SOURCES
     graph/compiled_graph.cpp
     graph/graph_desc.cpp
     dsp/biquad.cpp
+    analysis/analyzer.cpp
     graph/node_registry.cpp
     graph/nodes/gain.cpp
     graph/nodes/pan.cpp

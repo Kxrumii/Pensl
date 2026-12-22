@@ -101,7 +101,7 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]. Bagian ini mencatat keputusan i
 - **Sumber file bertahap.** Thread pembaca mengisi ring 16 chunk × 8.192 frame. Seek dan loop memakai nomor generasi supaya chunk basi dibuang. Posisi di luar loop setelah seek atau `setLoop` dibungkus ke awal loop (sama seperti sumber di memori).
 - **Output Oboe.** Callback hanya memanggil `renderBlock`. Penyesuaian buffer (naik satu burst per xrun baru sampai 4×) dan buka ulang stream berjalan di thread kontrol dengan polling 250 ms. Nilai buffer dan hitungan xrun bertahan antar stream. Flush-to-zero dipasang per thread callback.
 - **Kontrak capture:** `enableCapture` hanya boleh dipanggil sebelum render pertama (ditolak bila stream sudah dibuka atau render sudah berjalan).
-- **JNI** 29 fungsi, semuanya dibungkus `try/catch`. Handle 0 aman. Array disalin dengan `Get*ArrayRegion`. `play` memakai `started()` (bukan `running()`) supaya aman selama stream dibuka ulang.
+- **JNI** 31 fungsi, semuanya dibungkus `try/catch`. Handle 0 aman. Array disalin dengan `Get*ArrayRegion`. `play` memakai `started()` (bukan `running()`) supaya aman selama stream dibuka ulang.
 - **Kotlin:** `AudioEngine` memakai satu kunci dan `close()` idempoten. `OfflineExport` memasang watcher pembatalan yang berjalan sinkron di thread pembatal (tidak menunggu thread Default bebas), dan menghapus berkas hasil bila dibatalkan tepat setelah render sukses.
 - **Belum dikerjakan:** efek ekor yang dipertahankan antar graf (D-077 opsi a: ekor lama terpotong dalam 20 ms), prebuffer ring setelah seek, dan pembacaan xrun dari stream yang diputus Oboe sendiri.
 
