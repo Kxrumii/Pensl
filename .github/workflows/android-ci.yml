@@ -56,6 +56,9 @@ jobs:
           cmake --build build/engine-tsan
           ctest --test-dir build/engine-tsan --output-on-failure
 
+      - name: Build native :engine (NDK, tiga ABI, termasuk APK tes perangkat)
+        run: ./gradlew :engine:assembleDebug :engine:assembleDebugAndroidTest
+
       - name: Run Unit Tests
         run: ./gradlew :dsp:test :app:testDebugUnitTest :engine:testDebugUnitTest
 

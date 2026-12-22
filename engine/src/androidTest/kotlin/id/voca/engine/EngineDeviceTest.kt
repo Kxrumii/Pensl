@@ -1,0 +1,234 @@
+package id.voca.engine
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Tes perangkat mesin audio. Dijalankan di HP (Task 10), bukan di emulator: mengukur xrun, capture real-time,
+ * dan pembukaan ulang stream butuh perangkat audio sungguhan. Tidak menyentuh data aplikasi lain.
+ */
+@RunWith(AndroidJUnit4::class)
+class EngineDeviceTest {
+    private lateinit var dir: File
+    private val engines = mutableListOf<AudioEngine>()
+
+    @Before
+    fun setUp() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        dir = File(ctx.cacheDir, "engine-device-test").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+    }
+
+    @After
+    fun tearDown() {
+        engines.forEach { it.close() }
+        dir.deleteRecursively()
+    }
+
+    private fun newEngine() = AudioEngine().also { engines += it }
+
+    private fun noiseSource(seconds: Int, name: String = "src.fxpc", seed: Int = 1): Pair<File, Int> {
+        val frames = seconds * 48_000
+        var s = seed
+        fun next(): Float {
+            s = s * 1664525 + 1013904223
+            return ((s ushr 8).toFloat() / 8388608f - 1f) * 0.5f
+        }
+        val l = FloatArray(frames) { next() }
+        val r = FloatArray(frames) { next() }
+        val f = File(dir, name)
+        PcmCache.write(f, l, r)
+        return f to frames
+    }
+
+    private fun node(id: Int, t: NodeType, vararg p: Float) = NodeSpec(id, t, false, if (p.isEmpty()) t.defaults() else p)
+
+    /** Gain + Pan di satu cabang, Delay di cabang lain, bertemu di Mix. */
+    private fun parityGraph() = GraphSpec(
+        listOf(
+            node(0, NodeType.SOURCE),
+            node(1, NodeType.GAIN, -3f),
+            node(2, NodeType.PAN, 0.4f),
+            node(3, NodeType.DELAY, 120f, 0.5f, 0.4f),
+            node(4, NodeType.MIX),
+            node(5, NodeType.OUTPUT),
+        ),
+        listOf(
+            EdgeSpec(0, 1), EdgeSpec(1, 2), EdgeSpec(2, 4, 0),
+            EdgeSpec(0, 3), EdgeSpec(3, 4, 1), EdgeSpec(4, 5),
+        ),
+    )
+
+    /** Rantai 40 node (38 efek) campuran Gain, Pan, Delay, dan Mix. */
+    private fun largeGraph(): GraphSpec {
+        val nodes = mutableListOf(node(0, NodeType.SOURCE))
+        val edges = mutableListOf<EdgeSpec>()
+        var prev = 0
+        for (i in 1..38) {
+            val t = when (i % 4) {
+                0 -> NodeType.DELAY
+                1 -> NodeType.GAIN
+                2 -> NodeType.PAN
+                else -> NodeType.MIX
+            }
+            nodes += node(i, t)
+            edges += EdgeSpec(prev, i, 0)
+            prev = i
+        }
+        nodes += node(39, NodeType.OUTPUT)
+        edges += EdgeSpec(prev, 39, 0)
+        return GraphSpec(nodes, edges)
+    }
+
+    private fun waitFor(timeoutMs: Long, cond: () -> Boolean): Boolean {
+        val end = System.nanoTime() + timeoutMs * 1_000_000
+        while (System.nanoTime() < end) {
+            if (cond()) return true
+            Thread.sleep(20)
+        }
+        return cond()
+    }
+
+    @Test
+    fun nativeParamCountMatchesKotlin() {
+        for (t in NodeType.entries) {
+            if (t == NodeType.SOURCE || t == NodeType.OUTPUT) continue
+            assertEquals("jumlah parameter ${t.name}", t.params.size, NativeEngine.paramCount(t.id))
+        }
+        assertEquals(-1, NativeEngine.paramCount(9999))
+    }
+
+    @Test
+    fun captureMatchesOfflineRender() {
+        val (src, frames) = noiseSource(5)
+        val graph = parityGraph()
+        val outWav = File(dir, "offline.wav")
+        val outcome = runBlocking { OfflineExport.render(graph, src, outWav) }
+        assertTrue("render offline: $outcome", outcome is RenderOutcome.Success)
+        val wav = ByteBuffer.wrap(outWav.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        val offline = FloatArray((wav.capacity() - 44) / 4)
+        wav.position(44)
+        for (i in offline.indices) offline[i] = wav.getFloat()
+
+        val engine = newEngine()
+        val want = 2 * 48_000
+        val extra = 4096  // ruang untuk latensi graf
+        engine.enableCapture(want + extra)
+        engine.loadSource(src)
+        assertTrue(engine.setGraph(graph).isEmpty())
+        engine.play()
+        val inter = FloatArray((want + extra) * 2)
+        var got = 0
+        val tmp = FloatArray(8192 * 2)
+        assertTrue(
+            "capture tidak penuh",
+            waitFor(15_000) {
+                val n = engine.readCapture(tmp, 8192)
+                if (n > 0 && got + n <= want + extra) {
+                    System.arraycopy(tmp, 0, inter, got * 2, n * 2)
+                    got += n
+                }
+                got >= want + extra
+            },
+        )
+        val stats = engine.stats()
+        assertEquals("underrun saat capture", 0L, stats.underrunFrames)
+        val latency = stats.graphLatencyFrames
+        var mismatches = 0
+        for (i in 0 until want) {
+            val l = inter[(latency + i) * 2]
+            val r = inter[(latency + i) * 2 + 1]
+            // Offline berupa interleaved L,R juga (WAV).
+            if (l.toRawBits() != offline[i * 2].toRawBits() || r.toRawBits() != offline[i * 2 + 1].toRawBits()) mismatches++
+        }
+        assertEquals("frame berbeda antara capture real-time dan render offline (sumber $frames frame)", 0, mismatches)
+    }
+
+    @Test
+    fun noXrunsWithLargeGraphFor10Seconds() {
+        val (src, frames) = noiseSource(5)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setLoop(0, frames.toLong()))
+        assertTrue(engine.setGraph(largeGraph()).isEmpty())
+        engine.play(2)
+        Thread.sleep(10_000)
+        val s = engine.stats()
+        assertEquals("xruns", 0, s.xruns)
+        assertTrue("callbacks=${s.callbacks}", s.callbacks > 1500)
+    }
+
+    @Test
+    fun closeWhilePlayingDoesNotCrash() {
+        val (src, _) = noiseSource(2)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setGraph(parityGraph()).isEmpty())
+        engine.play()
+        Thread.sleep(300)
+        engine.close()
+    }
+
+    @Test
+    fun doubleCloseIsSafe() {
+        val engine = newEngine()
+        engine.close()
+        engine.close()
+    }
+
+    @Test
+    fun streamReopenKeepsPositionAndGraph() {
+        val (src, _) = noiseSource(10)
+        val engine = newEngine()
+        engine.loadSource(src)
+        val graph = parityGraph()
+        assertTrue(engine.setGraph(graph).isEmpty())
+        engine.play()
+        Thread.sleep(600)
+        val before = engine.stats()
+        assertTrue("posisi harus maju sebelum uji", before.positionFrames > 0)
+        engine.debugForceReopen()
+        assertTrue("stream tidak dibuka ulang", waitFor(5_000) { engine.stats().reopenCount >= 1 && engine.stats().running })
+        Thread.sleep(500)
+        val after = engine.stats()
+        assertTrue("posisi kembali ke nol: ${before.positionFrames} -> ${after.positionFrames}", after.positionFrames > before.positionFrames)
+        assertEquals("graf berubah setelah buka ulang", before.graphTailFrames, after.graphTailFrames)
+        assertTrue("callback tidak berjalan lagi", after.callbacks > before.callbacks)
+        engine.meters()  // buang puncak lama
+        Thread.sleep(300)
+        assertTrue("graf tidak menghasilkan suara setelah buka ulang", engine.meters().peakL > 0f)
+    }
+
+    @Test
+    fun bufferGrowsOnXrunsAndIsBounded() {
+        val (src, _) = noiseSource(10)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setGraph(parityGraph()).isEmpty())
+        engine.play(2)
+        Thread.sleep(400)
+        val start = engine.stats()
+        assertTrue(start.framesPerBurst > 0)
+        val max = 4 * start.framesPerBurst
+        repeat(8) {
+            engine.debugInjectXruns(3)
+            Thread.sleep(320)  // lebih lama dari interval polling 250 ms
+            assertTrue("buffer melewati 4x burst", engine.stats().bufferFrames <= max)
+        }
+        val end = engine.stats()
+        assertTrue("buffer tidak membesar: ${start.bufferFrames} -> ${end.bufferFrames}", end.bufferFrames > start.bufferFrames)
+        assertEquals("buffer harus berhenti di 4x burst", max, end.bufferFrames)
+    }
+}

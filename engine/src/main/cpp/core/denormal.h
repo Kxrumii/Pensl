@@ -37,7 +37,7 @@ public:
 
 private:
     // Arsitektur lain (mis. armeabi-v7a): tidak berbuat apa-apa.
-    std::uint64_t saved_ = 0;
+    [[maybe_unused]] std::uint64_t saved_ = 0;
 };
 
 }  // namespace engine

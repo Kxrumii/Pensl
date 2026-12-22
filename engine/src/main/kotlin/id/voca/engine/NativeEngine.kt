@@ -1,0 +1,64 @@
+package id.voca.engine
+
+/**
+ * Pintu JNI ke mesin native (libengine.so). Semua handle adalah `Long` (0 = tidak valid). Panggilan kontrol ke
+ * satu handle harus diserialisasi pemanggil ([AudioEngine] melakukannya). Tidak ada panggilan balik dari thread
+ * native ke JVM. Gunakan [AudioEngine] dan [OfflineExport], bukan objek ini langsung.
+ */
+internal object NativeEngine {
+    init {
+        System.loadLibrary("engine")
+    }
+
+    // ---- Engine real-time ----
+    @JvmStatic external fun create(): Long
+    @JvmStatic external fun destroy(handle: Long)
+    @JvmStatic external fun loadSource(handle: Long, path: String): Boolean
+
+    /** Kode `GraphError` native; 0 = Ok, 11 = antrean penuh, 98 = handle salah, 99 = galat tak dikenal. */
+    @JvmStatic external fun setGraph(handle: Long, ints: IntArray, floats: FloatArray): Int
+    @JvmStatic external fun setParam(handle: Long, node: Int, index: Int, value: Float): Boolean
+    @JvmStatic external fun setNodeBypass(handle: Long, node: Int, bypass: Boolean): Boolean
+    @JvmStatic external fun setGlobalBypass(handle: Long, bypass: Boolean): Boolean
+    @JvmStatic external fun play(handle: Long, burstMultiplier: Int): Boolean
+    @JvmStatic external fun pause(handle: Long)
+    @JvmStatic external fun seek(handle: Long, frame: Long): Boolean
+    @JvmStatic external fun setLoop(handle: Long, start: Long, end: Long): Boolean
+    @JvmStatic external fun clearLoop(handle: Long): Boolean
+
+    /** [peakL, peakR, rmsL, rmsR]; puncak direset tiap pembacaan. */
+    @JvmStatic external fun meters(handle: Long): FloatArray
+
+    /** Lihat [EngineStats.from] untuk arti tiap indeks. */
+    @JvmStatic external fun stats(handle: Long): DoubleArray
+    @JvmStatic external fun lastError(handle: Long): String
+    @JvmStatic external fun enableCapture(handle: Long, frames: Int)
+
+    /** Mengisi [out] dengan frame interleaved (L,R); mengembalikan jumlah frame. */
+    @JvmStatic external fun readCapture(handle: Long, out: FloatArray, maxFrames: Int): Int
+
+    /** Jumlah parameter tipe node di mesin native, atau -1 bila tipe tidak dikenal. */
+    @JvmStatic external fun paramCount(type: Int): Int
+
+    // ---- Kait uji (hanya dipakai androidTest) ----
+    @JvmStatic external fun debugForceReopen(handle: Long)
+    @JvmStatic external fun debugInjectXruns(handle: Long, n: Int)
+
+    // ---- Render offline ----
+    @JvmStatic external fun renderCreate(
+        ints: IntArray,
+        floats: FloatArray,
+        sourcePath: String,
+        outputPath: String,
+        startFrame: Long,
+        endFrame: Long,
+    ): Long
+
+    /** Blocking. 0 Ok, 1 Cancelled, 2 IoError, 3 BadInput, 4 galat tak terduga. */
+    @JvmStatic external fun renderRun(job: Long): Int
+    @JvmStatic external fun renderProgress(job: Long): Float
+    @JvmStatic external fun renderFrames(job: Long): Long
+    @JvmStatic external fun renderMessage(job: Long): String
+    @JvmStatic external fun renderCancel(job: Long)
+    @JvmStatic external fun renderDestroy(job: Long)
+}

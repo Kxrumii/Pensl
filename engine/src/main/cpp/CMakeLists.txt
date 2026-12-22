@@ -33,7 +33,7 @@ target_compile_options(engine_core PUBLIC -O3 -Wall -Wextra -ffp-contract=off)
 
 if(ANDROID)
     find_package(oboe REQUIRED CONFIG)
-    add_library(engine SHARED jni/engine_jni.cpp)
+    add_library(engine SHARED jni/engine_jni.cpp io/oboe_output.cpp)
     target_link_libraries(engine PRIVATE engine_core oboe::oboe log)
 endif()
 
