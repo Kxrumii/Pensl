@@ -40,4 +40,6 @@ dependencies {
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
+    // Dipakai hanya untuk menarik androidx.test:runner (AndroidJUnitRunner); entri katalog yang sudah ada di :app.
+    androidTestImplementation(libs.androidx.espresso.core)
 }

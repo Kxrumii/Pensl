@@ -650,3 +650,60 @@ TEST(control_storm_while_rendering_is_safe) {
     // Setelah badai, graf dan sumber terakhir tetap bisa dipakai.
     CHECK(e.setGraph(gainGraph(0.0f), &err));
 }
+
+// ---- Temuan review kedua: burst penggantian saat thread audio berhenti sebentar ----
+
+namespace {
+Stereo rampSignal(size_t n) {
+    Stereo s(n);
+    for (size_t i = 0; i < n; ++i) s.l[i] = s.r[i] = static_cast<float>(i) * 1e-6f;
+    return s;
+}
+}  // namespace
+
+TEST(burst_of_graph_swaps_does_not_block_later_messages) {
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    e.setFirstGraphImmediate(true);
+    start(e, gainGraph(0.0f), memSource(rampSignal(400000)));
+    Stereo out;
+    renderInto(e, out, 2048, 256);
+    // Stream berhenti sebentar (mis. dibuka ulang): kontrol terus mengganti graf tanpa ada yang merender.
+    GraphError err;
+    for (int i = 0; i < 12; ++i) CHECK(e.setGraph(gainGraph(0.0f), &err));
+    CHECK(e.seek(1000));
+    renderInto(e, out, 4096, 256);
+    CHECK_EQ(e.positionFrames(), 1000 + 4096);
+}
+
+TEST(burst_of_source_swaps_does_not_block_later_messages) {
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    e.setFirstGraphImmediate(true);
+    start(e, gainGraph(0.0f), memSource(rampSignal(400000)));
+    Stereo out;
+    renderInto(e, out, 2048, 256);
+    for (int i = 0; i < 12; ++i) CHECK(e.setSource(memSource(rampSignal(400000))));
+    CHECK(e.seek(1000));
+    renderInto(e, out, 4096, 256);
+    CHECK_EQ(e.positionFrames(), 1000 + 4096);
+}
+
+TEST(rejected_set_graph_keeps_published_tail_and_latency) {
+    EngineCore e;
+    GraphError err;
+    GraphDesc delay;
+    delay.nodes = {mk(0, kSource), mk(1, kDelay, {10.0f, 0.5f, 0.3f}), mk(2, kOutput)};
+    delay.edges = {{0, 1, 0}, {1, 2, 0}};
+    CHECK(e.setGraph(delay, &err));
+    const int tail = e.graphTailFrames();
+    CHECK_EQ(tail, 7680);
+    while (e.setParam(1, 0, 10.0f)) {
+    }
+    GraphDesc longTail;
+    longTail.nodes = {mk(0, kSource), mk(1, kDelay, {2000.0f, 0.9f, 1.0f}), mk(2, kOutput)};
+    longTail.edges = {{0, 1, 0}, {1, 2, 0}};
+    CHECK(!e.setGraph(longTail, &err));
+    CHECK(err == GraphError::QueueFull);
+    CHECK_EQ(e.graphTailFrames(), tail);  // graf yang ditolak tidak boleh mengubah info yang dipublikasikan
+}

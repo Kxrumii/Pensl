@@ -141,11 +141,12 @@ void ChunkedFileSource::readerMain() {
         if (loop && readPos >= loopEnd) readPos = loopStart;
         const int64_t end = loop ? loopEnd : total_;
         if (readPos >= end) {  // akhir berkas: tunggu seek atau loop baru
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
             continue;
         }
         if (!held && !free_.pop(held)) {
-            std::this_thread::sleep_for(std::chrono::microseconds(500));
+            // Ring 16 chunk = ~2,7 detik; polling 5 ms cukup dan jauh lebih hemat daripada 0,5 ms.
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
         Chunk* c = held;
@@ -208,6 +209,9 @@ bool ChunkedFileSource::takeChunk() {
 
 void ChunkedFileSource::seek(int64_t frame) {
     pos_ = std::min(std::max<int64_t>(frame, 0), total_);
+    // Dengan loop aktif, posisi di luar [start, end) melanjutkan dari awal loop (sama dengan MemorySource);
+    // pembaca membungkus bacaannya dengan cara yang sama, jadi posisi dan data tetap sejalan.
+    if (loop_ && pos_ >= loopEnd_) pos_ = loopStart_;
     bumpGeneration();
 }
 

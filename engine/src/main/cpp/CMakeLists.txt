@@ -27,6 +27,8 @@ set(ENGINE_CORE_SOURCES
 )
 add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
 target_include_directories(engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# Offset berkas 64-bit juga di ABI 32-bit (pread/fstat pada cache PCM > 2 GiB).
+target_compile_definitions(engine_core PUBLIC _FILE_OFFSET_BITS=64)
 # Determinisme: tanpa fused multiply-add liar dan tanpa -ffast-math, supaya hasil tidak bergantung
 # pada ukuran blok atau jalur vektor vs skalar.
 target_compile_options(engine_core PUBLIC -O3 -Wall -Wextra -ffp-contract=off)

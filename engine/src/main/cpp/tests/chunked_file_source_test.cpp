@@ -1,3 +1,5 @@
+#include <unistd.h>
+
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -38,7 +40,10 @@ Data makeData(int64_t frames, bool stereo, uint32_t seed = 12345) {
 struct TempFile {
     std::string path;
     explicit TempFile(const char* name) {
-        path = (std::filesystem::temp_directory_path() / (std::string("engine_test_") + name + ".fxpc")).string();
+        // PID di nama supaya proses tes yang berjalan bersamaan (mis. build ASan dan TSan) tidak bertabrakan.
+        path = (std::filesystem::temp_directory_path() /
+                (std::string("engine_test_") + std::to_string(::getpid()) + "_" + name + ".fxpc"))
+                   .string();
     }
     ~TempFile() { std::remove(path.c_str()); }
 };
@@ -352,4 +357,49 @@ TEST(underrun_returns_partial_without_blocking) {
     std::vector<float> l2, r2;
     CHECK_EQ(drain(*src, l2, r2, 10000, 480), 10000);
     CHECK(sameSpan(l2, d.l, n));
+}
+
+// Sumber berantai harus berperilaku sama dengan MemorySource: seek melewati akhir loop langsung melompat ke awal loop.
+TEST(seek_beyond_loop_end_matches_memory_source) {
+    TempFile tf("seekloop");
+    const int64_t total = 60000;
+    const auto d = makeData(total, true);
+    CHECK(writePcmCache(tf.path, d.l.data(), d.r.data(), total));
+    auto file = openOrFail(tf.path);
+    CHECK(file != nullptr);
+    if (!file) return;
+    MemorySource mem(d.l, d.r);
+    file->setBlocking(true);
+    file->setLoop(1000, 30000);
+    mem.setLoop(1000, 30000);
+    file->seek(40000);
+    mem.seek(40000);
+    std::vector<float> fl(480), fr(480), ml(480), mr(480);
+    bool dataOk = true;
+    bool positionOk = true;
+    for (int block = 0; block < 170; ++block) {
+        file->read(fl.data(), fr.data(), 480);
+        mem.read(ml.data(), mr.data(), 480);
+        if (std::memcmp(fl.data(), ml.data(), 480 * sizeof(float)) != 0) dataOk = false;
+        if (file->position() != mem.position()) positionOk = false;
+    }
+    CHECK(dataOk);
+    CHECK(positionOk);
+}
+
+TEST(set_loop_with_position_past_end_resumes_at_loop_start) {
+    TempFile tf("looppast");
+    const auto d = makeData(30000, true);
+    CHECK(writePcmCache(tf.path, d.l.data(), d.r.data(), 30000));
+    auto src = openOrFail(tf.path);
+    CHECK(src != nullptr);
+    if (!src) return;
+    src->setBlocking(true);
+    src->seek(7000);
+    src->setLoop(1000, 5000);
+    CHECK_EQ(src->position(), 1000);  // posisi mencerminkan titik pemutaran akan melanjutkan
+    std::vector<float> l(256), r(256);
+    CHECK_EQ(src->read(l.data(), r.data(), 256), 256);
+    CHECK(std::memcmp(l.data(), d.l.data() + 1000, 256 * sizeof(float)) == 0);
+    CHECK_EQ(src->position(), 1256);
 }

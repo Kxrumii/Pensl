@@ -81,14 +81,17 @@ bool EngineCore::setGraph(const GraphDesc& desc, GraphError* err) {
     std::unique_ptr<CompiledGraph> g = CompiledGraph::compile(desc, err);
     if (!g) return false;
     reclaim();
-    // Info graf terbaru langsung tersedia untuk thread kontrol; thread audio menyamakannya saat graf aktif.
-    latency_.store(g->latencyFrames(), std::memory_order_relaxed);
-    tail_.store(g->tailFrames(), std::memory_order_relaxed);
+    const int latency = g->latencyFrames();  // dibaca sebelum g diserahkan ke thread audio
+    const int tail = g->tailFrames();
     // Lewat antrean pesan: urutan terhadap setParam/seek yang menyusul terjamin.
     if (!post({kMsgGraph, 0, 0, 0.0f, static_cast<int64_t>(reinterpret_cast<intptr_t>(g.get())), 0})) {
         if (err) *err = GraphError::QueueFull;
         return false;  // g dibebaskan unique_ptr
     }
+    // Info graf terbaru langsung tersedia untuk thread kontrol; thread audio menyamakannya saat graf aktif.
+    // Hanya setelah pesan diterima: graf yang ditolak tidak boleh mengubah info yang dipublikasikan.
+    latency_.store(latency, std::memory_order_relaxed);
+    tail_.store(tail, std::memory_order_relaxed);
     g.release();
     return true;
 }

@@ -1,5 +1,6 @@
 // Tes renderer offline dan penulis WAV float, termasuk gerbang paritas dengan jalur real-time.
 #include <sys/resource.h>
+#include <unistd.h>
 
 #include <atomic>
 #include <chrono>
@@ -111,7 +112,9 @@ Pcm randomPcm(int64_t n, uint32_t seed = 777) {
 std::unique_ptr<AudioSource> memSource(const Pcm& p) { return std::make_unique<MemorySource>(p.l, p.r); }
 
 std::string tmpPath(const char* name) {
-    return (std::filesystem::temp_directory_path() / (std::string("engine_off_") + name + ".wav")).string();
+    return (std::filesystem::temp_directory_path() /
+            (std::string("engine_off_") + std::to_string(::getpid()) + "_" + name + ".wav"))
+        .string();
 }
 
 bool exists(const std::string& p) { return std::filesystem::exists(p); }

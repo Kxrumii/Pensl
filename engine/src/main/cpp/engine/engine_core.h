@@ -144,8 +144,10 @@ private:
     std::atomic<bool> playing_{false};
     std::atomic<bool> firstGraphImmediate_{false};
     // Audio -> kontrol (pensiun).
-    SpscQueue<CompiledGraph*, 8> graphRetire_;
-    SpscQueue<AudioSource*, 8> sourceRetire_;
+    // Cukup besar untuk menampung semua pesan graf/sumber yang mungkin menunggu (antrean pesan 1023 slot),
+    // sehingga thread audio tidak pernah tertahan menunggu thread kontrol mengosongkannya.
+    SpscQueue<CompiledGraph*, 2048> graphRetire_;
+    SpscQueue<AudioSource*, 2048> sourceRetire_;
 
     // Dimiliki thread audio.
     CompiledGraph* active_ = nullptr;
