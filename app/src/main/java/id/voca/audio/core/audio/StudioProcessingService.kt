@@ -140,7 +140,14 @@ class StudioProcessingService : Service() {
             val current = coordinator.state.value
             val progress = (current as? StudioProcessingState.Running)?.progress
                 ?: ProcessingProgress(ProcessingStage.ANALYZING, 0f)
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildProgressNotification(progress), foregroundType())
+            val notification = buildProgressNotification(progress)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                // ServiceCompat.startForeground memotong tipe ke bit yang dikenalnya dan menjatuhkan
+                // mediaProcessing (0x2000) di API 35+, jadi tipe lengkap diberikan langsung ke framework.
+                startForeground(NOTIFICATION_ID, notification, foregroundType())
+            } else {
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType())
+            }
             true
         } catch (e: Exception) {
             // Pemrosesan tetap berjalan di scope aplikasi, hanya tanpa perlindungan foreground.
@@ -149,12 +156,7 @@ class StudioProcessingService : Service() {
         }
     }
 
-    private fun foregroundType(): Int = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ->
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        else -> 0
-    }
+    private fun foregroundType(): Int = foregroundTypeFor(Build.VERSION.SDK_INT)
 
     /** Android 15+: dipanggil saat batas waktu `mediaProcessing` habis. Service wajib berhenti segera. */
     override fun onTimeout(startId: Int, fgsType: Int) = handleTimeout()
@@ -259,4 +261,15 @@ class StudioProcessingService : Service() {
             ContextCompat.startForegroundService(context, Intent(context, StudioProcessingService::class.java))
         }
     }
+}
+
+/**
+ * Tipe foreground service menurut versi Android: `mediaProcessing or dataSync` di API 35+, `dataSync` di API 29 sampai 34,
+ * dan tanpa tipe di bawahnya (tipe belum dikenal sebelum API 29).
+ */
+internal fun foregroundTypeFor(sdkInt: Int): Int = when {
+    sdkInt >= Build.VERSION_CODES.VANILLA_ICE_CREAM ->
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+    sdkInt >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+    else -> 0
 }
