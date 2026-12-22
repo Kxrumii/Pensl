@@ -122,3 +122,17 @@ TEST(scoped_ftz_flushes_denormals_and_restores) {
     CHECK(inside == 0.0f);
     CHECK(outside != 0.0f);  // flag dikembalikan: hasil denormal tetap ada
 }
+
+TEST(spsc_can_push_reports_space) {
+    engine::SpscQueue<int, 4> q;
+    CHECK(q.canPush());
+    CHECK(q.push(1));
+    CHECK(q.push(2));
+    CHECK(q.canPush());
+    CHECK(q.push(3));
+    CHECK(!q.canPush());  // penuh (N-1 = 3 item)
+    CHECK(!q.push(4));
+    int out = 0;
+    CHECK(q.pop(out));
+    CHECK(q.canPush());
+}

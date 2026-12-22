@@ -13,6 +13,7 @@ set(ENGINE_SANITIZE "" CACHE STRING "Sanitizer untuk tes host: address,undefined
 
 # Inti platform-netral. Daftar sumber bertambah di tiap task.
 set(ENGINE_CORE_SOURCES
+    engine/engine_core.cpp
     graph/compiled_graph.cpp
     graph/graph_desc.cpp
     graph/node_registry.cpp

@@ -21,6 +21,12 @@ public:
         return true;
     }
 
+    // Sisi produsen: true bila push berikutnya pasti berhasil (konsumen hanya bisa menambah ruang).
+    bool canPush() const {
+        const size_t t = tail_.load(std::memory_order_relaxed);
+        return ((t + 1) & kMask) != head_.load(std::memory_order_acquire);
+    }
+
     bool pop(T& out) {
         const size_t h = head_.load(std::memory_order_relaxed);
         if (h == tail_.load(std::memory_order_acquire)) return false;  // kosong
