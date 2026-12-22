@@ -26,7 +26,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 |---|---|---|---|
 | 0 | Branch, keputusan, dokumen vault, spike mesin real-time | Graf 8 sampai 10 node berjalan tanpa putus di HP uji | Lolos teknis dengan batas (belum didengar, satu perangkat) |
 | 1 | Mesin audio inti `:engine` (executor graf, Oboe, render offline, JNI) | Pratinjau dan ekspor identik, tanpa klik saat graf berubah | Lolos teknis dengan batas (satu perangkat, belum didengar, uji cabut headphone manual belum) |
-| 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Belum |
+| 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Lolos teknis dengan batas (satu perangkat arm64, Noise Reduction belum diuji dengan model nyata) |
 | 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Belum |
 | 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Belum |
 | 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Belum |
@@ -40,7 +40,7 @@ Urutan tahap 4 dan 4b boleh bergeser terhadap 3 dan 5 bila ada ketergantungan ba
 
 ## Status Tahap 0
 
-- Branch dibuat dan di-push, CI di branch aktif. Keputusan D-070 sampai D-076 tercatat.
+- Branch dibuat dan di-push, CI di branch aktif. Keputusan D-070 sampai D-076 tercatat (D-077 sampai D-079 menyusul di Tahap 1 dan 2).
 - Modul `:spike` (NDK 29.0.14206865, CMake 3.22.1, Oboe 1.11.2, Signalsmith Stretch) berjalan di Infinix X6871. Hasilnya dicatat di [[02-Architecture/08-Hasil-Spike-Mesin-Real-Time]]: 9 node tanpa underrun di buffer 1×, sampai 27 node tanpa underrun selama 11 menit di buffer 2× (DSP dioptimasi).
 - Dokumen ini, spesifikasi produk, dan arsitektur ditulis. Belum lewat builder check.
 - Penilaian dengar sudah dilakukan lewat speaker HP (belum lewat headphone): semuanya terdengar aman, perbedaan antar varian kecil, dan hanya varian granular dengan feedback 0,38 punya modulasi halus. Ekor reverb yang diuji masih pendek, jadi perilaku ekor panjang belum diketahui. Kedua algoritma pitch (granular dan Signalsmith) dipertahankan sementara, keputusan akhir ditunda.
@@ -50,7 +50,7 @@ Urutan tahap 4 dan 4b boleh bergeser terhadap 3 dan 5 bila ada ketergantungan ba
 
 Rencana: [[03-Execution/07-Rencana-Implementasi-Tahap-1-Mesin-Inti]]. Dikerjakan di branch `v2/audio-editor` dengan eksekusi native, dua review independen di tengah (setelah Task 5 dan Task 7) dan satu review akhir. Review akhir tidak menemukan Critical. Tiga temuan Important sudah diperbaiki dengan tes yang gagal dulu.
 
-**Yang jadi.** Modul `:engine` (C++17, Oboe 1.11.2, NDK 29.0.14206865, CMake 3.22.1, tiga ABI): executor graf dengan swap crossfade, sumber file berantai (cache PCM), render offline memakai inti yang sama, output Oboe dengan buffer adaptif dan buka ulang stream, JNI 28 fungsi, dan API Kotlin (`GraphSpec`, `GraphValidator`, `GraphCodec`, `PcmCache`, `AudioEngine`, `OfflineExport`). Node yang ada baru empat (Gain, Pan, Delay, Mix) sebagai wadah uji. Efek lain masuk di Tahap 2 dan 3.
+**Yang jadi.** Modul `:engine` (C++17, Oboe 1.11.2, NDK 29.0.14206865, CMake 3.22.1, tiga ABI): executor graf dengan swap crossfade, sumber file berantai (cache PCM), render offline memakai inti yang sama, output Oboe dengan buffer adaptif dan buka ulang stream, JNI 28 fungsi, dan API Kotlin (`GraphSpec`, `GraphValidator`, `GraphCodec`, `PcmCache`, `AudioEngine`, `OfflineExport`). Node yang ada baru empat (Gain, Pan, Delay, Mix) sebagai wadah uji. Efek lain masuk di Tahap 2 dan 3. (Angka ABI dan JNI di bagian ini adalah keadaan akhir Tahap 1; sejak Tahap 2 ABI hanya `arm64-v8a` dan `x86_64`, JNI 31 fungsi.)
 
 **Hasil uji yang benar-benar dijalankan:**
 
@@ -89,6 +89,46 @@ Rencana: [[03-Execution/07-Rencana-Implementasi-Tahap-1-Mesin-Inti]]. Dikerjakan
 - Ekor efek yang terpotong saat graf diganti (keputusan D-077, opsi a) belum didengar langsung; dengar saat Tahap 3.
 
 Minor yang ditunda dan ruling selama pengerjaan dicatat di ledger lokal pengerjaan (tidak di-commit) dan diringkas ke Decision Log bila perlu.
+
+## Status Tahap 2 (23 Desember 2026)
+
+Rencana: [[03-Execution/08-Rencana-Implementasi-Tahap-2-Port-DSP-dan-Noise-Reduction]]. Dikerjakan di branch `v2/audio-editor` dengan eksekusi native plus hibrida: dua review independen (setelah Task 7 dan review akhir). Review akhir tidak menemukan Critical dan satu Important, yang sudah diperbaiki dengan tes yang gagal dulu.
+
+**Yang jadi.**
+- Enam node C++ setara `:dsp`: HPF 4 pole, EQ 3 band, expander, de-esser, kompresor, dan limiter lookahead (latensi 240 frame). Dinamika stereo-linked (detektor `max(|L|,|R|)`), state `double`, koefisien dihitung ulang tiap 32 sampel saat parameter bergerak.
+- Pengukur C++ untuk LUFS (BS.1770-4), puncak, dan noise floor yang membaca cache PCM atau WAV float. `AutoLevel` memakainya untuk mengisi pre-gain, ambang expander otomatis, dan gain normalisasi di graf preset; tiga preset studio (natural, podcast, voiceover) menjadi graf 9 node.
+- Noise Reduction sebagai node yang hanya ada di Kotlin (`id = 40`): validator menolak bila bukan satu-satunya konsumen `SOURCE` atau bila ada lebih dari satu, `EnginePlanner` melepasnya dan menukar sumber dengan cache hasil render. `NoiseReductionRenderer` di `:app` menulis cache dual-mono lewat adaptor Sherpa (streaming) dan MossFormer (dimuat penuh, dijaga `StudioMemoryGuard`).
+- Perbaikan #104: tipe foreground service `mediaProcessing or dataSync` diberikan langsung ke framework di API 35+ (`ServiceCompat` memotong bit `0x2000`).
+- ABI hanya `arm64-v8a` dan `x86_64` (D-078), semua `.so` `0x4000`; `:app` bergantung pada `:engine`.
+
+**Hasil uji yang benar-benar dijalankan:**
+
+| Uji | Hasil |
+|---|---|
+| Tes C++ di host (polos, ASan+UBSan, TSan) | 167 tes, 0 gagal di ketiganya |
+| Tes JVM | `:dsp` 69, `:engine` 55, `:app` 148 (sebelum perbaikan temuan review: 54), 0 gagal; `:app:lintDebug` bersih |
+| Tes perangkat di Infinix X6871, Android 16 | 15 dari 15 lulus |
+| Paritas rantai studio vs `StudioDspChain` (3 preset × 2 skala level) | selisih maksimum 2,1e-7, RMS −156 dB; batas tes 1e-5 dan −130 dB |
+| Paritas AutoLevel vs v1 (pre-gain, normalisasi, ambang expander) | cocok dalam sekitar 3e-7 dB; kasus jeda hampir senyap (−112 dBFS) ikut diuji |
+| Paritas pengukur C++ vs `:dsp` | LUFS, puncak, dan noise floor sama sampai 3 desimal pada 6 kasus emas |
+| Simbol JNI | 31 simbol cocok dengan 31 `external fun` |
+| Alignment 16 KB (`check_engine_16kb.sh`, `check_sherpa_16kb.sh`) | 6 `.so` di AAR dan 20 `.so` di APK rilis lolos, tanpa pengecualian |
+| Tipe FGS (#104), `dumpsys activity services` di HP | `types=0x00002001` |
+
+**Beban graf preset di HP** (9 node, buffer 2× burst, 10 detik, 256 frame = anggaran 5,33 ms per callback): rata-rata 425 sampai 579 µs per callback (8 sampai 11% anggaran, tiga run), puncak sampai 1.743 µs, xrun 0 setelah detik pertama. Awal putar menghasilkan 0 sampai 1 xrun dan underrun 256 sampai 512 frame karena ring file belum terisi (batas yang sudah dicatat di Tahap 1).
+
+**Temuan review akhir yang diperbaiki:** ambang expander otomatis `AutoLevel` diukur sebelum pre-gain lalu ditambah gain, padahal v1 mengukur sesudahnya. Pengukur membuang jendela di bawah −105 dB, jadi pada rekaman dengan jeda sangat pelan hasilnya bergeser sampai 14 dB (di HP: −42 dB vs −56 dB acuan v1). Sekarang prefiks HPF + pre-gain dirender dan diukur tersendiri bila pre-gain aktif.
+
+**Ruling yang diambil:** batas atenuasi dinormalkan ke 0 di kunci cache untuk model non-DPDFNet; sumber 0 frame dan panjang hasil tidak sama dijadikan kegagalan; LUFS sinyal di bawah 400 ms mengikuti v1 (nilai tanpa gerbang), bukan `-inf` seperti tertulis di rencana; tes paritas perangkat memutar audio hening sebagai penjaga proses; gate xrun graf preset diukur setelah detik pertama.
+
+**Batas verifikasi (belum terverifikasi atau hanya dugaan):**
+- Satu perangkat arm64 (Infinix X6871). Paritas di x86_64 hanya diukur di host (glibc), tidak di Android x86_64.
+- Adaptor Sherpa dan MossFormer belum dijalankan dengan model nyata; hanya diuji dengan denoiser palsu di JVM. Kualitas dan waktu proses Noise Reduction belum diukur.
+- Tes perangkat tanpa audio dibekukan OEM (`do_freezer_trap`). Tes paritas sekarang memutar audio hening sebagai penjaga; tes lain yang berjalan lama tanpa audio tetap berisiko menggantung.
+- Noise Reduction memproses mid mono dan menulis dual-mono (R4), jadi lebar stereo sumber hilang di jalur itu.
+- Belum terhubung ke UI atau antrean FGS Library (Tahap 4).
+
+**Minor yang ditunda (dari review akhir)**, keputusan sebelum Tahap 4 meng-wire Noise Reduction: cache tanpa kebijakan eviction, ukuran dua kali lipat, dan kunci tanpa versi atau identitas model; sisa `.tmp` bila proses dimatikan paksa; keluaran NaN/Inf dari model belum disanitasi; pembatalan MossFormer baru terasa setelah inferensi selesai; `AudioAnalysis.measure` dan `lastError()` rawan thread; graf valid dengan Noise Reduction melempar exception bila tidak lewat `EnginePlanner`; `AutoLevel` menahan dua WAV sementara dan gagal untuk sumber lebih dari sekitar 3,1 jam (batas RIFF 32-bit); galat penyimpanan penuh di jalur Sherpa dilaporkan sebagai kegagalan model.
 
 ## Risiko jadwal dan lingkup
 

@@ -53,12 +53,12 @@ Model Noise Reduction (sherpa-onnx dan onnxruntime, lima model) terlalu berat un
 
 1. Saat node ditambahkan atau sumber berubah, hasilnya dirender di foreground service pemrosesan dan disimpan sebagai cache (pola D-063).
 2. Graf real-time membaca cache itu sebagai sumber.
-3. Perbaikan #104 (bit `mediaProcessing` terpotong `ServiceCompat`) dibawa ke sini.
+3. Perbaikan #104 (bit `mediaProcessing` terpotong `ServiceCompat`) sudah dibawa di Tahap 2 (bagian 11).
 
 ## 5. Ekspor dan converter
 
 - Render offline memproses graf per blok sampai sumber habis, lalu memberi waktu untuk **ekor efek** (reverb dan delay menghasilkan suara setelah masukan selesai).
-- Normalisasi LUFS butuh dua lintasan, jadi hanya berlaku saat ekspor. Pratinjau memakai limiter.
+- Normalisasi LUFS butuh dua lintasan, jadi dihitung `AutoLevel` dari seluruh sinyal dan diterapkan sebagai parameter Gain di graf preset, jadi pratinjau dan ekspor memakai graf yang sama (lihat bagian 11).
 - Encoder WAV, FLAC, AAC, dan Opus lewat `MediaCodec` dan `MediaMuxer` (kemampuan dicek saat runtime). MP3 lewat LAME (LGPL) yang di-build sebagai `.so` terpisah dan di-link dinamis. Dependency baru butuh izin dan audit lisensi.
 - Converter memakai jalur decode yang sama dengan impor dan tanpa graf efek.
 
@@ -87,7 +87,7 @@ Diukur lewat `adb` dengan modul `:spike`. Angka beban dihitung dari waktu callba
 | Kompleksitas graf bebas di layar kecil | Tampilan daftar sebagai alternatif, zoom, dan snap |
 | Dependency native baru (Oboe, LAME, Signalsmith) | Izin per dependency, audit lisensi, catatan di vault |
 
-## 10. Implementasi Tahap 1 (yang berbeda dari rancangan awal)
+## 10. Implementasi Tahap 1 dan bypass global (yang berbeda dari rancangan awal)
 
 Hasil uji ada di [[03-Execution/06-Roadmap-V2]]. Bagian ini mencatat keputusan implementasi yang mengubah atau memperjelas rancangan di atas.
 
@@ -105,3 +105,16 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]. Bagian ini mencatat keputusan i
 - **Kotlin:** `AudioEngine` memakai satu kunci dan `close()` idempoten. `OfflineExport` memasang watcher pembatalan yang berjalan sinkron di thread pembatal (tidak menunggu thread Default bebas), dan menghapus berkas hasil bila dibatalkan tepat setelah render sukses.
 - **Belum dikerjakan:** efek ekor yang dipertahankan antar graf (D-077 opsi a: ekor lama terpotong dalam 20 ms), prebuffer ring setelah seek, dan pembacaan xrun dari stream yang diputus Oboe sendiri.
 
+## 11. Implementasi Tahap 2 (port DSP v1 dan Noise Reduction)
+
+Hasil uji ada di [[03-Execution/06-Roadmap-V2]]; pemetaan tahap v1 ke node ada di [[02-Architecture/04-Spesifikasi-DSP-dan-Noise-Reduction]].
+
+- **Node dan id.** HPF 14, EQ3 15, Expander 16, De-esser 17, Kompresor 18, Limiter 19 (id 10 sampai 13 dari Tahap 1: Gain, Pan, Mix, Delay). Tabel parameter C++ dan `NodeType.kt` harus sama persis; tes perangkat `nativeParamTablesMatchKotlin` membandingkannya lewat `paramInfo`.
+- **Dinamika stereo-linked.** Detektor memakai `max(|L|,|R|)` dan satu gain dipakai kedua kanal. Dengan `L == R` hasilnya identik dengan versi mono v1. State filter dan envelope bertipe `double`, keluaran `float`, tanpa `-ffast-math` dan dengan `-ffp-contract=off` supaya hasil deterministik.
+- **Limiter** lookahead tetap 240 frame (5 ms) sebagai latensi node, parameter hanya langit-langit dan release; ekor 0. Kompensasi latensi graf memakai mekanisme Tahap 1.
+- **Bypass global dan latensi graf.** Jalur kering (sumber mentah) lewat ring 16.384 frame dan ditunda sebesar latensi graf, supaya A/B tidak menggeser fase. Latensi yang dipakai adalah latensi graf terakhir yang dikirim thread kontrol, bukan graf yang sedang aktif; saat graf berganti dari latensi 0 ke 240 di tengah bypass, jalur kering melompat sekali.
+- **Analisis bukan node.** `analysis/analyzer.{h,cpp}` mengukur LUFS (K-weighting 48 kHz, blok 400 ms, gerbang −70 dan −10 LU relatif; di bawah 400 ms tanpa gerbang seperti v1), puncak, dan noise floor (HPF 85 Hz, jendela 200 ms, persentil 10 dan 50, jendela ≤ −105 dB dibuang). `analyzeFile` membaca cache FXPC atau WAV float dalam potongan 8.192 frame. Mode mono memakai `mid = (L+R)/2` supaya hasilnya sama dengan v1.
+- **AutoLevel** merender prefiks graf ke WAV sementara dan mengukurnya: (1) HPF, untuk pre-gain; (2) HPF + pre-gain bila pre-gain aktif dan ambang expander otomatis dinyalakan, untuk noise floor (v1 mengukurnya sesudah gain); (3) sampai kompresor, untuk gain normalisasi. Hasilnya mengisi parameter Gain dan Expander di `StudioPresets.graph`.
+- **Noise Reduction.** `NOISE_REDUCTION` (id 40) hanya ada di Kotlin (`kotlinOnly`) dan ditolak `GraphCodec` dan C++. `GraphValidator` mewajibkan ia satu-satunya konsumen `SOURCE` dan hanya satu. `EnginePlanner.plan` melepasnya dan mengembalikan graf mesin plus permintaan render. `NoiseReductionRenderer` (di `:app`, bisa dites di JVM lewat `SpeechDenoiseEngine` palsu) menghitung `mid`, memanggil adaptor, dan menulis cache dual-mono lewat `PcmCacheWriter` (berkas sementara unik lalu rename atomik; tidak ada cache bila gagal atau dibatalkan). Kunci cache = hash jalur, `lastModified`, panjang berkas, model, batas atenuasi (hanya model DPDFNet), dan `wetMix`.
+- **FGS.** `foregroundTypeFor(sdkInt)` mengembalikan `mediaProcessing or dataSync` di API 35+, `dataSync` di API 29 sampai 34, dan 0 di bawahnya; di API 35+ `startForeground` dipanggil langsung karena `ServiceCompat` memotong bit `0x2000`.
+- **Build.** ABI hanya `arm64-v8a` dan `x86_64` (D-078). `:app` memakai `ndkVersion` yang sama supaya AGP bisa men-strip `.so`.

@@ -27,6 +27,22 @@ Kembali ke [[README|Beranda VOCA]].
 
 Pendukung: `NoiseFloorAnalyzer` (mengukur noise floor untuk ambang expander), `BiquadFilter`, `AudioMixer`, `WavCodec`. `PracticeAudioAnalyzer` adalah analisis offline pada WAV hasil rekam: puncak waveform, durasi bicara lewat VAD adaptif, rasio jeda dan jeda panjang.
 
+### Pemetaan ke node V2 (Tahap 2)
+
+| Tahap v1 | Node V2 (id) | Catatan |
+|---|---|---|
+| High-pass | HPF (14) | 4 pole, `hpfCutoffHz` |
+| Pre-gain otomatis | Gain (10) | Nilainya dari `AutoLevel` (HPF dulu, batas puncak +6 dB dan maksimum 24 dB) |
+| Soft expander | Expander (16) | Ambang otomatis diukur sesudah pre-gain, dijepit −56 sampai −42 dB |
+| EQ 3 band | EQ3 (15) | Shelf rendah, peaking tengah, shelf tinggi |
+| De-esser | De-esser (17) | Split-band, stereo-linked |
+| Kompresor | Kompresor (18) | Stereo-linked |
+| Normalisasi LUFS | Gain (10) | Bukan node: `AutoLevel` mengukur LUFS prefiks sampai kompresor, hasilnya jadi parameter Gain (±24 dB) |
+| Limiter | Limiter (19) | Lookahead 240 frame |
+| Noise Reduction | `NOISE_REDUCTION` (40, hanya Kotlin) | Offline: sumber diganti cache hasil render, lihat [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]] bagian 11 |
+
+Paritas dengan `:dsp` diuji lewat vektor emas (host) dan tes perangkat; `:dsp` tetap dipertahankan sebagai acuan sampai dipensiunkan.
+
 Tes unit ada untuk seluruh tahap di atas. Hasil tes lulus membuktikan perilaku pada sinyal sintetis, bukan kualitas suara pada rekaman nyata.
 
 ## 2. Noise Reduction
