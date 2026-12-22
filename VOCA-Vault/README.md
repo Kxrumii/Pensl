@@ -68,6 +68,7 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[03-Execution/06-Roadmap-V2]] — tahap, gate, dan cara kerja V2.0 di branch `v2/audio-editor`, termasuk hasil verifikasi Tahap 1 dan Tahap 2 (draf).
 - [[03-Execution/07-Rencana-Implementasi-Tahap-1-Mesin-Inti]] — rencana implementasi Tahap 1: mesin audio inti.
 - [[03-Execution/08-Rencana-Implementasi-Tahap-2-Port-DSP-dan-Noise-Reduction]] — rencana implementasi Tahap 2: port DSP v1 ke node dan Noise Reduction offline (selesai, hasil di Roadmap).
+- [[03-Execution/09-Rencana-Implementasi-Tahap-3-Efek-Kreatif]] — rencana implementasi Tahap 3: efek kreatif (draf).
 
 ### 04 — Quality
 - [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — tes otomatis, UAT dan edge case.
