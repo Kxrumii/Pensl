@@ -39,6 +39,18 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int)
             ParamDef("highGainDb", 0f, -18f, 18f),
         ),
         1,
+    ),
+    EXPANDER(
+        16,
+        listOf(
+            ParamDef("thresholdDb", -44f, -80f, 0f),
+            ParamDef("ratio", 2.2f, 1f, 10f),
+            ParamDef("maxRangeDb", 14f, 0f, 40f),
+            ParamDef("kneeDb", 6f, 0f, 24f),
+            ParamDef("attackMs", 5f, 0.1f, 100f),
+            ParamDef("releaseMs", 140f, 5f, 2000f),
+        ),
+        1,
     );
 
     /** Salinan baru nilai bawaan parameter, aman diubah pemanggil. */

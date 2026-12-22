@@ -27,6 +27,7 @@ std::map<int, Entry> builtins() {
     t[kDelay] = {delayInfo(), makeDelay};
     t[kHpf] = {hpfInfo(), makeHpf};
     t[kEq3] = {eq3Info(), makeEq3};
+    t[kExpander] = {expanderInfo(), makeExpander};
     return t;
 }
 

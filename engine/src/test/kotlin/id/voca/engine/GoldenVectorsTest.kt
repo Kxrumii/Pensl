@@ -3,8 +3,10 @@ package id.voca.engine
 import id.voca.dsp.BiquadFilter
 import id.voca.dsp.EqBandConfig
 import id.voca.dsp.EqBandType
+import id.voca.dsp.ExpanderConfig
 import id.voca.dsp.HighPassFilter
 import id.voca.dsp.ParametricEq3Band
+import id.voca.dsp.SoftExpander
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -52,6 +54,13 @@ class GoldenVectorsTest {
             EqBandConfig(EqBandType.PEAKING, 400.0, -2.5, 1.4),
             EqBandConfig(EqBandType.HIGH_SHELF, 5_500.0, 1.5),
         ).process(speechIn())
+    }
+
+    @Test
+    fun committed_expander_output_matches_dsp() = checkCommitted("expander_out") {
+        // NATURAL_CLEAN: -46 dB, rasio 2,0, rentang 12 dB (knee 6, attack 5, release 140 = bawaan).
+        SoftExpander(SAMPLE_RATE, ExpanderConfig(enabled = true, thresholdDb = -46.0, ratio = 2.0, maxRangeDb = 12.0))
+            .process(speechIn())
     }
 
     @Test

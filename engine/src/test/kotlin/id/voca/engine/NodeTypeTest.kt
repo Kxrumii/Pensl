@@ -16,6 +16,7 @@ class NodeTypeTest {
         assertEquals(13, NodeType.DELAY.id)
         assertEquals(14, NodeType.HPF.id)
         assertEquals(15, NodeType.EQ3.id)
+        assertEquals(16, NodeType.EXPANDER.id)
         assertEquals(0, NodeType.SOURCE.maxInputs)
         assertEquals(1, NodeType.OUTPUT.maxInputs)
         assertEquals(1, NodeType.GAIN.maxInputs)
@@ -24,6 +25,7 @@ class NodeTypeTest {
         assertEquals(1, NodeType.DELAY.maxInputs)
         assertEquals(1, NodeType.HPF.maxInputs)
         assertEquals(1, NodeType.EQ3.maxInputs)
+        assertEquals(1, NodeType.EXPANDER.maxInputs)
     }
 
     @Test
@@ -62,6 +64,17 @@ class NodeTypeTest {
                 listOf("highGainDb", 0f, -18f, 18f),
             ),
             table(NodeType.EQ3),
+        )
+        assertEquals(
+            listOf(
+                listOf("thresholdDb", -44f, -80f, 0f),
+                listOf("ratio", 2.2f, 1f, 10f),
+                listOf("maxRangeDb", 14f, 0f, 40f),
+                listOf("kneeDb", 6f, 0f, 24f),
+                listOf("attackMs", 5f, 0.1f, 100f),
+                listOf("releaseMs", 140f, 5f, 2000f),
+            ),
+            table(NodeType.EXPANDER),
         )
     }
 

@@ -24,6 +24,7 @@ namespace {
 // Toleransi paritas mutlak terhadap vektor emas: 10x selisih terukur (HPF 6,0e-8, EQ3 1,2e-7), batas atas rencana 1e-4.
 constexpr float kHpfTol = 1e-6f;
 constexpr float kEq3Tol = 2e-6f;
+constexpr float kExpanderTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
 
 struct Stereo {
     std::vector<float> l, r;
@@ -287,4 +288,124 @@ TEST(hpf_removes_dc_and_passes_high) {
     float peak = 0.0f;
     for (size_t i = 24000; i < ho.l.size(); ++i) peak = std::max(peak, std::fabs(ho.l[i]));
     CHECK_NEAR(peak, 0.5, 0.01);  // 2 kHz lolos
+}
+
+// ---- Expander ----
+
+TEST(expander_registry_entry) {
+    const NodeInfo* e = nodeInfo(kExpander);
+    CHECK(e != nullptr);
+    if (e && e->paramCount == 6) {
+        const float d[] = {-44, 2.2f, 14, 6, 5, 140};
+        const float lo[] = {-80, 1, 0, 0, 0.1f, 5};
+        const float hi[] = {0, 10, 40, 24, 100, 2000};
+        for (int i = 0; i < 6; ++i) {
+            CHECK_NEAR(e->defaults[i], d[i], 0.0);
+            CHECK_NEAR(e->mins[i], lo[i], 0.0);
+            CHECK_NEAR(e->maxs[i], hi[i], 0.0);
+        }
+    } else {
+        CHECK(false);
+    }
+}
+
+void configureNaturalCleanExpander(Node& n) {
+    // NATURAL_CLEAN: -46 dB, rasio 2,0, rentang 12 dB; knee, attack, release memakai nilai bawaan v1.
+    n.setParam(0, -46.0f);
+    n.setParam(1, 2.0f);
+    n.setParam(2, 12.0f);
+    n.reset();
+}
+
+TEST(expander_matches_golden) {
+    const Stereo in = dualMono(golden::loadGolden("speech_in"));
+    for (int block : {128, 1000}) {
+        auto n = makeNode(kExpander);
+        configureNaturalCleanExpander(*n);
+        const Stereo out = run(*n, in, block);
+        CHECK(allFinite(out));
+        CHECK(bitEqual(out.l, out.r));  // masukan dual-mono: kedua kanal identik
+        CHECK(diffToGolden(out, "expander_out") <= kExpanderTol);
+    }
+}
+
+TEST(expander_block_size_independent) {
+    const Stereo in = noise(20000, 21, 0.01f);
+    auto a = makeNode(kExpander);
+    auto b = makeNode(kExpander);
+    const Stereo oa = runBlocks(*a, in, 64, [&](int blk) { if (blk * 64 == 8192) a->setParam(0, -30.0f); });
+    const Stereo ob = runBlocks(*b, in, 1024, [&](int blk) { if (blk * 1024 == 8192) b->setParam(0, -30.0f); });
+    CHECK(bitEqual(oa.l, ob.l));
+    CHECK(bitEqual(oa.r, ob.r));
+}
+
+TEST(expander_silence_and_dc) {
+    // Review Focus 2 dan 3: senyap dan offset DC tetap finite, tanpa denormal, panjang keluaran = masukan.
+    auto n = makeNode(kExpander);
+    const Stereo silent = run(*n, Stereo(48000), 480);
+    for (size_t i = 0; i < silent.l.size(); ++i) CHECK(silent.l[i] == 0.0f && silent.r[i] == 0.0f);
+    auto m = makeNode(kExpander);
+    Stereo dc(5 * 48000);  // 5 detik: cukup lama untuk meluruhkan gain reduction sampai ke wilayah denormal
+    std::fill(dc.l.begin(), dc.l.end(), 0.1f);
+    dc.r = dc.l;
+    const Stereo out = run(*m, dc, 480);
+    CHECK_EQ(out.l.size(), dc.l.size());
+    for (size_t i = 0; i < out.l.size(); ++i) {
+        CHECK(std::isfinite(out.l[i]) && std::isfinite(out.r[i]));
+        CHECK(std::fpclassify(out.l[i]) != FP_SUBNORMAL);
+    }
+    CHECK_NEAR(out.l.back(), 0.1, 1e-6);  // DC -20 dBFS di atas ambang: gate terbuka penuh
+}
+
+TEST(expander_stereo_linked) {
+    // Review Focus 5: gain sama di kedua kanal, jadi rasio R/L terjaga dan gate benar-benar bekerja.
+    const size_t n = 24000;
+    Stereo in = sine(n, 150.0, 0.001);  // -60 dBFS: di bawah ambang -44, gate menutup
+    for (size_t i = 0; i < n; ++i) in.r[i] = in.l[i] * 0.01f;
+    auto node = makeNode(kExpander);
+    const Stereo out = run(*node, in, 256);
+    float peakIn = 0.0f, peakOut = 0.0f;
+    for (size_t i = 0; i < n; ++i) {
+        CHECK_NEAR(out.r[i], 0.01 * out.l[i], 1e-6);
+        if (i > n / 2) {
+            peakIn = std::max(peakIn, std::fabs(in.l[i]));
+            peakOut = std::max(peakOut, std::fabs(out.l[i]));
+        }
+    }
+    std::printf("    rasio puncak keluaran/masukan Expander -60 dBFS: %.3f\n", static_cast<double>(peakOut / peakIn));
+    CHECK(peakOut < peakIn * 0.6f);  // reduksi nyata: rasio 2,2 di 16 dB di bawah ambang (maksimum 14 dB)
+    // Kanal kiri senyap, kanan keras: kanan menentukan gain untuk kedua kanal.
+    Stereo in2(n);
+    in2.r = sine(n, 150.0, 0.5).l;
+    auto node2 = makeNode(kExpander);
+    const Stereo out2 = run(*node2, in2, 256);
+    for (size_t i = 0; i < n; ++i) CHECK(out2.l[i] == 0.0f);
+    CHECK_NEAR(out2.r[n - 1], in2.r[n - 1], 1e-4);  // gate terbuka karena kanal kanan keras
+}
+
+TEST(expander_params_sanitized) {
+    checkExtremeParamsFinite(kExpander);
+    auto n = makeNode(kExpander);
+    n->setParam(1, 0.0f);    // rasio 0 -> dijepit ke 1 (tanpa ekspansi)
+    n->setParam(3, -5.0f);   // knee negatif -> 0
+    n->setParam(4, 0.0f);    // attack 0 -> dijepit ke minimum
+    n->reset();
+    const Stereo out = run(*n, noise(4800, 5, 0.001f), 128);
+    CHECK(allFinite(out));
+}
+
+TEST(expander_threshold_sweep_is_continuous) {
+    // Review Focus 4: ambang digeser dari -80 ke 0 dB tiap blok; gain berubah halus, tanpa klik.
+    const int block = 128;
+    const int blocks = 200;
+    const Stereo in = sine(static_cast<size_t>(block) * blocks, 150.0, 0.2);
+    auto n = makeNode(kExpander);
+    const Stereo out = runBlocks(*n, in, block, [&](int blk) {
+        n->setParam(0, -80.0f + 80.0f * static_cast<float>(blk) / (blocks - 1));
+    });
+    CHECK(allFinite(out));
+    float maxStep = 0.0f;
+    for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
+    std::printf("    lonjakan terbesar Expander: %.4f\n", static_cast<double>(maxStep));
+    CHECK(maxStep <= 0.02f);  // sinus 0,2 @150 Hz punya langkah maksimum 0,0039; klik akan jauh di atas ini
 }
