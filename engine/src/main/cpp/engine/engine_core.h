@@ -100,8 +100,9 @@ public:
     int64_t positionFrames() const { return position_.load(std::memory_order_relaxed); }
     Meters meters();
     Stats stats() const;
-    // Sebelum render dimulai: menyiapkan buffer capture untuk `frames` frame pertama keluaran.
-    void enableCapture(int frames);
+    // Sebelum render dimulai: menyiapkan buffer capture untuk `frames` frame pertama keluaran. Mengembalikan false
+    // (tanpa mengubah apa pun) bila renderBlock sudah pernah berjalan, karena buffer sedang ditulis thread audio.
+    bool enableCapture(int frames);
     // Membaca frame capture berikutnya (interleaved L,R). Mengembalikan jumlah frame yang disalin.
     int readCapture(float* interleaved, int maxFrames);
 

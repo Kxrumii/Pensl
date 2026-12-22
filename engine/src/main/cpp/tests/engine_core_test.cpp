@@ -406,6 +406,21 @@ TEST(capture_copies_output) {
     CHECK_EQ(got, 2500);  // sisa sampai kapasitas penuh
 }
 
+TEST(enable_capture_after_render_started_is_rejected) {
+    // Review akhir: enableCapture setelah thread audio berjalan mengalokasikan ulang buffer yang sedang ditulis.
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    Stereo in = noise(5000, 6);
+    CHECK(e.enableCapture(1000));
+    start(e, gainGraph(kMinus6), memSource(in, true));
+    Stereo out;
+    renderInto(e, out, 500, 300);
+    CHECK(!e.enableCapture(100000));  // ditolak: render sudah berjalan
+    renderInto(e, out, 800, 300);     // lewat kapasitas lama (1000): tetap berhenti di 1000, tidak menimpa
+    std::vector<float> cap(2 * 4000);
+    CHECK_EQ(e.readCapture(cap.data(), 4000), 1000);
+}
+
 TEST(paused_outputs_silence_and_keeps_position) {
     ScopedFlushToZero ftz;
     EngineCore e;

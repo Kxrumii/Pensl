@@ -122,13 +122,20 @@ class AudioEngine : AutoCloseable {
 
     fun stats(): EngineStats = locked { EngineStats.from(NativeEngine.stats(it)) }
 
-    /** Siapkan penangkapan [frames] frame keluaran pertama. Harus dipanggil sebelum [play]. */
-    fun enableCapture(frames: Int) = locked { NativeEngine.enableCapture(it, frames) }
+    /**
+     * Siapkan penangkapan [frames] frame keluaran pertama. Harus dipanggil sebelum [play] pertama.
+     * Melempar [IllegalStateException] bila stream sudah dibuka, karena thread audio sedang menulis ke buffer capture.
+     */
+    fun enableCapture(frames: Int) = locked {
+        check(NativeEngine.enableCapture(it, frames)) { "enableCapture harus dipanggil sebelum play pertama" }
+    }
 
     /** Membaca frame tangkapan berikutnya ke [out] (interleaved L,R); mengembalikan jumlah frame. */
     fun readCapture(out: FloatArray, maxFrames: Int): Int = locked { NativeEngine.readCapture(it, out, maxFrames) }
 
     internal fun debugForceReopen() = locked { NativeEngine.debugForceReopen(it) }
+
+    internal fun debugHoldReopen(ms: Int) = locked { NativeEngine.debugHoldReopen(it, ms) }
 
     internal fun debugInjectXruns(n: Int) = locked { NativeEngine.debugInjectXruns(it, n) }
 

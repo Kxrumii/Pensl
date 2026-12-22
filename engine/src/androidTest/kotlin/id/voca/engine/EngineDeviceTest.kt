@@ -9,6 +9,7 @@ import java.nio.ByteOrder
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -247,5 +248,36 @@ class EngineDeviceTest {
         log("buffer-end", end)
         assertTrue("buffer tidak membesar: ${start.bufferFrames} -> ${end.bufferFrames}", end.bufferFrames > start.bufferFrames)
         assertEquals("buffer harus berhenti di 4x burst", max, end.bufferFrames)
+    }
+
+    @Test
+    fun playWhileStreamIsReopeningStillStartsPlayback() {
+        // Review akhir, temuan 2: play() saat stream sedang dibuka ulang dulu melempar "stream sudah berjalan".
+        val (src, _) = noiseSource(10)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setGraph(parityGraph()).isEmpty())
+        engine.play()
+        Thread.sleep(400)
+        engine.pause()
+        engine.debugHoldReopen(1_200)
+        engine.debugForceReopen()
+        assertTrue("stream tidak sempat tertutup", waitFor(2_000) { !engine.stats().running })
+        engine.play()  // jangan melempar
+        assertTrue("stream tidak dibuka ulang", waitFor(5_000) { engine.stats().running && engine.stats().reopenCount >= 1 })
+        val at = engine.stats().positionFrames
+        Thread.sleep(500)
+        assertTrue("pemutaran tidak jalan setelah buka ulang", engine.stats().positionFrames > at)
+    }
+
+    @Test
+    fun enableCaptureAfterPlayIsRejected() {
+        val (src, _) = noiseSource(2)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setGraph(parityGraph()).isEmpty())
+        engine.enableCapture(1000)  // sebelum play: boleh
+        engine.play()
+        assertThrows(IllegalStateException::class.java) { engine.enableCapture(1_000_000) }
     }
 }

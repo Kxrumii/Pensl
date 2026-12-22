@@ -171,7 +171,9 @@ JNIEXPORT jboolean JNICALL Java_id_voca_engine_NativeEngine_play(JNIEnv*, jclass
     try {
         if (h == 0) return JNI_FALSE;
         EngineHandle* e = eng(h);
-        if (!e->output.running()) {
+        // started() (bukan running()): selama stream dibuka ulang, running() false padahal start() sudah berhasil.
+        // Stream baru dari pembukaan ulang langsung memutar karena core sudah di-play.
+        if (!e->output.started()) {
             std::string err;
             if (!e->output.start(e->core, burstMultiplier, &err)) {
                 e->lastError = err;
@@ -279,11 +281,16 @@ JNIEXPORT jstring JNICALL Java_id_voca_engine_NativeEngine_lastError(JNIEnv* env
     }
 }
 
-// Harus dipanggil sebelum play (kontrak EngineCore::enableCapture).
-JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_enableCapture(JNIEnv*, jclass, jlong h, jint frames) {
+// Harus dipanggil sebelum play (kontrak EngineCore::enableCapture). Ditolak bila stream sudah dibuka atau render
+// sudah berjalan, karena thread audio sedang menulis ke buffer capture.
+JNIEXPORT jboolean JNICALL Java_id_voca_engine_NativeEngine_enableCapture(JNIEnv*, jclass, jlong h, jint frames) {
     try {
-        if (h != 0) eng(h)->core.enableCapture(frames);
+        if (h == 0) return JNI_FALSE;
+        EngineHandle* e = eng(h);
+        if (e->output.started()) return JNI_FALSE;
+        return e->core.enableCapture(frames) ? JNI_TRUE : JNI_FALSE;
     } catch (...) {
+        return JNI_FALSE;
     }
 }
 
@@ -308,6 +315,13 @@ JNIEXPORT jint JNICALL Java_id_voca_engine_NativeEngine_paramCount(JNIEnv*, jcla
         return info != nullptr ? info->paramCount : -1;
     } catch (...) {
         return -1;
+    }
+}
+
+JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_debugHoldReopen(JNIEnv*, jclass, jlong h, jint ms) {
+    try {
+        if (h != 0) eng(h)->output.debugHoldReopen(ms);
+    } catch (...) {
     }
 }
 

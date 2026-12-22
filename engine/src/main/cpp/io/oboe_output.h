@@ -33,12 +33,15 @@ public:
     bool start(EngineCore& core, int burstMultiplier, std::string* error);
     // Idempoten dan aman dipanggil saat stream berjalan atau sedang dibuka ulang.
     void stop();
-    bool running() const;
+    bool running() const;  // started dan stream sedang terbuka (false selama pembukaan ulang)
+    bool started() const;  // start() sudah berhasil dan stop() belum dipanggil, termasuk saat dibuka ulang
     StreamInfo info() const;
 
     // Kait uji: memaksa pembukaan ulang seolah stream terputus, dan menambah hitungan xrun palsu.
     void debugForceReopen();
     void debugInjectXruns(int n);
+    // Kait uji: pembukaan ulang berikutnya menahan stream tertutup selama `ms` milidetik sebelum membuka yang baru.
+    void debugHoldReopen(int ms);
 
     static constexpr int kMaxBurstMultiplier = 4;
 

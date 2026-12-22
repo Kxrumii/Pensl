@@ -132,6 +132,10 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
             lock.unlock();
             if (reopen) {
                 closeStream();
+                if (const int hold = holdReopenMs.exchange(0); hold > 0) {
+                    std::unique_lock<std::mutex> hl(mu);
+                    cv.wait_for(hl, std::chrono::milliseconds(hold), [&] { return stopping.load(); });
+                }
                 std::string err;
                 if (openStream(&err)) {
                     retryReopen = false;
@@ -169,6 +173,7 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
     std::atomic<bool> stopping{false};
     std::atomic<int> injectedXruns{0};
     std::atomic<int> reopens{0};
+    std::atomic<int> holdReopenMs{0};  // kait uji
     float scratchL[kScratchFrames] = {};
     float scratchR[kScratchFrames] = {};
 
@@ -230,6 +235,8 @@ bool OboeOutput::running() const {
     return impl_->started && impl_->stream != nullptr;
 }
 
+bool OboeOutput::started() const { return impl_->started.load(); }
+
 StreamInfo OboeOutput::info() const {
     const Impl& d = *impl_;
     StreamInfo i;
@@ -258,6 +265,8 @@ StreamInfo OboeOutput::info() const {
 }
 
 void OboeOutput::debugForceReopen() { impl_->requestReopen(); }
+
+void OboeOutput::debugHoldReopen(int ms) { impl_->holdReopenMs.store(std::max(ms, 0)); }
 
 void OboeOutput::debugInjectXruns(int n) {
     if (n > 0) impl_->injectedXruns.fetch_add(n);

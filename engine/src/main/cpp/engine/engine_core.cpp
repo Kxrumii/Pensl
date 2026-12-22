@@ -136,11 +136,13 @@ Stats EngineCore::stats() const {
     return s;
 }
 
-void EngineCore::enableCapture(int frames) {
+bool EngineCore::enableCapture(int frames) {
+    if (callbacks_.load(std::memory_order_acquire) > 0) return false;
     capture_.assign(static_cast<size_t>(std::max(frames, 0)) * 2, 0.0f);
     captureCap_ = std::max(frames, 0);
     captureRead_ = 0;
     captureWritten_.store(0, std::memory_order_release);
+    return true;
 }
 
 int EngineCore::readCapture(float* interleaved, int maxFrames) {

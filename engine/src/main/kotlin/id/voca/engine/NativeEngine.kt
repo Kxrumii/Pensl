@@ -32,7 +32,7 @@ internal object NativeEngine {
     /** Lihat [EngineStats.from] untuk arti tiap indeks. */
     @JvmStatic external fun stats(handle: Long): DoubleArray
     @JvmStatic external fun lastError(handle: Long): String
-    @JvmStatic external fun enableCapture(handle: Long, frames: Int)
+    @JvmStatic external fun enableCapture(handle: Long, frames: Int): Boolean
 
     /** Mengisi [out] dengan frame interleaved (L,R); mengembalikan jumlah frame. */
     @JvmStatic external fun readCapture(handle: Long, out: FloatArray, maxFrames: Int): Int
@@ -42,6 +42,8 @@ internal object NativeEngine {
 
     // ---- Kait uji (hanya dipakai androidTest) ----
     @JvmStatic external fun debugForceReopen(handle: Long)
+
+    @JvmStatic external fun debugHoldReopen(handle: Long, ms: Int)
     @JvmStatic external fun debugInjectXruns(handle: Long, n: Int)
 
     // ---- Render offline ----
