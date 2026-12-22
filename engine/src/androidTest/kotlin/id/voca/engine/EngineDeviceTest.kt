@@ -1,5 +1,6 @@
 package id.voca.engine
 
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -92,6 +93,16 @@ class EngineDeviceTest {
         return GraphSpec(nodes, edges)
     }
 
+    /** Mencatat statistik apa adanya ke logcat (tag EngineDevice) untuk dokumentasi hasil uji. */
+    private fun log(test: String, s: EngineStats) = Log.i(
+        "EngineDevice",
+        "$test callbacks=${s.callbacks} avgUs=${"%.1f".format(s.avgMicros)} maxUs=${"%.1f".format(s.maxMicros)} " +
+            "underrun=${s.underrunFrames} xruns=${s.xruns} pos=${s.positionFrames} rate=${s.sampleRate} " +
+            "burst=${s.framesPerBurst} buffer=${s.bufferFrames} latencyMs=${"%.1f".format(s.latencyMs)} api=${s.audioApi} " +
+            "perf=${s.performanceMode} share=${s.sharingMode} reopen=${s.reopenCount} " +
+            "graphLatency=${s.graphLatencyFrames} graphTail=${s.graphTailFrames}",
+    )
+
     private fun waitFor(timeoutMs: Long, cond: () -> Boolean): Boolean {
         val end = System.nanoTime() + timeoutMs * 1_000_000
         while (System.nanoTime() < end) {
@@ -144,6 +155,7 @@ class EngineDeviceTest {
             },
         )
         val stats = engine.stats()
+        log("capture", stats)
         assertEquals("underrun saat capture", 0L, stats.underrunFrames)
         val latency = stats.graphLatencyFrames
         var mismatches = 0
@@ -166,6 +178,7 @@ class EngineDeviceTest {
         engine.play(2)
         Thread.sleep(10_000)
         val s = engine.stats()
+        log("large40", s)
         assertEquals("xruns", 0, s.xruns)
         assertTrue("callbacks=${s.callbacks}", s.callbacks > 1500)
     }
@@ -203,6 +216,8 @@ class EngineDeviceTest {
         assertTrue("stream tidak dibuka ulang", waitFor(5_000) { engine.stats().reopenCount >= 1 && engine.stats().running })
         Thread.sleep(500)
         val after = engine.stats()
+        log("reopen-before", before)
+        log("reopen-after", after)
         assertTrue("posisi kembali ke nol: ${before.positionFrames} -> ${after.positionFrames}", after.positionFrames > before.positionFrames)
         assertEquals("graf berubah setelah buka ulang", before.graphTailFrames, after.graphTailFrames)
         assertTrue("callback tidak berjalan lagi", after.callbacks > before.callbacks)
@@ -228,6 +243,8 @@ class EngineDeviceTest {
             assertTrue("buffer melewati 4x burst", engine.stats().bufferFrames <= max)
         }
         val end = engine.stats()
+        log("buffer-start", start)
+        log("buffer-end", end)
         assertTrue("buffer tidak membesar: ${start.bufferFrames} -> ${end.bufferFrames}", end.bufferFrames > start.bufferFrames)
         assertEquals("buffer harus berhenti di 4x burst", max, end.bufferFrames)
     }
