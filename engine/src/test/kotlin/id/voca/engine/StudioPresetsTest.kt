@@ -260,11 +260,12 @@ class StudioPresetsTest {
     @Test
     fun autolevel_auto_expander_threshold() {
         val on = AutoLevelOptions(autoExpanderThreshold = true)
-        fun thr(lufs: Double, floor: Double) = compute(
-            ScriptedAnalysis(res(-40.0), res(lufs, peak = -20.0, floor = floor), res(-16.0)),
+        // Hasil ketiga dipakai sebagai ukuran sesudah pre-gain bila pre-gain aktif, selain itu sebagai ukuran pasca-kompresor.
+        fun thr(lufs: Double, floor: Double, leveled: Double = floor + 8.0) = compute(
+            ScriptedAnalysis(res(-40.0), res(lufs, peak = -20.0, floor = floor), res(-30.0, floor = leveled), res(-16.0)),
             options = on,
         ).expanderThresholdDb
-        // lufs -28 -> pre 8; noise floor -50 + 8 = -42 -> -36 -> dijepit -42.
+        // lufs -28 -> pre 8; noise floor sesudah pre-gain -42 -> -36 -> dijepit -42.
         assertEquals(-42.0, thr(-28.0, -50.0), 1e-12)
         // lufs -18 (>= target) -> pre 0; floor -70 -> -64 -> dijepit -56.
         assertEquals(-56.0, thr(-18.0, -70.0), 1e-12)
@@ -276,5 +277,38 @@ class StudioPresetsTest {
         // Opsi mati: ambang preset.
         val off = compute(ScriptedAnalysis(res(-40.0), res(-18.0, floor = -58.0), res(-16.0)))
         assertEquals(-46.0, off.expanderThresholdDb, 0.0)
+    }
+
+    @Test
+    fun autolevel_expander_floor_is_measured_after_pregain() {
+        // v1 mengukur noise floor pada sinyal yang sudah dikali pre-gain. Jendela jeda sangat pelan (di bawah -105 dB) dibuang
+        // pengukur, jadi floor sebelum gain + gain tidak sama dengan floor sesudah gain: jeda -112 dB + 12 dB = -100 dB ikut
+        // terhitung di v1 (ambang -52), tetapi tidak di sebelum gain (floor -54,4 + 12 = -42,4, ambang -42).
+        val on = AutoLevelOptions(autoExpanderThreshold = true)
+        val render = FakeRender()
+        val analysis = ScriptedAnalysis(
+            res(-40.0),
+            res(-32.0, peak = -30.0, floor = -54.4),   // pasca-HPF: pre-gain 12 dB
+            res(-20.0, floor = -100.1),                // pasca-HPF dan pre-gain
+            res(-16.0),                                // pasca-kompresor
+        )
+        val r = compute(analysis, render, options = on)
+        assertEquals(12.0, r.preGainDb, 1e-12)
+        assertEquals(-52.0, r.expanderThresholdDb, 1e-12)
+        // Tiga render: HPF, HPF + pre-gain, lalu sampai kompresor.
+        assertEquals(3, render.graphs.size)
+        assertEquals(3, render.graphs[0].first[1])
+        assertEquals(4, render.graphs[1].first[1])
+        assertEquals(12f, render.graphs[1].second[1], 0f)
+        assertEquals(8, render.graphs[2].first[1])
+        assertEquals(emptyList<String>(), leftovers())
+
+        // Tanpa pre-gain atau saat opsi mati, tidak ada render tambahan.
+        val flat = FakeRender()
+        compute(ScriptedAnalysis(res(-40.0), res(-18.0, floor = -58.0), res(-16.0)), flat, options = on)
+        assertEquals(2, flat.graphs.size)
+        val offRender = FakeRender()
+        compute(ScriptedAnalysis(res(-40.0), res(-28.0, peak = -20.0), res(-16.0)), offRender)
+        assertEquals(2, offRender.graphs.size)
     }
 }

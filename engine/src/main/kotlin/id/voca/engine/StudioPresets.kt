@@ -37,7 +37,7 @@ data class StudioPresetSpec(
 )
 
 /** Titik berhenti rantai: prefiks yang dirender AutoLevel untuk mengukur level antartahap. */
-internal enum class ChainStop { HPF, COMPRESSOR, FULL }
+internal enum class ChainStop { HPF, PRE_GAIN, COMPRESSOR, FULL }
 
 /**
  * Preset rantai studio sebagai graf: `SOURCE(0) → HPF(1) → GAIN pre(2) → EXPANDER(3) → EQ3(4) → DEESSER(5) →
@@ -95,7 +95,7 @@ object StudioPresets {
         chain(spec(id), auto?.preGainDb ?: 0.0, auto?.expanderThresholdDb ?: spec(id).expanderThresholdDb,
             auto?.normalizeGainDb ?: 0.0, ChainStop.FULL)
 
-    /** Prefiks rantai sampai [stop] lalu OUTPUT. HPF: hanya HPF; COMPRESSOR: sampai sebelum normalisasi. */
+    /** Prefiks rantai sampai [stop] lalu OUTPUT. HPF: hanya HPF; PRE_GAIN: HPF lalu pre-gain; COMPRESSOR: sampai sebelum normalisasi. */
     internal fun chain(
         s: StudioPresetSpec,
         preGainDb: Double,
@@ -127,6 +127,7 @@ object StudioPresets {
         )
         val kept = when (stop) {
             ChainStop.HPF -> all.take(1)
+            ChainStop.PRE_GAIN -> all.take(2)
             ChainStop.COMPRESSOR -> all.take(6)
             ChainStop.FULL -> all
         }

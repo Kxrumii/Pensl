@@ -140,4 +140,31 @@ class StudioChainParityTest {
         }
         assertTrue("berkas sementara tertinggal: ${dir.list()!!.toList()}", dir.list()!!.none { it.startsWith("autolevel-") })
     }
+    /**
+     * Jeda hampir senyap (sekitar -112 dBFS) di antara ucapan pelan. v1 mengukur noise floor sesudah pre-gain, jadi jeda yang
+     * naik di atas -105 dB ikut terhitung; mengukur sebelum gain lalu menambah gain membuang jeda itu dan menggeser ambang.
+     */
+    @Test
+    fun autolevel_quiet_gaps_matches_dsp() {
+        val segment = 24_000
+        var seed = 77L
+        x = FloatArray(segment * 20) { n ->
+            seed = (seed * 1_664_525L + 1_013_904_223L) and 0xFFFF_FFFFL
+            val noise = (seed ushr 8).toDouble() / 8_388_608.0 - 1.0
+            val speech = (n / segment) % 2 == 0
+            val amp = if (speech) 0.01 else 2.5e-6
+            (amp * (0.7 * Math.sin(2.0 * Math.PI * 300.0 * n / 48_000.0) + 0.3 * noise)).toFloat()
+        }
+        source = File(dir, "gaps.fxpc")
+        PcmCache.write(source, x)
+        for (id in StudioPresetId.entries) {
+            val preset = StudioPreset.valueOf(id.name)
+            val ref = StudioDspChain.process(x, 48_000, preset.toDspConfig().copy(autoExpanderThreshold = true))
+            val got = runBlocking { AutoLevel.compute(source, id, AutoLevelOptions(autoExpanderThreshold = true)) }
+            Log.i("StudioParity", "$id jeda pelan: pre ${got.preGainDb}/${ref.preGainDb}, ambang ${got.expanderThresholdDb}/${ref.effectiveExpanderThresholdDb}")
+            assertTrue("$id: pre-gain harus aktif agar kasus ini berarti (${ref.preGainDb})", ref.preGainDb > 1.0)
+            assertEquals("$id preGainDb", ref.preGainDb, got.preGainDb, 0.05)
+            assertEquals("$id ambang expander otomatis", ref.effectiveExpanderThresholdDb, got.expanderThresholdDb, 0.1)
+        }
+    }
 }

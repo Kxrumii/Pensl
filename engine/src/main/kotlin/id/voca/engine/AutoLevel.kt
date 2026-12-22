@@ -71,7 +71,17 @@ object AutoLevel {
             )
             val preGainDb = preGain(postHpf, options)
             val threshold = if (options.autoExpanderThreshold) {
-                postAiExpanderThresholdDb(postHpf.noiseFloorDb + preGainDb)
+                // v1 mengukur noise floor sesudah pre-gain. Pengukur membuang jendela di bawah -105 dB, jadi floor sebelum
+                // gain ditambah gain tidak setara; dengan pre-gain aktif, prefiks HPF + pre-gain dirender dan diukur sendiri.
+                val floorDb = if (preGainDb > 0.0) {
+                    renderAndMeasure(
+                        render, analysis, source, temp(),
+                        StudioPresets.chain(spec, preGainDb, spec.expanderThresholdDb, 0.0, ChainStop.PRE_GAIN),
+                    ).noiseFloorDb
+                } else {
+                    postHpf.noiseFloorDb
+                }
+                postAiExpanderThresholdDb(floorDb)
             } else {
                 spec.expanderThresholdDb
             }
