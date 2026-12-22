@@ -162,8 +162,12 @@ void EngineCore::takePending() {
         CompiledGraph* g = pendingGraph_.exchange(nullptr, std::memory_order_acq_rel);
         if (g != nullptr) {
             g->reset();
-            incoming_ = g;
-            fadePos_ = 0;
+            if (active_ == nullptr && firstGraphImmediate_.load(std::memory_order_relaxed)) {
+                active_ = g;  // tanpa crossfade: graf pertama langsung aktif
+            } else {
+                incoming_ = g;
+                fadePos_ = 0;
+            }
             publishGraphInfo();
         }
     }

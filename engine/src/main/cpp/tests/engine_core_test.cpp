@@ -515,3 +515,27 @@ TEST(swap_cuts_old_tail_within_crossfade_without_click) {
     CHECK(maxStep(out) < 0.04f);
     for (size_t i = swapAt + 960 + 256; i < out.l.size(); ++i) CHECK(out.l[i] == 0.0f);
 }
+
+// Render offline membutuhkan graf pertama yang langsung aktif (tanpa fade-in dari senyap), supaya keluaran
+// tepat sama dengan hasil proses graf. Perilaku bawaan (fade-in) dipakai pratinjau.
+TEST(first_graph_immediate_has_no_fade_in) {
+    for (const bool immediate : {false, true}) {
+        EngineCore e;
+        e.setFirstGraphImmediate(immediate);
+        GraphError err;
+        CHECK(e.setGraph(gainGraph(0.0f), &err));
+        e.setSource(std::make_unique<MemorySource>(std::vector<float>(4000, 1.0f), std::vector<float>(4000, 1.0f)));
+        e.play();
+        std::vector<float> l(1024), r(1024);
+        ScopedFlushToZero ftz;
+        e.renderBlock(l.data(), r.data(), 1024);
+        if (immediate) {
+            CHECK_NEAR(l[0], 1.0, 1e-6);
+            CHECK_NEAR(r[0], 1.0, 1e-6);
+            CHECK_NEAR(l[500], 1.0, 1e-6);
+        } else {
+            CHECK(l[0] < 0.01f);  // fade-in dari senyap
+            CHECK(l[500] < 1.0f);
+        }
+    }
+}

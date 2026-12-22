@@ -22,6 +22,8 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/mix.cpp
     graph/nodes/delay.cpp
     io/chunked_file_source.cpp
+    offline/offline_renderer.cpp
+    offline/wav_float_sink.cpp
 )
 add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
 target_include_directories(engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

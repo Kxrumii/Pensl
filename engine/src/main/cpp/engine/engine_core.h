@@ -80,6 +80,9 @@ public:
     // frame dari graf lama, atau fade-in bila belum ada graf). Graf baru mulai dari keadaan kosong.
     bool setGraph(const GraphDesc& desc, GraphError* err);
     void setSource(std::unique_ptr<AudioSource> source);
+    // Render offline: graf pertama langsung aktif tanpa fade-in dari senyap, supaya keluaran tepat sama dengan
+    // hasil proses graf. Bawaannya false (pratinjau memakai fade-in 960 frame). Atur sebelum setGraph pertama.
+    void setFirstGraphImmediate(bool immediate) { firstGraphImmediate_.store(immediate, std::memory_order_relaxed); }
     // Pesan ke thread audio; false bila antrean penuh. Nilai dibersihkan oleh node.
     bool setParam(int nodeId, int index, float value);
     bool setNodeBypass(int nodeId, bool bypass);
@@ -127,6 +130,7 @@ private:
     std::atomic<AudioSource*> pendingSource_{nullptr};
     SpscQueue<Msg, 1024> msgs_;
     std::atomic<bool> playing_{false};
+    std::atomic<bool> firstGraphImmediate_{false};
     // Audio -> kontrol (pensiun).
     SpscQueue<CompiledGraph*, 8> graphRetire_;
     SpscQueue<AudioSource*, 8> sourceRetire_;
