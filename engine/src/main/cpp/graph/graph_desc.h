@@ -38,6 +38,7 @@ enum class GraphError {
     BadSlot,
     BadParamCount,
     BadEncoding,
+    QueueFull,  // antrean pesan mesin penuh; coba lagi
 };
 
 // Aturan: id unik; tipe dikenal; jumlah parameter sesuai; tepat satu Source dan satu Output; ujung kabel

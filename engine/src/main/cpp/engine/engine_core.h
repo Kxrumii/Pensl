@@ -79,7 +79,9 @@ public:
     // Mengkompilasi dan menyerahkan graf; diambil thread audio di awal potongan berikutnya (crossfade 960
     // frame dari graf lama, atau fade-in bila belum ada graf). Graf baru mulai dari keadaan kosong.
     bool setGraph(const GraphDesc& desc, GraphError* err);
-    void setSource(std::unique_ptr<AudioSource> source);
+    // Sumber dan graf berjalan lewat antrean pesan yang sama dengan parameter dan transport, jadi urutan
+    // panggilan kontrol terjaga. false (dan objek dibuang) bila antrean penuh.
+    bool setSource(std::unique_ptr<AudioSource> source);
     // Render offline: graf pertama langsung aktif tanpa fade-in dari senyap, supaya keluaran tepat sama dengan
     // hasil proses graf. Bawaannya false (pratinjau memakai fade-in 960 frame). Atur sebelum setGraph pertama.
     void setFirstGraphImmediate(bool immediate) { firstGraphImmediate_.store(immediate, std::memory_order_relaxed); }
@@ -116,18 +118,28 @@ private:
         int64_t a;
         int64_t b;
     };
-    enum MsgKind : int32_t { kMsgParam, kMsgNodeBypass, kMsgGlobalBypass, kMsgSeek, kMsgSetLoop, kMsgClearLoop };
+    // kMsgGraph dan kMsgSource membawa pemilikan pointer di Msg::a.
+    enum MsgKind : int32_t {
+        kMsgParam,
+        kMsgNodeBypass,
+        kMsgGlobalBypass,
+        kMsgSeek,
+        kMsgSetLoop,
+        kMsgClearLoop,
+        kMsgGraph,
+        kMsgSource
+    };
 
     bool post(const Msg& m) { return msgs_.push(m); }
     void reclaim();
     void processChunk(float* outL, float* outR, int n);
-    void takePending();
+    bool applyMessage(const Msg& m, bool& changed);  // false: belum bisa diproses (menunggu ruang pensiun)
+    void adoptParked();
     void drainMessages();
+    static void discard(const Msg& m);
     void publishGraphInfo();
 
     // Kontrol -> audio.
-    std::atomic<CompiledGraph*> pendingGraph_{nullptr};
-    std::atomic<AudioSource*> pendingSource_{nullptr};
     SpscQueue<Msg, 1024> msgs_;
     std::atomic<bool> playing_{false};
     std::atomic<bool> firstGraphImmediate_{false};
@@ -138,6 +150,9 @@ private:
     // Dimiliki thread audio.
     CompiledGraph* active_ = nullptr;
     CompiledGraph* incoming_ = nullptr;
+    CompiledGraph* parked_ = nullptr;  // graf terbaru yang menunggu crossfade sebelumnya selesai
+    Msg held_{};                        // pesan graf/sumber yang menunggu ruang di antrean pensiun
+    bool haveHeld_ = false;
     int fadePos_ = 0;
     AudioSource* source_ = nullptr;
     SmoothedValue globalBypass_;

@@ -457,7 +457,12 @@ TEST(queue_full_returns_false_instead_of_blocking) {
     int accepted = 0;
     for (int i = 0; i < 1100; ++i)
         if (e.setParam(1, 0, 0.0f)) ++accepted;
-    CHECK_EQ(accepted, 1023);
+    CHECK_EQ(accepted, 1022);  // kapasitas 1023, satu slot dipakai pesan graf
+    // Graf dan sumber ikut antrean yang sama: penuh berarti ditolak, bukan hilang atau memblokir.
+    GraphError full = GraphError::Ok;
+    CHECK(!e.setGraph(gainGraph(0.0f), &full));
+    CHECK(full == GraphError::QueueFull);
+    CHECK(!e.setSource(std::make_unique<MemorySource>(std::vector<float>(10, 0.0f), std::vector<float>(10, 0.0f))));
 }
 
 namespace {
@@ -538,4 +543,110 @@ TEST(first_graph_immediate_has_no_fade_in) {
             CHECK(l[500] < 1.0f);
         }
     }
+}
+
+// ---- Urutan pesan kontrol terhadap serah-terima graf dan sumber (temuan review Task 1-5) ----
+
+namespace {
+// Nilai akhir keluaran kiri setelah merender `frames` frame dari sumber DC 1,0.
+float finalLevel(EngineCore& e, int frames) {
+    Stereo out;
+    renderInto(e, out, static_cast<size_t>(frames), 256);
+    return out.l.back();
+}
+}  // namespace
+
+TEST(param_reaches_graph_set_during_crossfade) {
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    start(e, gainGraph(0.0f), memSource(dc(40000, 1.0f)));
+    Stereo out;
+    renderInto(e, out, 256, 256);  // graf A masih fade-in (crossfade berjalan)
+    GraphError err;
+    CHECK(e.setGraph(gainGraph(0.0f), &err));  // graf B menunggu karena A belum selesai crossfade
+    CHECK(e.setParam(1, 0, -6.0206f));         // harus sampai ke B, bukan hanya ke A
+    CHECK_NEAR(finalLevel(e, 8192), 0.5, 1e-3);
+}
+
+TEST(param_reaches_graph_set_while_paused) {
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    GraphError err;
+    CHECK(e.setGraph(gainGraph(0.0f), &err));
+    e.setSource(memSource(dc(40000, 1.0f)));
+    Stereo silent;
+    renderInto(e, silent, 512, 256);  // jeda: pesan tetap diproses, crossfade graf A tidak maju
+    CHECK(e.setGraph(gainGraph(0.0f), &err));
+    renderInto(e, silent, 512, 256);
+    CHECK(e.setParam(1, 0, -6.0206f));
+    renderInto(e, silent, 512, 256);
+    e.play();
+    CHECK_NEAR(finalLevel(e, 8192), 0.5, 1e-3);
+}
+
+TEST(param_reaches_last_of_two_rapid_graphs) {
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    start(e, gainGraph(0.0f), memSource(dc(40000, 1.0f)));
+    GraphError err;
+    CHECK(e.setGraph(gainGraph(0.0f), &err));
+    CHECK(e.setGraph(gainGraph(0.0f), &err));
+    CHECK(e.setParam(1, 0, -6.0206f));
+    CHECK_NEAR(finalLevel(e, 8192), 0.5, 1e-3);
+}
+
+TEST(seek_after_set_source_applies_to_new_source) {
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    e.setFirstGraphImmediate(true);
+    start(e, gainGraph(0.0f), memSource(dc(20000, 0.25f)));
+    Stereo out;
+    renderInto(e, out, 512, 256);
+    Stereo ramp(20000);
+    for (size_t i = 0; i < ramp.l.size(); ++i) ramp.l[i] = ramp.r[i] = static_cast<float>(i) / 20000.0f;
+    e.setSource(std::make_unique<MemorySource>(ramp.l, ramp.r));
+    CHECK(e.seek(5000));
+    Stereo after;
+    renderInto(e, after, 256, 256);
+    CHECK_NEAR(after.l[0], 0.25, 1e-5);  // 5000 / 20000
+}
+
+// Tekanan serah-terima: thread kontrol mengganti graf, sumber, dan parameter tanpa jeda sementara thread audio
+// merender terus. Tujuannya menekan jalur graf tertunda, pensiun, dan pesan tertahan di bawah ASan dan TSan.
+TEST(control_storm_while_rendering_is_safe) {
+    EngineCore e;
+    GraphError err;
+    CHECK(e.setGraph(gainGraph(0.0f), &err));
+    e.setSource(memSource(noise(20000, 5), true));
+    e.play();
+    std::atomic<bool> stop{false};
+    std::atomic<long> blocks{0};
+    std::thread audio([&] {
+        ScopedFlushToZero ftz;
+        std::vector<float> l(256), r(256);
+        while (!stop.load()) {
+            e.renderBlock(l.data(), r.data(), 256);
+            blocks.fetch_add(1);
+        }
+    });
+    uint32_t s = 7;
+    for (int i = 0; i < 4000; ++i) {
+        s = s * 1664525u + 1013904223u;
+        switch ((s >> 12) % 6) {
+            case 0: e.setGraph(gainGraph(static_cast<float>((s >> 4) % 12) - 6.0f), &err); break;
+            case 1: e.setSource(memSource(noise(5000 + (s >> 8) % 5000, s), true)); break;
+            case 2: e.setParam(1, 0, static_cast<float>((s >> 5) % 20) - 10.0f); break;
+            case 3: e.seek((s >> 6) % 4000); break;
+            case 4: e.setLoop(10, 3000); break;
+            default: e.setGlobalBypass((s >> 9) % 2 == 0); break;
+        }
+        if (i % 50 == 0) std::this_thread::yield();
+    }
+    const long seen = blocks.load();
+    for (int i = 0; i < 2000 && blocks.load() < seen + 20; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    stop.store(true);
+    audio.join();
+    CHECK(blocks.load() > 20);
+    // Setelah badai, graf dan sumber terakhir tetap bisa dipakai.
+    CHECK(e.setGraph(gainGraph(0.0f), &err));
 }

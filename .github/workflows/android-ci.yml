@@ -50,6 +50,12 @@ jobs:
           cmake --build build/engine-host
           ctest --test-dir build/engine-host --output-on-failure
 
+      - name: Tes native :engine (host, TSan)
+        run: |
+          cmake -S engine/src/main/cpp -B build/engine-tsan -DENGINE_BUILD_TESTS=ON -DENGINE_SANITIZE=thread
+          cmake --build build/engine-tsan
+          ctest --test-dir build/engine-tsan --output-on-failure
+
       - name: Run Unit Tests
         run: ./gradlew :dsp:test :app:testDebugUnitTest :engine:testDebugUnitTest
 

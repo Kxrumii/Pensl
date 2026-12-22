@@ -57,9 +57,17 @@ EngineCore::~EngineCore() {
     reclaim();
     delete active_;
     delete incoming_;
-    delete pendingGraph_.exchange(nullptr);
+    delete parked_;
     delete source_;
-    delete pendingSource_.exchange(nullptr);
+    // Pesan yang belum diproses thread audio masih memiliki graf/sumber.
+    if (haveHeld_) discard(held_);
+    Msg m;
+    while (msgs_.pop(m)) discard(m);
+}
+
+void EngineCore::discard(const Msg& m) {
+    if (m.kind == kMsgGraph) delete reinterpret_cast<CompiledGraph*>(static_cast<intptr_t>(m.a));
+    if (m.kind == kMsgSource) delete reinterpret_cast<AudioSource*>(static_cast<intptr_t>(m.a));
 }
 
 void EngineCore::reclaim() {
@@ -76,14 +84,21 @@ bool EngineCore::setGraph(const GraphDesc& desc, GraphError* err) {
     // Info graf terbaru langsung tersedia untuk thread kontrol; thread audio menyamakannya saat graf aktif.
     latency_.store(g->latencyFrames(), std::memory_order_relaxed);
     tail_.store(g->tailFrames(), std::memory_order_relaxed);
-    // Graf yang belum diambil thread audio ditimpa dan dibebaskan di sini (thread audio tidak pernah melihatnya).
-    delete pendingGraph_.exchange(g.release(), std::memory_order_acq_rel);
+    // Lewat antrean pesan: urutan terhadap setParam/seek yang menyusul terjamin.
+    if (!post({kMsgGraph, 0, 0, 0.0f, static_cast<int64_t>(reinterpret_cast<intptr_t>(g.get())), 0})) {
+        if (err) *err = GraphError::QueueFull;
+        return false;  // g dibebaskan unique_ptr
+    }
+    g.release();
     return true;
 }
 
-void EngineCore::setSource(std::unique_ptr<AudioSource> source) {
+bool EngineCore::setSource(std::unique_ptr<AudioSource> source) {
     reclaim();
-    delete pendingSource_.exchange(source.release(), std::memory_order_acq_rel);
+    if (!source) return false;
+    if (!post({kMsgSource, 0, 0, 0.0f, static_cast<int64_t>(reinterpret_cast<intptr_t>(source.get())), 0})) return false;
+    source.release();
+    return true;
 }
 
 bool EngineCore::setParam(int nodeId, int index, float value) {
@@ -139,75 +154,101 @@ int EngineCore::readCapture(float* interleaved, int maxFrames) {
 // ---- Thread audio ----
 
 void EngineCore::publishGraphInfo() {
-    CompiledGraph* g = incoming_ ? incoming_ : active_;
+    CompiledGraph* g = parked_ ? parked_ : (incoming_ ? incoming_ : active_);
     latency_.store(g ? g->latencyFrames() : 0, std::memory_order_relaxed);
     tail_.store(g ? g->tailFrames() : 0, std::memory_order_relaxed);
 }
 
-void EngineCore::takePending() {
-    // Sumber: ditukar langsung; yang lama dikembalikan ke thread kontrol.
-    if (pendingSource_.load(std::memory_order_relaxed) != nullptr && (source_ == nullptr || sourceRetire_.canPush())) {
-        AudioSource* ns = pendingSource_.exchange(nullptr, std::memory_order_acq_rel);
-        if (ns != nullptr) {
-            if (source_ != nullptr) sourceRetire_.push(source_);
-            source_ = ns;
+// Graf terbaru yang menunggu mulai dipakai setelah crossfade sebelumnya selesai dan ada ruang pensiun.
+void EngineCore::adoptParked() {
+    if (parked_ == nullptr || incoming_ != nullptr) return;
+    if (active_ != nullptr && !graphRetire_.canPush()) return;
+    CompiledGraph* g = parked_;
+    parked_ = nullptr;
+    // Tanpa reset: compile() sudah mereset, dan parameter yang tiba selagi menunggu sudah diterapkan ke g.
+    if (active_ == nullptr && firstGraphImmediate_.load(std::memory_order_relaxed)) {
+        active_ = g;  // tanpa crossfade: graf pertama langsung aktif
+    } else {
+        incoming_ = g;
+        fadePos_ = 0;
+    }
+    publishGraphInfo();
+}
+
+bool EngineCore::applyMessage(const Msg& m, bool& changed) {
+    switch (m.kind) {
+        case kMsgGraph: {
+            auto* g = reinterpret_cast<CompiledGraph*>(static_cast<intptr_t>(m.a));
+            if (parked_ != nullptr) {  // graf yang menunggu digantikan; yang lama dikembalikan ke thread kontrol
+                if (!graphRetire_.canPush()) return false;
+                graphRetire_.push(parked_);
+            }
+            parked_ = g;
+            changed = true;
+            return true;
+        }
+        case kMsgSource: {
+            auto* s = reinterpret_cast<AudioSource*>(static_cast<intptr_t>(m.a));
+            if (source_ != nullptr) {
+                if (!sourceRetire_.canPush()) return false;
+                sourceRetire_.push(source_);
+            }
+            source_ = s;
             sourceEnded_ = false;
             drained_ = 0;
             finished_.store(false, std::memory_order_relaxed);
+            return true;
         }
-    }
-    // Graf: hanya bila tidak sedang crossfade dan ada tempat untuk mempensiunkan graf lama.
-    if (incoming_ == nullptr && pendingGraph_.load(std::memory_order_relaxed) != nullptr &&
-        (active_ == nullptr || graphRetire_.canPush())) {
-        CompiledGraph* g = pendingGraph_.exchange(nullptr, std::memory_order_acq_rel);
-        if (g != nullptr) {
-            g->reset();
-            if (active_ == nullptr && firstGraphImmediate_.load(std::memory_order_relaxed)) {
-                active_ = g;  // tanpa crossfade: graf pertama langsung aktif
-            } else {
-                incoming_ = g;
-                fadePos_ = 0;
+        case kMsgParam:
+            if (active_) active_->setParam(m.node, m.index, m.value);
+            if (incoming_) incoming_->setParam(m.node, m.index, m.value);
+            if (parked_) parked_->setParam(m.node, m.index, m.value);
+            changed = true;
+            return true;
+        case kMsgNodeBypass:
+            if (active_) active_->setNodeBypass(m.node, m.index != 0);
+            if (incoming_) incoming_->setNodeBypass(m.node, m.index != 0);
+            if (parked_) parked_->setNodeBypass(m.node, m.index != 0);
+            return true;
+        case kMsgGlobalBypass:
+            globalBypass_.setTarget(m.value > 0.5f ? 1.0f : 0.0f, kCrossfadeFrames);
+            return true;
+        case kMsgSeek:
+            if (source_) {
+                source_->seek(m.a);
+                sourceEnded_ = false;
+                drained_ = 0;
+                finished_.store(false, std::memory_order_relaxed);
             }
-            publishGraphInfo();
-        }
+            return true;
+        case kMsgSetLoop:
+            if (source_) source_->setLoop(m.a, m.b);
+            return true;
+        case kMsgClearLoop:
+            if (source_) source_->clearLoop();
+            return true;
+        default:
+            return true;
     }
 }
 
 void EngineCore::drainMessages() {
-    Msg m;
     bool changed = false;
-    while (msgs_.pop(m)) {
-        switch (m.kind) {
-            case kMsgParam:
-                if (active_) active_->setParam(m.node, m.index, m.value);
-                if (incoming_) incoming_->setParam(m.node, m.index, m.value);
-                changed = true;
-                break;
-            case kMsgNodeBypass:
-                if (active_) active_->setNodeBypass(m.node, m.index != 0);
-                if (incoming_) incoming_->setNodeBypass(m.node, m.index != 0);
-                break;
-            case kMsgGlobalBypass:
-                globalBypass_.setTarget(m.value > 0.5f ? 1.0f : 0.0f, kCrossfadeFrames);
-                break;
-            case kMsgSeek:
-                if (source_) {
-                    source_->seek(m.a);
-                    sourceEnded_ = false;
-                    drained_ = 0;
-                    finished_.store(false, std::memory_order_relaxed);
-                }
-                break;
-            case kMsgSetLoop:
-                if (source_) source_->setLoop(m.a, m.b);
-                break;
-            case kMsgClearLoop:
-                if (source_) source_->clearLoop();
-                break;
-            default:
-                break;
+    for (;;) {
+        Msg m;
+        if (haveHeld_) {
+            m = held_;
+        } else if (!msgs_.pop(m)) {
+            break;
         }
+        if (!applyMessage(m, changed)) {  // menunggu thread kontrol mengosongkan antrean pensiun
+            held_ = m;
+            haveHeld_ = true;
+            break;
+        }
+        haveHeld_ = false;
     }
+    adoptParked();
     if (changed) publishGraphInfo();
 }
 
@@ -228,7 +269,6 @@ void EngineCore::renderBlock(float* outL, float* outR, int frames) {
 }
 
 void EngineCore::processChunk(float* outL, float* outR, int n) {
-    takePending();
     drainMessages();
 
     if (!playing_.load(std::memory_order_relaxed)) {
@@ -275,11 +315,15 @@ void EngineCore::processChunk(float* outL, float* outR, int n) {
         }
         fadePos_ += n;
         if (fadePos_ >= kCrossfadeFrames) {
-            if (active_ != nullptr) graphRetire_.push(active_);
-            active_ = incoming_;
-            incoming_ = nullptr;
-            fadePos_ = 0;
-            publishGraphInfo();
+            if (active_ == nullptr || graphRetire_.canPush()) {
+                if (active_ != nullptr) graphRetire_.push(active_);
+                active_ = incoming_;
+                incoming_ = nullptr;
+                fadePos_ = 0;
+                publishGraphInfo();
+            } else {
+                fadePos_ = kCrossfadeFrames;  // bobot tetap 1; selesai setelah thread kontrol membersihkan pensiun
+            }
         }
     }
 
