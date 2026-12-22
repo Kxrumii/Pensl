@@ -37,6 +37,8 @@ std::map<int, Entry> builtins() {
     t[kChorus] = {chorusInfo(), makeChorus};
     t[kDoubler] = {doublerInfo(), makeDoubler};
     t[kReverb] = {reverbInfo(), makeReverb};
+    t[kPitch] = {pitchInfo(), makePitch};
+    t[kPitchHq] = {pitchHqInfo(), makePitchHq};
     return t;
 }
 

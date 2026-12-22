@@ -156,3 +156,8 @@ TEST(node_contract_chorus_doubler) {
 }
 
 TEST(node_contract_reverb) { checkContract(kReverb); }
+
+TEST(node_contract_pitch) {
+    checkContract(kPitch);
+    checkContract(kPitchHq);
+}

@@ -248,3 +248,83 @@ TEST(reverb_size_change_during_tail_does_not_click) {
     }
     CHECK(jump < 0.2f);
 }
+
+// Pitch (granular) dan Pitch HQ (Signalsmith): semitones, cents, mix
+namespace {
+
+// Frekuensi komponen terkuat di sekitar target (dicari ±10% dengan langkah 0,5 Hz).
+double strongestNear(const std::vector<float>& x, double target, size_t from, size_t to) {
+    double best = 0.0, bestHz = 0.0;
+    for (double hz = target * 0.9; hz <= target * 1.1; hz += 0.5) {
+        const double a = amplitudeAt(x, hz, from, to);
+        if (a > best) {
+            best = a;
+            bestHz = hz;
+        }
+    }
+    return bestHz;
+}
+
+// Korelasi out[i] dengan in[i - delay] di rentang [from, out.size()).
+double alignedCorrelation(const std::vector<float>& in, const std::vector<float>& out, size_t delay, size_t from) {
+    double xy = 0, xx = 0, yy = 0;
+    for (size_t i = from; i < out.size(); ++i) {
+        const double x = in[i - delay], y = out[i];
+        xy += x * y;
+        xx += x * x;
+        yy += y * y;
+    }
+    return xy / std::sqrt(xx * yy + 1e-30);
+}
+
+}  // namespace
+
+TEST(pitch_shifts_sine_to_target) {
+    for (const int type : {kPitch, kPitchHq}) {
+        for (const float semitones : {12.0f, -12.0f, 7.0f}) {
+            const Buf out = run(type, {semitones, 0.0f, 1.0f}, sine(96000, 440.0, 0.5f));
+            const double target = 440.0 * std::pow(2.0, semitones / 12.0);
+            // Spektrum granular berupa garis-garis selebar 1/butir, jadi puncaknya boleh meleset lebih jauh.
+            const double tolerance = type == kPitch ? 0.02 : 0.01;
+            CHECK_NEAR(strongestNear(out.l, target, 48000, 96000), target, tolerance * target);
+            CHECK(rms(out.l, 48000, 96000) > 0.15);
+        }
+    }
+}
+
+TEST(pitch_latency_is_reported) {
+    CHECK(make(kPitch, {})->latencyFrames() == 0);
+    const int latency = make(kPitchHq, {})->latencyFrames();
+    CHECK(latency > 2000);
+    CHECK(latency < 12000);
+}
+
+TEST(pitch_hq_unison_is_delayed_input) {
+    const Buf in = noise(48000, 0.3f);
+    auto node = make(kPitchHq, {0.0f, 0.0f, 1.0f});
+    const size_t latency = static_cast<size_t>(node->latencyFrames());
+    const Buf out = run(*node, in);
+    CHECK(alignedCorrelation(in.l, out.l, latency, 24000) > 0.95);
+}
+
+TEST(pitch_hq_half_mix_does_not_comb) {
+    const Buf in = noise(48000, 0.3f);
+    auto node = make(kPitchHq, {0.0f, 0.0f, 0.5f});
+    const size_t latency = static_cast<size_t>(node->latencyFrames());
+    const Buf out = run(*node, in);
+    CHECK(alignedCorrelation(in.l, out.l, latency, 24000) > 0.95);
+    CHECK_NEAR(rms(out.l, 24000, 48000), rms(in.l, 24000, 48000), 0.1 * rms(in.l, 24000, 48000));
+}
+
+TEST(pitch_change_while_running_stays_bounded) {
+    for (const int type : {kPitch, kPitchHq}) {
+        auto node = make(type, {0.0f, 0.0f, 1.0f});
+        const Buf in = sine(48000, 220.0, 0.3f);
+        run(*node, in);
+        node->setParam(0, 7.0f);
+        const Buf out = run(*node, in);
+        float jump = 0.0f;
+        for (size_t i = 1; i < out.size(); ++i) jump = std::fmax(jump, std::fabs(out.l[i] - out.l[i - 1]));
+        CHECK(jump < 0.1f);
+    }
+}

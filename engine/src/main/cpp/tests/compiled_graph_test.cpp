@@ -9,6 +9,7 @@
 #include "../graph/compiled_graph.h"
 #include "../graph/graph_desc.h"
 #include "../graph/node_registry.h"
+#include "../graph/node_types.h"
 #include "test_harness.h"
 
 using namespace engine;
@@ -297,6 +298,23 @@ TEST(bypass_keeps_latency_alignment) {
     CHECK_NEAR(out.l[250], 0.5f, 1e-6);
     CHECK_NEAR(out.l[0], 0.0f, 1e-6);
     CHECK_NEAR(out.l[10], 0.0f, 1e-6);
+}
+
+TEST(bypass_pitch_hq_keeps_latency_alignment) {
+    GraphDesc d;
+    d.nodes = {mk(0, kSource), mk(1, kPitchHq, {7.0f}, true), mk(2, kOutput)};
+    d.edges = {{0, 1, 0}, {1, 2, 0}};
+    auto g = compileOk(d);
+    const size_t latency = static_cast<size_t>(g->latencyFrames());
+    CHECK(latency > 2000);
+    CHECK(g->tailFrames() >= 0);
+    Stereo in(latency + 4800);
+    in.l[0] = in.r[0] = 1.0f;
+    in.l[10] = in.r[10] = 0.5f;
+    Stereo out = run(*g, in, 200);
+    CHECK_NEAR(out.l[latency], 1.0f, 1e-6);
+    CHECK_NEAR(out.l[latency + 10], 0.5f, 1e-6);
+    CHECK_NEAR(out.l[0], 0.0f, 1e-6);
 }
 
 TEST(graph_is_block_size_invariant) {

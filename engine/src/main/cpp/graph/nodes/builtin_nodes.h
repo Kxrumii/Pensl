@@ -24,6 +24,8 @@ const NodeInfo& filterInfo();
 const NodeInfo& chorusInfo();
 const NodeInfo& doublerInfo();
 const NodeInfo& reverbInfo();
+const NodeInfo& pitchInfo();
+const NodeInfo& pitchHqInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -41,5 +43,7 @@ std::unique_ptr<Node> makeFilter();
 std::unique_ptr<Node> makeChorus();
 std::unique_ptr<Node> makeDoubler();
 std::unique_ptr<Node> makeReverb();
+std::unique_ptr<Node> makePitch();
+std::unique_ptr<Node> makePitchHq();
 
 }  // namespace engine

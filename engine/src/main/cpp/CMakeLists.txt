@@ -18,6 +18,8 @@ set(ENGINE_CORE_SOURCES
     graph/graph_desc.cpp
     dsp/biquad.cpp
     dsp/fdn_reverb.cpp
+    dsp/granular_pitch.cpp
+    dsp/stretch_pitch.cpp
     analysis/analyzer.cpp
     graph/node_registry.cpp
     graph/nodes/gain.cpp
@@ -36,11 +38,16 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/chorus.cpp
     graph/nodes/doubler.cpp
     graph/nodes/reverb.cpp
+    graph/nodes/pitch.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp
 )
 add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
+# Signalsmith Stretch dan Linear (header-only, MIT); hanya dipakai dsp/stretch_pitch.cpp.
+target_include_directories(engine_core SYSTEM PRIVATE
+    third_party/signalsmith-stretch
+    third_party/signalsmith-linear/include)
 target_include_directories(engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # Offset berkas 64-bit juga di ABI 32-bit (pread/fstat pada cache PCM > 2 GiB).
 target_compile_definitions(engine_core PUBLIC _FILE_OFFSET_BITS=64)
