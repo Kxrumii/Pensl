@@ -40,6 +40,9 @@ internal object NativeEngine {
     /** Jumlah parameter tipe node di mesin native, atau -1 bila tipe tidak dikenal. */
     @JvmStatic external fun paramCount(type: Int): Int
 
+    /** `[default0, min0, max0, default1, ...]` tiap parameter tipe node, atau `null` bila tipe tidak dikenal. */
+    @JvmStatic external fun paramInfo(type: Int): FloatArray?
+
     // ---- Kait uji (hanya dipakai androidTest) ----
     @JvmStatic external fun debugForceReopen(handle: Long)
 

@@ -1,6 +1,10 @@
 package id.voca.engine
 
 import id.voca.dsp.BiquadFilter
+import id.voca.dsp.EqBandConfig
+import id.voca.dsp.EqBandType
+import id.voca.dsp.HighPassFilter
+import id.voca.dsp.ParametricEq3Band
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -35,6 +39,22 @@ class GoldenVectorsTest {
     }
 
     @Test
+    fun committed_hpf_output_matches_dsp() = checkCommitted("hpf_out") {
+        HighPassFilter(SAMPLE_RATE, 85.0).process(speechIn())
+    }
+
+    @Test
+    fun committed_eq3_output_matches_dsp() = checkCommitted("eq3_out") {
+        // PODCAST_WARM
+        ParametricEq3Band(
+            SAMPLE_RATE,
+            EqBandConfig(EqBandType.LOW_SHELF, 160.0, 3.0),
+            EqBandConfig(EqBandType.PEAKING, 400.0, -2.5, 1.4),
+            EqBandConfig(EqBandType.HIGH_SHELF, 5_500.0, 1.5),
+        ).process(speechIn())
+    }
+
+    @Test
     fun committed_coefficients_match_biquad_filter() {
         val lines = coefficientLines()
         val file = goldenFile("coeffs.txt")
@@ -42,6 +62,19 @@ class GoldenVectorsTest {
         assertTrue("coeffs.txt belum ada. Jalankan dengan UPDATE_GOLDEN=1: ${file.path}", file.exists())
         val committed = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
         assertEquals(lines.filter { !it.startsWith("#") }, committed)
+    }
+
+    /** Bandingkan `<name>.f32` yang di-commit dengan keluaran `:dsp` baru; `UPDATE_GOLDEN=1` menimpanya. */
+    private fun checkCommitted(name: String, generate: () -> FloatArray) {
+        val expected = generate()
+        val file = goldenFile("$name.f32")
+        if (updating()) writeFloats(file, expected)
+        assertTrue("$name.f32 belum ada. Jalankan dengan UPDATE_GOLDEN=1: ${file.path}", file.exists())
+        val actual = readFloats(file)
+        assertEquals("jumlah sampel $name.f32", expected.size, actual.size)
+        for (i in expected.indices) {
+            assertEquals("$name sampel $i", expected[i].toDouble(), actual[i].toDouble(), 1e-7)
+        }
     }
 
     companion object {

@@ -14,12 +14,16 @@ class NodeTypeTest {
         assertEquals(11, NodeType.PAN.id)
         assertEquals(12, NodeType.MIX.id)
         assertEquals(13, NodeType.DELAY.id)
+        assertEquals(14, NodeType.HPF.id)
+        assertEquals(15, NodeType.EQ3.id)
         assertEquals(0, NodeType.SOURCE.maxInputs)
         assertEquals(1, NodeType.OUTPUT.maxInputs)
         assertEquals(1, NodeType.GAIN.maxInputs)
         assertEquals(1, NodeType.PAN.maxInputs)
         assertEquals(4, NodeType.MIX.maxInputs)
         assertEquals(1, NodeType.DELAY.maxInputs)
+        assertEquals(1, NodeType.HPF.maxInputs)
+        assertEquals(1, NodeType.EQ3.maxInputs)
     }
 
     @Test
@@ -45,6 +49,19 @@ class NodeTypeTest {
                 listOf("mix", 0.3f, 0f, 1f),
             ),
             table(NodeType.DELAY),
+        )
+        assertEquals(listOf(listOf("cutoffHz", 85f, 20f, 400f)), table(NodeType.HPF))
+        assertEquals(
+            listOf(
+                listOf("lowFreq", 150f, 40f, 1000f),
+                listOf("lowGainDb", 0f, -18f, 18f),
+                listOf("midFreq", 320f, 100f, 8000f),
+                listOf("midGainDb", 0f, -18f, 18f),
+                listOf("midQ", 1.2f, 0.2f, 8f),
+                listOf("highFreq", 6000f, 1000f, 16000f),
+                listOf("highGainDb", 0f, -18f, 18f),
+            ),
+            table(NodeType.EQ3),
         )
     }
 

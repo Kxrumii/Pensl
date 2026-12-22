@@ -9,6 +9,8 @@ import java.nio.ByteOrder
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -114,12 +116,21 @@ class EngineDeviceTest {
     }
 
     @Test
-    fun nativeParamCountMatchesKotlin() {
+    fun nativeParamTablesMatchKotlin() {
         for (t in NodeType.entries) {
             if (t == NodeType.SOURCE || t == NodeType.OUTPUT) continue
             assertEquals("jumlah parameter ${t.name}", t.params.size, NativeEngine.paramCount(t.id))
+            val info = NativeEngine.paramInfo(t.id)
+            assertNotNull("paramInfo ${t.name}", info)
+            assertEquals("panjang paramInfo ${t.name}", t.params.size * 3, info!!.size)
+            t.params.forEachIndexed { i, def ->
+                assertEquals("${t.name}.${def.name} default", def.default, info[i * 3], 0f)
+                assertEquals("${t.name}.${def.name} min", def.min, info[i * 3 + 1], 0f)
+                assertEquals("${t.name}.${def.name} max", def.max, info[i * 3 + 2], 0f)
+            }
         }
         assertEquals(-1, NativeEngine.paramCount(9999))
+        assertNull(NativeEngine.paramInfo(9999))
     }
 
     @Test

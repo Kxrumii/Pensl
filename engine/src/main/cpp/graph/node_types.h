@@ -12,6 +12,8 @@ enum NodeType : int32_t {
     kPan = 11,
     kMix = 12,
     kDelay = 13,
+    kHpf = 14,
+    kEq3 = 15,
 };
 
 }  // namespace engine

@@ -22,6 +22,8 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/pan.cpp
     graph/nodes/mix.cpp
     graph/nodes/delay.cpp
+    graph/nodes/hpf.cpp
+    graph/nodes/eq3.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

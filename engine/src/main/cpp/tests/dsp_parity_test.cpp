@@ -1,0 +1,290 @@
+// Tes node DSP hasil port dari :dsp (paritas terhadap vektor emas dan perilaku real-time). Vektor emas dibuat
+// GoldenVectorsTest dari implementasi Kotlin v1; lihat tests/golden/. Task berikutnya menambah node di berkas ini.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <vector>
+
+#include "../core/constants.h"
+#include "../core/denormal.h"
+#include "../graph/node.h"
+#include "../graph/node_registry.h"
+#include "../graph/node_types.h"
+#include "golden_test_util.h"
+#include "test_harness.h"
+
+using namespace engine;
+
+namespace {
+
+// Toleransi paritas mutlak terhadap vektor emas: 10x selisih terukur (HPF 6,0e-8, EQ3 1,2e-7), batas atas rencana 1e-4.
+constexpr float kHpfTol = 1e-6f;
+constexpr float kEq3Tol = 2e-6f;
+
+struct Stereo {
+    std::vector<float> l, r;
+    explicit Stereo(size_t n = 0) : l(n, 0.0f), r(n, 0.0f) {}
+};
+
+Stereo dualMono(const std::vector<float>& m) {
+    Stereo s(m.size());
+    s.l = m;
+    s.r = m;
+    return s;
+}
+
+std::unique_ptr<Node> makeNode(int type) {
+    auto n = createNode(type);
+    n->prepare();
+    n->reset();
+    return n;
+}
+
+// Proses satu masukan dalam potongan `block` frame. `perBlock` (opsional) dipanggil sebelum tiap blok.
+template <typename F>
+Stereo runBlocks(Node& node, const Stereo& in, int block, F perBlock) {
+    Stereo out(in.l.size());
+    int idx = 0;
+    for (size_t pos = 0; pos < in.l.size(); pos += block, ++idx) {
+        const int n = static_cast<int>(std::min<size_t>(block, in.l.size() - pos));
+        perBlock(idx);
+        StereoIn si{in.l.data() + pos, in.r.data() + pos};
+        StereoOut so{out.l.data() + pos, out.r.data() + pos};
+        node.process(&si, 1, so, n);
+    }
+    return out;
+}
+
+Stereo run(Node& node, const Stereo& in, int block) {
+    return runBlocks(node, in, block, [](int) {});
+}
+
+bool allFinite(const Stereo& s) {
+    for (size_t i = 0; i < s.l.size(); ++i)
+        if (!std::isfinite(s.l[i]) || !std::isfinite(s.r[i])) return false;
+    return true;
+}
+
+bool bitEqual(const std::vector<float>& a, const std::vector<float>& b) {
+    return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
+}
+
+// Selisih terbesar antara dua kanal keluaran dan vektor emas; dicetak supaya toleransi bisa diukur.
+float diffToGolden(const Stereo& out, const char* name) {
+    const std::vector<float> g = golden::loadGolden(name);
+    const float d = std::max(golden::maxAbsDiff(out.l, g), golden::maxAbsDiff(out.r, g));
+    std::printf("    selisih maksimum vs %s: %.3e\n", name, static_cast<double>(d));
+    return d;
+}
+
+Stereo noise(size_t n, uint32_t seed, float amp = 0.5f) {
+    Stereo s(n);
+    uint32_t x = seed;
+    auto next = [&]() {
+        x = x * 1664525u + 1013904223u;
+        return (static_cast<float>(x >> 8) / 8388608.0f - 1.0f) * amp;
+    };
+    for (size_t i = 0; i < n; ++i) {
+        s.l[i] = next();
+        s.r[i] = next();
+    }
+    return s;
+}
+
+Stereo sine(size_t n, double hz, double amp) {
+    Stereo s(n);
+    for (size_t i = 0; i < n; ++i)
+        s.l[i] = s.r[i] = static_cast<float>(amp * std::sin(2.0 * 3.14159265358979323846 * hz * static_cast<double>(i) / kSampleRate));
+    return s;
+}
+
+// Setiap parameter diberi nilai ekstrem (NaN, tak hingga, 0, sangat besar) di tengah pemrosesan: keluaran harus finite.
+void checkExtremeParamsFinite(int type) {
+    const NodeInfo* info = nodeInfo(type);
+    CHECK(info != nullptr);
+    if (info == nullptr) return;
+    const float inf = std::numeric_limits<float>::infinity();
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float values[] = {nan, inf, -inf, 0.0f, 1e30f, -1e30f, 1e-30f};
+    for (int p = 0; p < info->paramCount; ++p) {
+        for (float v : values) {
+            auto node = makeNode(type);
+            const Stereo in = noise(4096, 7u + static_cast<uint32_t>(p), 0.7f);
+            const Stereo out = runBlocks(*node, in, 512, [&](int blk) {
+                if (blk == 2) node->setParam(p, v);
+            });
+            CHECK(allFinite(out));
+            // Tanpa ramp juga aman: reset memasang target langsung.
+            node->setParam(p, v);
+            node->reset();
+            CHECK(allFinite(run(*node, in, 300)));
+        }
+    }
+}
+
+}  // namespace
+
+TEST(registry_has_new_types) {
+    const NodeInfo* hpf = nodeInfo(kHpf);
+    const NodeInfo* eq3 = nodeInfo(kEq3);
+    CHECK(hpf != nullptr);
+    CHECK(eq3 != nullptr);
+    if (hpf) {
+        CHECK_EQ(hpf->paramCount, 1);
+        CHECK_EQ(hpf->maxInputs, 1);
+        CHECK_NEAR(hpf->defaults[0], 85.0, 0.0);
+        CHECK_NEAR(hpf->mins[0], 20.0, 0.0);
+        CHECK_NEAR(hpf->maxs[0], 400.0, 0.0);
+    }
+    if (eq3) {
+        CHECK_EQ(eq3->paramCount, 7);
+        CHECK_EQ(eq3->maxInputs, 1);
+        const float d[] = {150, 0, 320, 0, 1.2f, 6000, 0};
+        const float lo[] = {40, -18, 100, -18, 0.2f, 1000, -18};
+        const float hi[] = {1000, 18, 8000, 18, 8, 16000, 18};
+        for (int i = 0; i < 7 && eq3->paramCount == 7; ++i) {
+            CHECK_NEAR(eq3->defaults[i], d[i], 0.0);
+            CHECK_NEAR(eq3->mins[i], lo[i], 0.0);
+            CHECK_NEAR(eq3->maxs[i], hi[i], 0.0);
+        }
+    }
+    CHECK(createNode(kHpf) != nullptr);
+    CHECK(createNode(kEq3) != nullptr);
+}
+
+TEST(hpf_matches_golden) {
+    const Stereo in = dualMono(golden::loadGolden("speech_in"));
+    for (int block : {128, 1000}) {
+        auto n = makeNode(kHpf);  // bawaan 85 Hz
+        const Stereo out = run(*n, in, block);
+        CHECK(allFinite(out));
+        CHECK(diffToGolden(out, "hpf_out") <= kHpfTol);
+    }
+}
+
+TEST(eq3_matches_golden) {
+    const Stereo in = dualMono(golden::loadGolden("speech_in"));
+    for (int block : {128, 1000}) {
+        auto n = makeNode(kEq3);
+        // PODCAST_WARM: low shelf 160 Hz +3 dB, peaking 400 Hz -2,5 dB Q 1,4, high shelf 5500 Hz +1,5 dB.
+        const float p[] = {160.0f, 3.0f, 400.0f, -2.5f, 1.4f, 5500.0f, 1.5f};
+        for (int i = 0; i < 7; ++i) n->setParam(i, p[i]);
+        n->reset();  // target langsung, tanpa ramp
+        const Stereo out = run(*n, in, block);
+        CHECK(allFinite(out));
+        CHECK(diffToGolden(out, "eq3_out") <= kEq3Tol);
+    }
+}
+
+TEST(hpf_block_size_independent) {
+    const Stereo in = noise(20000, 3);
+    // Tanpa perubahan parameter.
+    {
+        auto a = makeNode(kHpf);
+        auto b = makeNode(kHpf);
+        const Stereo oa = run(*a, in, 64);
+        const Stereo ob = run(*b, in, 1024);
+        CHECK(bitEqual(oa.l, ob.l));
+        CHECK(bitEqual(oa.r, ob.r));
+    }
+    // Parameter berubah di sampel 8192 (batas blok pada kedua ukuran), jadi jalur ramp (koefisien dihitung ulang
+    // tiap 32 sampel) ikut diuji: hasilnya tetap tidak bergantung pada ukuran blok.
+    {
+        auto a = makeNode(kHpf);
+        auto b = makeNode(kHpf);
+        const Stereo oa = runBlocks(*a, in, 64, [&](int blk) { if (blk * 64 == 8192) a->setParam(0, 300.0f); });
+        const Stereo ob = runBlocks(*b, in, 1024, [&](int blk) { if (blk * 1024 == 8192) b->setParam(0, 300.0f); });
+        CHECK(bitEqual(oa.l, ob.l));
+        CHECK(bitEqual(oa.r, ob.r));
+    }
+}
+
+TEST(eq3_block_size_independent) {
+    const Stereo in = noise(20000, 4);
+    auto a = makeNode(kEq3);
+    auto b = makeNode(kEq3);
+    auto setup = [](Node& n) {
+        n.setParam(1, 6.0f);
+        n.setParam(3, -4.0f);
+    };
+    const Stereo oa = runBlocks(*a, in, 64, [&](int blk) { if (blk * 64 == 8192) setup(*a); });
+    const Stereo ob = runBlocks(*b, in, 1024, [&](int blk) { if (blk * 1024 == 8192) setup(*b); });
+    CHECK(bitEqual(oa.l, ob.l));
+    CHECK(bitEqual(oa.r, ob.r));
+}
+
+TEST(hpf_param_sweep_is_finite_and_continuous) {
+    // Review Focus 4: cutoff digeser tiap blok tanpa NaN dan tanpa lonjakan sampel ke sampel.
+    const int block = 128;
+    const int blocks = 200;
+    const Stereo in = sine(static_cast<size_t>(block) * blocks, 150.0, 0.5);
+    auto n = makeNode(kHpf);
+    const Stereo out = runBlocks(*n, in, block, [&](int blk) {
+        n->setParam(0, 20.0f + 380.0f * static_cast<float>(blk) / (blocks - 1));
+    });
+    CHECK(allFinite(out));
+    float maxStep = 0.0f;
+    for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
+    std::printf("    lonjakan terbesar HPF: %.4f\n", static_cast<double>(maxStep));
+    CHECK(maxStep <= 0.05f);
+}
+
+TEST(eq3_param_sweep_is_finite_and_continuous) {
+    const int block = 128;
+    const int blocks = 200;
+    const Stereo in = sine(static_cast<size_t>(block) * blocks, 150.0, 0.5);
+    auto n = makeNode(kEq3);
+    const Stereo out = runBlocks(*n, in, block, [&](int blk) {
+        const float t = static_cast<float>(blk) / (blocks - 1);
+        n->setParam(1, 6.0f * t);             // lowGainDb 0 -> 6
+        n->setParam(2, 200.0f + 1800.0f * t); // midFreq 200 -> 2000
+        n->setParam(3, -6.0f + 12.0f * t);    // midGainDb -6 -> 6
+    });
+    CHECK(allFinite(out));
+    float maxStep = 0.0f;
+    for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
+    std::printf("    lonjakan terbesar EQ3: %.4f\n", static_cast<double>(maxStep));
+    CHECK(maxStep <= 0.05f);
+}
+
+TEST(hpf_eq3_nan_and_extreme_params) {
+    checkExtremeParamsFinite(kHpf);
+    checkExtremeParamsFinite(kEq3);
+}
+
+TEST(hpf_eq3_silence_and_short_inputs) {
+    // Review Focus 2: senyap, 0 sampai beberapa frame; keluaran sepanjang masukan dan tanpa denormal.
+    for (int type : {kHpf, kEq3}) {
+        for (size_t frames : {static_cast<size_t>(1), static_cast<size_t>(5), static_cast<size_t>(100)}) {
+            auto n = makeNode(type);
+            const Stereo out = run(*n, noise(frames, 11), 64);
+            CHECK_EQ(out.l.size(), frames);
+            CHECK(allFinite(out));
+        }
+        auto n = makeNode(type);
+        const Stereo out = run(*n, Stereo(48000), 480);
+        for (size_t i = 0; i < out.l.size(); ++i) {
+            CHECK(std::fpclassify(out.l[i]) != FP_SUBNORMAL);
+            CHECK(out.l[i] == 0.0f && out.r[i] == 0.0f);
+        }
+    }
+}
+
+TEST(hpf_removes_dc_and_passes_high) {
+    auto n = makeNode(kHpf);
+    Stereo dc(48000);
+    std::fill(dc.l.begin(), dc.l.end(), 0.5f);
+    dc.r = dc.l;
+    const Stereo out = run(*n, dc, 480);
+    CHECK(std::fabs(out.l.back()) < 1e-3f);  // DC hilang setelah 1 detik
+    auto m = makeNode(kHpf);
+    const Stereo hi = sine(48000, 2000.0, 0.5);
+    const Stereo ho = run(*m, hi, 480);
+    float peak = 0.0f;
+    for (size_t i = 24000; i < ho.l.size(); ++i) peak = std::max(peak, std::fabs(ho.l[i]));
+    CHECK_NEAR(peak, 0.5, 0.01);  // 2 kHz lolos
+}

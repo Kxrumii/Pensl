@@ -25,6 +25,20 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int)
             ParamDef("mix", 0.3f, 0f, 1f),
         ),
         1,
+    ),
+    HPF(14, listOf(ParamDef("cutoffHz", 85f, 20f, 400f)), 1),
+    EQ3(
+        15,
+        listOf(
+            ParamDef("lowFreq", 150f, 40f, 1000f),
+            ParamDef("lowGainDb", 0f, -18f, 18f),
+            ParamDef("midFreq", 320f, 100f, 8000f),
+            ParamDef("midGainDb", 0f, -18f, 18f),
+            ParamDef("midQ", 1.2f, 0.2f, 8f),
+            ParamDef("highFreq", 6000f, 1000f, 16000f),
+            ParamDef("highGainDb", 0f, -18f, 18f),
+        ),
+        1,
     );
 
     /** Salinan baru nilai bawaan parameter, aman diubah pemanggil. */

@@ -1,4 +1,4 @@
-// Node bawaan Tahap 1: Gain, Pan, Mix, Delay. Info parameter dipakai registry dan node itu sendiri.
+// Node bawaan: Gain, Pan, Mix, Delay (Tahap 1) dan HPF, EQ3 (Tahap 2). Info parameter dipakai registry dan node itu sendiri.
 #pragma once
 
 #include <memory>
@@ -12,10 +12,14 @@ const NodeInfo& gainInfo();
 const NodeInfo& panInfo();
 const NodeInfo& mixInfo();
 const NodeInfo& delayInfo();
+const NodeInfo& hpfInfo();
+const NodeInfo& eq3Info();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
 std::unique_ptr<Node> makeMix();
 std::unique_ptr<Node> makeDelay();
+std::unique_ptr<Node> makeHpf();
+std::unique_ptr<Node> makeEq3();
 
 }  // namespace engine

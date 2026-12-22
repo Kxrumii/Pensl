@@ -318,6 +318,28 @@ JNIEXPORT jint JNICALL Java_id_voca_engine_NativeEngine_paramCount(JNIEnv*, jcla
     }
 }
 
+// [default0, min0, max0, default1, min1, max1, ...] atau null bila tipe tidak dikenal. Sumber kebenaran tabel
+// parameter adalah NodeInfo; tes perangkat membandingkannya dengan NodeType di Kotlin.
+JNIEXPORT jfloatArray JNICALL Java_id_voca_engine_NativeEngine_paramInfo(JNIEnv* env, jclass, jint type) {
+    try {
+        const NodeInfo* info = nodeInfo(type);
+        if (info == nullptr) return nullptr;
+        std::vector<float> flat;
+        flat.reserve(static_cast<size_t>(info->paramCount) * 3);
+        for (int i = 0; i < info->paramCount; ++i) {
+            flat.push_back(info->defaults[static_cast<size_t>(i)]);
+            flat.push_back(info->mins[static_cast<size_t>(i)]);
+            flat.push_back(info->maxs[static_cast<size_t>(i)]);
+        }
+        jfloatArray out = env->NewFloatArray(static_cast<jsize>(flat.size()));
+        if (out == nullptr) return nullptr;
+        if (!flat.empty()) env->SetFloatArrayRegion(out, 0, static_cast<jsize>(flat.size()), flat.data());
+        return out;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
 JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_debugHoldReopen(JNIEnv*, jclass, jlong h, jint ms) {
     try {
         if (h != 0) eng(h)->output.debugHoldReopen(ms);

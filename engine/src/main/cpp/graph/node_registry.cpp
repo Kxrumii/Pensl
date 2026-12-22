@@ -25,6 +25,8 @@ std::map<int, Entry> builtins() {
     t[kPan] = {panInfo(), makePan};
     t[kMix] = {mixInfo(), makeMix};
     t[kDelay] = {delayInfo(), makeDelay};
+    t[kHpf] = {hpfInfo(), makeHpf};
+    t[kEq3] = {eq3Info(), makeEq3};
     return t;
 }
 
