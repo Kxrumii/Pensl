@@ -1,0 +1,17 @@
+// Identitas tipe node. Nilai angka dipakai lintas JNI dan format graf tersimpan, jadi tidak boleh diubah.
+#pragma once
+
+#include <cstdint>
+
+namespace engine {
+
+enum NodeType : int32_t {
+    kSource = 0,
+    kOutput = 1,
+    kGain = 10,
+    kPan = 11,
+    kMix = 12,
+    kDelay = 13,
+};
+
+}  // namespace engine

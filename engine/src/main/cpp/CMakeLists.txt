@@ -13,7 +13,12 @@ set(ENGINE_SANITIZE "" CACHE STRING "Sanitizer untuk tes host: address,undefined
 
 # Inti platform-netral. Daftar sumber bertambah di tiap task.
 set(ENGINE_CORE_SOURCES
-    core/placeholder.cpp
+    graph/graph_desc.cpp
+    graph/node_registry.cpp
+    graph/nodes/gain.cpp
+    graph/nodes/pan.cpp
+    graph/nodes/mix.cpp
+    graph/nodes/delay.cpp
 )
 add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
 target_include_directories(engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
