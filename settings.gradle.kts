@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "VOCA"
 include(":app")
 include(":dsp")
+include(":spike")  // spike audio real-time V2, sekali pakai
