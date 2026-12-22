@@ -31,6 +31,9 @@ std::map<int, Entry> builtins() {
     t[kDeEsser] = {deEsserInfo(), makeDeEsser};
     t[kCompressor] = {compressorInfo(), makeCompressor};
     t[kLimiter] = {limiterInfo(), makeLimiter};
+    t[kSaturation] = {saturationInfo(), makeSaturation};
+    t[kTremolo] = {tremoloInfo(), makeTremolo};
+    t[kFilter] = {filterInfo(), makeFilter};
     return t;
 }
 

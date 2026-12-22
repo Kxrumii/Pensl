@@ -29,6 +29,9 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/deesser.cpp
     graph/nodes/compressor.cpp
     graph/nodes/limiter.cpp
+    graph/nodes/saturation.cpp
+    graph/nodes/tremolo.cpp
+    graph/nodes/filter.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

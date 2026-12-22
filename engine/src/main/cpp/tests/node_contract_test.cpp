@@ -103,6 +103,15 @@ void checkContract(int type) {
             auto node = makeWith(type, params);
             check(same(run(*node, in, block), expected), "hasil bergantung pada ukuran blok");
         }
+        // Pemrosesan di tempat (out == masukan pertama) harus sama dengan buffer terpisah.
+        auto inPlace = makeWith(type, params);
+        Buf work = in;
+        for (size_t pos = 0; pos < work.l.size(); pos += kMaxBlock) {
+            const int n = static_cast<int>(std::min<size_t>(kMaxBlock, work.l.size() - pos));
+            const StereoIn si{work.l.data() + pos, work.r.data() + pos};
+            inPlace->process(&si, 1, StereoOut{work.l.data() + pos, work.r.data() + pos}, n);
+        }
+        check(same(work, expected), "pemrosesan di tempat memberi hasil berbeda");
         reference->reset();
         check(same(run(*reference, in, kMaxBlock), expected), "hasil setelah reset berbeda");
     }
@@ -136,4 +145,8 @@ void checkContract(int type) {
 
 TEST(node_contract_tahap1) {
     for (const int type : {kGain, kPan, kMix, kDelay}) checkContract(type);
+}
+
+TEST(node_contract_saturation_tremolo_filter) {
+    for (const int type : {kSaturation, kTremolo, kFilter}) checkContract(type);
 }

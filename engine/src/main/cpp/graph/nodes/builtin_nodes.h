@@ -18,6 +18,9 @@ const NodeInfo& expanderInfo();
 const NodeInfo& deEsserInfo();
 const NodeInfo& compressorInfo();
 const NodeInfo& limiterInfo();
+const NodeInfo& saturationInfo();
+const NodeInfo& tremoloInfo();
+const NodeInfo& filterInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -29,5 +32,8 @@ std::unique_ptr<Node> makeExpander();
 std::unique_ptr<Node> makeDeEsser();
 std::unique_ptr<Node> makeCompressor();
 std::unique_ptr<Node> makeLimiter();
+std::unique_ptr<Node> makeSaturation();
+std::unique_ptr<Node> makeTremolo();
+std::unique_ptr<Node> makeFilter();
 
 }  // namespace engine

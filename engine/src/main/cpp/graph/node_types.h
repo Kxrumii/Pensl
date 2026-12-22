@@ -18,6 +18,9 @@ enum NodeType : int32_t {
     kDeEsser = 17,
     kCompressor = 18,
     kLimiter = 19,
+    kSaturation = 20,
+    kTremolo = 21,
+    kFilter = 22,
 };
 
 }  // namespace engine
