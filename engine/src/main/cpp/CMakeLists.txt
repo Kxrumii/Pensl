@@ -1,0 +1,42 @@
+cmake_minimum_required(VERSION 3.22)
+project(voca_engine LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# Build debug tetap -O3: tes real-time dan paritas harus mewakili kode rilis.
+set(CMAKE_CXX_FLAGS_DEBUG "-O3")
+
+option(ENGINE_BUILD_TESTS "Bangun tes host (tanpa Android)" OFF)
+set(ENGINE_SANITIZE "" CACHE STRING "Sanitizer untuk tes host: address,undefined atau thread")
+
+# Inti platform-netral. Daftar sumber bertambah di tiap task.
+set(ENGINE_CORE_SOURCES
+    core/placeholder.cpp
+)
+add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
+target_include_directories(engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# Determinisme: tanpa fused multiply-add liar dan tanpa -ffast-math, supaya hasil tidak bergantung
+# pada ukuran blok atau jalur vektor vs skalar.
+target_compile_options(engine_core PUBLIC -O3 -Wall -Wextra -ffp-contract=off)
+
+if(ANDROID)
+    find_package(oboe REQUIRED CONFIG)
+    add_library(engine SHARED jni/engine_jni.cpp)
+    target_link_libraries(engine PRIVATE engine_core oboe::oboe log)
+endif()
+
+if(ENGINE_BUILD_TESTS AND NOT ANDROID)
+    enable_testing()
+    file(GLOB ENGINE_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
+    add_executable(engine_tests ${ENGINE_TEST_SOURCES})
+    target_link_libraries(engine_tests PRIVATE engine_core)
+    find_package(Threads REQUIRED)
+    target_link_libraries(engine_tests PRIVATE Threads::Threads)
+    if(ENGINE_SANITIZE)
+        target_compile_options(engine_core PUBLIC -fsanitize=${ENGINE_SANITIZE} -fno-omit-frame-pointer)
+        target_link_options(engine_tests PRIVATE -fsanitize=${ENGINE_SANITIZE})
+    endif()
+    add_test(NAME engine_tests COMMAND engine_tests)
+endif()

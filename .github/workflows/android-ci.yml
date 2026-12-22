@@ -44,8 +44,14 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Tes native :engine (host, ASan dan UBSan)
+        run: |
+          cmake -S engine/src/main/cpp -B build/engine-host -DENGINE_BUILD_TESTS=ON -DENGINE_SANITIZE=address,undefined
+          cmake --build build/engine-host
+          ctest --test-dir build/engine-host --output-on-failure
+
       - name: Run Unit Tests
-        run: ./gradlew :dsp:test :app:testDebugUnitTest
+        run: ./gradlew :dsp:test :app:testDebugUnitTest :engine:testDebugUnitTest
 
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug
