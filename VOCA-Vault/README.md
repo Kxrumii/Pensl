@@ -18,6 +18,9 @@ tags: [voca, android, kotlin, project-vault]
 - **Repo:** `Kxrumii/VOCA` dengan riwayat bersih. Nomor issue GitHub adalah satu-satunya acuan backlog (D-035).
 - **Workflow:** satu issue = satu branch = satu PR langsung ke `main`, Squash and Merge setelah review dan CI (D-017).
 
+> [!note] V2.0 sedang dikerjakan
+> Arah V2.0 (pengolah efek audio dengan node editor, brand baru) dikerjakan di branch `v2/audio-editor` dan belum masuk `main`. Dokumen v1 di vault ini tetap menggambarkan VOCA 1.0.0. Lihat D-070 sampai D-076 di Decision Log.
+
 ## Ringkasan proyek
 
 VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih berbicara dan bersuara: presentasi, pidato, menyanyi, voice acting dan dubbing. Pengguna menyusun layar latihan dari alat (timer, naskah, PDF, gambar, audio), merekam, lalu memproses hasilnya di Studio dengan Noise Reduction dan rantai DSP. Semuanya berjalan di perangkat, tanpa akun dan tanpa backend.
@@ -44,6 +47,7 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[01-Product/03-Redesign-Ruang-Latihan]] — peta redesign ruang latihan modular.
 - [[01-Product/04-Canvas-Halaman-dan-Preset]] — canvas, halaman dan preset.
 - [[01-Product/05-Sesi-Rekaman-dan-Studio]] — Session, Take, rekaman dan Studio.
+- [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]] — spesifikasi V2.0 (draf): pengolah efek audio dengan node editor.
 
 ### 02 — Architecture
 - [[02-Architecture/01-Arsitektur-Core-Audio-dan-Mode]] — jalur audio dan dua mode.
@@ -52,12 +56,15 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[02-Architecture/04-Spesifikasi-DSP-dan-Noise-Reduction]] — rantai DSP dan model Noise Reduction.
 - [[02-Architecture/05-Tool-Tampilan-dan-Sinkronisasi]] — alat, tampilan dan sinkronisasi.
 - [[02-Architecture/06-Project-dan-Media-Library]] — project, Media Library dan storage canvas.
+- [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]] — mesin audio C++, graf node, dan ekspor V2.0 (draf).
+- [[02-Architecture/08-Hasil-Spike-Mesin-Real-Time]] — hasil ukur spike mesin audio real-time di HP (draf).
 
 ### 03 — Execution
 - [[03-Execution/02-Daftar-Issue-VOCA]] — peta backlog (#1 sampai #28).
 - [[03-Execution/03-Roadmap-Timeline-dan-Gate]] — gate, fallback dan risiko jadwal.
 - [[03-Execution/04-Git-Workflow-dan-Standar-Kode]] — branching, commit, PR dan keamanan repo.
 - [[03-Execution/05-Rilis-Bertahap-dan-Validasi]] — strategi dua lapis, batas v1 dan skenario penerimaan.
+- [[03-Execution/06-Roadmap-V2]] — tahap, gate, dan cara kerja V2.0 di branch `v2/audio-editor` (draf).
 
 ### 04 — Quality
 - [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — tes otomatis, UAT dan edge case.

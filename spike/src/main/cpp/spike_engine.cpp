@@ -40,6 +40,7 @@ void enableFlushToZero() {
 }
 
 bool g_fast = false;     // varian dioptimasi: sin/tanh aproksimasi
+float g_shimmerFb = 0.38f;  // umpan balik shimmer; bit 8..15 flags = hitungan per seratus
 bool g_stretch = false;  // shimmer memakai Signalsmith Stretch, bukan pitch granular
 
 // sin(pi * x) untuk x di [-1, 1] dengan parabola + koreksi (galat < 0,1%).
@@ -294,6 +295,7 @@ struct Shimmer : Node {
     std::vector<float> wet, fb;
     explicit Shimmer(float r) : ratio(r) {}
     void init(float sr) override {
+        feedback = g_shimmerFb;
         fdn.init(sr, t60);
         pitch.init(sr);
         useStretch = g_stretch;
@@ -543,6 +545,7 @@ std::shared_ptr<Engine> g_engine;
 bool renderWav(const char* path, int repeat, int flags, float seconds) {
     g_fast = (flags & 2) != 0;
     g_stretch = (flags & 4) != 0;
+    g_shimmerFb = ((flags >> 8) & 0xFF) != 0 ? static_cast<float>((flags >> 8) & 0xFF) / 100.0f : 0.38f;
     const float sr = 48000.0f;
     Source src;
     src.init(sr);

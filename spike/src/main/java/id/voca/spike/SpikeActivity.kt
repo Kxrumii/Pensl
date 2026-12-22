@@ -53,7 +53,14 @@ class SpikeActivity : Activity() {
         if (intent.getBooleanExtra("render", false)) {
             Thread {
                 val dir = getExternalFilesDir(null)!!
-                val jobs = listOf(Triple("dry", 0, 0), Triple("granular", 1, 2), Triple("signalsmith", 1, 6))
+                val jobs = listOf(
+                    Triple("dry", 0, 0),
+                    Triple("granular_fb38", 1, 2),
+                    Triple("granular_fb15", 1, 2 or (15 shl 8)),
+                    Triple("granular_fb08", 1, 2 or (8 shl 8)),
+                    Triple("signalsmith_fb38", 1, 6),
+                    Triple("signalsmith_fb15", 1, 6 or (15 shl 8)),
+                )
                 for ((name, rep, fl) in jobs) {
                     val t0 = System.nanoTime()
                     val ok = NativeSpike.render("${dir.path}/spike_$name.wav", rep, fl, 14f)
