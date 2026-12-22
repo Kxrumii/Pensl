@@ -8,7 +8,7 @@ tags: [voca, v2, roadmap, gate]
 
 # Roadmap V2.0 dan gate
 
-Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]]. Arsitektur: [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]]. Keputusan: D-070 sampai D-076 di [[06-Project-Management/02-Decision-Log|Decision Log]].
+Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]]. Arsitektur: [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]]. Keputusan: D-070 sampai D-079 di [[06-Project-Management/02-Decision-Log|Decision Log]].
 
 ## Cara kerja V2 (berbeda dari v1)
 
