@@ -1,4 +1,4 @@
-// Node bawaan: Gain, Pan, Mix, Delay (Tahap 1) dan HPF, EQ3 (Tahap 2). Info parameter dipakai registry dan node itu sendiri.
+// Node bawaan: Gain, Pan, Mix, Delay (Tahap 1) dan HPF, EQ3, Expander, De-esser, Kompresor, Limiter (Tahap 2). Info parameter dipakai registry dan node itu sendiri.
 #pragma once
 
 #include <memory>

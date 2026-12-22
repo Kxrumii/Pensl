@@ -216,6 +216,48 @@ TEST(global_bypass_crossfades_without_click) {
     for (size_t i = back + 960; i < out.l.size(); ++i) CHECK_NEAR(out.l[i], 0.001f * in.l[i], 1e-5);
 }
 
+// RMS terendah pada jendela satu periode (480 frame = satu periode 100 Hz) di rentang [from, to).
+float minWindowRms(const std::vector<float>& x, size_t from, size_t to, size_t window) {
+    float lowest = 1e9f;
+    for (size_t s = from; s + window <= to; s += 16) {
+        double acc = 0.0;
+        for (size_t i = s; i < s + window; ++i) acc += static_cast<double>(x[i]) * x[i];
+        lowest = std::min(lowest, static_cast<float>(std::sqrt(acc / static_cast<double>(window))));
+    }
+    return lowest;
+}
+
+TEST(global_bypass_compensates_graph_latency) {
+    // Review Task 7 I2: graf dengan Limiter menunda 240 frame. Bypass global yang memadukan keluaran graf (tertunda)
+    // dengan sumber mentah (tidak tertunda) membuat filter sisir; di 100 Hz selisih 240 frame = setengah periode,
+    // jadi level jatuh hampir nol di tengah crossfade. Jalur kering harus ikut tertunda sebesar latensi graf.
+    ScopedFlushToZero ftz;
+    EngineCore e;
+    const Stereo in = cosine(19200, 100.0f, 0.3f);
+    GraphDesc g;
+    g.nodes = {mk(0, kSource), mk(1, kLimiter), mk(2, kOutput)};
+    g.edges = {{0, 1, 0}, {1, 2, 0}};
+    start(e, g, memSource(in));
+    Stereo out;
+    renderInto(e, out, 2400, 256);
+    CHECK_EQ(e.graphLatencyFrames(), 240);
+    const float rmsRef = 0.3f / std::sqrt(2.0f);
+    const size_t at = out.l.size();
+    CHECK(e.setGlobalBypass(true));
+    renderInto(e, out, 4800, 256);
+    const float dipOn = minWindowRms(out.l, at, at + 2400, 480);
+    std::printf("    RMS terendah saat bypass nyala: %.4f (acuan %.4f)\n", static_cast<double>(dipOn), static_cast<double>(rmsRef));
+    CHECK(dipOn > rmsRef * 0.97f);
+    // Setelah settle, keluaran = sumber tertunda sebesar latensi graf (selaras dengan jalur graf).
+    for (size_t i = at + 1200; i < out.l.size(); ++i) CHECK_NEAR(out.l[i], in.l[i - 240], 1e-6);
+    const size_t back = out.l.size();
+    CHECK(e.setGlobalBypass(false));
+    renderInto(e, out, 4800, 256);
+    const float dipOff = minWindowRms(out.l, back, back + 2400, 480);
+    std::printf("    RMS terendah saat bypass mati: %.4f\n", static_cast<double>(dipOff));
+    CHECK(dipOff > rmsRef * 0.97f);
+}
+
 TEST(rapid_swaps_do_not_leak_or_crash) {
     EngineCore e;
     start(e, gainGraph(0.0f), memSource(dc(48000, 1.0f), true));

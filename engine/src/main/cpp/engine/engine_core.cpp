@@ -50,6 +50,10 @@ EngineCore::EngineCore() {
     aR_.assign(kMaxBlock, 0.0f);
     bL_.assign(kMaxBlock, 0.0f);
     bR_.assign(kMaxBlock, 0.0f);
+    dryL_.assign(kDryCapacity, 0.0f);
+    dryR_.assign(kDryCapacity, 0.0f);
+    dlyL_.assign(kMaxBlock, 0.0f);
+    dlyR_.assign(kMaxBlock, 0.0f);
     globalBypass_.reset(0.0f);
 }
 
@@ -303,6 +307,31 @@ void EngineCore::processChunk(float* outL, float* outR, int n) {
         }
     }
 
+    // Jalur kering: tulis sumber ke ring, lalu (hanya bila bypass dipakai) ambil salinan yang ditunda sebesar
+    // latensi graf aktif. Ring tidak dibersihkan saat seek atau ganti sumber karena node graf juga tidak di-reset,
+    // jadi isi lama di kedua jalur tetap selaras.
+    constexpr int64_t kDryMask = kDryCapacity - 1;
+    for (int i = 0; i < n; ++i) {
+        const size_t w = static_cast<size_t>((dryPos_ + i) & kDryMask);
+        dryL_[w] = srcL_[static_cast<size_t>(i)];
+        dryR_[w] = srcR_[static_cast<size_t>(i)];
+    }
+    const float* dryOutL = srcL_.data();
+    const float* dryOutR = srcR_.data();
+    if (globalBypass_.isRamping() || globalBypass_.target() == 1.0f) {
+        const int delay = std::min(std::max(latency_.load(std::memory_order_relaxed), 0), kDryCapacity - kMaxBlock);
+        if (delay > 0) {
+            for (int i = 0; i < n; ++i) {
+                const size_t rd = static_cast<size_t>((dryPos_ + i - delay) & kDryMask);
+                dlyL_[static_cast<size_t>(i)] = dryL_[rd];
+                dlyR_[static_cast<size_t>(i)] = dryR_[rd];
+            }
+            dryOutL = dlyL_.data();
+            dryOutR = dlyR_.data();
+        }
+    }
+    dryPos_ += n;
+
     // Graf aktif (atau senyap bila belum ada) dan crossfade ke graf masuk.
     if (active_ != nullptr) {
         active_->process(srcL_.data(), srcR_.data(), outL, outR, n);
@@ -336,12 +365,12 @@ void EngineCore::processChunk(float* outL, float* outR, int n) {
     if (globalBypass_.isRamping()) {
         for (int i = 0; i < n; ++i) {
             const float b = globalBypass_.next();
-            outL[i] = (1.0f - b) * outL[i] + b * srcL_[static_cast<size_t>(i)];
-            outR[i] = (1.0f - b) * outR[i] + b * srcR_[static_cast<size_t>(i)];
+            outL[i] = (1.0f - b) * outL[i] + b * dryOutL[i];
+            outR[i] = (1.0f - b) * outR[i] + b * dryOutR[i];
         }
     } else if (globalBypass_.target() == 1.0f) {
-        std::memcpy(outL, srcL_.data(), static_cast<size_t>(n) * sizeof(float));
-        std::memcpy(outR, srcR_.data(), static_cast<size_t>(n) * sizeof(float));
+        std::memcpy(outL, dryOutL, static_cast<size_t>(n) * sizeof(float));
+        std::memcpy(outR, dryOutR, static_cast<size_t>(n) * sizeof(float));
     }
 
     // Meter.

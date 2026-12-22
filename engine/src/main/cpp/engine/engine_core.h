@@ -88,7 +88,7 @@ public:
     // Pesan ke thread audio; false bila antrean penuh. Nilai dibersihkan oleh node.
     bool setParam(int nodeId, int index, float value);
     bool setNodeBypass(int nodeId, bool bypass);
-    bool setGlobalBypass(bool bypass);  // crossfade 960 frame ke sumber mentah (tanpa kompensasi latensi)
+    bool setGlobalBypass(bool bypass);  // crossfade 960 frame ke sumber mentah, ditunda sebesar latensi graf aktif
     void play() { playing_.store(true, std::memory_order_relaxed); }
     void pause() { playing_.store(false, std::memory_order_relaxed); }
     bool seek(int64_t frame);
@@ -162,6 +162,11 @@ private:
     bool sourceEnded_ = false;
     int64_t drained_ = 0;
     std::vector<float> srcL_, srcR_, aL_, aR_, bL_, bR_;
+    // Jalur kering untuk bypass global: ring buffer sumber mentah supaya bisa ditunda sebesar latensi graf aktif.
+    // Tanpa ini, memadukan keluaran graf (tertunda) dengan sumber (tidak tertunda) membentuk filter sisir.
+    static constexpr int kDryCapacity = 16384;  // pangkat dua; > latensi graf + kMaxBlock
+    std::vector<float> dryL_, dryR_, dlyL_, dlyR_;
+    int64_t dryPos_ = 0;
 
     // Dipublikasikan audio -> kontrol.
     std::atomic<int> latency_{0};

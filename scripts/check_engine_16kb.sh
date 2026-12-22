@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Memeriksa alignment segmen LOAD pada .so mesin audio (modul :engine) untuk halaman 16 KB.
 # Pemakaian: scripts/check_engine_16kb.sh <berkas .so | direktori | .aar>
-# Keluar dengan kode non-nol bila .so punya segmen LOAD beralignment di bawah 0x4000, atau tidak ada .so ditemukan.
+# Keluar dengan kode non-nol bila .so punya segmen LOAD beralignment di bawah 0x4000 (termasuk ELF 32-bit), atau tidak ada .so ditemukan.
 # V2 hanya membangun ABI 64-bit (D-078), jadi ELF 32-bit juga dianggap pelanggaran.
 set -euo pipefail
 

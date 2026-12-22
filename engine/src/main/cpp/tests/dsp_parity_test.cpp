@@ -360,6 +360,22 @@ TEST(expander_silence_and_dc) {
     CHECK_NEAR(out.l.back(), 0.1, 1e-6);  // DC -20 dBFS di atas ambang: gate terbuka penuh
 }
 
+TEST(expander_hard_knee_static_curve) {
+    // Cabang knee <= 0 (tanpa lengkung): DC -50 dBFS, 6 dB di bawah ambang -44, rasio 2,2 -> reduksi 6 * (1 - 1/2,2).
+    auto n = makeNode(kExpander);
+    n->setParam(3, 0.0f);  // kneeDb
+    n->reset();
+    Stereo dc(48000);
+    const float level = std::pow(10.0f, -50.0f / 20.0f);
+    std::fill(dc.l.begin(), dc.l.end(), level);
+    dc.r = dc.l;
+    const Stereo out = run(*n, dc, 480);
+    const double reductionDb = 6.0 * (1.0 - 1.0 / 2.2);
+    const double expected = static_cast<double>(level) * std::pow(10.0, -reductionDb / 20.0);
+    std::printf("    Expander knee 0: keluaran %.6e, harapan %.6e\n", static_cast<double>(out.l.back()), expected);
+    CHECK_NEAR(out.l.back(), expected, expected * 1e-3);
+}
+
 TEST(expander_stereo_linked) {
     // Review Focus 5: gain sama di kedua kanal, jadi rasio R/L terjaga dan gate benar-benar bekerja.
     const size_t n = 24000;
@@ -837,4 +853,44 @@ TEST(limiter_ceiling_sweep_is_continuous) {
     for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
     std::printf("    lonjakan terbesar Limiter: %.4f\n", static_cast<double>(maxStep));
     CHECK(maxStep <= 0.03f);  // masukan 0,8 @150 Hz: langkah maksimum 0,0157
+}
+
+// Detektor dinamika harus memakai kedua kanal (max(|L|,|R|)). Tes ini bit-exact: kanal yang senyap tidak boleh
+// mengubah gain, jadi (L=x, R=0) harus menghasilkan kiri persis sama dengan (L=x, R=x), dan (L=0, R=x) kanan
+// persis sama dengan (L=x, R=x). Mutasi yang hanya membaca satu kanal atau merata-ratakan kanal akan gagal.
+namespace {
+
+void checkDetectorUsesBothChannels(int type, const Stereo& loud, size_t flush, const char* label) {
+    const size_t n = loud.l.size();
+    Stereo both(n), onlyL(n), onlyR(n);
+    both.l = loud.l;
+    both.r = loud.l;
+    onlyL.l = loud.l;  // kanan senyap
+    onlyR.r = loud.l;  // kiri senyap
+    auto a = makeNode(type);
+    auto b = makeNode(type);
+    auto c = makeNode(type);
+    const Stereo outBoth = run(*a, withFlush(both, flush), 256);
+    const Stereo outL = run(*b, withFlush(onlyL, flush), 256);
+    const Stereo outR = run(*c, withFlush(onlyR, flush), 256);
+    CHECK(bitEqual(outL.l, outBoth.l));
+    CHECK(bitEqual(outR.r, outBoth.r));
+    // Pastikan node benar-benar bereaksi, supaya kesamaan bit bukan karena tidak ada reduksi sama sekali.
+    float peakIn = 0.0f, peakOut = 0.0f;
+    for (size_t i = n / 2; i < n; ++i) {
+        peakIn = std::max(peakIn, std::fabs(loud.l[i]));
+        peakOut = std::max(peakOut, std::fabs(outBoth.l[i + flush]));
+    }
+    std::printf("    %s: puncak keluaran/masukan %.3f\n", label, static_cast<double>(peakOut / peakIn));
+    CHECK(peakOut < peakIn * 0.95f);
+}
+
+}  // namespace
+
+TEST(dynamics_detector_uses_both_channels) {
+    const size_t n = 24000;
+    checkDetectorUsesBothChannels(kExpander, sine(n, 150.0, 0.001), 0, "expander");
+    checkDetectorUsesBothChannels(kCompressor, sine(n, 200.0, 0.8), 0, "kompresor");
+    checkDetectorUsesBothChannels(kLimiter, sine(n, 200.0, 3.0), kLimiterLookahead, "limiter");
+    checkDetectorUsesBothChannels(kDeEsser, voiceWithSibilance(0.3), 0, "de-esser");
 }
