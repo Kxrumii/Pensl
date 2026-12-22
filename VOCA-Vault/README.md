@@ -58,6 +58,7 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[02-Architecture/06-Project-dan-Media-Library]] — project, Media Library dan storage canvas.
 - [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]] — mesin audio C++, graf node, dan ekspor V2.0 (draf).
 - [[02-Architecture/08-Hasil-Spike-Mesin-Real-Time]] — hasil ukur spike mesin audio real-time di HP (draf).
+- [[02-Architecture/09-Riset-Referensi-Sistem-Serupa]] — riset sistem serupa dan praktik real-time untuk mesin graf V2 (draf).
 
 ### 03 — Execution
 - [[03-Execution/02-Daftar-Issue-VOCA]] — peta backlog (#1 sampai #28).
