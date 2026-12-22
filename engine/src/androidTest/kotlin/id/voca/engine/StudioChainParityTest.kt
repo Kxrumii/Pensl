@@ -28,6 +28,7 @@ class StudioChainParityTest {
     private lateinit var dir: File
     private lateinit var source: File
     private lateinit var x: FloatArray
+    private var keepAlive: AudioEngine? = null
 
     // 1,0 = sekitar -15 LUFS (pre-gain tidak aktif); 0,1 = 20 dB lebih pelan (pre-gain aktif, ambang expander otomatis diuji).
     private val scales = listOf(1.0f, 0.1f)
@@ -38,6 +39,16 @@ class StudioChainParityTest {
         dir = File(ctx.cacheDir, "studio-parity").apply {
             deleteRecursively()
             mkdirs()
+        }
+        // Infinix membekukan proses tes yang tidak memutar audio lebih dari beberapa detik (do_freezer_trap), padahal tes
+        // ini murni komputasi. Pemutaran hening berulang menjaga proses tetap aktif tanpa suara.
+        val silence = FloatArray(48_000)
+        val idleFile = File(dir, "keepalive.fxpc")
+        PcmCache.write(idleFile, silence, silence)
+        keepAlive = AudioEngine().also {
+            it.loadSource(idleFile)
+            it.setLoop(0, silence.size.toLong())
+            it.play(2)
         }
     }
 
@@ -50,6 +61,8 @@ class StudioChainParityTest {
 
     @After
     fun tearDown() {
+        keepAlive?.close()
+        keepAlive = null
         dir.deleteRecursively()
     }
 

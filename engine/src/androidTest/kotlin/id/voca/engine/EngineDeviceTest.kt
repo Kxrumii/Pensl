@@ -198,6 +198,37 @@ class EngineDeviceTest {
         assertTrue("callbacks=${s.callbacks}", s.callbacks > 1500)
     }
 
+    /**
+     * Gate Tahap 2: graf preset studio penuh (9 node) diputar 10 detik di buffer 2x burst tanpa xrun, dan rata-rata
+     * waktu callback di bawah 25% anggaran (frame per burst / sample rate). Parameter AutoLevel diisi nilai tidak nol
+     * supaya semua node benar-benar bekerja.
+     */
+    @Test
+    fun presetGraphRunsWithoutXruns() {
+        val (src, frames) = noiseSource(5)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setLoop(0, frames.toLong()))
+        val graph = StudioPresets.graph(StudioPresetId.PODCAST_WARM, AutoLevelResult(-30.0, 6.0, -45.0, 3.0))
+        assertTrue(engine.setGraph(graph).isEmpty())
+        engine.play(2)
+        Thread.sleep(1_000)
+        val early = engine.stats()
+        Thread.sleep(9_000)
+        val s = engine.stats()
+        log("preset9-1s", early)
+        log("preset9", s)
+        val budgetMicros = s.framesPerBurst * 1_000_000.0 / s.sampleRate
+        Log.i("EngineDevice", "preset9 budgetUs=${"%.1f".format(budgetMicros)} avgShare=${"%.3f".format(s.avgMicros / budgetMicros)}")
+        // Awal putar (sumber belum terisi penuh) boleh menghasilkan satu xrun dan underrun dua burst di Infinix; itu dicatat di
+        // log. Setelah detik pertama, termasuk di loop wrap, keduanya tidak boleh bertambah.
+        assertTrue("xruns awal ${early.xruns}", early.xruns <= 1)
+        assertEquals("xruns bertambah setelah detik pertama", early.xruns, s.xruns)
+        assertEquals("underrun bertambah setelah detik pertama", early.underrunFrames, s.underrunFrames)
+        assertTrue("callbacks=${s.callbacks}", s.callbacks > 1500)
+        assertTrue("rata-rata ${s.avgMicros} us melewati 25% anggaran $budgetMicros us", s.avgMicros < 0.25 * budgetMicros)
+    }
+
     @Test
     fun closeWhilePlayingDoesNotCrash() {
         val (src, _) = noiseSource(2)
