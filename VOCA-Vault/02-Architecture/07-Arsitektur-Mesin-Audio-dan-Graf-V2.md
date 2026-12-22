@@ -2,7 +2,7 @@
 title: "Arsitektur mesin audio dan graf V2.0"
 type: architecture
 status: draft
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [voca, v2, arsitektur, cpp, oboe, graf, jni]
 ---
 
@@ -11,7 +11,7 @@ tags: [voca, v2, arsitektur, cpp, oboe, graf, jni]
 Kembali ke [[README|Beranda VOCA]]. Spesifikasi produknya di [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]]. Keputusan dasar: D-070 sampai D-076.
 
 > [!note] Status
-> Rancangan. Bagian "Hasil spike" diisi dari pengukuran di HP, bagian lain masih usulan dan akan dikoreksi di Tahap 1.
+> Rancangan, sebagian sudah dikoreksi oleh implementasi Tahap 1 (lihat bagian 10). Bagian "Hasil spike" dari pengukuran di HP. Bagian yang belum diimplementasi (node efek, Noise Reduction, ekspor format) tetap usulan.
 
 ## 1. Prinsip
 
@@ -64,7 +64,7 @@ Model Noise Reduction (sherpa-onnx dan onnxruntime, lima model) terlalu berat un
 
 ## 6. Native dan rilis
 
-- NDK r29 (`29.0.14206865`), CMake 3.22.1, Oboe 1.11.2 lewat prefab. ABI: arm64-v8a, armeabi-v7a, dan x86_64 untuk emulator (spike baru memakai dua yang pertama dan terakhir).
+- NDK r29 (`29.0.14206865`), CMake 3.22.1, Oboe 1.11.2 lewat prefab. ABI: arm64-v8a, armeabi-v7a, dan x86_64 (Tahap 1 membangun ketiganya).
 - `.so` harus sejajar 16 KB. Pada spike, tiga `.so` arm64 terbukti `0x4000`.
 - Debug build tetap memakai `-O3` untuk kode native supaya pengukuran tidak menyesatkan.
 - Denormal ditekan dengan flush-to-zero (FPCR bit 24 di arm64) di thread audio. Tanpa ini ekor reverb yang meluruh bisa melonjakkan CPU.
@@ -86,3 +86,21 @@ Diukur lewat `adb` dengan modul `:spike`. Angka beban dihitung dari waktu callba
 | Kualitas shimmer dan pitch | Dengar langsung di HP sebelum klaim. Dua algoritma dibandingkan |
 | Kompleksitas graf bebas di layar kecil | Tampilan daftar sebagai alternatif, zoom, dan snap |
 | Dependency native baru (Oboe, LAME, Signalsmith) | Izin per dependency, audit lisensi, catatan di vault |
+
+## 10. Implementasi Tahap 1 (yang berbeda dari rancangan awal)
+
+Hasil uji ada di [[03-Execution/06-Roadmap-V2]]. Bagian ini mencatat keputusan implementasi yang mengubah atau memperjelas rancangan di atas.
+
+- **Satu antrean pesan untuk semua serah-terima.** Graf baru, sumber baru, parameter, bypass, seek, dan loop semuanya lewat satu `SpscQueue` ke thread audio (kapasitas 1.023 pesan), jadi urutan pemanggilan di thread kontrol sama dengan urutan penerapannya. Pointer graf dan sumber dibawa di dalam pesan. Rancangan awal memakai penukaran pointer terpisah, dan itu yang menyebabkan parameter hilang untuk graf yang masih menunggu crossfade.
+- **Graf yang menunggu.** Bila graf ketiga datang saat crossfade graf kedua belum selesai, graf kedua dilewati dan yang terbaru menunggu di satu slot (`parked_`). Pesan parameter dan bypass diterapkan ke graf aktif, graf masuk, dan graf yang menunggu.
+- **Pembuangan graf dan sumber lama** lewat antrean pensiun (kapasitas 2.048) yang dikosongkan thread kontrol. Memanggil `setGraph` atau `setSource` bisa gagal bila antrean pesan penuh (`GraphError::QueueFull`, atau `false` untuk sumber); pemanggil harus memeriksa.
+- **Graf pertama langsung aktif** tanpa fade-in 960 frame bila `setFirstGraphImmediate(true)` (dipakai render offline dan engine real-time JNI). Tanpa itu keluaran awal tidak identik antara pratinjau dan ekspor.
+- **Render offline** membuat `EngineCore` sendiri, membuang latensi graf di awal, dan menulis sampai panjang rentang ditambah ekor. WAV ditulis ke `<path>.part` lalu di-rename setelah selesai, jadi pembatalan atau galat tidak meninggalkan berkas parsial.
+- **Format cache PCM** (`FXPC`): 32 byte header (magic, versi, jumlah kanal, sample rate, jumlah frame) diikuti float32 interleaved. `PcmCache` di Kotlin menulisnya lewat berkas sementara lalu rename, dan `ChunkedFileSource` memvalidasi header, ukuran berkas, dan batas jumlah frame saat dibuka.
+- **Sumber file bertahap.** Thread pembaca mengisi ring 16 chunk × 8.192 frame. Seek dan loop memakai nomor generasi supaya chunk basi dibuang. Posisi di luar loop setelah seek atau `setLoop` dibungkus ke awal loop (sama seperti sumber di memori).
+- **Output Oboe.** Callback hanya memanggil `renderBlock`. Penyesuaian buffer (naik satu burst per xrun baru sampai 4×) dan buka ulang stream berjalan di thread kontrol dengan polling 250 ms. Nilai buffer dan hitungan xrun bertahan antar stream. Flush-to-zero dipasang per thread callback.
+- **Kontrak capture:** `enableCapture` hanya boleh dipanggil sebelum render pertama (ditolak bila stream sudah dibuka atau render sudah berjalan).
+- **JNI** 28 fungsi, semuanya dibungkus `try/catch`. Handle 0 aman. Array disalin dengan `Get*ArrayRegion`. `play` memakai `started()` (bukan `running()`) supaya aman selama stream dibuka ulang.
+- **Kotlin:** `AudioEngine` memakai satu kunci dan `close()` idempoten. `OfflineExport` memasang watcher pembatalan yang berjalan sinkron di thread pembatal (tidak menunggu thread Default bebas), dan menghapus berkas hasil bila dibatalkan tepat setelah render sukses.
+- **Belum dikerjakan:** efek ekor yang dipertahankan antar graf (D-077 opsi a: ekor lama terpotong dalam 20 ms), prebuffer ring setelah seek, FTZ untuk armeabi-v7a, dan pembacaan xrun dari stream yang diputus Oboe sendiri.
+
