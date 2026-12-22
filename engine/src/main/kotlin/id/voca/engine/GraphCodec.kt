@@ -14,6 +14,9 @@ object GraphCodec {
      */
     fun encode(spec: GraphSpec): EncodedGraph {
         for (n in spec.nodes) {
+            require(!n.type.kotlinOnly) {
+                "Node ${n.id} (${n.type}) hanya ada di model Kotlin; jalankan EnginePlanner.plan sebelum mengirim ke mesin"
+            }
             require(n.params.size == n.type.params.size) {
                 "Node ${n.id} (${n.type}) butuh ${n.type.params.size} parameter, bukan ${n.params.size}"
             }

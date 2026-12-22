@@ -101,4 +101,58 @@ class GraphValidatorTest {
         val ghost = chain().copy(edges = listOf(EdgeSpec(9, 1), EdgeSpec(1, 2)))
         assertTrue(GraphError.UNKNOWN_NODE in GraphValidator.validate(ghost))
     }
+
+    private fun nr(id: Int = 1) = n(id, NodeType.NOISE_REDUCTION)
+
+    @Test
+    fun validator_accepts_noise_reduction_as_sole_source_consumer() {
+        // SOURCE -> NR -> GAIN -> OUTPUT valid; NR juga boleh mengalir ke cabang paralel.
+        val g = GraphSpec(
+            listOf(n(0, NodeType.SOURCE), nr(1), n(2, NodeType.GAIN), n(3, NodeType.OUTPUT)),
+            listOf(EdgeSpec(0, 1), EdgeSpec(1, 2), EdgeSpec(2, 3)),
+        )
+        assertEquals(emptyList<GraphError>(), GraphValidator.validate(g))
+    }
+
+    @Test
+    fun validator_rejects_noise_reduction_not_on_source() {
+        // Review Focus 8: NR mengambil masukan dari Gain, bukan dari SOURCE.
+        val g = GraphSpec(
+            listOf(n(0, NodeType.SOURCE), n(1, NodeType.GAIN), nr(2), n(3, NodeType.OUTPUT)),
+            listOf(EdgeSpec(0, 1), EdgeSpec(1, 2), EdgeSpec(2, 3)),
+        )
+        assertTrue(GraphError.NR_NOT_ON_SOURCE in GraphValidator.validate(g))
+        // NR tanpa masukan sama sekali juga tidak bisa dihubungkan ke SOURCE.
+        val floating = GraphSpec(
+            listOf(n(0, NodeType.SOURCE), nr(1), n(2, NodeType.OUTPUT)),
+            listOf(EdgeSpec(0, 2)),
+        )
+        assertTrue(GraphError.NR_NOT_ON_SOURCE in GraphValidator.validate(floating))
+    }
+
+    @Test
+    fun validator_rejects_duplicate_noise_reduction() {
+        val g = GraphSpec(
+            listOf(n(0, NodeType.SOURCE), nr(1), nr(2), n(3, NodeType.MIX), n(4, NodeType.OUTPUT)),
+            listOf(EdgeSpec(0, 1), EdgeSpec(0, 2), EdgeSpec(1, 3, 0), EdgeSpec(2, 3, 1), EdgeSpec(3, 4)),
+        )
+        assertTrue(GraphError.NR_DUPLICATE in GraphValidator.validate(g))
+    }
+
+    @Test
+    fun validator_rejects_source_shared_with_noise_reduction() {
+        // SOURCE masuk ke NR dan ke Gain: cabang kering paralel dari sumber mentah tidak didukung.
+        val g = GraphSpec(
+            listOf(n(0, NodeType.SOURCE), nr(1), n(2, NodeType.GAIN), n(3, NodeType.MIX), n(4, NodeType.OUTPUT)),
+            listOf(EdgeSpec(0, 1), EdgeSpec(0, 2), EdgeSpec(1, 3, 0), EdgeSpec(2, 3, 1), EdgeSpec(3, 4)),
+        )
+        val errors = GraphValidator.validate(g)
+        assertTrue(GraphError.SOURCE_SHARED_WITH_NR in errors)
+        assertEquals(listOf(GraphError.SOURCE_SHARED_WITH_NR), errors)
+        // Tanpa NR, fan-out dari SOURCE tetap sah.
+        assertEquals(
+            emptyList<GraphError>(),
+            GraphValidator.validate(g.copy(nodes = g.nodes.map { if (it.id == 1) n(1, NodeType.GAIN) else it })),
+        )
+    }
 }

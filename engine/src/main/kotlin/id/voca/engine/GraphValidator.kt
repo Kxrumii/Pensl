@@ -10,11 +10,21 @@ enum class GraphError {
     SLOT_IN_USE,
     BAD_SLOT,
     BAD_PARAM_COUNT,
+
+    /** Node Noise Reduction mengambil masukan dari selain SOURCE, atau tidak punya masukan. */
+    NR_NOT_ON_SOURCE,
+
+    /** Lebih dari satu node Noise Reduction. */
+    NR_DUPLICATE,
+
+    /** SOURCE juga masuk ke node selain Noise Reduction (cabang kering dari sumber mentah belum didukung). */
+    SOURCE_SHARED_WITH_NR,
 }
 
 /**
  * Aturan sama dengan `validateGraph` di mesin C++: id unik, jumlah parameter sesuai, tepat satu SOURCE dan satu
- * OUTPUT, ujung kabel ada, OUTPUT tidak punya keluaran, jumlah dan slot masukan sah, dan tanpa siklus.
+ * OUTPUT, ujung kabel ada, OUTPUT tidak punya keluaran, jumlah dan slot masukan sah, dan tanpa siklus. Ditambah
+ * aturan Noise Reduction (Kotlin-only): paling banyak satu, hanya dari SOURCE, dan satu-satunya konsumen SOURCE.
  * Berbeda dari C++ yang berhenti di galat pertama, di sini semua jenis galat yang ditemukan dikembalikan
  * (tanpa duplikat, urutan temuan) supaya UI bisa menjelaskan semuanya sekaligus.
  */
@@ -83,6 +93,22 @@ object GraphValidator {
             }
         }
         if (visited != byId.size) errors += GraphError.CYCLE
+
+        // Noise Reduction dirender di luar mesin dari sumber mentah, jadi hanya masuk akal tepat di belakang SOURCE.
+        val nrNodes = spec.nodes.filter { it.type == NodeType.NOISE_REDUCTION }
+        if (nrNodes.size > 1) errors += GraphError.NR_DUPLICATE
+        for (nr in nrNodes) {
+            val inputs = knownEdges.filter { it.to == nr.id }
+            if (inputs.isEmpty() || inputs.any { byId.getValue(it.from).type != NodeType.SOURCE }) {
+                errors += GraphError.NR_NOT_ON_SOURCE
+            }
+        }
+        if (nrNodes.isNotEmpty()) {
+            val nrIds = nrNodes.map { it.id }.toSet()
+            if (knownEdges.any { byId.getValue(it.from).type == NodeType.SOURCE && it.to !in nrIds }) {
+                errors += GraphError.SOURCE_SHARED_WITH_NR
+            }
+        }
         return errors.toList()
     }
 }

@@ -5,9 +5,10 @@ data class ParamDef(val name: String, val default: Float, val min: Float, val ma
 
 /**
  * Tipe node graf. [id] dikirim ke mesin native sebagai angka, jadi tidak boleh berubah.
- * [maxInputs] adalah jumlah port masukan; SOURCE tidak punya masukan.
+ * [maxInputs] adalah jumlah port masukan; SOURCE tidak punya masukan. [kotlinOnly] = tipe yang tidak dikenal mesin
+ * native (tidak boleh dikirim lewat [GraphCodec]); [EnginePlanner] mengubahnya menjadi graf yang bisa dijalankan mesin.
  */
-enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int) {
+enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int, val kotlinOnly: Boolean = false) {
     SOURCE(0, emptyList(), 0),
     OUTPUT(1, emptyList(), 1),
     GAIN(10, listOf(ParamDef("gainDb", 0f, -60f, 24f)), 1),
@@ -83,6 +84,22 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int)
             ParamDef("releaseMs", 50f, 5f, 500f),
         ),
         1,
+    ),
+
+    /**
+     * Noise Reduction offline: hanya boleh mengambil masukan dari SOURCE dan harus satu-satunya konsumen SOURCE.
+     * Dirender di luar mesin (model sherpa-onnx/MossFormer di :app) lalu hasilnya dibaca graf lewat cache PCM.
+     * [modelIndex] = urutan `DenoiserModel` di :app: GTCRN_SIMPLE, DPDFNET_BASELINE, DPDFNET2_48K, DPDFNET8_16K, MF2_48K_INT8.
+     */
+    NOISE_REDUCTION(
+        40,
+        listOf(
+            ParamDef("modelIndex", 1f, 0f, 4f),
+            ParamDef("attenuationLimitDb", 30f, 0f, 60f),
+            ParamDef("wetMix", 1f, 0f, 1f),
+        ),
+        1,
+        kotlinOnly = true,
     );
 
     /** Salinan baru nilai bawaan parameter, aman diubah pemanggil. */

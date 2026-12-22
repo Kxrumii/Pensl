@@ -129,4 +129,23 @@ class NodeTypeTest {
         assertNull(NodeType.fromId(99))
         assertNull(NodeType.fromId(-1))
     }
+
+    @Test
+    fun noise_reduction_is_kotlin_only() {
+        val t = NodeType.NOISE_REDUCTION
+        assertEquals(40, t.id)
+        assertEquals(1, t.maxInputs)
+        assertEquals(
+            listOf(
+                listOf("modelIndex", 1f, 0f, 4f),
+                listOf("attenuationLimitDb", 30f, 0f, 60f),
+                listOf("wetMix", 1f, 0f, 1f),
+            ),
+            t.params.map { listOf(it.name, it.default, it.min, it.max) },
+        )
+        assertEquals(true, t.kotlinOnly)
+        assertEquals(t, NodeType.fromId(40))
+        // Hanya NOISE_REDUCTION yang tidak dikenal mesin.
+        assertEquals(listOf(NodeType.NOISE_REDUCTION), NodeType.entries.filter { it.kotlinOnly })
+    }
 }

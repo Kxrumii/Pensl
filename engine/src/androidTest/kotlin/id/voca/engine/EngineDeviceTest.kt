@@ -120,7 +120,7 @@ class EngineDeviceTest {
     @Test
     fun nativeParamTablesMatchKotlin() {
         for (t in NodeType.entries) {
-            if (t == NodeType.SOURCE || t == NodeType.OUTPUT) continue
+            if (t == NodeType.SOURCE || t == NodeType.OUTPUT || t.kotlinOnly) continue  // Kotlin-only tidak dikenal mesin
             assertEquals("jumlah parameter ${t.name}", t.params.size, NativeEngine.paramCount(t.id))
             val info = NativeEngine.paramInfo(t.id)
             assertNotNull("paramInfo ${t.name}", info)
@@ -131,6 +131,7 @@ class EngineDeviceTest {
                 assertEquals("${t.name}.${def.name} max", def.max, info[i * 3 + 2], 0f)
             }
         }
+        assertEquals(-1, NativeEngine.paramCount(NodeType.NOISE_REDUCTION.id))  // dan memang ditolak mesin
         assertEquals(-1, NativeEngine.paramCount(9999))
         assertNull(NativeEngine.paramInfo(9999))
     }

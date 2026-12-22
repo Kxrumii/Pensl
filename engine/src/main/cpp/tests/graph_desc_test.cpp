@@ -28,6 +28,15 @@ GraphDesc chain() {
 
 }  // namespace
 
+TEST(kotlin_only_noise_reduction_type_is_unknown_to_engine) {
+    // NOISE_REDUCTION (id 40) hanya ada di model Kotlin; mesin harus menolaknya bila lolos dari EnginePlanner.
+    CHECK(nodeInfo(40) == nullptr);
+    CHECK(createNode(40) == nullptr);
+    GraphDesc g = chain();
+    g.nodes[1].type = 40;
+    CHECK(validateGraph(g) != GraphError::Ok);
+}
+
 TEST(validate_accepts_simple_chain) { CHECK(validateGraph(chain()) == GraphError::Ok); }
 
 TEST(validate_accepts_unconnected_output) {
