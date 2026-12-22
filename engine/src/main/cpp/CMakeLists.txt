@@ -16,6 +16,7 @@ set(ENGINE_CORE_SOURCES
     engine/engine_core.cpp
     graph/compiled_graph.cpp
     graph/graph_desc.cpp
+    dsp/biquad.cpp
     graph/node_registry.cpp
     graph/nodes/gain.cpp
     graph/nodes/pan.cpp
@@ -44,6 +45,8 @@ if(ENGINE_BUILD_TESTS AND NOT ANDROID)
     file(GLOB ENGINE_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
     add_executable(engine_tests ${ENGINE_TEST_SOURCES})
     target_link_libraries(engine_tests PRIVATE engine_core)
+    # Vektor emas paritas (dibuat GoldenVectorsTest dari :dsp).
+    target_compile_definitions(engine_tests PRIVATE ENGINE_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
     find_package(Threads REQUIRED)
     target_link_libraries(engine_tests PRIVATE Threads::Threads)
     if(ENGINE_SANITIZE)

@@ -1,0 +1,130 @@
+package id.voca.engine
+
+import id.voca.dsp.BiquadFilter
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Pembangkit vektor emas untuk tes paritas C++ terhadap `:dsp`. Tes host C++ membaca berkas yang sama
+ * dari `engine/src/main/cpp/tests/golden/`.
+ *
+ * Mode pembaruan: `UPDATE_GOLDEN=1 ./gradlew --no-daemon :engine:testDebugUnitTest --tests '*GoldenVectorsTest*'`
+ * menimpa semua berkas. Tanpa variabel itu tes hanya memeriksa bahwa berkas yang di-commit sama dengan keluaran
+ * generator, sehingga perubahan tidak sengaja pada `:dsp` atau generator ketahuan.
+ */
+class GoldenVectorsTest {
+    @Test
+    fun committed_input_matches_generator() {
+        val expected = speechIn()
+        assertEquals(36_000, expected.size)
+        val file = goldenFile("speech_in.f32")
+        if (updating()) writeFloats(file, expected)
+        assertTrue(
+            "speech_in.f32 belum ada. Jalankan dengan UPDATE_GOLDEN=1 untuk membuatnya: ${file.path}",
+            file.exists(),
+        )
+        val actual = readFloats(file)
+        assertEquals("jumlah sampel speech_in.f32", expected.size, actual.size)
+        for (i in expected.indices) {
+            assertEquals("sampel $i", expected[i].toDouble(), actual[i].toDouble(), 1e-7)
+        }
+    }
+
+    @Test
+    fun committed_coefficients_match_biquad_filter() {
+        val lines = coefficientLines()
+        val file = goldenFile("coeffs.txt")
+        if (updating()) file.writeText(lines.joinToString("\n", postfix = "\n"))
+        assertTrue("coeffs.txt belum ada. Jalankan dengan UPDATE_GOLDEN=1: ${file.path}", file.exists())
+        val committed = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        assertEquals(lines.filter { !it.startsWith("#") }, committed)
+    }
+
+    companion object {
+        private const val SAMPLE_RATE = 48_000
+        private const val BUTTERWORTH_Q = 0.7071067811865476
+
+        private fun updating(): Boolean = System.getenv("UPDATE_GOLDEN") == "1"
+
+        // Gradle menjalankan tes unit dengan direktori kerja = direktori modul (engine/).
+        fun goldenFile(name: String): File = File("src/main/cpp/tests/golden/$name")
+
+        fun readFloats(file: File): FloatArray {
+            val bb = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+            return FloatArray(bb.remaining() / 4) { bb.getFloat() }
+        }
+
+        fun writeFloats(file: File, data: FloatArray) {
+            file.parentFile.mkdirs()
+            val bb = ByteBuffer.allocate(data.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+            data.forEach { bb.putFloat(it) }
+            file.writeBytes(bb.array())
+        }
+
+        /**
+         * Sinyal ucapan sintetis, mono, 36 000 sampel (0,75 detik), deterministik. Lima segmen 7 200 sampel pada
+         * −50, −30, −12, −3, dan −40 dBFS (puncak sinus). Tiap segmen: sinus 220 Hz, derau LCG, dan semburan
+         * 6,5 kHz di sepertiga tengah segmen (memicu de-esser). StrictMath dipakai supaya hasilnya sama di semua JVM.
+         */
+        fun speechIn(): FloatArray {
+            val levelsDb = doubleArrayOf(-50.0, -30.0, -12.0, -3.0, -40.0)
+            val segment = 7_200
+            val out = FloatArray(segment * levelsDb.size)
+            var seed = 20_241_223L
+            for (k in levelsDb.indices) {
+                val amp = StrictMath.pow(10.0, levelsDb[k] / 20.0)
+                for (j in 0 until segment) {
+                    val n = k * segment + j
+                    seed = (seed * 1_664_525L + 1_013_904_223L) and 0xFFFF_FFFFL
+                    val noise = (seed ushr 8).toDouble() / 8_388_608.0 - 1.0  // [-1, 1)
+                    val tone = StrictMath.sin(2.0 * StrictMath.PI * 220.0 * n / SAMPLE_RATE)
+                    val burst = if (j in segment / 3 until 2 * segment / 3) {
+                        0.5 * StrictMath.sin(2.0 * StrictMath.PI * 6_500.0 * n / SAMPLE_RATE)
+                    } else {
+                        0.0
+                    }
+                    out[n] = (amp * (0.7 * tone + 0.08 * noise + burst)).toFloat()
+                }
+            }
+            return out
+        }
+
+        /** Satu baris per kasus: jenis fs f gainDb q b0 b1 b2 a1 a2 (nilai double persis, Double.toString). */
+        fun coefficientLines(): List<String> {
+            val out = mutableListOf("# jenis fs f gainDb q b0 b1 b2 a1 a2 (dari BiquadFilter v1; dibuat GoldenVectorsTest)")
+            fun add(kind: String, fs: Int, f: Double, gain: Double, q: Double, filter: BiquadFilter) {
+                val c = coefficientsOf(filter)
+                out += listOf(kind, fs, f, gain, q, c[0], c[1], c[2], c[3], c[4]).joinToString(" ") { "$it" }
+            }
+            for ((f, q) in listOf(85.0 to 0.541196100146197, 85.0 to 1.3065629648763766, 120.0 to BUTTERWORTH_Q)) {
+                add("highpass", SAMPLE_RATE, f, 0.0, q, BiquadFilter.highPass(SAMPLE_RATE, f, q))
+            }
+            add("highpass", 44_100, 85.0, 0.0, 0.541196100146197, BiquadFilter.highPass(44_100, 85.0, 0.541196100146197))
+            for ((f, g) in listOf(150.0 to 3.0, 160.0 to -4.5, 200.0 to 0.0, 300.0 to 12.0)) {
+                add("lowshelf", SAMPLE_RATE, f, g, BUTTERWORTH_Q, BiquadFilter.lowShelf(SAMPLE_RATE, f, g, BUTTERWORTH_Q))
+            }
+            for ((f, g, q) in listOf(Triple(400.0, -2.5, 1.4), Triple(320.0, 4.0, 1.2), Triple(1000.0, 0.0, 1.0), Triple(8000.0, 9.0, 4.0))) {
+                add("peaking", SAMPLE_RATE, f, g, q, BiquadFilter.peakingEq(SAMPLE_RATE, f, g, q))
+            }
+            for ((f, g) in listOf(5_500.0 to 1.5, 6_000.0 to -6.0, 4_000.0 to 0.0, 9_000.0 to 12.0)) {
+                add("highshelf", SAMPLE_RATE, f, g, BUTTERWORTH_Q, BiquadFilter.highShelf(SAMPLE_RATE, f, g, BUTTERWORTH_Q))
+            }
+            for ((f, q) in listOf(6_500.0 to 1.6, 6_800.0 to 1.6, 3_000.0 to 0.5)) {
+                add("bandpass", SAMPLE_RATE, f, 0.0, q, BiquadFilter.bandPass(SAMPLE_RATE, f, q))
+            }
+            return out
+        }
+
+        /** `BiquadFilter` menyimpan koefisien ternormalisasi di field privat; dibaca lewat refleksi (hanya di tes). */
+        private fun coefficientsOf(filter: BiquadFilter): DoubleArray =
+            listOf("b0", "b1", "b2", "a1", "a2").map { name ->
+                val field = BiquadFilter::class.java.getDeclaredField(name)
+                field.isAccessible = true
+                field.getDouble(filter)
+            }.toDoubleArray()
+    }
+}
