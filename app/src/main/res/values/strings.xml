@@ -137,6 +137,11 @@
     <string name="denoise_limit_max">Max</string>
     <string name="denoise_limit_db_fmt">%1$d dB</string>
     <string name="denoise_disabled">Noise Reduction is off (DSP only)</string>
+    <string name="nr_source_empty">The recording is empty, so there is nothing to clean.</string>
+    <string name="nr_io_failed_fmt">Noise Reduction could not read or save the audio (%1$s).</string>
+    <string name="nr_failed_fmt">Noise Reduction failed to run (%1$s).</string>
+    <string name="nr_length_mismatch">Noise Reduction returned audio of a different length, so the result was discarded.</string>
+    <string name="nr_model_unsupported_fmt">This Noise Reduction model (%1$d) cannot be run by this engine.</string>
 
     <!-- Noise Reduction models -->
     <string name="model_gtcrn_level">Level 1 · Ultra Fast</string>

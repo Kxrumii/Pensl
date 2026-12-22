@@ -135,6 +135,11 @@
     <string name="denoise_limit_max">Maks</string>
     <string name="denoise_limit_db_fmt">%1$d dB</string>
     <string name="denoise_disabled">Noise Reduction dimatikan (hanya DSP)</string>
+    <string name="nr_source_empty">Rekaman kosong, jadi tidak ada yang bisa dibersihkan.</string>
+    <string name="nr_io_failed_fmt">Noise Reduction tidak bisa membaca atau menyimpan audio (%1$s).</string>
+    <string name="nr_failed_fmt">Noise Reduction gagal dijalankan (%1$s).</string>
+    <string name="nr_length_mismatch">Noise Reduction menghasilkan audio dengan panjang berbeda, jadi hasilnya dibuang.</string>
+    <string name="nr_model_unsupported_fmt">Model Noise Reduction (%1$d) tidak bisa dijalankan oleh mesin ini.</string>
 
     <!-- Model Noise Reduction -->
     <string name="model_gtcrn_level">Level 1 · Ultra Cepat</string>
