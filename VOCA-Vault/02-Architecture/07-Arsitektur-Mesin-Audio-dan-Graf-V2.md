@@ -64,8 +64,8 @@ Model Noise Reduction (sherpa-onnx dan onnxruntime, lima model) terlalu berat un
 
 ## 6. Native dan rilis
 
-- NDK r29 (`29.0.14206865`), CMake 3.22.1, Oboe 1.11.2 lewat prefab. ABI: arm64-v8a, armeabi-v7a, dan x86_64 (Tahap 1 membangun ketiganya).
-- `.so` harus sejajar 16 KB. Pada spike, tiga `.so` arm64 terbukti `0x4000`.
+- NDK r29 (`29.0.14206865`), CMake 3.22.1, Oboe 1.11.2 lewat prefab. ABI: arm64-v8a dan x86_64 saja (D-078, 23 Des 2026): `libc++_shared.so` 32-bit dari NDK beralignment `0x1000` dan tidak bisa disusun ulang, sedangkan CI menolak `.so` di bawah `0x4000`. Konsekuensinya HP 32-bit murni tidak bisa memasang V2. `:app` bergantung pada `:engine` dan hanya memaketkan dua ABI itu, sehingga library Sherpa 32-bit ikut tidak dipaketkan.
+- `.so` harus sejajar 16 KB. `scripts/check_engine_16kb.sh` memeriksa AAR rilis `:engine` dan APK rilis `:app` (20 `.so` di APK, semuanya `0x4000`), dijalankan di CI. `:app` memakai `ndkVersion` yang sama dengan `:engine` supaya AGP bisa strip `.so` (APK rilis turun dari sekitar 105 MB ke 78 MB).
 - Debug build tetap memakai `-O3` untuk kode native supaya pengukuran tidak menyesatkan.
 - Denormal ditekan dengan flush-to-zero (FPCR bit 24 di arm64) di thread audio. Tanpa ini ekor reverb yang meluruh bisa melonjakkan CPU.
 
@@ -102,5 +102,5 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]. Bagian ini mencatat keputusan i
 - **Kontrak capture:** `enableCapture` hanya boleh dipanggil sebelum render pertama (ditolak bila stream sudah dibuka atau render sudah berjalan).
 - **JNI** 28 fungsi, semuanya dibungkus `try/catch`. Handle 0 aman. Array disalin dengan `Get*ArrayRegion`. `play` memakai `started()` (bukan `running()`) supaya aman selama stream dibuka ulang.
 - **Kotlin:** `AudioEngine` memakai satu kunci dan `close()` idempoten. `OfflineExport` memasang watcher pembatalan yang berjalan sinkron di thread pembatal (tidak menunggu thread Default bebas), dan menghapus berkas hasil bila dibatalkan tepat setelah render sukses.
-- **Belum dikerjakan:** efek ekor yang dipertahankan antar graf (D-077 opsi a: ekor lama terpotong dalam 20 ms), prebuffer ring setelah seek, FTZ untuk armeabi-v7a, dan pembacaan xrun dari stream yang diputus Oboe sendiri.
+- **Belum dikerjakan:** efek ekor yang dipertahankan antar graf (D-077 opsi a: ekor lama terpotong dalam 20 ms), prebuffer ring setelah seek, dan pembacaan xrun dari stream yang diputus Oboe sendiri.
 

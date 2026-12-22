@@ -17,6 +17,7 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "id.voca.audio"
     compileSdk = 36
+    ndkVersion = "29.0.14206865" // sama dengan :engine, supaya AGP bisa strip .so (libc++_shared dan libengine)
 
     defaultConfig {
         applicationId = "app.project.kel2"
@@ -26,6 +27,11 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // D-078: V2 hanya 64-bit. Library Sherpa 32-bit tidak ikut dipaketkan.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -110,6 +116,7 @@ configurations.matching { it.name.contains("AndroidTest") }.configureEach {
 
 dependencies {
     implementation(project(":dsp"))
+    implementation(project(":engine"))
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
     implementation(libs.androidx.core.ktx)

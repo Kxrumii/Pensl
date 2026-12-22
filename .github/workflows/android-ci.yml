@@ -56,7 +56,7 @@ jobs:
           cmake --build build/engine-tsan
           ctest --test-dir build/engine-tsan --output-on-failure
 
-      - name: Build native :engine (NDK, tiga ABI, termasuk APK tes perangkat)
+      - name: Build native :engine (NDK, dua ABI 64-bit, termasuk APK tes perangkat)
         run: ./gradlew :engine:assembleDebug :engine:assembleDebugAndroidTest
 
       - name: Run Unit Tests
@@ -73,6 +73,13 @@ jobs:
 
       - name: Verify 16 KB ELF Page-Size Alignment
         run: ./scripts/check_sherpa_16kb.sh
+
+      - name: Verify 16 KB alignment library mesin (AAR rilis dan APK rilis)
+        run: |
+          chmod +x scripts/check_engine_16kb.sh
+          ./gradlew :engine:assembleRelease
+          ./scripts/check_engine_16kb.sh engine/build/outputs/aar/engine-release.aar
+          ./scripts/check_engine_16kb.sh app/build/outputs/apk/release/app-release-unsigned.apk
 
       - name: Audit merged manifest (izin dan komponen)
         run: |

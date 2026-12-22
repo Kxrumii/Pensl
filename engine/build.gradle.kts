@@ -11,6 +11,7 @@ android {
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles("consumer-rules.pro")
 
         externalNativeBuild {
             cmake {
@@ -18,7 +19,8 @@ android {
             }
         }
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // D-078: V2 hanya 64-bit. libc++_shared 32-bit dari NDK beralignment 0x1000 dan tidak bisa disusun ulang.
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
     }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Memeriksa alignment segmen LOAD pada .so mesin audio (modul :engine) untuk halaman 16 KB.
 # Pemakaian: scripts/check_engine_16kb.sh <berkas .so | direktori | .aar>
-# Keluar dengan kode non-nol bila .so 64-bit punya segmen LOAD beralignment di bawah 0x4000, atau tidak ada .so
-# ditemukan. ELF 32-bit (armeabi-v7a) hanya dilaporkan.
+# Keluar dengan kode non-nol bila .so punya segmen LOAD beralignment di bawah 0x4000, atau tidak ada .so ditemukan.
+# V2 hanya membangun ABI 64-bit (D-078), jadi ELF 32-bit juga dianggap pelanggaran.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -62,22 +62,14 @@ for so in "${SO_LIST[@]}"; do
     aligns="$("$READELF" -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"
     bytes="$(stat -c '%s' "$so")"
     status="OK"
-    # Syarat 16 KB hanya untuk ABI 64-bit; CPU 32-bit tidak mendukung halaman 16 KB (armeabi-v7a cukup 4 KB).
-    # Berkas ELF32 tetap dilaporkan tetapi tidak membuat skrip gagal.
-    is32=0
-    if "$READELF" -h "$so" | grep -q 'Class:[[:space:]]*ELF32'; then is32=1; fi
     if [[ -z "${aligns// /}" ]]; then
         status="FAIL (tidak ada segmen LOAD)"
         FAIL_COUNT=$((FAIL_COUNT + 1))
     fi
     for a in $aligns; do
         if (( a < 0x4000 )); then
-            if (( is32 )); then
-                status="INFO (32-bit, tidak wajib)"
-            else
-                status="FAIL ($a)"
-                FAIL_COUNT=$((FAIL_COUNT + 1))
-            fi
+            status="FAIL ($a)"
+            FAIL_COUNT=$((FAIL_COUNT + 1))
             break
         fi
     done
