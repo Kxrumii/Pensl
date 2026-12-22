@@ -1,0 +1,45 @@
+// Garis tunda dengan pembacaan fraksional (interpolasi linear). read(0) = sampel yang terakhir ditulis.
+#pragma once
+
+#include <algorithm>
+#include <vector>
+
+namespace engine {
+
+class FracDelay {
+public:
+    // Mengalokasikan memori (bukan thread audio).
+    void prepare(int maxFrames) {
+        max_ = maxFrames;
+        buf_.assign(static_cast<size_t>(maxFrames) + 2, 0.0f);
+        write_ = 0;
+    }
+
+    void reset() {
+        std::fill(buf_.begin(), buf_.end(), 0.0f);
+        write_ = 0;
+    }
+
+    void write(float x) {
+        write_ = (write_ + 1 == static_cast<int>(buf_.size())) ? 0 : write_ + 1;
+        buf_[static_cast<size_t>(write_)] = x;
+    }
+
+    float read(float delayFrames) const {
+        const float d = std::min(std::max(delayFrames, 0.0f), static_cast<float>(max_));
+        const int whole = static_cast<int>(d);
+        const float frac = d - static_cast<float>(whole);
+        const int size = static_cast<int>(buf_.size());
+        int a = write_ - whole;
+        if (a < 0) a += size;
+        const int b = (a == 0) ? size - 1 : a - 1;
+        return buf_[static_cast<size_t>(a)] * (1.0f - frac) + buf_[static_cast<size_t>(b)] * frac;
+    }
+
+private:
+    std::vector<float> buf_;
+    int write_ = 0;
+    int max_ = 0;
+};
+
+}  // namespace engine

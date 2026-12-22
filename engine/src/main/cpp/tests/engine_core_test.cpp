@@ -6,7 +6,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
-#include <new>
 #include <thread>
 #include <vector>
 
@@ -14,27 +13,13 @@
 #include "../engine/engine_core.h"
 #include "../graph/graph_desc.h"
 #include "../graph/node_registry.h"
+#include "alloc_counter.h"
 #include "test_harness.h"
 
 using namespace engine;
 
-// ---- Penghitung alokasi: hanya menghitung saat g_counting menyala (satu thread tes). ----
-namespace {
-std::atomic<bool> g_counting{false};
-std::atomic<long> g_allocs{0};
-}  // namespace
-
-// GCC salah mengira pasangan new/delete pengganti ini tidak cocok (new memakai malloc, delete memakai free).
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wmismatched-new-delete"
-void* operator new(std::size_t size) {
-    if (g_counting.load(std::memory_order_relaxed)) g_allocs.fetch_add(1, std::memory_order_relaxed);
-    if (void* p = std::malloc(size ? size : 1)) return p;
-    throw std::bad_alloc();
-}
-void operator delete(void* p) noexcept { std::free(p); }
-void operator delete(void* p, std::size_t) noexcept { std::free(p); }
-#pragma GCC diagnostic pop
+using testing::g_allocs;
+using testing::g_counting;
 
 namespace {
 
