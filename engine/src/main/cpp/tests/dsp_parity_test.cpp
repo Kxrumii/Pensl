@@ -25,6 +25,7 @@ namespace {
 constexpr float kHpfTol = 1e-6f;
 constexpr float kEq3Tol = 2e-6f;
 constexpr float kExpanderTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
+constexpr float kDeEsserTol = 1e-6f;  // selisih terukur 6,0e-8 (1 ulp float)
 
 struct Stereo {
     std::vector<float> l, r;
@@ -408,4 +409,140 @@ TEST(expander_threshold_sweep_is_continuous) {
     for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
     std::printf("    lonjakan terbesar Expander: %.4f\n", static_cast<double>(maxStep));
     CHECK(maxStep <= 0.02f);  // sinus 0,2 @150 Hz punya langkah maksimum 0,0039; klik akan jauh di atas ini
+}
+
+// ---- De-esser ----
+
+// Besar komponen pada frekuensi `hz` (Goertzel) untuk sampel [from, to).
+double toneMagnitude(const std::vector<float>& x, size_t from, size_t to, double hz) {
+    const double w = 2.0 * 3.14159265358979323846 * hz / kSampleRate;
+    const double coeff = 2.0 * std::cos(w);
+    double s1 = 0.0, s2 = 0.0;
+    for (size_t i = from; i < to; ++i) {
+        const double s = x[i] + coeff * s1 - s2;
+        s2 = s1;
+        s1 = s;
+    }
+    const double power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+    return std::sqrt(std::max(power, 0.0)) * 2.0 / static_cast<double>(to - from);
+}
+
+// 200 Hz kontinu ditambah semburan 6,5 kHz antara 0,25 s dan 0,75 s dari 1 detik.
+Stereo voiceWithSibilance(double sibAmp) {
+    Stereo s(kSampleRate);
+    for (size_t i = 0; i < s.l.size(); ++i) {
+        const double t = static_cast<double>(i) / kSampleRate;
+        double v = 0.3 * std::sin(2.0 * 3.14159265358979323846 * 200.0 * t);
+        if (i >= kSampleRate / 4 && i < 3 * kSampleRate / 4) v += sibAmp * std::sin(2.0 * 3.14159265358979323846 * 6500.0 * t);
+        s.l[i] = s.r[i] = static_cast<float>(v);
+    }
+    return s;
+}
+
+TEST(deesser_registry_entry) {
+    const NodeInfo* e = nodeInfo(kDeEsser);
+    CHECK(e != nullptr);
+    if (e && e->paramCount == 6) {
+        const float d[] = {6500, 1.6f, -22, 6, 2, 45};
+        const float lo[] = {2000, 0.3f, -60, 0, 0.1f, 5};
+        const float hi[] = {12000, 8, 0, 24, 50, 500};
+        for (int i = 0; i < 6; ++i) {
+            CHECK_NEAR(e->defaults[i], d[i], 0.0);
+            CHECK_NEAR(e->mins[i], lo[i], 0.0);
+            CHECK_NEAR(e->maxs[i], hi[i], 0.0);
+        }
+    } else {
+        CHECK(false);
+    }
+}
+
+TEST(deesser_matches_golden) {
+    const Stereo in = dualMono(golden::loadGolden("speech_in"));
+    for (int block : {128, 1000}) {
+        auto n = makeNode(kDeEsser);
+        // VOICEOVER_CRISP: 6800 Hz, -23 dB, reduksi maksimum 7 dB; Q, attack, release = bawaan v1.
+        n->setParam(0, 6800.0f);
+        n->setParam(2, -23.0f);
+        n->setParam(3, 7.0f);
+        n->reset();
+        const Stereo out = run(*n, in, block);
+        CHECK(allFinite(out));
+        CHECK(bitEqual(out.l, out.r));
+        CHECK(diffToGolden(out, "deesser_out") <= kDeEsserTol);
+    }
+}
+
+TEST(deesser_block_size_independent) {
+    const Stereo in = voiceWithSibilance(0.3);
+    auto a = makeNode(kDeEsser);
+    auto b = makeNode(kDeEsser);
+    const Stereo oa = runBlocks(*a, in, 64, [&](int blk) { if (blk * 64 == 8192) a->setParam(0, 5000.0f); });
+    const Stereo ob = runBlocks(*b, in, 1024, [&](int blk) { if (blk * 1024 == 8192) b->setParam(0, 5000.0f); });
+    CHECK(bitEqual(oa.l, ob.l));
+    CHECK(bitEqual(oa.r, ob.r));
+}
+
+TEST(deesser_reduces_sibilance_not_low) {
+    const Stereo in = voiceWithSibilance(0.3);
+    auto n = makeNode(kDeEsser);
+    const Stereo out = run(*n, in, 256);
+    // Jendela mantap di dalam semburan: 0,5 s sampai 0,7 s (attack 2 ms sudah lama selesai).
+    const size_t from = kSampleRate / 2, to = 7 * kSampleRate / 10;
+    const double low0 = toneMagnitude(in.l, from, to, 200.0), low1 = toneMagnitude(out.l, from, to, 200.0);
+    const double hi0 = toneMagnitude(in.l, from, to, 6500.0), hi1 = toneMagnitude(out.l, from, to, 6500.0);
+    const double lowChangeDb = 20.0 * std::log10(low1 / low0);
+    const double hiChangeDb = 20.0 * std::log10(hi1 / hi0);
+    std::printf("    perubahan 200 Hz: %.4f dB, perubahan 6,5 kHz: %.3f dB\n", lowChangeDb, hiChangeDb);
+    CHECK(std::fabs(lowChangeDb) < 0.1);
+    CHECK(hiChangeDb <= -3.0);
+    // Di luar semburan sinyal lewat tanpa reduksi.
+    const double pre0 = toneMagnitude(in.l, 0, kSampleRate / 5, 200.0), pre1 = toneMagnitude(out.l, 0, kSampleRate / 5, 200.0);
+    CHECK_NEAR(pre1 / pre0, 1.0, 1e-3);
+}
+
+TEST(deesser_stereo_linked_and_extreme_params) {
+    // Review Focus 5: kanal kanan 40 dB lebih pelan, tapi gain mengikuti kanal kiri yang keras.
+    Stereo in = voiceWithSibilance(0.3);
+    for (size_t i = 0; i < in.r.size(); ++i) in.r[i] = in.l[i] * 0.01f;
+    auto n = makeNode(kDeEsser);
+    const Stereo out = run(*n, in, 256);
+    const size_t from = kSampleRate / 2, to = 7 * kSampleRate / 10;
+    const double ratioL = toneMagnitude(out.l, from, to, 6500.0) / toneMagnitude(in.l, from, to, 6500.0);
+    const double ratioR = toneMagnitude(out.r, from, to, 6500.0) / toneMagnitude(in.r, from, to, 6500.0);
+    CHECK(ratioL < 0.75);                 // reduksi nyata
+    CHECK_NEAR(ratioL, ratioR, 0.01);     // sama di kedua kanal
+    // Review Focus 1.
+    checkExtremeParamsFinite(kDeEsser);
+}
+
+TEST(deesser_silence_and_short) {
+    for (size_t frames : {static_cast<size_t>(1), static_cast<size_t>(7), static_cast<size_t>(100)}) {
+        auto n = makeNode(kDeEsser);
+        const Stereo out = run(*n, noise(frames, 31), 64);
+        CHECK_EQ(out.l.size(), frames);
+        CHECK(allFinite(out));
+    }
+    auto n = makeNode(kDeEsser);
+    const Stereo out = run(*n, Stereo(48000), 480);
+    for (size_t i = 0; i < out.l.size(); ++i) CHECK(out.l[i] == 0.0f && out.r[i] == 0.0f);
+}
+
+TEST(deesser_param_sweep_is_continuous) {
+    // Review Focus 4: frekuensi tengah dan ambang digeser tiap blok; tanpa NaN dan tanpa klik.
+    const int block = 128;
+    const int blocks = 200;
+    Stereo in = sine(static_cast<size_t>(block) * blocks, 150.0, 0.2);
+    const Stereo hf = sine(in.l.size(), 6500.0, 0.02);
+    for (size_t i = 0; i < in.l.size(); ++i) in.l[i] = in.r[i] = in.l[i] + hf.l[i];
+    auto n = makeNode(kDeEsser);
+    const Stereo out = runBlocks(*n, in, block, [&](int blk) {
+        const float t = static_cast<float>(blk) / (blocks - 1);
+        n->setParam(0, 2000.0f + 10000.0f * t);
+        n->setParam(2, -60.0f + 40.0f * t);
+    });
+    CHECK(allFinite(out));
+    float maxStep = 0.0f;
+    for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
+    std::printf("    lonjakan terbesar De-esser: %.4f\n", static_cast<double>(maxStep));
+    CHECK(maxStep <= 0.03f);  // langkah maksimum masukan ~0,021
 }

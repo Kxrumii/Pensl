@@ -51,6 +51,18 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int)
             ParamDef("releaseMs", 140f, 5f, 2000f),
         ),
         1,
+    ),
+    DEESSER(
+        17,
+        listOf(
+            ParamDef("centerFreqHz", 6500f, 2000f, 12000f),
+            ParamDef("q", 1.6f, 0.3f, 8f),
+            ParamDef("thresholdDb", -22f, -60f, 0f),
+            ParamDef("maxReductionDb", 6f, 0f, 24f),
+            ParamDef("attackMs", 2f, 0.1f, 50f),
+            ParamDef("releaseMs", 45f, 5f, 500f),
+        ),
+        1,
     );
 
     /** Salinan baru nilai bawaan parameter, aman diubah pemanggil. */

@@ -15,6 +15,7 @@ enum NodeType : int32_t {
     kHpf = 14,
     kEq3 = 15,
     kExpander = 16,
+    kDeEsser = 17,
 };
 
 }  // namespace engine

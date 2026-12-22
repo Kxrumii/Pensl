@@ -17,6 +17,7 @@ class NodeTypeTest {
         assertEquals(14, NodeType.HPF.id)
         assertEquals(15, NodeType.EQ3.id)
         assertEquals(16, NodeType.EXPANDER.id)
+        assertEquals(17, NodeType.DEESSER.id)
         assertEquals(0, NodeType.SOURCE.maxInputs)
         assertEquals(1, NodeType.OUTPUT.maxInputs)
         assertEquals(1, NodeType.GAIN.maxInputs)
@@ -26,6 +27,7 @@ class NodeTypeTest {
         assertEquals(1, NodeType.HPF.maxInputs)
         assertEquals(1, NodeType.EQ3.maxInputs)
         assertEquals(1, NodeType.EXPANDER.maxInputs)
+        assertEquals(1, NodeType.DEESSER.maxInputs)
     }
 
     @Test
@@ -75,6 +77,17 @@ class NodeTypeTest {
                 listOf("releaseMs", 140f, 5f, 2000f),
             ),
             table(NodeType.EXPANDER),
+        )
+        assertEquals(
+            listOf(
+                listOf("centerFreqHz", 6500f, 2000f, 12000f),
+                listOf("q", 1.6f, 0.3f, 8f),
+                listOf("thresholdDb", -22f, -60f, 0f),
+                listOf("maxReductionDb", 6f, 0f, 24f),
+                listOf("attackMs", 2f, 0.1f, 50f),
+                listOf("releaseMs", 45f, 5f, 500f),
+            ),
+            table(NodeType.DEESSER),
         )
     }
 

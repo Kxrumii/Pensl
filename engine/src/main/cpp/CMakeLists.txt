@@ -25,6 +25,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/hpf.cpp
     graph/nodes/eq3.cpp
     graph/nodes/expander.cpp
+    graph/nodes/deesser.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

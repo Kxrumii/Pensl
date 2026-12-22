@@ -1,6 +1,8 @@
 package id.voca.engine
 
 import id.voca.dsp.BiquadFilter
+import id.voca.dsp.DeEsser
+import id.voca.dsp.DeEsserConfig
 import id.voca.dsp.EqBandConfig
 import id.voca.dsp.EqBandType
 import id.voca.dsp.ExpanderConfig
@@ -61,6 +63,15 @@ class GoldenVectorsTest {
         // NATURAL_CLEAN: -46 dB, rasio 2,0, rentang 12 dB (knee 6, attack 5, release 140 = bawaan).
         SoftExpander(SAMPLE_RATE, ExpanderConfig(enabled = true, thresholdDb = -46.0, ratio = 2.0, maxRangeDb = 12.0))
             .process(speechIn())
+    }
+
+    @Test
+    fun committed_deesser_output_matches_dsp() = checkCommitted("deesser_out") {
+        // VOICEOVER_CRISP: 6800 Hz, -23 dB, reduksi maksimum 7 dB (Q 1,6, attack 2, release 45 = bawaan).
+        DeEsser(
+            SAMPLE_RATE,
+            DeEsserConfig(enabled = true, centerFreqHz = 6_800.0, thresholdDb = -23.0, maxReductionDb = 7.0),
+        ).process(speechIn())
     }
 
     @Test
