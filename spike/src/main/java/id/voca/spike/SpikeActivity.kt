@@ -14,13 +14,16 @@ import android.widget.TextView
 
 /**
  * Layar uji sekali pakai. Bisa dijalankan dari adb supaya pengukuran bisa diulang:
- * am start -n app.project.kel2.spike/id.voca.spike.SpikeActivity --ez auto true --ei repeat 2 --ei burst 2
+ * am start -n app.project.kel2.spike/id.voca.spike.SpikeActivity --ez auto true --ei repeat 2 --ei burst 2 --ez hint true
  */
 class SpikeActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private var repeat = 1
     private var burst = 1
+    private var hint = false
+    private var fast = false
+    private var stretch = false
     private var running = false
     private var ticks = 0
 
@@ -28,8 +31,8 @@ class SpikeActivity : Activity() {
         override fun run() {
             if (running) {
                 val s = NativeSpike.stats()
-                val text = "avg=%.1f%% max=%.1f%% xrun=%d miss=%d lat=%.1fms burst=%d buf=%d sr=%d node=%d perf=%d share=%d api=%d".format(
-                    s[0] * 100, s[1] * 100, s[2].toInt(), s[7].toInt(), s[3], s[4].toInt(), s[5].toInt(),
+                val text = "avg=%.1f%% max=%.1f%% xrun=%d miss=%d us=%.0f lat=%.1fms hint=%d fast=%d st=%d burst=%d buf=%d sr=%d node=%d perf=%d share=%d api=%d".format(
+                    s[0] * 100, s[1] * 100, s[2].toInt(), s[7].toInt(), s[12], s[3], if (hint) 1 else 0, if (fast) 1 else 0, if (stretch) 1 else 0, s[4].toInt(), s[5].toInt(),
                     s[6].toInt(), s[10].toInt(), s[8].toInt(), s[9].toInt(), s[11].toInt(),
                 )
                 status.text = "x$repeat set, buffer ${burst}x burst\n" + text.replace(" ", "\n")
@@ -44,6 +47,21 @@ class SpikeActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         repeat = intent.getIntExtra("repeat", 1)
         burst = intent.getIntExtra("burst", 1)
+        hint = intent.getBooleanExtra("hint", false)
+        fast = intent.getBooleanExtra("fast", false)
+        stretch = intent.getBooleanExtra("stretch", false)
+        if (intent.getBooleanExtra("render", false)) {
+            Thread {
+                val dir = getExternalFilesDir(null)!!
+                val jobs = listOf(Triple("dry", 0, 0), Triple("granular", 1, 2), Triple("signalsmith", 1, 6))
+                for ((name, rep, fl) in jobs) {
+                    val t0 = System.nanoTime()
+                    val ok = NativeSpike.render("${dir.path}/spike_$name.wav", rep, fl, 14f)
+                    Log.i("SPIKE", "render $name ok=$ok ${(System.nanoTime() - t0) / 1_000_000} ms")
+                }
+                Log.i("SPIKE", "render selesai: ${dir.path}")
+            }.start()
+        }
 
         status = TextView(this).apply { textSize = 14f; setPadding(24, 24, 24, 24) }
         val toggle = Button(this).apply { text = "Mulai" }
@@ -83,7 +101,7 @@ class SpikeActivity : Activity() {
     }
 
     private fun startEngine() {
-        running = NativeSpike.start(repeat, burst)
+        running = NativeSpike.start(repeat, burst, (if (hint) 1 else 0) or (if (fast) 2 else 0) or (if (stretch) 4 else 0))
         ticks = 0
         if (!running) status.text = "Gagal membuka stream audio"
     }

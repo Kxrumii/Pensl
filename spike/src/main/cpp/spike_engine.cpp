@@ -1,6 +1,7 @@
 // SPIKE sekali pakai: graf efek real-time di atas Oboe untuk mengukur beban CPU, underrun, dan latensi di HP.
 // Kualitas suara BELUM menjadi tujuan di sini; algoritmanya sengaja yang paling sederhana.
 #include <jni.h>
+#include "signalsmith-stretch.h"
 #include <oboe/Oboe.h>
 #include <android/log.h>
 
@@ -9,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <vector>
 
@@ -35,6 +37,32 @@ void enableFlushToZero() {
 #elif defined(__x86_64__) || defined(__i386__)
     _mm_setcsr(_mm_getcsr() | 0x8040);
 #endif
+}
+
+bool g_fast = false;     // varian dioptimasi: sin/tanh aproksimasi
+bool g_stretch = false;  // shimmer memakai Signalsmith Stretch, bukan pitch granular
+
+// sin(pi * x) untuk x di [-1, 1] dengan parabola + koreksi (galat < 0,1%).
+inline float parabolaSin(float x) {
+    float y = 4.0f * x * (1.0f - std::fabs(x));
+    return 0.225f * (y * std::fabs(y) - y) + y;
+}
+// sin(2*pi*p), p dalam putaran (bebas rentang).
+inline float sinT(float p) {
+    if (!g_fast) return std::sin(kTwoPi * p);
+    p -= std::floor(p);
+    float x = 2.0f * p;
+    if (x > 1.0f) x -= 2.0f;
+    return parabolaSin(x);
+}
+// sin(pi * p) untuk p di [0, 1].
+inline float sinHalf(float p) { return g_fast ? parabolaSin(p) : std::sin(kPi * p); }
+inline float tanhF(float x) {
+    if (!g_fast) return std::tanh(x);
+    if (x > 3.0f) return 1.0f;
+    if (x < -3.0f) return -1.0f;
+    float x2 = x * x;
+    return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 
 struct DelayLine {
@@ -91,8 +119,8 @@ struct Chorus : Node {
             float wl = 0.0f, wr = 0.0f;
             for (int v = 0; v < voices; ++v) {
                 float p = phase + static_cast<float>(v) / static_cast<float>(voices);
-                wl += dl[0].read((base + depth * std::sin(kTwoPi * p)) * sr);
-                wr += dl[1].read((base + depth * std::sin(kTwoPi * (p + 0.25f))) * sr);
+                wl += dl[0].read((base + depth * sinT(p)) * sr);
+                wr += dl[1].read((base + depth * sinT(p + 0.25f)) * sr);
             }
             wl /= static_cast<float>(voices);
             wr /= static_cast<float>(voices);
@@ -136,8 +164,8 @@ struct Saturation : Node {
     void process(float* l, float* r, int n) override {
         const float comp = 1.0f / std::tanh(drive);
         for (int i = 0; i < n; ++i) {
-            float wl = std::tanh(l[i] * drive) * comp;
-            float wr = std::tanh(r[i] * drive) * comp;
+            float wl = tanhF(l[i] * drive) * comp;
+            float wr = tanhF(r[i] * drive) * comp;
             l[i] += (wl - l[i]) * mix;
             r[i] += (wr - r[i]) * mix;
         }
@@ -187,7 +215,7 @@ struct GranularPitch {
         dl.push(x);
         float p0 = phase, p1 = phase + 0.5f;
         if (p1 >= 1.0f) p1 -= 1.0f;
-        float s0 = std::sin(kPi * p0), s1 = std::sin(kPi * p1);
+        float s0 = sinHalf(p0), s1 = sinHalf(p1);
         float y = dl.read(p0 * win) * s0 * s0 + dl.read(p1 * win) * s1 * s1;
         phase += (1.0f - ratio) / win;
         phase -= std::floor(phase);
@@ -255,25 +283,51 @@ struct Reverb : Node {
 };
 
 // Shimmer: reverb dengan pitch +1 oktaf (atau -1) di jalur umpan balik.
+// Mode granular memproses per sampel; mode Signalsmith memproses per blok (umpan balik tertunda satu blok).
 struct Shimmer : Node {
     float ratio, mix = 0.35f, feedback = 0.38f, t60 = 4.0f;
     Fdn fdn;
     GranularPitch pitch;
+    signalsmith::stretch::SignalsmithStretch<float> stretch;
+    bool useStretch = false;
     float last = 0.0f;
+    std::vector<float> wet, fb;
     explicit Shimmer(float r) : ratio(r) {}
     void init(float sr) override {
         fdn.init(sr, t60);
         pitch.init(sr);
+        useStretch = g_stretch;
+        if (useStretch) {
+            stretch.presetCheaper(1, sr);
+            stretch.setTransposeFactor(ratio);
+            wet.assign(kMaxBlock, 0.0f);
+            fb.assign(kMaxBlock, 0.0f);
+        }
     }
     void process(float* l, float* r, int n) override {
+        if (!useStretch) {
+            for (int i = 0; i < n; ++i) {
+                float in = (l[i] + r[i]) * 0.5f + feedback * last;
+                float wl, wr;
+                fdn.tick(in, wl, wr);
+                last = tanhF(pitch.process((wl + wr) * 0.5f, ratio));
+                l[i] += wl * mix;
+                r[i] += wr * mix;
+            }
+            return;
+        }
         for (int i = 0; i < n; ++i) {
-            float in = (l[i] + r[i]) * 0.5f + feedback * last;
+            float in = (l[i] + r[i]) * 0.5f + feedback * fb[i];
             float wl, wr;
             fdn.tick(in, wl, wr);
-            last = std::tanh(pitch.process((wl + wr) * 0.5f, ratio));
+            wet[i] = (wl + wr) * 0.5f;
             l[i] += wl * mix;
             r[i] += wr * mix;
         }
+        float* ip[1] = {wet.data()};
+        float* op[1] = {fb.data()};
+        stretch.process(ip, n, op, n);
+        for (int i = 0; i < n; ++i) fb[i] = tanhF(fb[i]);
     }
 };
 
@@ -369,7 +423,9 @@ class Engine : public oboe::AudioStreamDataCallback,
                public oboe::AudioStreamErrorCallback,
                public std::enable_shared_from_this<Engine> {
 public:
-    bool start(int repeat, int burstMult) {
+    bool start(int repeat, int burstMult, int flags) {
+        g_fast = (flags & 2) != 0;
+        g_stretch = (flags & 4) != 0;
         oboe::AudioStreamBuilder b;
         b.setDirection(oboe::Direction::Output)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
@@ -391,6 +447,8 @@ public:
         nodeCount_ = 0;
         for (auto& n : chain_) { n->init(sr); nodeCount_ += n->count(); }
         stream_->setBufferSizeInFrames(stream_->getFramesPerBurst() * std::max(1, burstMult));
+        stream_->setPerformanceHintEnabled((flags & 1) != 0);
+        avgUs_ = 0.0f;
         avg_ = 0.0f; max_ = 0.0f; misses_ = 0; callbacks_ = 0;
         res = stream_->requestStart();
         if (res != oboe::Result::OK) {
@@ -409,7 +467,7 @@ public:
         chain_.clear();
     }
 
-    // [avgLoad, maxLoad, xruns, latencyMs, burst, bufferFrames, sampleRate, misses, perfMode, sharing, nodes, api]
+    // [avgLoad, maxLoad, xruns, latencyMs, burst, bufferFrames, sampleRate, misses, perfMode, sharing, nodes, api, avgUs]
     void stats(float* out) {
         out[0] = avg_.load();
         out[1] = max_.exchange(0.0f);
@@ -431,6 +489,7 @@ public:
         out[3] = static_cast<float>(lat);
         out[7] = static_cast<float>(misses_.load());
         out[10] = static_cast<float>(nodeCount_);
+        out[12] = avgUs_.load();
     }
 
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* audioData, int32_t numFrames) override {
@@ -452,6 +511,8 @@ public:
         float dt = std::chrono::duration<float>(t1 - t0).count();
         float budget = static_cast<float>(numFrames) / sr_;
         float load = dt / budget;
+        float us = dt * 1e6f;
+        avgUs_.store(callbacks_ == 0 ? us : avgUs_.load() + (us - avgUs_.load()) * 0.02f);
         float a = avg_.load();
         avg_.store(callbacks_++ == 0 ? load : a + (load - a) * 0.02f);
         if (load > max_.load()) max_.store(load);
@@ -472,20 +533,55 @@ private:
     bool ftz_ = false;
     int nodeCount_ = 0;
     int callbacks_ = 0;
-    std::atomic<float> avg_{0.0f}, max_{0.0f};
+    std::atomic<float> avg_{0.0f}, max_{0.0f}, avgUs_{0.0f};
     std::atomic<int> misses_{0};
 };
 
 std::shared_ptr<Engine> g_engine;
 
+// Render offline (untuk didengarkan): sumber uji lewat graf yang sama, lalu ekor 3 detik. repeat = 0 berarti kering.
+bool renderWav(const char* path, int repeat, int flags, float seconds) {
+    g_fast = (flags & 2) != 0;
+    g_stretch = (flags & 4) != 0;
+    const float sr = 48000.0f;
+    Source src;
+    src.init(sr);
+    std::vector<std::unique_ptr<Node>> chain;
+    if (repeat > 0) buildGraph(chain, repeat);
+    for (auto& n : chain) n->init(sr);
+    FILE* f = fopen(path, "wb");
+    if (!f) return false;
+    const uint32_t totalFrames = static_cast<uint32_t>((seconds + 3.0f) * sr);
+    const uint32_t srcFrames = static_cast<uint32_t>(seconds * sr);
+    auto w32 = [&](uint32_t v) { fwrite(&v, 4, 1, f); };
+    auto w16 = [&](uint16_t v) { fwrite(&v, 2, 1, f); };
+    fwrite("RIFF", 1, 4, f); w32(36 + totalFrames * 4); fwrite("WAVEfmt ", 1, 8, f);
+    w32(16); w16(1); w16(2); w32(48000); w32(48000 * 4); w16(4); w16(16);
+    fwrite("data", 1, 4, f); w32(totalFrames * 4);
+    float l[256], r[256];
+    int16_t pcm[512];
+    for (uint32_t done = 0; done < totalFrames; done += 256) {
+        int n = static_cast<int>(std::min<uint32_t>(256, totalFrames - done));
+        if (done < srcFrames) src.render(l, r, n); else { std::fill(l, l + n, 0.0f); std::fill(r, r + n, 0.0f); }
+        for (auto& node : chain) node->process(l, r, n);
+        for (int i = 0; i < n; ++i) {
+            pcm[i * 2] = static_cast<int16_t>(std::clamp(l[i], -1.0f, 1.0f) * 32767.0f);
+            pcm[i * 2 + 1] = static_cast<int16_t>(std::clamp(r[i], -1.0f, 1.0f) * 32767.0f);
+        }
+        fwrite(pcm, 2, n * 2, f);
+    }
+    fclose(f);
+    return true;
+}
+
 }  // namespace
 
 extern "C" {
 
-JNIEXPORT jboolean JNICALL Java_id_voca_spike_NativeSpike_start(JNIEnv*, jobject, jint repeat, jint burstMult) {
+JNIEXPORT jboolean JNICALL Java_id_voca_spike_NativeSpike_start(JNIEnv*, jobject, jint repeat, jint burstMult, jint flags) {
     if (g_engine) { g_engine->stop(); g_engine.reset(); }
     g_engine = std::make_shared<Engine>();
-    if (!g_engine->start(repeat, burstMult)) {
+    if (!g_engine->start(repeat, burstMult, flags)) {
         g_engine->stop();
         g_engine.reset();
         return JNI_FALSE;
@@ -493,15 +589,22 @@ JNIEXPORT jboolean JNICALL Java_id_voca_spike_NativeSpike_start(JNIEnv*, jobject
     return JNI_TRUE;
 }
 
+JNIEXPORT jboolean JNICALL Java_id_voca_spike_NativeSpike_render(JNIEnv* env, jobject, jstring path, jint repeat, jint flags, jfloat seconds) {
+    const char* p = env->GetStringUTFChars(path, nullptr);
+    bool ok = renderWav(p, repeat, flags, seconds);
+    env->ReleaseStringUTFChars(path, p);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL Java_id_voca_spike_NativeSpike_stop(JNIEnv*, jobject) {
     if (g_engine) { g_engine->stop(); g_engine.reset(); }
 }
 
 JNIEXPORT jfloatArray JNICALL Java_id_voca_spike_NativeSpike_stats(JNIEnv* env, jobject) {
-    float v[12] = {0};
+    float v[13] = {0};
     if (g_engine) g_engine->stats(v);
-    jfloatArray arr = env->NewFloatArray(12);
-    env->SetFloatArrayRegion(arr, 0, 12, v);
+    jfloatArray arr = env->NewFloatArray(13);
+    env->SetFloatArrayRegion(arr, 0, 13, v);
     return arr;
 }
 
