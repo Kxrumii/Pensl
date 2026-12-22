@@ -145,9 +145,10 @@ void ChunkedFileSource::readerMain() {
             continue;
         }
         if (!held && !free_.pop(held)) {
-            // Ring 16 chunk = ~2,7 detik, jadi polling jarang cukup untuk streaming. 2 ms (bukan 0,5 ms) menghemat
-            // ~3/4 wakeup; jeda isi ulang setelah seek di HP uji sekitar 2 callback (lihat catatan hasil Tahap 1).
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            // Ring 16 chunk = ~2,7 detik, jadi polling 5 ms cukup untuk streaming dan jauh lebih hemat daripada 0,5 ms.
+            // Disetel 2 ms sempat dicoba dan tidak mengubah hasil ukur di HP: 512 frame senyap di awal play setelah
+            // setLoop/seek berasal dari isi ulang ring setelah generasi baru, bukan dari interval polling.
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
         Chunk* c = held;
