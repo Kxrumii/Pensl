@@ -186,7 +186,7 @@ TEST(registry_knows_builtin_and_custom_types) {
     CHECK_EQ(nodeInfo(kSource)->maxInputs, 0);
     CHECK_EQ(nodeInfo(kOutput)->maxInputs, 1);
     CHECK_EQ(nodeInfo(kMix)->maxInputs, 4);
-    CHECK_EQ(nodeInfo(kDelay)->paramCount, 3);
+    CHECK_EQ(nodeInfo(kDelay)->paramCount, 7);
     for (int t : {static_cast<int>(kGain), static_cast<int>(kPan), static_cast<int>(kMix), static_cast<int>(kDelay)}) {
         const NodeInfo* info = nodeInfo(t);
         CHECK_EQ(static_cast<int>(info->defaults.size()), info->paramCount);

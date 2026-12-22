@@ -21,6 +21,8 @@ enum NodeType : int32_t {
     kSaturation = 20,
     kTremolo = 21,
     kFilter = 22,
+    kChorus = 23,
+    kDoubler = 24,
 };
 
 }  // namespace engine

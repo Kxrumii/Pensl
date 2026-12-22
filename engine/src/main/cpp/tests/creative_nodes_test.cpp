@@ -74,3 +74,84 @@ TEST(filter_lfo_sweeps_the_cutoff) {
     const double bottom = rms(out.l, 34000, 38000);  // sekitar 0,75 s: cutoff 250 Hz
     CHECK(db(top / bottom) > 30.0);
 }
+
+// Chorus: rateHz, depthMs, mix, width
+TEST(chorus_dry_width_zero_and_fixed_delay) {
+    const Buf in = noise(48000, 0.3f);
+    Buf mono = in;
+    mono.r = mono.l;
+    const Buf dry = run(kChorus, {0.8f, 4.0f, 0.0f, 1.0f}, mono);
+    CHECK_NEAR(rms(dry.l, 0, 48000), rms(mono.l, 0, 48000), 1e-9);
+    const Buf narrow = run(kChorus, {0.8f, 4.0f, 0.7f, 0.0f}, mono);
+    for (size_t i = 0; i < narrow.size(); i += 97) CHECK_NEAR(narrow.l[i], narrow.r[i], 1e-7);
+    Buf impulse(2000);
+    impulse.l[0] = impulse.r[0] = 1.0f;
+    const Buf fixed = run(kChorus, {2.0f, 0.0f, 1.0f, 1.0f}, impulse);
+    CHECK_NEAR(fixed.l[336], 1.0, 1e-4);  // 7 ms
+    CHECK_NEAR(fixed.r[336], 1.0, 1e-4);
+}
+
+TEST(chorus_full_width_decorrelates_channels) {
+    Buf mono = noise(96000, 0.3f);
+    mono.r = mono.l;
+    const Buf out = run(kChorus, {0.8f, 6.0f, 1.0f, 1.0f}, mono);
+    double lr = 0, ll = 0, rr = 0;
+    for (size_t i = 4800; i < out.size(); ++i) {
+        lr += static_cast<double>(out.l[i]) * out.r[i];
+        ll += static_cast<double>(out.l[i]) * out.l[i];
+        rr += static_cast<double>(out.r[i]) * out.r[i];
+    }
+    CHECK(lr / std::sqrt(ll * rr) < 0.95);
+}
+
+// Doubler: delayMs, detuneCents, mix, width
+TEST(doubler_places_two_delayed_copies_left_and_right) {
+    Buf impulse(9600);
+    impulse.l[0] = impulse.r[0] = 1.0f;
+    const Buf out = run(kDoubler, {30.0f, 0.0f, 1.0f, 1.0f}, impulse);
+    const auto argmax = [](const std::vector<float>& x) {
+        size_t best = 0;
+        for (size_t i = 1; i < x.size(); ++i)
+            if (std::fabs(x[i]) > std::fabs(x[best])) best = i;
+        return static_cast<double>(best) / 48.0;  // ms
+    };
+    CHECK_NEAR(argmax(out.l), 30.0, 2.0);
+    CHECK_NEAR(argmax(out.r), 30.0, 2.0);
+    CHECK(std::fabs(argmax(out.l) - argmax(out.r)) > 0.5);
+    const Buf centered = run(kDoubler, {30.0f, 8.0f, 1.0f, 0.0f}, sine(48000, 440.0, 0.3f));
+    for (size_t i = 0; i < centered.size(); i += 97) CHECK_NEAR(centered.l[i], centered.r[i], 1e-7);
+}
+
+// Delay: timeMs, feedback, mix, pingPong, lowCutHz, highCutHz, duck
+TEST(delay_ping_pong_alternates_sides) {
+    Buf impulse(16000);
+    impulse.l[0] = impulse.r[0] = 0.5f;
+    const Buf out = run(kDelay, {100.0f, 0.5f, 1.0f, 1.0f, 20.0f, 20000.0f, 0.0f}, impulse);
+    CHECK_NEAR(out.l[4800], 0.5, 1e-4);
+    CHECK_NEAR(out.r[4800], 0.0, 1e-4);
+    CHECK_NEAR(out.l[9600], 0.0, 1e-4);
+    CHECK_NEAR(out.r[9600], 0.25, 1e-4);
+}
+
+TEST(delay_feedback_filters_darken_later_echoes) {
+    Buf burst(24000);
+    for (size_t i = 0; i < 480; ++i) burst.l[i] = burst.r[i] = 0.5f * static_cast<float>(std::sin(2.0 * kPi * 5000.0 * i / 48000.0));
+    const auto ratio = [&](float highCut) {
+        const Buf out = run(kDelay, {100.0f, 0.8f, 1.0f, 0.0f, 20.0f, highCut, 0.0f}, burst);
+        return rms(out.l, 14400, 14880) / rms(out.l, 4800, 5280);  // ulangan ke-3 terhadap ke-1
+    };
+    CHECK_NEAR(ratio(20000.0f), 0.64, 0.02);
+    CHECK(ratio(1000.0f) < 0.1);
+}
+
+TEST(delay_duck_lowers_wet_while_source_is_loud_and_tail_decays) {
+    const Buf loud = noise(48000, 0.5f);
+    const Buf plain = run(kDelay, {100.0f, 0.5f, 1.0f, 0.0f, 20.0f, 20000.0f, 0.0f}, loud);
+    const Buf ducked = run(kDelay, {100.0f, 0.5f, 1.0f, 0.0f, 20.0f, 20000.0f, 1.0f}, loud);
+    CHECK(db(rms(ducked.l, 9600, 48000) / rms(plain.l, 9600, 48000)) < -6.0);
+
+    Buf impulse(96000 + 4800);
+    impulse.l[0] = 0.5f;
+    const Buf tail = run(kDelay, {10.0f, 0.95f, 1.0f, 0.0f, 20.0f, 20000.0f, 0.0f}, impulse);
+    CHECK(peak(tail.l, 96000, 100800) < 1e-4f);
+}

@@ -21,6 +21,8 @@ const NodeInfo& limiterInfo();
 const NodeInfo& saturationInfo();
 const NodeInfo& tremoloInfo();
 const NodeInfo& filterInfo();
+const NodeInfo& chorusInfo();
+const NodeInfo& doublerInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -35,5 +37,7 @@ std::unique_ptr<Node> makeLimiter();
 std::unique_ptr<Node> makeSaturation();
 std::unique_ptr<Node> makeTremolo();
 std::unique_ptr<Node> makeFilter();
+std::unique_ptr<Node> makeChorus();
+std::unique_ptr<Node> makeDoubler();
 
 }  // namespace engine

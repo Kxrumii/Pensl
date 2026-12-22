@@ -34,6 +34,8 @@ std::map<int, Entry> builtins() {
     t[kSaturation] = {saturationInfo(), makeSaturation};
     t[kTremolo] = {tremoloInfo(), makeTremolo};
     t[kFilter] = {filterInfo(), makeFilter};
+    t[kChorus] = {chorusInfo(), makeChorus};
+    t[kDoubler] = {doublerInfo(), makeDoubler};
     return t;
 }
 

@@ -71,7 +71,10 @@ NodeDesc mk(int id, int type, std::vector<float> params = {}) {
     NodeDesc n;
     n.id = id;
     n.type = type;
-    n.params = params.empty() ? (nodeInfo(type) ? nodeInfo(type)->defaults : std::vector<float>{}) : params;
+    n.params = params;
+    // Parameter yang tidak disebut memakai bawaan (nilainya netral), mis. parameter delay yang ditambahkan di Tahap 3.
+    if (const NodeInfo* info = nodeInfo(type))
+        for (size_t i = n.params.size(); i < info->defaults.size(); ++i) n.params.push_back(info->defaults[i]);
     return n;
 }
 

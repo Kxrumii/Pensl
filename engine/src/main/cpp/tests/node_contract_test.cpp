@@ -150,3 +150,7 @@ TEST(node_contract_tahap1) {
 TEST(node_contract_saturation_tremolo_filter) {
     for (const int type : {kSaturation, kTremolo, kFilter}) checkContract(type);
 }
+
+TEST(node_contract_chorus_doubler) {
+    for (const int type : {kChorus, kDoubler}) checkContract(type);
+}
