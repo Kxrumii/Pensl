@@ -93,6 +93,47 @@ class GraphValidatorTest {
         assertEquals(emptyList<GraphError>(), GraphValidator.validate(g))
     }
 
+    /** SOURCE -> types[0] -> types[1] -> ... -> OUTPUT. */
+    private fun series(vararg types: NodeType): GraphSpec {
+        val nodes = listOf(n(0, NodeType.SOURCE)) + types.mapIndexed { i, t -> n(i + 1, t) } +
+            n(types.size + 1, NodeType.OUTPUT)
+        return GraphSpec(nodes, (0..types.size).map { EdgeSpec(it, it + 1) })
+    }
+
+    @Test
+    fun validator_limits_heavy_pitch_nodes() {
+        assertEquals(emptyList<GraphError>(), GraphValidator.validate(series(NodeType.PITCH_HQ, NodeType.SHIMMER)))
+        assertEquals(
+            listOf(GraphError.TOO_MANY_HQ_PITCH),
+            GraphValidator.validate(series(NodeType.PITCH_HQ, NodeType.SHIMMER, NodeType.PITCH_HQ)),
+        )
+        // Pitch granular tidak ikut dihitung.
+        assertEquals(
+            emptyList<GraphError>(),
+            GraphValidator.validate(series(NodeType.PITCH, NodeType.PITCH, NodeType.PITCH, NodeType.SHIMMER, NodeType.SHIMMER)),
+        )
+    }
+
+    @Test
+    fun validator_accepts_branched_creative_graph() {
+        val g = GraphSpec(
+            listOf(
+                n(0, NodeType.SOURCE), n(1, NodeType.SATURATION), n(2, NodeType.FILTER), n(3, NodeType.CHORUS),
+                n(4, NodeType.SHIMMER), n(5, NodeType.DOUBLER), n(6, NodeType.MIX), n(7, NodeType.TREMOLO),
+                n(8, NodeType.PITCH_HQ), n(9, NodeType.REVERB), n(10, NodeType.DELAY), n(11, NodeType.OUTPUT),
+            ),
+            listOf(
+                EdgeSpec(0, 1), EdgeSpec(1, 2), EdgeSpec(2, 3), EdgeSpec(3, 6, 0), EdgeSpec(0, 4), EdgeSpec(4, 6, 1),
+                EdgeSpec(0, 5), EdgeSpec(5, 6, 2), EdgeSpec(6, 7), EdgeSpec(7, 8), EdgeSpec(8, 9), EdgeSpec(9, 10),
+                EdgeSpec(10, 11),
+            ),
+        )
+        assertEquals(emptyList<GraphError>(), GraphValidator.validate(g))
+        val enc = GraphCodec.encode(g)
+        assertEquals(3 + 4 * g.nodes.size + 3 * g.edges.size, enc.ints.size)
+        assertEquals(g.nodes.sumOf { it.type.params.size }, enc.floats.size)
+    }
+
     @Test
     fun validator_survives_hostile_input() {
         // Tidak boleh melempar: kabel ke id tidak ada, kabel dari id tidak ada, dan graf kosong.

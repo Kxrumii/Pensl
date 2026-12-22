@@ -36,7 +36,7 @@ class GraphCodecTest {
         val enc = GraphCodec.encode(spec)
         // 3 + 4 * 5 simpul + 0 kabel
         assertEquals(23, enc.ints.size)
-        assertArrayEquals(floatArrayOf(0f, 1f, 1f, 1f, 1f, 300f, 0.35f, 0.3f), enc.floats, 0f)
+        assertArrayEquals(floatArrayOf(0f, 1f, 1f, 1f, 1f, 300f, 0.35f, 0.3f, 0f, 20f, 20000f, 0f), enc.floats, 0f)
     }
 
     @Test

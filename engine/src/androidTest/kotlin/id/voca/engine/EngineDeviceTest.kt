@@ -59,7 +59,8 @@ class EngineDeviceTest {
         return f to frames
     }
 
-    private fun node(id: Int, t: NodeType, vararg p: Float) = NodeSpec(id, t, false, if (p.isEmpty()) t.defaults() else p)
+    /** Nilai [p] menimpa parameter awal; sisanya memakai bawaan. */
+    private fun node(id: Int, t: NodeType, vararg p: Float) = NodeSpec(id, t, false, t.defaults().also { p.copyInto(it) })
 
     /** Gain + Pan di satu cabang, Delay di cabang lain, bertemu di Mix. */
     private fun parityGraph() = GraphSpec(

@@ -55,6 +55,10 @@ class NodeTypeTest {
                 listOf("timeMs", 300f, 1f, 2000f),
                 listOf("feedback", 0.35f, 0f, 0.95f),
                 listOf("mix", 0.3f, 0f, 1f),
+                listOf("pingPong", 0f, 0f, 1f),
+                listOf("lowCutHz", 20f, 20f, 2000f),
+                listOf("highCutHz", 20000f, 500f, 20000f),
+                listOf("duck", 0f, 0f, 1f),
             ),
             table(NodeType.DELAY),
         )
@@ -114,8 +118,56 @@ class NodeTypeTest {
     }
 
     @Test
+    fun creative_nodes_match_native_table() {
+        fun table(t: NodeType) = t.params.map { listOf(it.name, it.default, it.min, it.max) }
+        fun p(name: String, default: Float, min: Float, max: Float) = listOf<Any>(name, default, min, max)
+        val expected = mapOf(
+            NodeType.SATURATION to (20 to listOf(
+                p("driveDb", 6f, 0f, 36f), p("toneHz", 12000f, 1000f, 20000f),
+                p("outputDb", 0f, -24f, 12f), p("mix", 1f, 0f, 1f),
+            )),
+            NodeType.TREMOLO to (21 to listOf(
+                p("rateHz", 4f, 0.1f, 20f), p("depth", 0.5f, 0f, 1f),
+                p("shape", 0f, 0f, 1f), p("stereoPhase", 0f, 0f, 1f),
+            )),
+            NodeType.FILTER to (22 to listOf(
+                p("mode", 0f, 0f, 2f), p("cutoffHz", 1200f, 20f, 20000f), p("q", 0.707f, 0.3f, 12f),
+                p("lfoRateHz", 0.5f, 0.01f, 20f), p("lfoDepthOct", 0f, 0f, 4f),
+            )),
+            NodeType.CHORUS to (23 to listOf(
+                p("rateHz", 0.8f, 0.05f, 8f), p("depthMs", 4f, 0f, 12f), p("mix", 0.5f, 0f, 1f), p("width", 1f, 0f, 1f),
+            )),
+            NodeType.DOUBLER to (24 to listOf(
+                p("delayMs", 25f, 5f, 60f), p("detuneCents", 8f, 0f, 30f), p("mix", 0.5f, 0f, 1f), p("width", 1f, 0f, 1f),
+            )),
+            NodeType.REVERB to (25 to listOf(
+                p("size", 0.5f, 0f, 1f), p("decayS", 2f, 0.2f, 12f), p("damping", 0.5f, 0f, 1f),
+                p("preDelayMs", 20f, 0f, 250f), p("width", 1f, 0f, 1f), p("mix", 0.25f, 0f, 1f),
+                p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("duck", 0f, 0f, 1f),
+            )),
+            NodeType.PITCH to (26 to listOf(
+                p("semitones", 0f, -12f, 12f), p("cents", 0f, -100f, 100f), p("mix", 1f, 0f, 1f),
+            )),
+            NodeType.PITCH_HQ to (27 to listOf(
+                p("semitones", 0f, -12f, 12f), p("cents", 0f, -100f, 100f), p("mix", 1f, 0f, 1f),
+            )),
+            NodeType.SHIMMER to (28 to listOf(
+                p("size", 0.7f, 0f, 1f), p("decayS", 4f, 0.5f, 12f), p("damping", 0.4f, 0f, 1f),
+                p("amount", 0.4f, 0f, 1f), p("direction", 0f, 0f, 2f), p("mix", 0.35f, 0f, 1f),
+                p("algorithm", 0f, 0f, 1f), p("duck", 0f, 0f, 1f),
+            )),
+        )
+        for ((type, spec) in expected) {
+            val (id, params) = spec
+            assertEquals(type.name, id, type.id)
+            assertEquals(type.name, 1, type.maxInputs)
+            assertEquals(type.name, params, table(type))
+        }
+    }
+
+    @Test
     fun defaults_follow_param_table() {
-        assertArrayEquals(floatArrayOf(300f, 0.35f, 0.3f), NodeType.DELAY.defaults(), 0f)
+        assertArrayEquals(floatArrayOf(300f, 0.35f, 0.3f, 0f, 20f, 20000f, 0f), NodeType.DELAY.defaults(), 0f)
         assertArrayEquals(floatArrayOf(), NodeType.SOURCE.defaults(), 0f)
         // Setiap pemanggilan menghasilkan salinan baru, jadi mengubahnya tidak merusak tabel.
         val a = NodeType.GAIN.defaults()
