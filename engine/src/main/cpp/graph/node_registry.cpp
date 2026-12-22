@@ -39,6 +39,7 @@ std::map<int, Entry> builtins() {
     t[kReverb] = {reverbInfo(), makeReverb};
     t[kPitch] = {pitchInfo(), makePitch};
     t[kPitchHq] = {pitchHqInfo(), makePitchHq};
+    t[kShimmer] = {shimmerInfo(), makeShimmer};
     return t;
 }
 

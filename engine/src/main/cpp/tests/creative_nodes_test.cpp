@@ -1,5 +1,6 @@
 // Perilaku node efek kreatif (Tahap 3).
 #include <cmath>
+#include <cstdio>
 
 #include "node_test_util.h"
 #include "test_harness.h"
@@ -326,5 +327,64 @@ TEST(pitch_change_while_running_stays_bounded) {
         float jump = 0.0f;
         for (size_t i = 1; i < out.size(); ++i) jump = std::fmax(jump, std::fabs(out.l[i] - out.l[i - 1]));
         CHECK(jump < 0.1f);
+    }
+}
+
+// Shimmer: size, decayS, damping, amount, direction, mix, algorithm, duck
+namespace {
+
+Buf toneBurst(size_t total) {
+    Buf b = sine(total, 440.0, 0.3f);
+    for (size_t i = 48000; i < total; ++i) b.l[i] = b.r[i] = 0.0f;
+    return b;
+}
+
+std::vector<float> shimmerParams(float amount, float direction, float algorithm) {
+    return {0.5f, 4.0f, 0.2f, amount, direction, 1.0f, algorithm, 0.0f};
+}
+
+}  // namespace
+
+TEST(shimmer_amount_adds_octave_to_tail) {
+    for (const float algorithm : {0.0f, 1.0f}) {
+        const Buf in = toneBurst(3 * 48000);
+        const Buf plain = run(kShimmer, shimmerParams(0.0f, 0.0f, algorithm), in);
+        const Buf up = run(kShimmer, shimmerParams(1.0f, 0.0f, algorithm), in);
+        const Buf down = run(kShimmer, shimmerParams(1.0f, 1.0f, algorithm), in);
+        const Buf both = run(kShimmer, shimmerParams(1.0f, 2.0f, algorithm), in);
+        const auto level = [](const Buf& b, double hz) {
+            // Cari di ±2% karena pitch granular tidak tepat di satu frekuensi.
+            double best = 0.0;
+            for (double f = hz * 0.98; f <= hz * 1.02; f += 0.5) best = std::max(best, amplitudeAt(b.l, f, 60000, 108000));
+            return best;
+        };
+        const double reference = level(plain, 440.0);
+        std::printf("    algoritma %.0f: 880 %.1f dB, 220 %.1f dB (terhadap 440 tanpa shimmer)\n", algorithm,
+                    db(level(up, 880.0) / reference), db(level(down, 220.0) / reference));
+        CHECK(level(up, 880.0) > 10.0 * level(plain, 880.0));
+        CHECK(level(up, 880.0) > 0.1 * reference);
+        CHECK(level(down, 220.0) > 10.0 * level(plain, 220.0));
+        CHECK(level(down, 220.0) > 0.1 * reference);
+        CHECK(level(both, 880.0) > 0.05 * reference);
+        CHECK(level(both, 220.0) > 0.05 * reference);
+    }
+}
+
+TEST(shimmer_tail_decays_at_maximum_settings) {
+    Buf in = noise(31 * 48000, 0.5f);
+    for (size_t i = 48000; i < in.size(); ++i) in.l[i] = in.r[i] = 0.0f;
+    for (const float algorithm : {0.0f, 1.0f}) {
+        for (const float direction : {0.0f, 1.0f, 2.0f}) {
+            for (const float size : {0.0f, 1.0f}) {
+                const Buf out = run(kShimmer, {size, 12.0f, 0.0f, 1.0f, direction, 1.0f, algorithm, 0.0f}, in);
+                const double at5 = rms(out.l, 5 * 48000, 6 * 48000);
+                const double at30 = rms(out.l, 30 * 48000, 31 * 48000);
+                std::printf("    alg %.0f arah %.0f size %.0f: det5 %.1f dB, det30 %.1f dB, puncak %.2f\n", algorithm, direction, size,
+                            db(at5), db(at30), peak(out.l, 0, out.size()));
+                CHECK(at30 < 0.5 * at5);
+                CHECK(peak(out.l, 0, out.size()) < 2.0f);
+                CHECK(peak(out.r, 0, out.size()) < 2.0f);
+            }
+        }
     }
 }

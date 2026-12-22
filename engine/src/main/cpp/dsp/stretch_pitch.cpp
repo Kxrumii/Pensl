@@ -13,12 +13,12 @@ struct StretchPitch::Impl {
     float applied = 0.0f;
 };
 
-StretchPitch::StretchPitch() { ratio_.reset(1.0f); }
+StretchPitch::StretchPitch(int channels) : channels_(channels) { ratio_.reset(1.0f); }
 StretchPitch::~StretchPitch() = default;
 
 void StretchPitch::prepare() {
     impl_ = std::make_unique<Impl>();
-    impl_->stretch.presetCheaper(2, static_cast<float>(kSampleRate));
+    impl_->stretch.presetCheaper(channels_, static_cast<float>(kSampleRate));
     reset();
 }
 
@@ -47,7 +47,7 @@ void StretchPitch::process(const float* inL, const float* inR, float* outL, floa
         in_[0][pos_] = inL[i];
         in_[1][pos_] = inR[i];
         outL[i] = out_[0][pos_];
-        outR[i] = out_[1][pos_];
+        outR[i] = out_[channels_ - 1][pos_];
         if (++pos_ < kChunk) continue;
         pos_ = 0;
         if (ratio != impl_->applied) {

@@ -11,7 +11,8 @@ namespace engine {
 
 class StretchPitch {
 public:
-    StretchPitch();
+    // channels 1: hanya kanal kiri yang diproses, hasilnya disalin ke kanan.
+    explicit StretchPitch(int channels = 2);
     ~StretchPitch();
 
     // Mengalokasikan memori (bukan thread audio).
@@ -29,6 +30,7 @@ private:
     std::unique_ptr<Impl> impl_;
     std::array<std::array<float, kChunk>, 2> in_{}, out_{};
     SmoothedValue ratio_;
+    int channels_;
     int pos_ = 0;
 };
 

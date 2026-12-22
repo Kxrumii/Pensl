@@ -39,6 +39,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/doubler.cpp
     graph/nodes/reverb.cpp
     graph/nodes/pitch.cpp
+    graph/nodes/shimmer.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

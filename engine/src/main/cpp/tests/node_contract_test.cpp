@@ -161,3 +161,5 @@ TEST(node_contract_pitch) {
     checkContract(kPitch);
     checkContract(kPitchHq);
 }
+
+TEST(node_contract_shimmer) { checkContract(kShimmer); }

@@ -26,6 +26,7 @@ enum NodeType : int32_t {
     kReverb = 25,
     kPitch = 26,
     kPitchHq = 27,
+    kShimmer = 28,
 };
 
 }  // namespace engine

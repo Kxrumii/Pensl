@@ -26,6 +26,7 @@ const NodeInfo& doublerInfo();
 const NodeInfo& reverbInfo();
 const NodeInfo& pitchInfo();
 const NodeInfo& pitchHqInfo();
+const NodeInfo& shimmerInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -45,5 +46,6 @@ std::unique_ptr<Node> makeDoubler();
 std::unique_ptr<Node> makeReverb();
 std::unique_ptr<Node> makePitch();
 std::unique_ptr<Node> makePitchHq();
+std::unique_ptr<Node> makeShimmer();
 
 }  // namespace engine
