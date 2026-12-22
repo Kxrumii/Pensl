@@ -1,8 +1,10 @@
 package id.voca.engine
 
 import id.voca.dsp.BiquadFilter
+import id.voca.dsp.CompressorConfig
 import id.voca.dsp.DeEsser
 import id.voca.dsp.DeEsserConfig
+import id.voca.dsp.DynamicRangeCompressor
 import id.voca.dsp.EqBandConfig
 import id.voca.dsp.EqBandType
 import id.voca.dsp.ExpanderConfig
@@ -71,6 +73,15 @@ class GoldenVectorsTest {
         DeEsser(
             SAMPLE_RATE,
             DeEsserConfig(enabled = true, centerFreqHz = 6_800.0, thresholdDb = -23.0, maxReductionDb = 7.0),
+        ).process(speechIn())
+    }
+
+    @Test
+    fun committed_compressor_output_matches_dsp() = checkCommitted("compressor_out") {
+        // PODCAST_WARM: -20 dB, rasio 3, knee 6, attack 10 ms, release 140 ms, tanpa makeup.
+        DynamicRangeCompressor(
+            SAMPLE_RATE,
+            CompressorConfig(thresholdDb = -20.0, ratio = 3.0, kneeDb = 6.0, attackMs = 10.0, releaseMs = 140.0),
         ).process(speechIn())
     }
 

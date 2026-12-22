@@ -18,6 +18,7 @@ class NodeTypeTest {
         assertEquals(15, NodeType.EQ3.id)
         assertEquals(16, NodeType.EXPANDER.id)
         assertEquals(17, NodeType.DEESSER.id)
+        assertEquals(18, NodeType.COMPRESSOR.id)
         assertEquals(0, NodeType.SOURCE.maxInputs)
         assertEquals(1, NodeType.OUTPUT.maxInputs)
         assertEquals(1, NodeType.GAIN.maxInputs)
@@ -28,6 +29,7 @@ class NodeTypeTest {
         assertEquals(1, NodeType.EQ3.maxInputs)
         assertEquals(1, NodeType.EXPANDER.maxInputs)
         assertEquals(1, NodeType.DEESSER.maxInputs)
+        assertEquals(1, NodeType.COMPRESSOR.maxInputs)
     }
 
     @Test
@@ -88,6 +90,17 @@ class NodeTypeTest {
                 listOf("releaseMs", 45f, 5f, 500f),
             ),
             table(NodeType.DEESSER),
+        )
+        assertEquals(
+            listOf(
+                listOf("thresholdDb", -18f, -60f, 0f),
+                listOf("ratio", 2.2f, 1f, 20f),
+                listOf("kneeDb", 6f, 0f, 24f),
+                listOf("attackMs", 10f, 0.1f, 200f),
+                listOf("releaseMs", 120f, 5f, 2000f),
+                listOf("makeupDb", 0f, -12f, 24f),
+            ),
+            table(NodeType.COMPRESSOR),
         )
     }
 

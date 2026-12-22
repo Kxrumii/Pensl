@@ -26,6 +26,7 @@ constexpr float kHpfTol = 1e-6f;
 constexpr float kEq3Tol = 2e-6f;
 constexpr float kExpanderTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
 constexpr float kDeEsserTol = 1e-6f;  // selisih terukur 6,0e-8 (1 ulp float)
+constexpr float kCompressorTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
 
 struct Stereo {
     std::vector<float> l, r;
@@ -545,4 +546,164 @@ TEST(deesser_param_sweep_is_continuous) {
     for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
     std::printf("    lonjakan terbesar De-esser: %.4f\n", static_cast<double>(maxStep));
     CHECK(maxStep <= 0.03f);  // langkah maksimum masukan ~0,021
+}
+
+// ---- Kompresor ----
+
+TEST(compressor_registry_entry) {
+    const NodeInfo* e = nodeInfo(kCompressor);
+    CHECK(e != nullptr);
+    if (e && e->paramCount == 6) {
+        const float d[] = {-18, 2.2f, 6, 10, 120, 0};
+        const float lo[] = {-60, 1, 0, 0.1f, 5, -12};
+        const float hi[] = {0, 20, 24, 200, 2000, 24};
+        for (int i = 0; i < 6; ++i) {
+            CHECK_NEAR(e->defaults[i], d[i], 0.0);
+            CHECK_NEAR(e->mins[i], lo[i], 0.0);
+            CHECK_NEAR(e->maxs[i], hi[i], 0.0);
+        }
+    } else {
+        CHECK(false);
+    }
+}
+
+TEST(compressor_matches_golden) {
+    const Stereo in = dualMono(golden::loadGolden("speech_in"));
+    for (int block : {128, 1000}) {
+        auto n = makeNode(kCompressor);
+        // PODCAST_WARM: -20 dB, rasio 3, attack 10 ms, release 140 ms; knee 6 dB dan makeup 0 = bawaan.
+        n->setParam(0, -20.0f);
+        n->setParam(1, 3.0f);
+        n->setParam(4, 140.0f);
+        n->reset();
+        const Stereo out = run(*n, in, block);
+        CHECK(allFinite(out));
+        CHECK(bitEqual(out.l, out.r));
+        CHECK(diffToGolden(out, "compressor_out") <= kCompressorTol);
+    }
+}
+
+TEST(compressor_block_size_independent) {
+    const Stereo in = noise(20000, 41, 0.6f);
+    auto a = makeNode(kCompressor);
+    auto b = makeNode(kCompressor);
+    const Stereo oa = runBlocks(*a, in, 64, [&](int blk) { if (blk * 64 == 8192) a->setParam(0, -30.0f); });
+    const Stereo ob = runBlocks(*b, in, 1024, [&](int blk) { if (blk * 1024 == 8192) b->setParam(0, -30.0f); });
+    CHECK(bitEqual(oa.l, ob.l));
+    CHECK(bitEqual(oa.r, ob.r));
+}
+
+TEST(compressor_static_curve) {
+    // Detektor v1 bekerja per sampel tanpa envelope, jadi kurva statis diukur dengan masukan konstan (DC
+    // -6 dBFS): ambang -18, rasio 4, knee 0 -> reduksi tetap (12 dB overshoot) * (1 - 1/4) = 9 dB.
+    auto n = makeNode(kCompressor);
+    n->setParam(0, -18.0f);
+    n->setParam(1, 4.0f);
+    n->setParam(2, 0.0f);
+    n->reset();
+    Stereo dc(48000);
+    std::fill(dc.l.begin(), dc.l.end(), 0.5f);
+    dc.r = dc.l;
+    const Stereo out = run(*n, dc, 480);
+    const double grDb = -20.0 * std::log10(static_cast<double>(out.l.back()) / 0.5);
+    std::printf("    reduksi statis terukur: %.4f dB (harapan 9)\n", grDb);
+    CHECK_NEAR(grDb, 9.0, 0.05);
+    // Sinus 1 kHz -6 dBFS: reduksi rata-rata lebih kecil dari 9 dB karena detektor per sampel, tetapi nyata.
+    auto m = makeNode(kCompressor);
+    m->setParam(0, -18.0f);
+    m->setParam(1, 4.0f);
+    m->setParam(2, 0.0f);
+    m->reset();
+    const Stereo tone = sine(48000, 1000.0, 0.5);
+    const Stereo to = run(*m, tone, 480);
+    float peak = 0.0f;
+    for (size_t i = 36000; i < to.l.size(); ++i) peak = std::max(peak, std::fabs(to.l[i]));
+    const double toneGrDb = -20.0 * std::log10(static_cast<double>(peak) / 0.5);
+    std::printf("    reduksi sinus 1 kHz terukur: %.3f dB\n", toneGrDb);
+    CHECK(toneGrDb > 3.0 && toneGrDb <= 9.2);
+}
+
+TEST(compressor_makeup_gain) {
+    auto n = makeNode(kCompressor);
+    n->setParam(0, 0.0f);   // ambang 0 dB: sinyal -30 dBFS di bawah ambang, tanpa reduksi
+    n->setParam(5, 6.0f);   // makeup +6 dB
+    n->reset();
+    const Stereo in = sine(9600, 440.0, 0.03);
+    const Stereo out = run(*n, in, 256);
+    for (size_t i = 0; i < in.l.size(); ++i) CHECK_NEAR(out.l[i], in.l[i] * 1.9952623149688795, 1e-6);
+}
+
+TEST(compressor_silence_clipping_dc) {
+    // Review Focus 2 dan 3.
+    auto z = makeNode(kCompressor);
+    const Stereo zero = run(*z, Stereo(48000), 480);
+    for (size_t i = 0; i < zero.l.size(); ++i) CHECK(zero.l[i] == 0.0f && zero.r[i] == 0.0f);
+
+    auto c = makeNode(kCompressor);
+    const Stereo hot = sine(48000, 220.0, 2.0);  // +6 dBFS (clipping di jalur lain)
+    const Stereo ho = run(*c, hot, 480);
+    CHECK(allFinite(ho));
+    for (size_t i = 0; i < ho.l.size(); ++i) CHECK(std::fpclassify(ho.l[i]) != FP_SUBNORMAL);
+
+    auto d = makeNode(kCompressor);
+    Stereo dc(5 * 48000);
+    std::fill(dc.l.begin(), dc.l.end(), 0.05f);
+    dc.r = dc.l;
+    const Stereo dcOut = run(*d, dc, 480);
+    CHECK(allFinite(dcOut));
+    CHECK_NEAR(dcOut.l.back(), 0.05, 1e-6);  // -26 dBFS: di bawah awal knee (-21 dB), tanpa reduksi
+    for (size_t i = 0; i < dcOut.l.size(); ++i) CHECK(std::fpclassify(dcOut.l[i]) != FP_SUBNORMAL);
+
+    for (size_t frames : {static_cast<size_t>(1), static_cast<size_t>(7), static_cast<size_t>(100)}) {
+        auto s = makeNode(kCompressor);
+        const Stereo out = run(*s, noise(frames, 51), 64);
+        CHECK_EQ(out.l.size(), frames);
+        CHECK(allFinite(out));
+    }
+}
+
+TEST(compressor_stereo_linked) {
+    // Review Focus 5: kanan 40 dB lebih pelan memakai gain yang sama dengan kiri yang menentukan reduksi.
+    const size_t n = 24000;
+    Stereo in = sine(n, 200.0, 0.8);
+    for (size_t i = 0; i < n; ++i) in.r[i] = in.l[i] * 0.01f;
+    auto node = makeNode(kCompressor);
+    const Stereo out = run(*node, in, 256);
+    float peakIn = 0.0f, peakOut = 0.0f;
+    for (size_t i = 0; i < n; ++i) {
+        CHECK_NEAR(out.r[i], 0.01 * out.l[i], 1e-6);
+        if (i > n / 2) {
+            peakIn = std::max(peakIn, std::fabs(in.l[i]));
+            peakOut = std::max(peakOut, std::fabs(out.l[i]));
+        }
+    }
+    CHECK(peakOut < peakIn * 0.95f);  // reduksi nyata
+}
+
+TEST(compressor_params_sanitized) {
+    checkExtremeParamsFinite(kCompressor);
+    auto n = makeNode(kCompressor);
+    n->setParam(1, 0.0f);   // rasio 0 -> dijepit ke 1
+    n->setParam(2, -3.0f);  // knee negatif -> 0
+    n->setParam(3, 0.0f);   // attack 0 -> minimum
+    n->reset();
+    CHECK(allFinite(run(*n, noise(4800, 6, 0.9f), 128)));
+}
+
+TEST(compressor_param_sweep_is_continuous) {
+    // Review Focus 4: ambang dan makeup digeser tiap blok; gain berubah halus.
+    const int block = 128;
+    const int blocks = 200;
+    const Stereo in = sine(static_cast<size_t>(block) * blocks, 150.0, 0.2);
+    auto n = makeNode(kCompressor);
+    const Stereo out = runBlocks(*n, in, block, [&](int blk) {
+        const float t = static_cast<float>(blk) / (blocks - 1);
+        n->setParam(0, -60.0f * (1.0f - t));
+        n->setParam(5, -12.0f + 24.0f * t);
+    });
+    CHECK(allFinite(out));
+    float maxStep = 0.0f;
+    for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
+    std::printf("    lonjakan terbesar Kompresor: %.4f\n", static_cast<double>(maxStep));
+    CHECK(maxStep <= 0.04f);  // masukan 0,2 @150 Hz: langkah 0,0039; makeup sampai +12 dB (x4) -> ~0,016
 }

@@ -63,6 +63,18 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int)
             ParamDef("releaseMs", 45f, 5f, 500f),
         ),
         1,
+    ),
+    COMPRESSOR(
+        18,
+        listOf(
+            ParamDef("thresholdDb", -18f, -60f, 0f),
+            ParamDef("ratio", 2.2f, 1f, 20f),
+            ParamDef("kneeDb", 6f, 0f, 24f),
+            ParamDef("attackMs", 10f, 0.1f, 200f),
+            ParamDef("releaseMs", 120f, 5f, 2000f),
+            ParamDef("makeupDb", 0f, -12f, 24f),
+        ),
+        1,
     );
 
     /** Salinan baru nilai bawaan parameter, aman diubah pemanggil. */

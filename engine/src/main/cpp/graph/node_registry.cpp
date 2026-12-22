@@ -29,6 +29,7 @@ std::map<int, Entry> builtins() {
     t[kEq3] = {eq3Info(), makeEq3};
     t[kExpander] = {expanderInfo(), makeExpander};
     t[kDeEsser] = {deEsserInfo(), makeDeEsser};
+    t[kCompressor] = {compressorInfo(), makeCompressor};
     return t;
 }
 
