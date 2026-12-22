@@ -154,3 +154,5 @@ TEST(node_contract_saturation_tremolo_filter) {
 TEST(node_contract_chorus_doubler) {
     for (const int type : {kChorus, kDoubler}) checkContract(type);
 }
+
+TEST(node_contract_reverb) { checkContract(kReverb); }

@@ -23,6 +23,7 @@ enum NodeType : int32_t {
     kFilter = 22,
     kChorus = 23,
     kDoubler = 24,
+    kReverb = 25,
 };
 
 }  // namespace engine

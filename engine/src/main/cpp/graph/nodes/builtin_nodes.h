@@ -23,6 +23,7 @@ const NodeInfo& tremoloInfo();
 const NodeInfo& filterInfo();
 const NodeInfo& chorusInfo();
 const NodeInfo& doublerInfo();
+const NodeInfo& reverbInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -39,5 +40,6 @@ std::unique_ptr<Node> makeTremolo();
 std::unique_ptr<Node> makeFilter();
 std::unique_ptr<Node> makeChorus();
 std::unique_ptr<Node> makeDoubler();
+std::unique_ptr<Node> makeReverb();
 
 }  // namespace engine

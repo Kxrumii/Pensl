@@ -17,6 +17,7 @@ set(ENGINE_CORE_SOURCES
     graph/compiled_graph.cpp
     graph/graph_desc.cpp
     dsp/biquad.cpp
+    dsp/fdn_reverb.cpp
     analysis/analyzer.cpp
     graph/node_registry.cpp
     graph/nodes/gain.cpp
@@ -34,6 +35,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/filter.cpp
     graph/nodes/chorus.cpp
     graph/nodes/doubler.cpp
+    graph/nodes/reverb.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

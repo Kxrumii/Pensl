@@ -1,0 +1,98 @@
+#include "fdn_reverb.h"
+
+#include <cmath>
+
+#include "../core/constants.h"
+#include "lfo.h"
+
+namespace engine {
+namespace {
+
+// Panjang dasar dalam sampel, semuanya bilangan prima supaya gema tidak menumpuk di titik yang sama.
+constexpr std::array<int, 8> kLengths = {1433, 1601, 1867, 2053, 2251, 2399, 2617, 2797};
+constexpr std::array<int, 4> kDiffuserLengths[2] = {{149, 211, 367, 557}, {163, 227, 383, 541}};
+constexpr float kDiffusion = 0.6f;
+constexpr int kMaxLineFrames = 5000;
+constexpr int kSizeRampFrames = kSampleRate / 5;
+constexpr float kModFrames = 6.0f;
+constexpr float kInputGain = 0.3f;
+constexpr float kOutputGain = 0.35f;
+
+float flush(float v) { return std::fabs(v) < 1e-20f ? 0.0f : v; }
+
+}  // namespace
+
+FdnReverb::FdnReverb() { set(0.5f, 2.0f, 0.5f); }
+
+void FdnReverb::prepare() {
+    for (auto& line : lines_) line.prepare(kMaxLineFrames);
+    for (int c = 0; c < 2; ++c)
+        for (int k = 0; k < kDiffusers; ++k) diffusers_[c][k].prepare(kDiffuserLengths[c][k]);
+    reset();
+}
+
+void FdnReverb::reset() {
+    for (auto& line : lines_) line.reset();
+    for (auto& channel : diffusers_)
+        for (auto& d : channel) d.reset();
+    for (int i = 0; i < kLines; ++i) {
+        length_[i].reset(length_[i].target());
+        gain_[i].reset(gain_[i].target());
+        phase_[i] = static_cast<double>(i) / kLines;
+    }
+    damp_.reset(damp_.target());
+    lowpass_.fill(0.0f);
+}
+
+void FdnReverb::set(float size, float decayS, float damping) {
+    const float scale = 0.3f + 1.4f * size;
+    for (int i = 0; i < kLines; ++i) {
+        const float length = static_cast<float>(kLengths[i]) * scale;
+        const float gain = std::pow(10.0f, -3.0f * length / (decayS * static_cast<float>(kSampleRate)));
+        if (length != length_[i].target()) length_[i].setTarget(length, kSizeRampFrames);
+        if (gain != gain_[i].target()) gain_[i].setTarget(gain);
+    }
+    damp_.setTarget(0.7f * damping);
+}
+
+void FdnReverb::tick(float inL, float inR, float& outL, float& outR) {
+    std::array<float, 2> in = {inL, inR};
+    for (int c = 0; c < 2; ++c) {
+        for (int k = 0; k < kDiffusers; ++k) {
+            FracDelay& d = diffusers_[c][k];
+            // Allpass Schroeder; read(n - 1) sebelum write = tunda n sampel.
+            const float delayed = d.read(static_cast<float>(kDiffuserLengths[c][k] - 1));
+            const float v = flush(in[c] + kDiffusion * delayed);
+            d.write(v);
+            in[c] = delayed - kDiffusion * v;
+        }
+    }
+
+    const float damp = damp_.next();
+    std::array<float, kLines> s;
+    for (int i = 0; i < kLines; ++i) {
+        const float mod = kModFrames * fastSin(static_cast<float>(phase_[i]));
+        phase_[i] += (0.11 + 0.053 * i) / kSampleRate;
+        if (phase_[i] >= 1.0) phase_[i] -= 1.0;
+        const float raw = lines_[i].readCubic(length_[i].next() + mod - 1.0f);
+        lowpass_[i] = flush(raw + damp * (lowpass_[i] - raw));
+        s[i] = lowpass_[i] * gain_[i].next();
+    }
+
+    outL = kOutputGain * (s[0] - s[1] + s[2] - s[3] + s[4] - s[5] + s[6] - s[7]);
+    outR = kOutputGain * (s[0] + s[1] - s[2] - s[3] + s[4] + s[5] - s[6] - s[7]);
+
+    // Hadamard cepat 8x8, dinormalkan supaya energi tidak bertambah.
+    for (int step = 1; step < kLines; step *= 2) {
+        for (int i = 0; i < kLines; i += 2 * step) {
+            for (int j = i; j < i + step; ++j) {
+                const float a = s[j], b = s[j + step];
+                s[j] = a + b;
+                s[j + step] = a - b;
+            }
+        }
+    }
+    for (int i = 0; i < kLines; ++i) lines_[i].write(flush(s[i] * 0.35355339f + kInputGain * in[i % 2]));
+}
+
+}  // namespace engine

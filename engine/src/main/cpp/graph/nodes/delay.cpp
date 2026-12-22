@@ -6,6 +6,7 @@
 #include "../../core/param_util.h"
 #include "../../core/smoothed_value.h"
 #include "../../dsp/duck.h"
+#include "../../dsp/wet_band.h"
 #include "builtin_nodes.h"
 
 namespace engine {
@@ -77,7 +78,7 @@ public:
         lowCut_.reset(lowCut_.target());
         highCut_.reset(highCut_.target());
         duck_.reset(duck_.target());
-        lowL_ = lowR_ = highL_ = highR_ = 0.0f;
+        band_.reset();
         ducker_.reset();
     }
 
@@ -106,19 +107,10 @@ public:
             float wetL = bufL_[a] * (1.0f - frac) + bufL_[b] * frac;
             float wetR = bufR_[a] * (1.0f - frac) + bufR_[b] * frac;
 
-            // Filter di jalur umpan balik: tiap ulangan tersaring sekali lagi. Pada nilai ujung filter dilewati.
+            // Filter di jalur umpan balik: tiap ulangan tersaring sekali lagi.
             const float lowCut = lowCut_.next();
             const float highCut = highCut_.next();
-            if (lowCut > kLowCutOff) {
-                const float c = onePole(lowCut);
-                wetL = highPass(wetL, lowL_, c);
-                wetR = highPass(wetR, lowR_, c);
-            }
-            if (highCut < kHighCutOff) {
-                const float c = onePole(highCut);
-                wetL = lowPass(wetL, highL_, c);
-                wetR = lowPass(wetR, highR_, c);
-            }
+            band_.process(wetL, wetR, lowCut, highCut);
 
             const float dryL = in[0].l[i];
             const float dryR = in[0].r[i];
@@ -142,21 +134,10 @@ public:
     }
 
 private:
-    static constexpr float kLowCutOff = 20.5f;
-    static constexpr float kHighCutOff = 19999.0f;
-
-    static float onePole(float hz) { return 1.0f - std::exp(-6.2831853f * hz / static_cast<float>(kSampleRate)); }
-    static float lowPass(float x, float& state, float c) {
-        state += c * (x - state);
-        if (std::fabs(state) < 1e-20f) state = 0.0f;
-        return state;
-    }
-    static float highPass(float x, float& state, float c) { return x - lowPass(x, state, c); }
-
     std::vector<float> bufL_, bufR_;
     int write_ = 0;
     SmoothedValue time_, feedback_, mix_, pingPong_, lowCut_, highCut_, duck_;
-    float lowL_ = 0.0f, lowR_ = 0.0f, highL_ = 0.0f, highR_ = 0.0f;
+    WetBand band_;
     Ducker ducker_;
 };
 

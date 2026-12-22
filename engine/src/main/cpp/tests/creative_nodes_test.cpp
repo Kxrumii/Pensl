@@ -155,3 +155,96 @@ TEST(delay_duck_lowers_wet_while_source_is_loud_and_tail_decays) {
     const Buf tail = run(kDelay, {10.0f, 0.95f, 1.0f, 0.0f, 20.0f, 20000.0f, 0.0f}, impulse);
     CHECK(peak(tail.l, 96000, 100800) < 1e-4f);
 }
+
+// Reverb: size, decayS, damping, preDelayMs, width, mix, lowCutHz, highCutHz, duck
+namespace {
+
+std::vector<float> reverbParams(float size, float decay, float damping, float preDelay = 0.0f, float width = 1.0f) {
+    return {size, decay, damping, preDelay, width, 1.0f, 20.0f, 20000.0f, 0.0f};
+}
+
+Buf impulseResponse(const std::vector<float>& params, size_t frames) {
+    Buf impulse(frames);
+    impulse.l[0] = impulse.r[0] = 1.0f;
+    return run(kReverb, params, impulse);
+}
+
+// RT60 dari integrasi mundur Schroeder, diekstrapolasi dari rentang -5 sampai -35 dB.
+double rt60(const std::vector<float>& x) {
+    std::vector<double> e(x.size() + 1, 0.0);
+    for (size_t i = x.size(); i-- > 0;) e[i] = e[i + 1] + static_cast<double>(x[i]) * x[i];
+    size_t a = 0, b = 0;
+    for (size_t i = 0; i < x.size(); ++i) {
+        const double level = 10.0 * std::log10(e[i] / e[0] + 1e-30);
+        if (a == 0 && level <= -5.0) a = i;
+        if (level <= -35.0) {
+            b = i;
+            break;
+        }
+    }
+    return 2.0 * static_cast<double>(b - a) / 48000.0;
+}
+
+size_t firstSound(const std::vector<float>& x) {
+    for (size_t i = 0; i < x.size(); ++i)
+        if (std::fabs(x[i]) > 1e-6f) return i;
+    return x.size();
+}
+
+}  // namespace
+
+TEST(reverb_decay_time_matches_setting) {
+    for (const float decay : {1.0f, 2.0f, 6.0f}) {
+        const Buf ir = impulseResponse(reverbParams(0.5f, decay, 0.0f), static_cast<size_t>((decay * 2.0f) * 48000));
+        CHECK_NEAR(rt60(ir.l), decay, 0.25 * decay);
+    }
+}
+
+TEST(reverb_tail_never_grows_at_maximum_settings) {
+    const Buf ir = impulseResponse(reverbParams(1.0f, 12.0f, 0.0f), 12 * 48000);
+    double previous = rms(ir.l, 0, 48000);
+    CHECK(previous > 0.0);
+    for (size_t s = 1; s < 12; ++s) {
+        const double now = rms(ir.l, s * 48000, (s + 1) * 48000);
+        CHECK(now < previous);
+        previous = now;
+    }
+}
+
+TEST(reverb_damping_shortens_highs) {
+    const auto brightness = [](float damping) {
+        const Buf ir = impulseResponse(reverbParams(0.5f, 3.0f, damping), 96000);
+        std::vector<float> diff(ir.l.size(), 0.0f);
+        for (size_t i = 1; i < ir.l.size(); ++i) diff[i] = ir.l[i] - ir.l[i - 1];
+        return rms(diff, 48000, 96000) / rms(ir.l, 48000, 96000);
+    };
+    CHECK(brightness(1.0f) < 0.5 * brightness(0.0f));
+}
+
+TEST(reverb_width_and_predelay) {
+    const Buf wide = impulseResponse(reverbParams(0.5f, 2.0f, 0.3f), 96000);
+    double lr = 0, ll = 0, rr = 0;
+    for (size_t i = 4800; i < wide.size(); ++i) {
+        lr += static_cast<double>(wide.l[i]) * wide.r[i];
+        ll += static_cast<double>(wide.l[i]) * wide.l[i];
+        rr += static_cast<double>(wide.r[i]) * wide.r[i];
+    }
+    CHECK(std::fabs(lr / std::sqrt(ll * rr)) < 0.5);
+    const Buf narrow = impulseResponse(reverbParams(0.5f, 2.0f, 0.3f, 0.0f, 0.0f), 48000);
+    for (size_t i = 0; i < narrow.size(); i += 97) CHECK_NEAR(narrow.l[i], narrow.r[i], 1e-7);
+    const Buf late = impulseResponse(reverbParams(0.5f, 2.0f, 0.3f, 100.0f), 96000);
+    CHECK_NEAR(static_cast<double>(firstSound(late.l)) - static_cast<double>(firstSound(wide.l)), 4800.0, 2.0);
+}
+
+TEST(reverb_size_change_during_tail_does_not_click) {
+    auto node = make(kReverb, reverbParams(0.2f, 4.0f, 0.3f));
+    const Buf burst = run(*node, sine(24000, 220.0, 0.3f));
+    node->setParam(0, 0.9f);
+    const Buf tail = run(*node, Buf(48000));
+    float prev = burst.l.back(), jump = 0.0f;
+    for (float v : tail.l) {
+        jump = std::fmax(jump, std::fabs(v - prev));
+        prev = v;
+    }
+    CHECK(jump < 0.2f);
+}
