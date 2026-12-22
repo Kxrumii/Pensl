@@ -8,6 +8,7 @@
 #include "../../core/smoothed_value.h"
 #include "../../dsp/frac_delay.h"
 #include "../../dsp/lfo.h"
+#include "../../dsp/xfade_delay.h"
 #include "builtin_nodes.h"
 
 namespace engine {
@@ -75,7 +76,7 @@ public:
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
-            const float base = delay_.next();
+            const XfadeDelay::Tap base = delay_.next();
             const float sweep = sweep_.next();
             const float mix = mix_.next();
             const float width = width_.next();
@@ -83,9 +84,8 @@ public:
             const float dryR = in[0].r[i];
             lineL_.write(dryL);
             lineR_.write(dryR);
-            const float v1 = lineL_.read(std::max(0.0f, base + sweep * fastSin(static_cast<float>(phaseL_))));
-            const float v2 = lineR_.read(
-                std::max(0.0f, base + kSecondVoiceMs * kFramesPerMs + sweep * fastSin(static_cast<float>(phaseR_))));
+            const float v1 = voice(lineL_, base, sweep * fastSin(static_cast<float>(phaseL_)));
+            const float v2 = voice(lineR_, base, kSecondVoiceMs * kFramesPerMs + sweep * fastSin(static_cast<float>(phaseR_)));
             advance(phaseL_, kRateL);
             advance(phaseR_, kRateR);
             const float center = 0.5f * (v1 + v2);
@@ -97,6 +97,12 @@ public:
     }
 
 private:
+    static float voice(const FracDelay& line, const XfadeDelay::Tap& base, float offset) {
+        const float from = line.read(std::max(0.0f, base.from + offset));
+        if (base.mix <= 0.0f) return from;
+        return from + base.mix * (line.read(std::max(0.0f, base.to + offset)) - from);
+    }
+
     static void advance(double& phase, double hz) {
         phase += hz / kSampleRate;
         if (phase >= 1.0) phase -= 1.0;
@@ -109,7 +115,8 @@ private:
         width_.reset(width_.target());
     }
 
-    SmoothedValue delay_, sweep_, mix_, width_;
+    XfadeDelay delay_;
+    SmoothedValue sweep_, mix_, width_;
     FracDelay lineL_, lineR_;
     double phaseL_ = 0.0, phaseR_ = 0.5;
 };

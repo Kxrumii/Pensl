@@ -1,7 +1,9 @@
 // Pembatas rentang frekuensi sinyal wet: high-pass dan low-pass satu kutub per kanal.
-// Pada nilai ujung (20 Hz dan 20000 Hz) filternya dilewati.
+// State filter selalu berjalan; di dekat ujung rentang (20 Hz dan 20000 Hz) pengaruhnya dilebur ke nol,
+// sehingga mematikan filter tidak berbunyi klik dan tidak menyimpan suara lama.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 #include "../core/constants.h"
@@ -13,16 +15,20 @@ public:
     void reset() { lowL_ = lowR_ = highL_ = highR_ = 0.0f; }
 
     void process(float& l, float& r, float lowCutHz, float highCutHz) {
-        if (lowCutHz > 20.5f) {
-            const float c = coefficient(lowCutHz);
-            l -= lowPass(l, lowL_, c);
-            r -= lowPass(r, lowR_, c);
+        if (lowCutHz != lowHz_) {
+            lowHz_ = lowCutHz;
+            lowCoefficient_ = coefficient(lowCutHz);
         }
-        if (highCutHz < 19999.0f) {
-            const float c = coefficient(highCutHz);
-            l = lowPass(l, highL_, c);
-            r = lowPass(r, highR_, c);
+        if (highCutHz != highHz_) {
+            highHz_ = highCutHz;
+            highCoefficient_ = coefficient(highCutHz);
         }
+        const float lowWeight = std::min(std::max((lowCutHz - 20.0f) / 10.0f, 0.0f), 1.0f);
+        l -= lowWeight * lowPass(l, lowL_, lowCoefficient_);
+        r -= lowWeight * lowPass(r, lowR_, lowCoefficient_);
+        const float highWeight = std::min(std::max((20000.0f - highCutHz) / 1000.0f, 0.0f), 1.0f);
+        l += highWeight * (lowPass(l, highL_, highCoefficient_) - l);
+        r += highWeight * (lowPass(r, highR_, highCoefficient_) - r);
     }
 
 private:
@@ -33,6 +39,8 @@ private:
         return state;
     }
 
+    float lowHz_ = -1.0f, highHz_ = -1.0f;
+    float lowCoefficient_ = 0.0f, highCoefficient_ = 0.0f;
     float lowL_ = 0.0f, lowR_ = 0.0f, highL_ = 0.0f, highR_ = 0.0f;
 };
 

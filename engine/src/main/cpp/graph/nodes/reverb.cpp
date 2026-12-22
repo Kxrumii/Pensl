@@ -9,6 +9,7 @@
 #include "../../dsp/fdn_reverb.h"
 #include "../../dsp/frac_delay.h"
 #include "../../dsp/wet_band.h"
+#include "../../dsp/xfade_delay.h"
 #include "builtin_nodes.h"
 
 namespace engine {
@@ -86,11 +87,16 @@ public:
         for (int i = 0; i < frames; ++i) {
             const float dryL = in[0].l[i];
             const float dryR = in[0].r[i];
-            const float preDelay = preDelay_.next();
+            const XfadeDelay::Tap tap = preDelay_.next();
             preL_.write(dryL);
             preR_.write(dryR);
             float wetL = 0.0f, wetR = 0.0f;
-            reverb_.tick(preL_.read(preDelay), preR_.read(preDelay), wetL, wetR);
+            float inL = preL_.read(tap.from), inR = preR_.read(tap.from);
+            if (tap.mix > 0.0f) {
+                inL += tap.mix * (preL_.read(tap.to) - inL);
+                inR += tap.mix * (preR_.read(tap.to) - inR);
+            }
+            reverb_.tick(inL, inR, wetL, wetR);
             const float lowCut = lowCut_.next();
             const float highCut = highCut_.next();
             band_.process(wetL, wetR, lowCut, highCut);
@@ -115,7 +121,8 @@ private:
     }
 
     float size_ = 0.5f, decay_ = 2.0f, damping_ = 0.5f;
-    SmoothedValue preDelay_, width_, mix_, lowCut_, highCut_, duck_;
+    XfadeDelay preDelay_;
+    SmoothedValue width_, mix_, lowCut_, highCut_, duck_;
     FracDelay preL_, preR_;
     FdnReverb reverb_;
     WetBand band_;

@@ -7,6 +7,7 @@
 #include "../../core/smoothed_value.h"
 #include "../../dsp/duck.h"
 #include "../../dsp/wet_band.h"
+#include "../../dsp/xfade_delay.h"
 #include "builtin_nodes.h"
 
 namespace engine {
@@ -29,7 +30,7 @@ namespace {
 
 constexpr int kMaxDelayFrames = 2000 * kSampleRate / 1000;  // 2000 ms
 constexpr int kBufferSize = kMaxDelayFrames + 8;
-constexpr int kMaxTailFrames = 10 * kSampleRate;
+constexpr int kMaxTailFrames = 20 * kSampleRate;
 constexpr float kFramesPerMs = static_cast<float>(kSampleRate) / 1000.0f;
 
 class DelayNode : public Node {
@@ -94,18 +95,18 @@ public:
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
-            const float d = time_.next();
+            const XfadeDelay::Tap tap = time_.next();
             const float fb = feedback_.next();
             const float mix = mix_.next();
 
-            float rp = static_cast<float>(write_) - d;
-            if (rp < 0.0f) rp += static_cast<float>(kBufferSize);
-            const int i0 = static_cast<int>(rp);
-            const float frac = rp - static_cast<float>(i0);
-            const int a = i0 % kBufferSize;
-            const int b = (a + 1) % kBufferSize;
-            float wetL = bufL_[a] * (1.0f - frac) + bufL_[b] * frac;
-            float wetR = bufR_[a] * (1.0f - frac) + bufR_[b] * frac;
+            float wetL = 0.0f, wetR = 0.0f;
+            readAt(tap.from, wetL, wetR);
+            if (tap.mix > 0.0f) {
+                float toL = 0.0f, toR = 0.0f;
+                readAt(tap.to, toL, toR);
+                wetL += tap.mix * (toL - wetL);
+                wetR += tap.mix * (toR - wetR);
+            }
 
             // Filter di jalur umpan balik: tiap ulangan tersaring sekali lagi.
             const float lowCut = lowCut_.next();
@@ -134,9 +135,22 @@ public:
     }
 
 private:
+    // Baca garis tunda d sampel di belakang posisi tulis, dengan interpolasi linear.
+    void readAt(float d, float& l, float& r) const {
+        float rp = static_cast<float>(write_) - d;
+        if (rp < 0.0f) rp += static_cast<float>(kBufferSize);
+        const int i0 = static_cast<int>(rp);
+        const float frac = rp - static_cast<float>(i0);
+        const int a = i0 % kBufferSize;
+        const int b = (a + 1) % kBufferSize;
+        l = bufL_[a] * (1.0f - frac) + bufL_[b] * frac;
+        r = bufR_[a] * (1.0f - frac) + bufR_[b] * frac;
+    }
+
     std::vector<float> bufL_, bufR_;
     int write_ = 0;
-    SmoothedValue time_, feedback_, mix_, pingPong_, lowCut_, highCut_, duck_;
+    XfadeDelay time_;
+    SmoothedValue feedback_, mix_, pingPong_, lowCut_, highCut_, duck_;
     WetBand band_;
     Ducker ducker_;
 };

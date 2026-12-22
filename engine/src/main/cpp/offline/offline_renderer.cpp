@@ -11,6 +11,10 @@ namespace engine {
 namespace {
 
 constexpr int kRenderBlock = 1024;
+// Node membatasi ekornya pada 20 detik. Ekor sepanjang itu bisa masih terdengar saat dipotong (mis. delay
+// dengan umpan balik tinggi), jadi 2 detik terakhirnya dipudarkan.
+constexpr int64_t kTailCap = 20 * static_cast<int64_t>(kSampleRate);
+constexpr int64_t kFadeFrames = 2 * static_cast<int64_t>(kSampleRate);
 
 // Membatasi sumber ke [posisi sekarang, end). Posisi, seek, dan loop diteruskan ke sumber asli.
 class RangeSource : public AudioSource {
@@ -63,6 +67,8 @@ RenderResult renderOffline(const GraphDesc& graph, std::unique_ptr<AudioSource> 
     const int64_t latency = engine.graphLatencyFrames();
     const int64_t target = (end - start) + engine.graphTailFrames();
 
+    const int64_t fade = engine.graphTailFrames() >= kTailCap ? kFadeFrames : 0;
+
     source->setBlocking(true);
     source->seek(start);
     engine.setSource(std::make_unique<RangeSource>(std::move(source), end));
@@ -84,6 +90,13 @@ RenderResult renderOffline(const GraphDesc& graph, std::unique_ptr<AudioSource> 
         }
         const int take = static_cast<int>(std::min<int64_t>(kRenderBlock - offset, target - written));
         if (take > 0) {
+            for (int i = 0; fade > 0 && i < take; ++i) {
+                const int64_t left = target - 1 - (written + i);
+                if (left >= fade) continue;
+                const float gain = static_cast<float>(left) / static_cast<float>(fade);
+                l[static_cast<size_t>(offset + i)] *= gain;
+                r[static_cast<size_t>(offset + i)] *= gain;
+            }
             if (!sink.write(l.data() + offset, r.data() + offset, take)) {
                 res.framesWritten = written;
                 return finishWith(RenderResult::Status::IoError, "menulis keluaran gagal");

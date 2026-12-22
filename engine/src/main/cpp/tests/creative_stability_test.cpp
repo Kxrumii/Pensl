@@ -1,0 +1,148 @@
+// Tes dari review akhir Tahap 3: kestabilan shimmer dua arah, perubahan parameter saat jalan, dan ekor ekspor.
+#include <unistd.h>
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "io/pcm_cache.h"
+#include "node_test_util.h"
+#include "test_harness.h"
+#include "tools/render_chain.h"
+
+using namespace engine;
+using namespace nodetest;
+
+namespace {
+
+float maxStep(const std::vector<float>& x, size_t from = 1) {
+    float m = 0.0f;
+    for (size_t i = from; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+    return m;
+}
+
+void silence(Buf& b, size_t from) {
+    for (size_t i = from; i < b.size(); ++i) b.l[i] = b.r[i] = 0.0f;
+}
+
+// Nada 2 detik lalu senyap; ekor yang stabil sudah jauh turun pada detik ke-20 sampai 24.
+void checkShimmerDies(float size, float decay, float damping, float algorithm) {
+    Buf in = sine(24 * 48000, 440.0, 0.5f);
+    silence(in, 2 * 48000);
+    const Buf out = run(kShimmer, {size, decay, damping, 1.0f, 2.0f, 1.0f, algorithm, 0.0f}, in);
+    const double early = rms(out.l, 3 * 48000, 4 * 48000);
+    const double late = rms(out.l, 23 * 48000, 24 * 48000);
+    if (!(late < 0.1 * early && late < 0.003)) {
+        ::testing::fail(__FILE__, __LINE__,
+                        "shimmer dua arah tidak meluruh: size " + std::to_string(size) + " decay " + std::to_string(decay) +
+                            " damping " + std::to_string(damping) + " algoritma " + std::to_string(algorithm) +
+                            " rms detik ke-23 " + std::to_string(late));
+    }
+}
+
+}  // namespace
+
+TEST(shimmer_both_directions_decay_at_every_size) {
+    for (int k = 0; k <= 50; ++k) {
+        const float size = 0.02f * static_cast<float>(k);
+        checkShimmerDies(size, 12.0f, 0.0f, 0.0f);
+        checkShimmerDies(size, 12.0f, 0.4f, 0.0f);
+    }
+    for (int k = 0; k <= 10; ++k) checkShimmerDies(0.1f * static_cast<float>(k), 12.0f, 0.0f, 1.0f);
+    checkShimmerDies(0.22f, 6.0f, 0.0f, 1.0f);
+}
+
+TEST(shimmer_reenabled_path_does_not_replay_old_audio) {
+    for (const float algorithm : {0.0f, 1.0f}) {
+        for (const int param : {4, 6}) {  // direction, algorithm
+            auto node = make(kShimmer, {0.5f, 0.5f, 0.4f, 1.0f, 0.0f, 1.0f, algorithm, 0.0f});
+            run(*node, sine(48000, 440.0, 0.5f));
+            node->setParam(param, param == 4 ? 1.0f : 1.0f - algorithm);
+            run(*node, Buf(10 * 48000));
+            node->setParam(param, param == 4 ? 0.0f : algorithm);
+            const Buf out = run(*node, Buf(48000));
+            CHECK(peak(out.l, 0, out.size()) < 1e-3f);
+        }
+    }
+}
+
+TEST(granular_back_to_unison_is_one_clean_tap) {
+    const Buf in = noise(4 * 48000, 0.3f);
+    auto played = make(kPitch, {7.0f, 0.0f, 1.0f});
+    Buf first(48000), rest(3 * 48000);
+    for (size_t i = 0; i < first.size(); ++i) first.l[i] = first.r[i] = in.l[i];
+    for (size_t i = 0; i < rest.size(); ++i) rest.l[i] = rest.r[i] = in.l[first.size() + i];
+    run(*played, first);
+    played->setParam(0, 0.0f);
+    const Buf after = run(*played, rest);
+    Buf mono(in.size());
+    mono.l = in.l;
+    mono.r = in.l;
+    const Buf fresh = run(kPitch, {0.0f, 0.0f, 1.0f}, mono);
+    float worst = 0.0f;
+    for (size_t i = after.size() - 48000; i < after.size(); ++i)
+        worst = std::max(worst, std::fabs(after.l[i] - fresh.l[first.size() + i]));
+    CHECK(worst < 1e-4f);
+}
+
+TEST(wet_low_cut_sweep_to_off_does_not_click) {
+    auto node = make(kDelay, {100.0f, 0.0f, 1.0f, 0.0f, 200.0f, 20000.0f, 0.0f});
+    const Buf in = sine(48000, 80.0, 0.5f);
+    run(*node, in);
+    node->setParam(4, 20.0f);
+    const Buf off = run(*node, in);
+    CHECK(maxStep(off.l) < 0.02f);
+    run(*node, Buf(5 * 48000));
+    node->setParam(4, 200.0f);
+    const Buf again = run(*node, Buf(48000));
+    CHECK(peak(again.l, 0, again.size()) < 1e-3f);
+}
+
+TEST(delay_time_changes_do_not_spike) {
+    struct Case {
+        int type;
+        std::vector<float> params;
+        int index;
+        float to;
+    };
+    const std::vector<Case> cases = {
+        {kDelay, {300.0f, 0.0f, 1.0f, 0.0f, 20.0f, 20000.0f, 0.0f}, 0, 500.0f},
+        {kReverb, {0.5f, 1.0f, 0.5f, 20.0f, 1.0f, 1.0f, 20.0f, 20000.0f, 0.0f}, 3, 250.0f},
+        {kDoubler, {5.0f, 8.0f, 1.0f, 1.0f}, 0, 60.0f},
+    };
+    for (const Case& c : cases) {
+        auto node = make(c.type, c.params);
+        const Buf in = sine(48000, 220.0, 0.5f);
+        const Buf before = run(*node, in);
+        node->setParam(c.index, c.to);
+        const Buf after = run(*node, in);
+        const float steady = maxStep(before.l, 24000);
+        CHECK(maxStep(after.l) < 1.6f * steady + 0.005f);
+    }
+}
+
+TEST(long_delay_export_ends_quietly) {
+    const std::string in = (std::filesystem::temp_directory_path() / ("tail_" + std::to_string(::getpid()) + ".fxpc")).string();
+    const std::string out = in + ".wav";
+    const Buf tone = sine(48000, 220.0, 0.5f);
+    CHECK(writePcmCache(in, tone.l.data(), tone.r.data(), 48000));
+    for (const char* spec : {"delay:timeMs=1000,feedback=0.85,mix=0.5", "delay:timeMs=2000,feedback=0.95,mix=0.5"}) {
+        std::string error;
+        CHECK(tools::renderChain(in, out, {spec}, error));
+        std::FILE* f = std::fopen(out.c_str(), "rb");
+        CHECK(f != nullptr);
+        if (f == nullptr) return;
+        std::fseek(f, -static_cast<long>(4800 * 8), SEEK_END);
+        std::vector<float> end(9600);
+        CHECK(std::fread(end.data(), sizeof(float), end.size(), f) == end.size());
+        std::fclose(f);
+        float top = 0.0f;
+        for (size_t i = 0; i < end.size(); ++i) top = std::max(top, std::fabs(end[i]));
+        CHECK(top < 0.01f);
+        CHECK(std::fabs(end[end.size() - 2]) < 1e-4f);
+    }
+    std::filesystem::remove(in);
+    std::filesystem::remove(out);
+}

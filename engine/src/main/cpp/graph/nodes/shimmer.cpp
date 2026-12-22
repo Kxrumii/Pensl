@@ -42,9 +42,10 @@ constexpr float kLoopGain = 3.0f;
 // Rentang frekuensi di jalur umpan balik: nada yang naik terus teredam, nada yang turun tidak menumpuk di bas.
 constexpr float kLoopLowCutHz = 90.0f;
 constexpr float kLoopHighCutHz = 7000.0f;
-// Gain tiap arah saat keduanya aktif. Lebih kecil dari 0,707 karena nada yang naik lalu turun kembali ke
-// asalnya, sehingga energinya lebih lama bertahan di loop.
-constexpr float kBothGain = 0.55f;
+// Gain tiap arah saat keduanya aktif. Nada yang naik lalu turun kembali ke frekuensi asalnya, sehingga puncak
+// resonansi FDN bisa membuat gain satu putaran melewati 1. Pada 0,55 ekornya tumbuh sendiri di sebagian
+// nilai size; 0,33 meluruh di seluruh rentang yang diuji.
+constexpr float kBothGain = 0.33f;
 
 class ShimmerNode : public Node {
 public:
@@ -102,6 +103,7 @@ public:
         returnL_.fill(0.0f);
         returnR_.fill(0.0f);
         pos_ = 0;
+        running_.fill(false);
     }
 
     int tailFrames() const override {
@@ -148,18 +150,10 @@ private:
             up = std::max(up, upGain[i]);
             down = std::max(down, downGain[i]);
         }
-        if (up > 0.0f) {
-            if (highQuality_)
-                upStretch_.process(send_.data(), send_.data(), upL.data(), upR.data(), kChunk);
-            else
-                upGranular_.process(send_.data(), send_.data(), upL.data(), upR.data(), kChunk);
-        }
-        if (down > 0.0f) {
-            if (highQuality_)
-                downStretch_.process(send_.data(), send_.data(), downL.data(), downR.data(), kChunk);
-            else
-                downGranular_.process(send_.data(), send_.data(), downL.data(), downR.data(), kChunk);
-        }
+        runShifter(upGranular_, 0, up > 0.0f && !highQuality_, upL, upR);
+        runShifter(upStretch_, 1, up > 0.0f && highQuality_, upL, upR);
+        runShifter(downGranular_, 2, down > 0.0f && !highQuality_, downL, downR);
+        runShifter(downStretch_, 3, down > 0.0f && highQuality_, downL, downR);
         for (int i = 0; i < kChunk; ++i) {
             float l = upL[i] * upGain[i] + downL[i] * downGain[i];
             float r = l;
@@ -168,6 +162,18 @@ private:
             returnL_[i] = std::tanh(l);
             returnR_[i] = returnL_[i];
         }
+    }
+
+    // Shifter yang tidak dipakai tidak diproses, jadi isi buffernya membeku. Saat dipakai lagi ia
+    // dibersihkan dulu supaya suara lama tidak keluar (reset tidak mengalokasikan memori).
+    template <class Shifter>
+    void runShifter(Shifter& shifter, size_t slot, bool active, std::array<float, kChunk>& outL,
+                    std::array<float, kChunk>& outR) {
+        if (active) {
+            if (!running_[slot]) shifter.reset();
+            shifter.process(send_.data(), send_.data(), outL.data(), outR.data(), kChunk);
+        }
+        running_[slot] = active;
     }
 
     void resetParams() {
@@ -187,6 +193,7 @@ private:
     WetBand band_;
     Ducker ducker_;
     std::array<float, kChunk> send_{}, returnL_{}, returnR_{};
+    std::array<bool, 4> running_{};
     int pos_ = 0;
 };
 

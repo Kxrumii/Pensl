@@ -1,5 +1,6 @@
 #include "granular_pitch.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "../core/constants.h"
@@ -8,6 +9,8 @@
 namespace engine {
 namespace {
 constexpr int kWindow = 60 * kSampleRate / 1000;
+// Kecepatan fase kembali ke satu butir pada rasio 1: paling jauh meleset 2% nada selama di bawah 1 detik.
+constexpr double kSettleStep = 0.02 / kWindow;
 }
 
 GranularPitch::GranularPitch() { ratio_.reset(1.0f); }
@@ -46,7 +49,14 @@ void GranularPitch::process(const float* inL, const float* inR, float* outL, flo
         }
         outL[i] = l;
         outR[i] = r;
-        phase_ += (1.0 - ratio) / kWindow;
+        if (ratio != 1.0f) {
+            phase_ += (1.0 - ratio) / kWindow;
+        } else {
+            // Kedua butir pada tunda yang berbeda menjadi filter sisir. Fase digeser ke kelipatan 0,5
+            // terdekat, di mana hanya satu butir yang berbunyi, sama seperti keadaan sesudah reset.
+            const double target = 0.5 * std::round(2.0 * phase_);
+            phase_ += std::min(std::max(target - phase_, -kSettleStep), kSettleStep);
+        }
         phase_ -= std::floor(phase_);
     }
 }

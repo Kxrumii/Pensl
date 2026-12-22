@@ -172,7 +172,7 @@ TEST(delay_tail_frames) {
     d->setParam(0, 2000.0f);
     d->setParam(1, 0.95f);
     d->reset();
-    CHECK_EQ(d->tailFrames(), 10 * 48000);  // dibatasi 10 detik
+    CHECK_EQ(d->tailFrames(), 20 * 48000);  // dibatasi 10 detik
     CHECK_EQ(d->latencyFrames(), 0);
 }
 
