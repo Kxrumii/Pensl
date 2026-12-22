@@ -10,6 +10,7 @@ import id.voca.dsp.EqBandType
 import id.voca.dsp.ExpanderConfig
 import id.voca.dsp.HighPassFilter
 import id.voca.dsp.ParametricEq3Band
+import id.voca.dsp.PeakLimiter
 import id.voca.dsp.SoftExpander
 import java.io.File
 import java.nio.ByteBuffer
@@ -83,6 +84,13 @@ class GoldenVectorsTest {
             SAMPLE_RATE,
             CompressorConfig(thresholdDb = -20.0, ratio = 3.0, kneeDb = 6.0, attackMs = 10.0, releaseMs = 140.0),
         ).process(speechIn())
+    }
+
+    @Test
+    fun committed_limiter_output_matches_dsp() = checkCommitted("limiter_out") {
+        // speech_in x4 supaya melewati ceiling; PeakLimiter.process tidak menunda keluaran (tanpa latensi).
+        val loud = speechIn().map { it * 4f }.toFloatArray()
+        PeakLimiter(SAMPLE_RATE, ceilingDb = -1.0, lookaheadMs = 5.0, releaseMs = 50.0).process(loud)
     }
 
     @Test

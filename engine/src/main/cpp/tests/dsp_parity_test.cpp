@@ -27,6 +27,7 @@ constexpr float kEq3Tol = 2e-6f;
 constexpr float kExpanderTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
 constexpr float kDeEsserTol = 1e-6f;  // selisih terukur 6,0e-8 (1 ulp float)
 constexpr float kCompressorTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
+constexpr float kLimiterTol = 1e-6f;  // selisih terukur 0 (identik setelah pembulatan ke float)
 
 struct Stereo {
     std::vector<float> l, r;
@@ -706,4 +707,134 @@ TEST(compressor_param_sweep_is_continuous) {
     for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
     std::printf("    lonjakan terbesar Kompresor: %.4f\n", static_cast<double>(maxStep));
     CHECK(maxStep <= 0.04f);  // masukan 0,2 @150 Hz: langkah 0,0039; makeup sampai +12 dB (x4) -> ~0,016
+}
+
+// ---- Limiter ----
+
+constexpr int kLimiterLookahead = 240;  // 5 ms @ 48 kHz
+
+// Masukan diikuti `extra` frame senyap: node limiter menunda 240 frame, jadi sisa sinyal baru keluar setelah itu.
+Stereo withFlush(const Stereo& in, size_t extra) {
+    Stereo s = in;
+    s.l.resize(in.l.size() + extra, 0.0f);
+    s.r.resize(in.r.size() + extra, 0.0f);
+    return s;
+}
+
+Stereo dropFirst(const Stereo& in, size_t count) {
+    Stereo s;
+    s.l.assign(in.l.begin() + static_cast<std::ptrdiff_t>(count), in.l.end());
+    s.r.assign(in.r.begin() + static_cast<std::ptrdiff_t>(count), in.r.end());
+    return s;
+}
+
+TEST(limiter_registry_entry) {
+    const NodeInfo* e = nodeInfo(kLimiter);
+    CHECK(e != nullptr);
+    if (e && e->paramCount == 2) {
+        CHECK_NEAR(e->defaults[0], -1.0, 0.0);
+        CHECK_NEAR(e->mins[0], -24.0, 0.0);
+        CHECK_NEAR(e->maxs[0], 0.0, 0.0);
+        CHECK_NEAR(e->defaults[1], 50.0, 0.0);
+        CHECK_NEAR(e->mins[1], 5.0, 0.0);
+        CHECK_NEAR(e->maxs[1], 500.0, 0.0);
+    } else {
+        CHECK(false);
+    }
+    auto n = createNode(kLimiter);
+    CHECK(n != nullptr);
+    if (n) {
+        CHECK_EQ(n->latencyFrames(), kLimiterLookahead);
+        CHECK_EQ(n->tailFrames(), 0);  // latensi 240 frame sudah cukup untuk mengeluarkan sisa sinyal
+    }
+}
+
+TEST(limiter_matches_golden) {
+    // Masukan speech_in x4 supaya melewati ceiling -1 dBFS.
+    std::vector<float> m = golden::loadGolden("speech_in");
+    for (float& v : m) v *= 4.0f;
+    const Stereo in = dualMono(m);
+    for (int block : {128, 1000}) {
+        auto n = makeNode(kLimiter);
+        const Stereo raw = run(*n, withFlush(in, kLimiterLookahead), block);
+        CHECK(allFinite(raw));
+        // 240 frame pertama adalah latensi (senyap); setelahnya sama dengan keluaran PeakLimiter v1 tanpa penundaan.
+        for (int i = 0; i < kLimiterLookahead; ++i) CHECK(raw.l[static_cast<size_t>(i)] == 0.0f);
+        const Stereo out = dropFirst(raw, kLimiterLookahead);
+        CHECK_EQ(out.l.size(), in.l.size());
+        CHECK(bitEqual(out.l, out.r));
+        CHECK(diffToGolden(out, "limiter_out") <= kLimiterTol);
+    }
+}
+
+TEST(limiter_block_size_independent) {
+    const Stereo in = withFlush(noise(20000, 61, 3.0f), kLimiterLookahead);
+    auto a = makeNode(kLimiter);
+    auto b = makeNode(kLimiter);
+    const Stereo oa = runBlocks(*a, in, 64, [&](int blk) { if (blk * 64 == 8192) a->setParam(0, -6.0f); });
+    const Stereo ob = runBlocks(*b, in, 1024, [&](int blk) { if (blk * 1024 == 8192) b->setParam(0, -6.0f); });
+    CHECK(bitEqual(oa.l, ob.l));
+    CHECK(bitEqual(oa.r, ob.r));
+}
+
+TEST(limiter_never_exceeds_ceiling) {
+    // Review Focus 3: derau acak +-4, sinus yang di-clip, dan lonjakan tunggal; puncak tidak pernah melewati ceiling.
+    for (float ceilingDb : {-1.0f, -6.0f, -0.1f, -24.0f, 0.0f}) {
+        const double ceilingLin = std::pow(10.0, static_cast<double>(ceilingDb) / 20.0);
+        Stereo hot = noise(30000, 71, 4.0f);
+        const Stereo clip = sine(30000, 440.0, 2.5);
+        for (size_t i = 0; i < 10000; ++i) { hot.l[i] = clip.l[i]; hot.r[i] = clip.r[i]; }
+        hot.l[20000] = hot.r[20000] = 100.0f;  // lonjakan tunggal
+        auto n = makeNode(kLimiter);
+        n->setParam(0, ceilingDb);
+        n->reset();
+        const Stereo out = run(*n, withFlush(hot, kLimiterLookahead), 333);
+        CHECK(allFinite(out));
+        float peak = 0.0f;
+        for (size_t i = 0; i < out.l.size(); ++i) peak = std::max(peak, std::max(std::fabs(out.l[i]), std::fabs(out.r[i])));
+        CHECK(peak <= ceilingLin + 1e-6);
+        CHECK(peak > 0.5 * ceilingLin);  // tidak terlalu agresif: sinyal tetap terdengar
+    }
+}
+
+TEST(limiter_stereo_linked) {
+    // Review Focus 5: kiri keras dan kanan 40 dB lebih pelan memakai gain yang sama.
+    const size_t n = 24000;
+    Stereo in = sine(n, 200.0, 3.0);
+    for (size_t i = 0; i < n; ++i) in.r[i] = in.l[i] * 0.01f;
+    auto node = makeNode(kLimiter);
+    const Stereo out = run(*node, withFlush(in, kLimiterLookahead), 256);
+    for (size_t i = 0; i < out.l.size(); ++i) CHECK_NEAR(out.r[i], 0.01 * out.l[i], 1e-6);
+}
+
+TEST(limiter_below_ceiling_is_transparent) {
+    // Sinyal di bawah ceiling hanya tertunda 240 frame, nilainya tidak berubah.
+    const Stereo in = sine(9600, 330.0, 0.3);
+    auto n = makeNode(kLimiter);
+    const Stereo out = dropFirst(run(*n, withFlush(in, kLimiterLookahead), 480), kLimiterLookahead);
+    CHECK(bitEqual(out.l, in.l));
+    CHECK(bitEqual(out.r, in.r));
+}
+
+TEST(limiter_params_sanitized_and_silence) {
+    checkExtremeParamsFinite(kLimiter);
+    auto n = makeNode(kLimiter);
+    const Stereo out = run(*n, Stereo(48000), 480);
+    for (size_t i = 0; i < out.l.size(); ++i) CHECK(out.l[i] == 0.0f && out.r[i] == 0.0f);
+}
+
+TEST(limiter_ceiling_sweep_is_continuous) {
+    // Review Focus 4: ceiling digeser tiap blok; keluaran halus tanpa klik.
+    const int block = 128;
+    const int blocks = 200;
+    const Stereo in = sine(static_cast<size_t>(block) * blocks, 150.0, 0.8);
+    auto n = makeNode(kLimiter);
+    const Stereo out = runBlocks(*n, in, block, [&](int blk) {
+        n->setParam(0, -24.0f * (1.0f - static_cast<float>(blk) / (blocks - 1)));
+    });
+    CHECK(allFinite(out));
+    float maxStep = 0.0f;
+    for (size_t i = 1; i < out.l.size(); ++i) maxStep = std::max(maxStep, std::fabs(out.l[i] - out.l[i - 1]));
+    std::printf("    lonjakan terbesar Limiter: %.4f\n", static_cast<double>(maxStep));
+    CHECK(maxStep <= 0.03f);  // masukan 0,8 @150 Hz: langkah maksimum 0,0157
 }

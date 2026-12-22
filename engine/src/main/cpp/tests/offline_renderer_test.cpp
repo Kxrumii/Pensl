@@ -503,3 +503,77 @@ TEST(wav_header_is_valid) {
     CHECK_EQ(w.fileSize, int64_t{44} + 5000 * 8);
     std::remove(path.c_str());
 }
+
+// ---- Limiter di graf (latensi 240 frame) ----
+
+TEST(limiter_graph_latency_reported) {
+    GraphDesc g;
+    g.nodes = {mk(0, kSource), mk(1, kLimiter), mk(2, kOutput)};
+    g.edges = {{0, 1, 0}, {1, 2, 0}};
+    Pcm in = randomPcm(12000, 9090);
+    for (auto& v : in.l) v *= 4.0f;  // melewati ceiling
+    for (auto& v : in.r) v *= 4.0f;
+
+    EngineCore e;
+    e.setFirstGraphImmediate(true);
+    GraphError err;
+    CHECK(e.setGraph(g, &err));
+    e.setSource(memSource(in));
+    e.play();
+    CHECK_EQ(e.graphLatencyFrames(), 240);
+    CHECK_EQ(e.graphTailFrames(), 0);
+
+    // Render offline membuang latensi 240 frame: panjang keluaran = panjang masukan.
+    const std::string path = tmpPath("limiter_latency");
+    WavFloatSink sink(path);
+    const RenderResult r = renderOffline(g, memSource(in), sink, {}, nullptr, nullptr);
+    CHECK(r.status == RenderResult::Status::Ok);
+    CHECK_EQ(r.framesWritten, 12000);
+    const WavInfo w = readWav(path);
+    CHECK(w.ok);
+    CHECK_EQ(static_cast<int64_t>(w.pcm.l.size()), 12000);
+
+    // Jalur real-time memberi 240 frame senyap lebih dulu, lalu sama bit dengan hasil offline.
+    std::vector<float> rtL, rtR, bl(1024), br(1024);
+    while (rtL.size() < 12240) {
+        e.renderBlock(bl.data(), br.data(), 1024);
+        rtL.insert(rtL.end(), bl.begin(), bl.end());
+        rtR.insert(rtR.end(), br.begin(), br.end());
+    }
+    if (w.pcm.l.size() == 12000) {
+        for (int i = 0; i < 240; ++i) CHECK(rtL[static_cast<size_t>(i)] == 0.0f);
+        CHECK(std::memcmp(w.pcm.l.data(), rtL.data() + 240, 12000 * sizeof(float)) == 0);
+        CHECK(std::memcmp(w.pcm.r.data(), rtR.data() + 240, 12000 * sizeof(float)) == 0);
+    }
+    std::remove(path.c_str());
+}
+
+TEST(limiter_short_inputs) {
+    // Review Focus 2: sumber 0 sampai 241 frame; panjang keluaran = panjang masukan, semua finite, ekspor tidak terpotong.
+    GraphDesc g;
+    g.nodes = {mk(0, kSource), mk(1, kLimiter), mk(2, kOutput)};
+    g.edges = {{0, 1, 0}, {1, 2, 0}};
+    for (int64_t frames : {0, 1, 100, 239, 240, 241}) {
+        Pcm in = randomPcm(frames, 5150 + static_cast<uint32_t>(frames));
+        for (auto& v : in.l) v *= 4.0f;
+        for (auto& v : in.r) v *= 4.0f;
+        const std::string path = tmpPath("limiter_short");
+        WavFloatSink sink(path);
+        const RenderResult r = renderOffline(g, memSource(in), sink, {}, nullptr, nullptr);
+        CHECK(r.status == RenderResult::Status::Ok);
+        CHECK_EQ(r.framesWritten, frames);
+        const WavInfo w = readWav(path);
+        CHECK(w.ok);
+        CHECK_EQ(static_cast<int64_t>(w.pcm.l.size()), frames);
+        const float ceilingLin = std::pow(10.0f, -1.0f / 20.0f);
+        for (size_t i = 0; i < w.pcm.l.size(); ++i) {
+            CHECK(std::isfinite(w.pcm.l[i]) && std::isfinite(w.pcm.r[i]));
+            CHECK(std::fabs(w.pcm.l[i]) <= ceilingLin + 1e-6f);
+        }
+        // Sinyal pendek tetap keluar utuh (bukan senyap): sampel terakhir masukan tidak hilang.
+        if (frames > 0 && w.pcm.l.size() == static_cast<size_t>(frames)) {
+            CHECK(w.pcm.l.back() != 0.0f);
+        }
+        std::remove(path.c_str());
+    }
+}

@@ -75,6 +75,14 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int)
             ParamDef("makeupDb", 0f, -12f, 24f),
         ),
         1,
+    ),
+    LIMITER(
+        19,
+        listOf(
+            ParamDef("ceilingDb", -1f, -24f, 0f),
+            ParamDef("releaseMs", 50f, 5f, 500f),
+        ),
+        1,
     );
 
     /** Salinan baru nilai bawaan parameter, aman diubah pemanggil. */

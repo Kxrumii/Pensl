@@ -17,6 +17,7 @@ const NodeInfo& eq3Info();
 const NodeInfo& expanderInfo();
 const NodeInfo& deEsserInfo();
 const NodeInfo& compressorInfo();
+const NodeInfo& limiterInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -27,5 +28,6 @@ std::unique_ptr<Node> makeEq3();
 std::unique_ptr<Node> makeExpander();
 std::unique_ptr<Node> makeDeEsser();
 std::unique_ptr<Node> makeCompressor();
+std::unique_ptr<Node> makeLimiter();
 
 }  // namespace engine
