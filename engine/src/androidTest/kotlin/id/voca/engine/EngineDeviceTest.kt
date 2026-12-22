@@ -230,6 +230,118 @@ class EngineDeviceTest {
         assertTrue("rata-rata ${s.avgMicros} us melewati 25% anggaran $budgetMicros us", s.avgMicros < 0.25 * budgetMicros)
     }
 
+    /** SOURCE -> nodes[0] -> nodes[1] -> ... -> OUTPUT; id node mengikuti urutan. */
+    private fun series(vararg nodes: NodeSpec): GraphSpec {
+        val all = listOf(node(0, NodeType.SOURCE)) + nodes + node(nodes.size + 1, NodeType.OUTPUT)
+        return GraphSpec(all, (0 until all.size - 1).map { EdgeSpec(it, it + 1) })
+    }
+
+    /** Putar graf dengan buffer 2x burst; kembalikan statistik pada detik pertama dan di akhir. */
+    private fun measure(name: String, graph: GraphSpec, seconds: Int): Pair<EngineStats, EngineStats> {
+        val (src, frames) = noiseSource(5)
+        val engine = newEngine()
+        engine.loadSource(src)
+        assertTrue(engine.setLoop(0, frames.toLong()))
+        assertEquals(name, emptyList<GraphError>(), engine.setGraph(graph))
+        engine.play(2)
+        Thread.sleep(1_000)
+        val early = engine.stats()
+        Thread.sleep((seconds - 1) * 1_000L)
+        val s = engine.stats()
+        engine.close()
+        engines -= engine
+        val budget = s.framesPerBurst * 1_000_000.0 / s.sampleRate
+        Log.i(
+            "EngineDevice",
+            "cost $name avgUs=${"%.1f".format(s.avgMicros)} maxUs=${"%.1f".format(s.maxMicros)} " +
+                "budgetUs=${"%.1f".format(budget)} avgShare=${"%.3f".format(s.avgMicros / budget)} " +
+                "xrunsEarly=${early.xruns} xruns=${s.xruns} underrunEarly=${early.underrunFrames} underrun=${s.underrunFrames} " +
+                "latency=${s.graphLatencyFrames}",
+        )
+        return early to s
+    }
+
+    /** Beban tiap node kreatif sendirian. Hanya mencatat angka ke logcat; gate ada di tes graf. */
+    @Test
+    fun creativeNodeCost() {
+        // Pitch diberi transposisi bukan nol supaya jalur pemetaan frekuensi ikut bekerja.
+        val cases = listOf(
+            "gain" to node(1, NodeType.GAIN, -3f),
+            "saturation" to node(1, NodeType.SATURATION, 15f),
+            "tremolo" to node(1, NodeType.TREMOLO),
+            "filter" to node(1, NodeType.FILTER, 0f, 900f, 2f, 0.3f, 1.5f),
+            "chorus" to node(1, NodeType.CHORUS),
+            "doubler" to node(1, NodeType.DOUBLER),
+            "delay" to node(1, NodeType.DELAY, 300f, 0.5f, 0.4f, 1f, 200f, 6000f, 0.3f),
+            "reverb" to node(1, NodeType.REVERB),
+            "pitch-granular" to node(1, NodeType.PITCH, 4f),
+            "pitch-signalsmith" to node(1, NodeType.PITCH_HQ, 4f),
+            // size, decayS, damping, amount, direction, mix, algorithm, duck
+            "shimmer-granular-naik" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, 0f),
+            "shimmer-signalsmith-naik" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, 1f),
+            "shimmer-signalsmith-dua-arah" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 2f, 0.4f, 1f),
+        )
+        for ((name, n) in cases) {
+            val (_, s) = measure(name, series(n), 5)
+            assertTrue("$name: callbacks=${s.callbacks}", s.callbacks > 500)
+        }
+    }
+
+    /** Graf bercabang berisi efek kreatif; [shimmerAlgorithm] 0 = granular, 1 = Signalsmith. */
+    private fun creativeGraph(shimmerAlgorithm: Float) = GraphSpec(
+            listOf(
+                node(0, NodeType.SOURCE),
+                node(1, NodeType.CHORUS),
+                node(2, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, shimmerAlgorithm),
+                node(3, NodeType.DOUBLER),
+                node(4, NodeType.DELAY, 300f, 0.45f, 0.35f, 1f, 200f, 6000f),
+                node(5, NodeType.FILTER, 0f, 4000f),
+                node(6, NodeType.MIX),
+                node(7, NodeType.SATURATION, 9f),
+                node(8, NodeType.REVERB),
+                node(9, NodeType.LIMITER),
+                node(10, NodeType.OUTPUT),
+            ),
+            listOf(
+                EdgeSpec(0, 1), EdgeSpec(1, 2), EdgeSpec(2, 6, 0),
+                EdgeSpec(0, 3), EdgeSpec(3, 4), EdgeSpec(4, 5), EdgeSpec(5, 6, 1),
+                EdgeSpec(6, 7), EdgeSpec(7, 8), EdgeSpec(8, 9), EdgeSpec(9, 10),
+            ),
+        )
+
+    /**
+     * Gate Tahap 3: graf kreatif dengan shimmer bawaan (granular) diputar 10 detik tanpa xrun sesudah detik pertama,
+     * dengan rata-rata callback di bawah 50% anggaran.
+     */
+    @Test
+    fun creativeGraphRunsWithoutXruns() {
+        val (early, s) = measure("graf-kreatif", creativeGraph(0f), 10)
+        val budget = s.framesPerBurst * 1_000_000.0 / s.sampleRate
+        assertEquals("xruns bertambah setelah detik pertama", early.xruns, s.xruns)
+        assertEquals("underrun bertambah setelah detik pertama", early.underrunFrames, s.underrunFrames)
+        assertTrue("rata-rata ${s.avgMicros} us melewati 50% anggaran $budget us", s.avgMicros < 0.5 * budget)
+    }
+
+    /**
+     * Graf yang sama dengan shimmer Signalsmith. Hanya dicatat: di Infinix rata-ratanya sekitar 60% anggaran,
+     * di atas batas gate, dan keputusannya masih terbuka.
+     */
+    @Test
+    fun creativeGraphSignalsmithCost() {
+        measure("graf-kreatif-signalsmith", creativeGraph(1f), 10)
+    }
+
+    /** Kasus terberat yang diizinkan validator: dua shimmer dua arah dengan Signalsmith. Hanya dicatat. */
+    @Test
+    fun creativeWorstCaseCost() {
+        val shimmer = floatArrayOf(0.7f, 4f, 0.4f, 0.5f, 2f, 0.4f, 1f)
+        measure(
+            "dua-shimmer-signalsmith-dua-arah",
+            series(node(1, NodeType.SHIMMER, *shimmer), node(2, NodeType.SHIMMER, *shimmer), node(3, NodeType.LIMITER)),
+            10,
+        )
+    }
+
     @Test
     fun closeWhilePlayingDoesNotCrash() {
         val (src, _) = noiseSource(2)
