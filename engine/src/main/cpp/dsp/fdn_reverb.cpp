@@ -39,7 +39,10 @@ void FdnReverb::reset() {
         length_[i].reset(length_[i].target());
         gain_[i].reset(gain_[i].target());
         phase_[i] = static_cast<double>(i) / kLines;
+        mod_[i] = kModFrames * fastSin(static_cast<float>(phase_[i]));
+        modSlope_[i] = 0.0f;
     }
+    modStep_ = 0;
     damp_.reset(damp_.target());
     lowpass_.fill(0.0f);
 }
@@ -55,13 +58,23 @@ void FdnReverb::set(float size, float decayS, float damping) {
     damp_.setTarget(0.7f * damping);
 }
 
+// Modulasi dihitung tiap kModPeriod sampel lalu disambung lurus; LFO-nya jauh di bawah 1 Hz.
+void FdnReverb::updateModulation() {
+    for (int i = 0; i < kLines; ++i) {
+        phase_[i] += kModPeriod * (0.11 + 0.053 * i) / kSampleRate;
+        if (phase_[i] >= 1.0) phase_[i] -= 1.0;
+        const float target = kModFrames * fastSin(static_cast<float>(phase_[i]));
+        modSlope_[i] = (target - mod_[i]) / static_cast<float>(kModPeriod);
+    }
+}
+
 void FdnReverb::tick(float inL, float inR, float& outL, float& outR) {
     std::array<float, 2> in = {inL, inR};
     for (int c = 0; c < 2; ++c) {
         for (int k = 0; k < kDiffusers; ++k) {
             FracDelay& d = diffusers_[c][k];
-            // Allpass Schroeder; read(n - 1) sebelum write = tunda n sampel.
-            const float delayed = d.read(static_cast<float>(kDiffuserLengths[c][k] - 1));
+            // Allpass Schroeder; baca n - 1 sebelum write = tunda n sampel.
+            const float delayed = d.readWhole(kDiffuserLengths[c][k] - 1);
             const float v = flush(in[c] + kDiffusion * delayed);
             d.write(v);
             in[c] = delayed - kDiffusion * v;
@@ -69,12 +82,13 @@ void FdnReverb::tick(float inL, float inR, float& outL, float& outR) {
     }
 
     const float damp = damp_.next();
+    if (modStep_ == 0) updateModulation();
+    modStep_ = (modStep_ + 1) % kModPeriod;
+
     std::array<float, kLines> s;
     for (int i = 0; i < kLines; ++i) {
-        const float mod = kModFrames * fastSin(static_cast<float>(phase_[i]));
-        phase_[i] += (0.11 + 0.053 * i) / kSampleRate;
-        if (phase_[i] >= 1.0) phase_[i] -= 1.0;
-        const float raw = lines_[i].readCubic(length_[i].next() + mod - 1.0f);
+        mod_[i] += modSlope_[i];
+        const float raw = lines_[i].readCubic(length_[i].next() + mod_[i] - 1.0f);
         lowpass_[i] = flush(raw + damp * (lowpass_[i] - raw));
         s[i] = lowpass_[i] * gain_[i].next();
     }

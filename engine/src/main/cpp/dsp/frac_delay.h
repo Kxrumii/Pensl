@@ -36,12 +36,29 @@ public:
         return buf_[static_cast<size_t>(a)] * (1.0f - frac) + buf_[static_cast<size_t>(b)] * frac;
     }
 
+    // Tunda bilangan bulat (0..maxFrames) tanpa interpolasi.
+    float readWhole(int delayFrames) const { return at(delayFrames); }
+
     // Interpolasi kubik (Catmull-Rom): nada tinggi tidak ikut teredam seperti pada interpolasi linear.
     float readCubic(float delayFrames) const {
         const float d = std::min(std::max(delayFrames, 1.0f), static_cast<float>(max_ - 2));
         const int whole = static_cast<int>(d);
         const float t = d - static_cast<float>(whole);
-        const float a = at(whole - 1), b = at(whole), c = at(whole + 1), e = at(whole + 2);
+        const float a = at(whole - 1);
+        // Tiga sampel berikutnya berurutan mundur di buffer, jadi cukup satu kali cek lilitan.
+        int i = write_ - whole;
+        if (i < 0) i += static_cast<int>(buf_.size());
+        float b, c, e;
+        if (i >= 2) {
+            const float* p = buf_.data() + i;
+            b = p[0];
+            c = p[-1];
+            e = p[-2];
+        } else {
+            b = at(whole);
+            c = at(whole + 1);
+            e = at(whole + 2);
+        }
         return b + 0.5f * t * (c - a + t * (2.0f * a - 5.0f * b + 4.0f * c - e + t * (3.0f * (b - c) + e - a)));
     }
 

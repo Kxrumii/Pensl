@@ -23,6 +23,9 @@ public:
 private:
     static constexpr int kLines = 8;
     static constexpr int kDiffusers = 4;
+    static constexpr int kModPeriod = 32;
+
+    void updateModulation();
 
     std::array<FracDelay, kLines> lines_;
     std::array<std::array<FracDelay, kDiffusers>, 2> diffusers_;
@@ -30,6 +33,8 @@ private:
     SmoothedValue damp_;
     std::array<float, kLines> lowpass_{};
     std::array<double, kLines> phase_{};
+    std::array<float, kLines> mod_{}, modSlope_{};
+    int modStep_ = 0;
 };
 
 }  // namespace engine
