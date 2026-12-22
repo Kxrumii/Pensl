@@ -21,6 +21,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/pan.cpp
     graph/nodes/mix.cpp
     graph/nodes/delay.cpp
+    io/chunked_file_source.cpp
 )
 add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
 target_include_directories(engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
