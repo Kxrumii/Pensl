@@ -146,3 +146,14 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]; pemetaan tahap v1 ke node ada d
 - **Noise Reduction.** Satu render dalam satu waktu (`Mutex` di `NoiseReductionRenderer`). Project dibuka dengan audio asli dulu, lalu hasil Noise Reduction menggantikan sumbernya. Belum memakai foreground service: bila proses dimatikan saat aplikasi di belakang, olahannya diulang.
 - **Ekspor.** `ExportService` (`mediaProcessing`, `dataSync` di bawah API 35). Dokumen tujuan hanya dihapus saat gagal atau batal bila baru dibuat atau sudah mulai ditimpa.
 - **Batas 3 jam.** Perekam berhenti sendiri sebelum 3 jam, dan audio yang lebih panjang ditolak dengan pesan jelas.
+
+## 15. Implementasi Tahap 4b (ekspor detail dan converter)
+
+- **Satu jalur keluaran.** `ExportPipeline` mengambil sumber PCM (render graf untuk project, `MediaCodec` untuk berkas luar), menjalankan master native bila ada target loudness atau batas true peak, lalu menyesuaikan channel, rate, dan bit, encode, dan menulis metadata. Jalur tanpa olahan tidak lewat float 48 kHz dan tidak diberi dither, jadi WAV dan FLAC 16-bit sama persis dengan sumbernya.
+- **Format.** WAV (16, 24, 32-bit float) ditulis sendiri, FLAC, AAC/M4A, dan Opus/OGG lewat `MediaCodec`, MP3 lewat LAME 3.100 di `libmp3lame.so` terpisah. Opsi yang encodernya tidak ada di perangkat disembunyikan.
+- **Antrean.** `ExportCoordinator` menjalankan satu antrean di `ExportService`. Satu berkas gagal tidak menghentikan sisanya. Berkas di folder tujuan baru dibuat sesudah encode berhasil.
+- **Converter.** `ui/convert`, maksimal 100 berkas sekali jalan, tanpa graf efek, audio dari video diambil track audionya saja.
+- **Share.** `MainActivity` menerima `SEND` dan `SEND_MULTIPLE` untuk audio, video, dan OGG. `SharedFiles` hanya meloloskan `content://` milik aplikasi lain, lalu pengguna memilih "Olah dengan efek" atau "Ubah format saja" (D-088). Activity memakai `singleTask`.
+- **Salinan asli.** Menu di Library menyalin berkas rekaman atau impor apa adanya, termasuk yang lebih dari 3 jam. Ekstensinya ditentukan dari byte awal berkas.
+- **Lisensi.** Layar Tentang memuat teks LGPL, versi LAME, dan tautan ke sumber serta aturan build-nya. Tautan itu menunjuk branch `v2/audio-editor` dan harus diganti saat repo dipindah. Lisensi Oboe dan Signalsmith belum ditampilkan di aplikasi (bagian rilis, Tahap 8).
+

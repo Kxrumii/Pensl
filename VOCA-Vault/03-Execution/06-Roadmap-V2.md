@@ -361,3 +361,32 @@ Uji manual berikut dijalankan pemilik proyek sesudah v2.0.0 beres.
   - `FileProvider`, `file_paths.xml`, `exportsDir`, dan `captureRoomSample` tidak terpakai.
 
 **Catatan rilis nanti harus menyebut:** berkas hasil Studio dihapus, catatan dan nilai per rekaman dari v1 tidak dibawa, dan HP 32-bit tidak didukung.
+
+## Status Tahap 4b
+
+Rencana: [[03-Execution/13-Rencana-Implementasi-Tahap-4b-Ekspor-dan-Converter]]. Eksekusi native dengan review independen sesudah Task 7 dan review akhir.
+
+**Yang jadi.** Lembar ekspor dengan format, kualitas, loudness, true peak, metadata, pola nama, dan preset yang bisa disimpan. Converter audio batch. Terima berkas lewat Share. Simpan salinan asli. Layar lisensi LAME.
+
+**Batas yang disengaja:** converter maksimal 100 berkas sekali jalan, loudness dan limiter ditolak untuk audio di atas 3 jam, WAV ditolak di atas batas 4 GB, dan tombol simpan preset hanya ada di ekspor project.
+
+**Temuan review tengah yang diperbaiki:** izin folder tujuan tidak mencakup berkas di dalamnya, resampler native bocor di converter, analisis preset melambat karena true peak selalu dihitung, dan alasan folder tujuan hilang tidak disebut.
+
+**Temuan review akhir yang diperbaiki** (tidak ada Critical):
+
+- Filter Share bisa ditembus dengan `\` di alamat, sehingga aplikasi lain bisa menunjuk berkas lewat provider aplikasi sendiri.
+- Ekspor bisa menulis format yang salah bila proses dimatikan sistem saat pemilih berkas terbuka.
+- Laporan converter bisa tertimpa ekspor berikutnya atau tidak pernah terlihat. Sekarang disimpan terpisah dan muncul di layar mana pun.
+- Dokumen lama bisa terhapus bila gagal dibuka untuk ditimpa.
+
+**Temuan kecil yang ditunda (bahan Tahap 7):**
+
+- Disk penuh di tengah master atau render native dilaporkan "Ekspor gagal". Pengukuran loudness tidak bisa dibatalkan dan tidak berprogres. Simpan salinan asli tidak menyebut ruang penuh.
+- "Sama dengan sumber" pada ekspor project berarti 48 kHz stereo, bukan rate dan channel rekaman aslinya.
+- Share saat impor lain berjalan bisa menimpa pesan gagal sebelumnya. Sebagian berkas yang ditolak atau melewati 100 tidak diberi pesan. Laporan impor banyak berkas tidak menyebut nama berkas.
+- "Olah dengan efek" kembali ke Library tanpa peringatan, termasuk saat Noise Reduction sedang berjalan atau daftar converter sudah disusun.
+- Daftar converter hilang bila proses dimatikan sistem. Berkas tanpa durasi melewati cek ruang dan batas 3 jam.
+- Salinan asli ditulis tanpa foreground service, jadi proses yang dimatikan sistem meninggalkan berkas terpotong.
+
+**Sebelum rilis (Tahap 8):** tambahkan baris hak cipta LAME di layar lisensi, ganti tautan sumbernya ke tag atau commit di repo baru, dan tampilkan lisensi Oboe serta Signalsmith.
+
