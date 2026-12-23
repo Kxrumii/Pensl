@@ -49,6 +49,14 @@ BiquadCoeffs makeHighPass(double fs, double freqHz, double q) {
     return normalized((1.0 + cosW0) * 0.5, -(1.0 + cosW0), (1.0 + cosW0) * 0.5, 1.0 + alpha, -2.0 * cosW0, 1.0 - alpha);
 }
 
+BiquadCoeffs makeLowPass(double fs, double freqHz, double q) {
+    fs = cleanFs(fs);
+    const double w0 = 2.0 * kPi * clampFreq(fs, freqHz) / fs;
+    const double cosW0 = std::cos(w0);
+    const double alpha = std::sin(w0) / (2.0 * clampQ(q));
+    return normalized((1.0 - cosW0) * 0.5, 1.0 - cosW0, (1.0 - cosW0) * 0.5, 1.0 + alpha, -2.0 * cosW0, 1.0 - alpha);
+}
+
 BiquadCoeffs makeLowShelf(double fs, double freqHz, double gainDb, double q) {
     fs = cleanFs(fs);
     gainDb = clampGain(gainDb);

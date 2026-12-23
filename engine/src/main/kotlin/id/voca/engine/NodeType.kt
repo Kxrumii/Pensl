@@ -249,6 +249,16 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
         1,
     ),
 
+    PENDAR(
+        35,
+        listOf(
+            ParamDef("drift", 0.45f, 0f, 1f),
+            ParamDef("width", 0.7f, 0f, 1f),
+            ParamDef("mix", 0.5f, 0f, 1f),
+        ),
+        1,
+    ),
+
     BITCRUSHER(
         34,
         listOf(

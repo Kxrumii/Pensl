@@ -17,6 +17,7 @@ struct BiquadCoeffs {
 
 BiquadCoeffs bypassCoeffs();
 BiquadCoeffs makeHighPass(double fs, double freqHz, double q);
+BiquadCoeffs makeLowPass(double fs, double freqHz, double q);
 BiquadCoeffs makeLowShelf(double fs, double freqHz, double gainDb, double q);
 BiquadCoeffs makePeaking(double fs, double freqHz, double gainDb, double q);
 BiquadCoeffs makeHighShelf(double fs, double freqHz, double gainDb, double q);

@@ -33,6 +33,7 @@ enum NodeType : int32_t {
     kWidth = 33,
     kBitcrusher = 34,
     kEq5 = 32,
+    kPendar = 35,
 };
 
 }  // namespace engine

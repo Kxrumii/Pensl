@@ -1,0 +1,47 @@
+# Rencana Tahap 3c: Node Pendar
+
+Node gabungan chorus dan shimmer reverb. Nama tampilan **Pendar** (Indonesia) dan **Glow** (Inggris), keterangan kecil "Chorus + Shimmer Reverb", id di mesin `pendar`. Nama sudah disetujui 23 Desember 2026.
+
+Target perilakunya berasal dari pembedahan Purpl di [[02-Architecture/09-Riset-Referensi-Sistem-Serupa]]. Kode dan biner Purpl tidak dibongkar, dan nama kontrolnya tidak dipakai. Node chorus, reverb, dan shimmer yang umum tetap ada.
+
+## Susunan
+
+```mermaid
+flowchart LR
+  in([masukan]) --> chorus
+  in --> s((+))
+  chorus --> s
+  s --> reverb
+  reverb --> pitch --> gerbang --> s
+  reverb -- feed --> chorus
+  chorus --> campur[imbang]
+  reverb --> campur
+  campur --> mix --> out([keluaran])
+```
+
+Gerbang shimmer membaca masukan asli, bukan keluaran chorus.
+
+## Kontrol
+
+| Parameter | Tampilan | Modul |
+|---|---|---|
+| `drift` | Goyang | 1 |
+| `width` | Lebar | 1 |
+| `mix` | Campur | 1 |
+| ekor, terang | Ekor, Terang | 2 |
+| kilau, arah, jarak, feed | Kilau, Arah, Jarak | 3 |
+| imbang | Imbang | 4 |
+
+## Urutan modul
+
+Tiap modul diukur terhadap Purpl pada sinyal uji yang sama, lalu didengar dan disetujui sebelum lanjut.
+
+1. **Chorus.** Tiga suara per kanal dengan telat tengah 13,0, 15,8, dan 17,4 ms, laju 0,45, 0,40, dan 0,385 Hz, dan fase kanan berbeda dari kiri. Ayunan 0 sampai 5,5 ms mengikuti `drift` (1,7 ms pada 0,45). Suara ketiga lebih pelan. Wet dibatasi high-pass 120 Hz orde empat dan low-pass 7,5 kHz orde dua.
+2. **Reverb.** Bunyi pertama sekitar 7 ms lalu naik bertahap sampai 150 ms, RT60 frekuensi tinggi lebih pendek, masukan dari sinyal asli dan chorus, dengan modulasi.
+3. **Shimmer dan feed.** Level oktaf setara nada dasar dan stabil di ekor, gerbang pada nada yang ditahan sekitar 0,3 s, kilau tersebar di sekitar oktaf pas.
+4. **Imbang, preset, dan beban.** Preset Kilau Senja diganti menjadi Sumber, Pendar, Keluaran. Pendar dihitung sebagai node berat. Beban diukur di HP.
+
+## Yang belum diketahui
+
+- Struktur reverb dan pitch shifter Purpl tidak bisa dipastikan dari keluarannya, jadi hasilnya mendekati, bukan sama persis.
+- Ada pantulan lemah sekitar -15 dB di dekat 11 ms pada pengukuran chorus. Kemungkinan dari `feed`, diperiksa lagi di modul 3.

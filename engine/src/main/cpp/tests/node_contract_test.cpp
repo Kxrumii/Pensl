@@ -173,6 +173,7 @@ TEST(node_contract_vibrato) { checkContract(kVibrato); }
 TEST(node_contract_width) { checkContract(kWidth); }
 
 TEST(node_contract_bitcrusher) { checkContract(kBitcrusher); }
+TEST(node_contract_pendar) { checkContract(kPendar); }
 
 // Kelima band bisa ditumpuk di satu frekuensi (5 x +18 dB), jadi puncak besar memang wajar untuk EQ;
 // yang dijaga hanya keluarannya tetap finite dan di bawah penguatan teoretis.
