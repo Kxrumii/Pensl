@@ -413,7 +413,7 @@ JNIEXPORT jfloatArray JNICALL Java_id_voca_engine_NativeEngine_paramInfo(JNIEnv*
 // Pesan galat analisis terakhir pada thread JVM pemanggil (thread JVM selalu dipetakan ke satu thread native).
 thread_local std::string g_analyzeError;
 
-// [lufs, peakDb, noiseFloorDb, roomToneDb, frames] atau null bila gagal (pesan lewat analyzeError). -inf dipertahankan.
+// [lufs, peakDb, noiseFloorDb, roomToneDb, frames, truePeakDb] atau null bila gagal (pesan lewat analyzeError). -inf dipertahankan.
 JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_analyze(JNIEnv* env, jclass, jstring path, jlong start,
                                                                        jlong end, jboolean monoMode, jboolean truePeak) {
     try {

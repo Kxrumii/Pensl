@@ -509,9 +509,9 @@ class EngineDeviceTest {
         val f = File(dir, "analysis.fxpc")
         PcmCache.write(f, x)
 
-        val r = NativeEngine.analyze(f.path, 0, -1, true)
+        val r = NativeEngine.analyze(f.path, 0, -1, true, truePeak = true)
         assertNotNull(NativeEngine.analyzeError(), r)
-        val got = AnalysisResult(r!![0], r[1], r[2], r[3], r[4].toLong())
+        val got = AnalysisResult(r!![0], r[1], r[2], r[3], r[4].toLong(), r[5])
         val lufs = LoudnessNormalizer.measureIntegratedLufs(x, 48_000)
         val floor = NoiseFloorAnalyzer.measureNoiseFloorDb(x, 48_000)
         val tone = NoiseFloorAnalyzer.measureRoomToneDb(x, 48_000)
@@ -519,13 +519,15 @@ class EngineDeviceTest {
         assertEquals(frames.toLong(), got.frames)
         assertEquals(lufs, got.lufs, 0.01)
         assertEquals(20.0 * Math.log10(peak), got.peakDb, 0.05)
+        // Puncak antarsampel tidak pernah di bawah puncak sampel, dan untuk sinyal ini hanya sedikit di atasnya.
+        assertTrue("true peak ${got.truePeakDb}", got.truePeakDb in (got.peakDb - 0.001)..(got.peakDb + 1.0))
         assertEquals(floor, got.noiseFloorDb, 0.05)
         assertEquals(tone, got.roomToneDb, 0.05)
     }
 
     @Test
     fun analyzeReportsErrorForMissingFile() {
-        assertNull(NativeEngine.analyze(File(dir, "tidak-ada.fxpc").path, 0, -1, true))
+        assertNull(NativeEngine.analyze(File(dir, "tidak-ada.fxpc").path, 0, -1, true, truePeak = false))
         assertTrue(NativeEngine.analyzeError().isNotEmpty())
     }
 }
