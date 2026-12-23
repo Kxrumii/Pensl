@@ -6,6 +6,10 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.os.Build
+import id.voca.audio.core.audio.export.tags.FlacTags
+import id.voca.audio.core.audio.export.tags.Id3Tag
+import id.voca.audio.core.audio.export.tags.Mp4Tags
+import id.voca.audio.core.audio.export.tags.OpusTags
 import id.voca.engine.Mp3Encoder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -82,9 +86,11 @@ private val WavPath = EncodePath { source, out, settings, metadata, dither, onPr
 
 private const val MP3_BLOCK_FRAMES = 4_096
 
-private val Mp3Path = EncodePath { source, out, settings, _, _, onProgress, checkCancelled ->
+private val Mp3Path = EncodePath { source, out, settings, metadata, _, onProgress, checkCancelled ->
+    val tag = metadata?.let(Id3Tag::bytes) ?: ByteArray(0)
     Mp3Encoder(source.sampleRate, source.channels, settings.bitrateKbps, settings.vbrQuality).use { encoder ->
         out.outputStream().buffered().use { output ->
+            output.write(tag)
             val block = FloatArray(MP3_BLOCK_FRAMES * source.channels)
             var done = 0L
             while (true) {
@@ -99,7 +105,12 @@ private val Mp3Path = EncodePath { source, out, settings, _, _, onProgress, chec
         }
         // Panjang dan tabel seek baru diketahui sesudah semua frame tertulis.
         val header = encoder.headerFrame()
-        if (header.isNotEmpty()) RandomAccessFile(out, "rw").use { it.write(header) }
+        if (header.isNotEmpty()) {
+            RandomAccessFile(out, "rw").use {
+                it.seek(tag.size.toLong())
+                it.write(header)
+            }
+        }
     }
     onProgress(1f)
 }
@@ -109,14 +120,15 @@ private const val CODEC_TIMEOUT_US = 10_000L
 /** Codec yang tidak menerima maupun mengeluarkan apa pun selama ini dianggap macet. */
 private const val MAX_STALLS = 1_000
 
-private val MediaCodecPath = EncodePath { source, out, settings, _, dither, onProgress, checkCancelled ->
+private val MediaCodecPath = EncodePath { source, out, settings, metadata, dither, onProgress, checkCancelled ->
     val codec = MediaCodec.createEncoderByType(checkNotNull(settings.codec.encoderMime))
     var sink: EncodedSink? = null
+    var frames = 0L
     try {
         codec.configure(formatFor(source, settings), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         codec.start()
         sink = sinkFor(out, settings.codec)
-        pump(codec, sink, source, dither, onProgress, checkCancelled)
+        frames = pump(codec, sink, source, dither, onProgress, checkCancelled)
         sink.finish()
     } finally {
         sink?.close()
@@ -124,6 +136,13 @@ private val MediaCodecPath = EncodePath { source, out, settings, _, dither, onPr
         codec.release()
     }
     if (out.length() == 0L) throw IOException("hasil encoding kosong")
+    // Tag ditambahkan sesudah berkasnya ditutup; encoder dan muxer Android tidak menulisnya.
+    when (settings.codec) {
+        ExportCodec.FLAC -> FlacTags.write(out, metadata, frames)
+        ExportCodec.AAC -> metadata?.let { Mp4Tags.write(out, it) }
+        ExportCodec.OPUS -> metadata?.let { OpusTags.write(out, it) }
+        ExportCodec.WAV, ExportCodec.MP3 -> Unit
+    }
     onProgress(1f)
 }
 
@@ -141,7 +160,7 @@ private fun formatFor(source: PcmSource, settings: ExportSettings): MediaFormat 
         }
     }
 
-/** Memberi PCM 16-bit ke [codec] dan menyalurkan keluarannya ke [sink] sampai selesai. */
+/** Memberi PCM 16-bit ke [codec] dan menyalurkan keluarannya ke [sink] sampai selesai. Mengembalikan jumlah frame. */
 private fun pump(
     codec: MediaCodec,
     sink: EncodedSink,
@@ -149,7 +168,7 @@ private fun pump(
     dither: Boolean,
     onProgress: (Float) -> Unit,
     checkCancelled: () -> Unit,
-) {
+): Long {
     val info = MediaCodec.BufferInfo()
     var samples = FloatArray(0)
     var framesFed = 0L
@@ -193,7 +212,7 @@ private fun pump(
                 sink.write(buffer, info)
             }
             codec.releaseOutputBuffer(index, false)
-            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return framesFed
             moved = true
         }
         stalls = if (moved) 0 else stalls + 1

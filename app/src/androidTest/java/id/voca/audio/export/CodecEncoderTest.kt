@@ -2,10 +2,12 @@ package id.voca.audio.export
 
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import id.voca.audio.core.audio.export.AudioEncoder
+import id.voca.audio.core.audio.export.AudioMetadata
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportSettings
 import id.voca.audio.core.audio.export.PcmSource
@@ -49,9 +51,9 @@ class CodecEncoderTest {
         override fun close() = Unit
     }
 
-    private fun encode(codec: ExportCodec): File {
+    private fun encode(codec: ExportCodec, metadata: AudioMetadata? = null): File {
         val out = File(context.cacheDir, "codec_test.${codec.extension}").apply { delete() }
-        runBlocking { AudioEncoder().encode(source(), out, ExportSettings(codec), null, dither = false) {} }
+        runBlocking { AudioEncoder().encode(source(), out, ExportSettings(codec), metadata, dither = false) {} }
         return out
     }
 
@@ -84,6 +86,25 @@ class CodecEncoderTest {
     fun opus_is_readable() {
         assumeTrue(Build.VERSION.SDK_INT >= 29)
         check(ExportCodec.OPUS)
+    }
+
+    @Test
+    fun tags_are_readable() {
+        val codecs = ExportCodec.entries.filter { it != ExportCodec.OPUS || Build.VERSION.SDK_INT >= 29 }
+        // WAV tidak diperiksa: MediaMetadataRetriever tidak membaca LIST/INFO.
+        for (codec in codecs - ExportCodec.WAV) {
+            val out = encode(codec, AudioMetadata("Senja 🌅", artist = "Ani", album = "Demo"))
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(out.path)
+                assertEquals(codec.name, "Senja 🌅", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE))
+                assertEquals(codec.name, "Ani", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST))
+                assertEquals(codec.name, "Demo", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM))
+            } finally {
+                retriever.release()
+                out.delete()
+            }
+        }
     }
 
     @Test
