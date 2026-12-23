@@ -238,6 +238,15 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
         1,
     ),
 
+    WIDTH(
+        33,
+        listOf(
+            ParamDef("width", 1f, 0f, 2f),
+            ParamDef("bassMonoHz", 20f, 20f, 500f),
+        ),
+        1,
+    ),
+
     /**
      * Noise Reduction offline: hanya boleh mengambil masukan dari SOURCE dan harus satu-satunya konsumen SOURCE.
      * Dirender di luar mesin (model sherpa-onnx/MossFormer di :app) lalu hasilnya dibaca graf lewat cache PCM.

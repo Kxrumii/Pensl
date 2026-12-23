@@ -30,6 +30,7 @@ const NodeInfo& shimmerInfo();
 const NodeInfo& phaserInfo();
 const NodeInfo& flangerInfo();
 const NodeInfo& vibratoInfo();
+const NodeInfo& widthInfo();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -53,5 +54,6 @@ std::unique_ptr<Node> makeShimmer();
 std::unique_ptr<Node> makePhaser();
 std::unique_ptr<Node> makeFlanger();
 std::unique_ptr<Node> makeVibrato();
+std::unique_ptr<Node> makeWidth();
 
 }  // namespace engine

@@ -43,6 +43,7 @@ std::map<int, Entry> builtins() {
     t[kPhaser] = {phaserInfo(), makePhaser};
     t[kFlanger] = {flangerInfo(), makeFlanger};
     t[kVibrato] = {vibratoInfo(), makeVibrato};
+    t[kWidth] = {widthInfo(), makeWidth};
     return t;
 }
 

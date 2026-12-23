@@ -168,6 +168,9 @@ class NodeTypeTest {
             NodeType.VIBRATO to (31 to listOf(
                 p("rateHz", 5f, 0.1f, 12f), p("depthCents", 20f, 0f, 100f),
             )),
+            NodeType.WIDTH to (33 to listOf(
+                p("width", 1f, 0f, 2f), p("bassMonoHz", 20f, 20f, 500f),
+            )),
         )
         for ((type, spec) in expected) {
             val (id, params) = spec

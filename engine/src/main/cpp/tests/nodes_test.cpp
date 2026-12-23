@@ -7,6 +7,7 @@
 
 #include "../graph/node.h"
 #include "../graph/node_registry.h"
+#include "../graph/node_types.h"
 #include "test_harness.h"
 
 using namespace engine;
@@ -275,5 +276,46 @@ TEST(nodes_support_in_place_processing) {
         }
         CHECK(bitEqual(separate.l, inplace.l));
         CHECK(bitEqual(separate.r, inplace.r));
+    }
+}
+
+// Width: width, bassMonoHz
+TEST(width_zero_is_mono) {
+    auto node = make(kWidth);
+    node->setParam(0, 0.0f);
+    node->reset();
+    const Stereo out = run1(*node, noise(4800, 5), 256);
+    for (size_t i = 0; i < out.l.size(); i += 37) CHECK_NEAR(out.l[i], out.r[i], 1e-7);
+}
+
+TEST(width_one_is_identity) {
+    auto node = make(kWidth);
+    const Stereo in = noise(4800, 5);
+    const Stereo out = run1(*node, in, 256);
+    for (size_t i = 0; i < out.l.size(); i += 37) {
+        CHECK_NEAR(out.l[i], in.l[i], 1e-6);
+        CHECK_NEAR(out.r[i], in.r[i], 1e-6);
+    }
+}
+
+TEST(width_bass_mono_keeps_highs) {
+    for (const auto& [hz, low] : {std::pair<double, bool>{60.0, true}, {2000.0, false}}) {
+        Stereo in(48000);
+        for (size_t i = 0; i < in.l.size(); ++i) {
+            in.l[i] = 0.4f * static_cast<float>(std::sin(2.0 * 3.14159265358979323846 * hz * static_cast<double>(i) / 48000.0));
+            in.r[i] = -in.l[i];
+        }
+        auto node = make(kWidth);
+        node->setParam(1, 200.0f);
+        node->reset();
+        const Stereo out = run1(*node, in, 256);
+        double before = 0, after = 0;
+        for (size_t i = 24000; i < in.l.size(); ++i) {
+            before += static_cast<double>(in.l[i]) * in.l[i];
+            after += static_cast<double>(out.l[i]) * out.l[i];
+        }
+        const double change = 10.0 * std::log10(after / before + 1e-12);
+        if (low) CHECK(change <= -10.0);
+        else CHECK(change > -1.0);
     }
 }

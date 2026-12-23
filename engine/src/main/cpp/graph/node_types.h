@@ -30,6 +30,7 @@ enum NodeType : int32_t {
     kPhaser = 29,
     kFlanger = 30,
     kVibrato = 31,
+    kWidth = 33,
 };
 
 }  // namespace engine
