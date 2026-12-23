@@ -28,7 +28,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 | 1 | Mesin audio inti `:engine` (executor graf, Oboe, render offline, JNI) | Pratinjau dan ekspor identik, tanpa klik saat graf berubah | Lolos teknis dengan batas (satu perangkat, belum didengar, uji cabut headphone manual belum) |
 | 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Lolos teknis dengan batas (satu perangkat arm64, Noise Reduction belum diuji dengan model nyata) |
 | 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Lolos dengan catatan (dengar baru lewat speaker, shimmer Signalsmith di atas batas CPU) |
-| 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, belum diuji di HP |
+| 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, alur utama sudah diuji di HP; sisa uji dengar, cabut headphone, dan Noise Reduction |
 | 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Belum |
 | 5 | Canvas node editor | Bisa dipakai satu tangan dan dengan TalkBack | Belum |
 | 6 | Brand, identitas visual, dan teks | Brand dipilih user, lolos kontras dan performa | Belum |
@@ -296,7 +296,7 @@ Render Pendar dibandingkan dengan acuan pada enam setelan: bagian yang sama panj
 
 ## Status Tahap 4 (23 Desember 2026)
 
-Rencana: [[03-Execution/12-Rencana-Implementasi-Tahap-4-Library-dan-Data]]. Eksekusi native dengan dua review independen (sesudah Task 5 dan review akhir). Task 1 sampai 11 selesai; **Task 12 (uji di HP) belum dikerjakan**.
+Rencana: [[03-Execution/12-Rencana-Implementasi-Tahap-4-Library-dan-Data]]. Eksekusi native dengan dua review independen (sesudah Task 5 dan review akhir). Task 1 sampai 11 selesai; Task 12 (uji di HP) sudah jalan di Infinix, dengan sisa yang ditulis di bawah.
 
 **Yang jadi.** Fitur latihan dihapus. Room versi 4 dengan migrasi dari v1: hanya rekaman mentah yang dibawa (D-086). Layar Library (cari, ganti nama, duplikat, hapus), rekam, impor audio dan video, layar project dengan pilihan preset dan pembanding A/B (D-085), dan ekspor WAV 16-bit atau M4A di foreground service.
 
@@ -314,12 +314,31 @@ Rencana: [[03-Execution/12-Rencana-Implementasi-Tahap-4-Library-dan-Data]]. Ekse
 
 **Sudah dijalankan:** tes JVM `:dsp`, `:app`, `:engine`, lint, build debug dan rilis, kompilasi tes instrumentasi, audit manifest, alignment 16 KB, dan kecocokan 36 simbol JNI.
 
+**Hasil uji di HP (Infinix X6871, Android 16, build debug):**
+
+- Update dari v1.0.0 (database versi 3) ke V2 (versi 4) dengan `adb install -r`: 3 rekaman pindah ke Library beserta judulnya, preset Studio "Poles saja" jadi preset `natural`, WAV mentah identik (MD5 sama), berkas Studio, PDF, dan tabel latihan terhapus. Tidak ada crash atau galat di logcat.
+- Layar project: putar, ganti preset sambil jalan, dan pembanding "Tanpa efek" jalan. Aplikasi ke latar belakang melepas pemutar audio dan posisinya tetap.
+- Menyalakan Noise Reduction tanpa model lalu membuka daftar model menghentikan suara dan melepas stream.
+- Rekam: foreground service mikrofon (tipe `0x80`) tetap jalan di latar belakang, hasilnya tersimpan, service dan notifikasi hilang sesudah berhenti.
+- Impor: WAV mono 44,1 kHz, WAV 24-bit 96 kHz stereo, MP3, M4A, video MP4, dan MP3 10 menit. Semuanya jadi cache PCM 48 kHz.
+- Ekspor: WAV 16-bit stereo 48 kHz (-14,2 LUFS, sample peak -1,0 dBFS, true peak +0,1 dBTP) dan M4A AAC (-14,3 LUFS, true peak -0,3 dBTP). Service ekspor bertipe `mediaProcessing` dan `dataSync` (`0x2001`).
+- Batal ekspor di tengah proses: dokumen baru yang masih kosong terhapus, berkas lama di folder yang sama tidak berubah.
+- Tes instrumentasi: aplikasi 10/10 (termasuk migrasi Room, dekoder `MediaCodec`, ekspor M4A) dan mesin audio 22/22 (termasuk resampler dan `suspendOutput`).
+
 **Belum terverifikasi:**
 
-- Belum ada bagian Tahap 4 yang dijalankan di HP. Tes migrasi Room, dekoder `MediaCodec`, ekspor M4A, resampler, dan `suspendOutput` baru dikompilasi.
-- Update dari v1.0.0 di perangkat asli belum dicoba.
-- Pause saat layar ditinggalkan, pembatalan MossFormer2 per jendela, penghentian service mikrofon lewat perintah, dan pengecekan dokumen kosong tidak punya tes otomatis.
-- Tampilan belum pernah dilihat, dan TalkBack belum diuji.
+- Cabut headphone saat pemutaran.
+- Mendengarkan hasil ekspor di pemutar lain.
+- Noise Reduction dengan model asli (belum ada model yang diunduh di HP).
+- Pembersihan data v1 yang terputus di tengah jalan: di HP pembersihan selesai sebelum aplikasi sempat dihentikan paksa.
+- Batal ekspor saat menimpa berkas lama: pemilih berkas di HP ini tidak mengizinkan memilih berkas yang sudah ada.
+- Pesan galat saat mikrofon sedang dipakai aplikasi lain.
+- TalkBack dan skala font besar.
+
+**Catatan dari uji HP (belum diubah):**
+
+- Sesudah audio habis, ikon masih "jeda" selama ekor efek berbunyi, padahal posisi sudah di ujung.
+- Di layar rekam, tombol "Berhenti dan simpan" lebih tinggi daripada tombol "Jeda".
 
 **Masih terbuka:**
 
