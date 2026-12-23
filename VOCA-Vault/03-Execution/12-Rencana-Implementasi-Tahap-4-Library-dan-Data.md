@@ -113,19 +113,21 @@ object EffectPresets {
 - [ ] Tambahkan `ruang` dan `lofi` ke `scripts/graf/`, render untuk didengar.
 - [ ] Verifikasi, commit `feat(app): katalog preset efek bawaan`.
 
-### Task 4: Hapus fitur latihan
+### Task 4: Hapus fitur latihan dan alur Studio lama
 
-**Files:** Delete `ui/practice/`, `ui/workspace/`, `ui/pages/`, `ui/review/`, `ui/history/`, `core/canvas/`, `core/history/`, beserta tes, string, dan rute yang terkait. Modify `ui/navigation/VocaNavGraph.kt`, `ui/home/HomeScreen.kt` (sementara: rekam, model, pengaturan), `di/AppContainer.kt`.
+**Files:** Delete `ui/practice/`, `ui/workspace/`, `ui/pages/`, `ui/review/`, `ui/history/`, `ui/record/`, `core/canvas/`, `core/history/`, `core/audio/SyncedAbAudioPlayer.kt`, `core/audio/StudioProcessing{Pipeline,Coordinator,Service}.kt`, `core/audio/StudioMemoryGuard.kt`, dan repository latihan, beserta tes, string, rute, dan entri manifest yang terkait. Modify `ui/navigation/VocaNavGraph.kt`, `ui/home/HomeScreen.kt` (sementara: model dan pengaturan), `ui/settings/StorageSettingsScreen.kt`, `di/AppContainer.kt`.
 
-**Interfaces:** Consumes tidak ada. Produces aplikasi yang bisa dibangun dengan rute `home`, `record`, `models`, `settings/*`.
+Layar rekam baru ditulis di Task 9 dan service ekspor di Task 10, mengacu ke kode lama di riwayat git. Di antara Task 4 dan 9, aplikasi di branch ini belum bisa merekam. `MicrophoneRecordingService`, `RecordingSessionController`, dan `AudioCaptureEngine` tetap.
+
+**Interfaces:** Consumes tidak ada. Produces aplikasi yang bisa dibangun dengan rute `home`, `models`, `settings/*`.
 
 - [ ] Hapus berkas dan acuannya. Entity dan DAO lama dibiarkan sampai Task 5.
-- [ ] `grep -rn "ui\.practice\|ui\.workspace\|ui\.pages\|ui\.review\|core\.canvas" app/src` harus kosong.
-- [ ] Verifikasi (termasuk `StringResourcesParityTest` dan lint `UnusedResources`), commit `refactor(app): fitur latihan dihapus`.
+- [ ] `grep -rn "ui\.practice\|ui\.workspace\|ui\.pages\|ui\.review\|ui\.record\|core\.canvas\|StudioProcessing" app/src/main app/src/test` harus kosong.
+- [ ] Verifikasi (termasuk `StringResourcesParityTest` dan lint `UnusedResources`), commit `refactor(app): fitur latihan dan alur Studio lama dihapus`.
 
 ### Task 5: Database versi 4 dan migrasi
 
-**Files:** Modify `core/data/local/*`; Create `core/data/LegacyCleanup.kt`, `core/data/ProjectRepository.kt`, `app/schemas/.../4.json` (hasil build); Test `.../core/data/LegacyCleanupTest.kt`, `.../core/data/ProjectRepositoryTest.kt`, `app/src/androidTest/.../data/VocaMigrationTest.kt`.
+**Files:** Modify `core/data/local/*`; Delete `core/data/repository/RecordingSessionRepository.kt`; Create `core/data/LegacyCleanup.kt`, `core/data/ProjectRepository.kt`, `app/schemas/.../4.json` (hasil build); Test `.../core/data/LegacyCleanupTest.kt`, `.../core/data/ProjectRepositoryTest.kt`, `app/src/androidTest/.../data/VocaMigrationTest.kt`.
 
 **Interfaces:** Produces:
 ```kotlin
@@ -195,7 +197,7 @@ class PcmCacheProvider { suspend fun ensure(asset: AudioAssetEntity, onProgress:
 
 ### Task 9: Layar rekam dan layar project
 
-**Files:** Create `ui/project/ProjectScreen.kt`, `ProjectViewModel.kt`, `ui/record/RecordScreen.kt`, `RecordViewModel.kt`; Delete `ui/record/{RecordStudioSession*,EnhanceStage,EnhancePlan,ResultStage,RecordPlayer}.kt`, `core/audio/SyncedAbAudioPlayer.kt`.
+**Files:** Create `ui/project/ProjectScreen.kt`, `ProjectViewModel.kt`, `ui/record/RecordScreen.kt`, `RecordViewModel.kt`.
 
 **Interfaces:** Consumes `RecordingSessionController`, `PlaybackController`, `PcmCacheProvider`, `NoiseReductionRenderer`, `EffectPresets`, `AutoLevel`.
 
@@ -206,7 +208,7 @@ class PcmCacheProvider { suspend fun ensure(asset: AudioAssetEntity, onProgress:
 
 ### Task 10: Ekspor dasar
 
-**Files:** Create `core/audio/export/ExportCoordinator.kt`, `ExportService.kt`, `Pcm16Writer.kt`; Modify `core/audio/AudioExporter.kt` (stereo), manifest; Delete `StudioProcessing{Pipeline,Coordinator,Service}.kt`, `StudioMemoryGuard.kt`; Test `Pcm16WriterTest.kt`, `ExportCoordinatorTest.kt`, `ForegroundTypeTest.kt` (dipindah).
+**Files:** Create `core/audio/export/ExportCoordinator.kt`, `ExportService.kt`, `Pcm16Writer.kt`; Modify `core/audio/AudioExporter.kt` (stereo), manifest; Test `Pcm16WriterTest.kt`, `ExportCoordinatorTest.kt`, `ForegroundTypeTest.kt` (dihidupkan lagi).
 
 **Interfaces:**
 ```kotlin
