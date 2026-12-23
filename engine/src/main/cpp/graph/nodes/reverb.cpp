@@ -7,6 +7,7 @@
 #include "../../core/smoothed_value.h"
 #include "../../dsp/duck.h"
 #include "../../dsp/fdn_reverb.h"
+#include "../../dsp/feed_loop.h"
 #include "../../dsp/soft_limit.h"
 #include "../../dsp/frac_delay.h"
 #include "../../dsp/wet_band.h"
@@ -18,11 +19,11 @@ namespace engine {
 const NodeInfo& reverbInfo() {
     static const NodeInfo info = [] {
         NodeInfo i;
-        i.paramCount = 9;
-        // size, decayS, damping, preDelayMs, width, mix, lowCutHz, highCutHz, duck
-        i.defaults = {0.5f, 2.0f, 0.5f, 20.0f, 1.0f, 0.25f, 20.0f, 20000.0f, 0.0f};
-        i.mins = {0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f};
-        i.maxs = {1.0f, 12.0f, 1.0f, 250.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 1.0f};
+        i.paramCount = 10;
+        // size, decayS, damping, preDelayMs, width, mix, lowCutHz, highCutHz, duck, feed
+        i.defaults = {0.5f, 2.0f, 0.5f, 20.0f, 1.0f, 0.25f, 20.0f, 20000.0f, 0.0f, 0.0f};
+        i.mins = {0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f, 0.0f};
+        i.maxs = {1.0f, 12.0f, 1.0f, 250.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 1.0f, 1.0f};
         i.maxInputs = 1;
         return i;
     }();
@@ -31,7 +32,7 @@ const NodeInfo& reverbInfo() {
 
 namespace {
 
-constexpr int kParams = 9;
+constexpr int kParams = 10;
 constexpr float kFramesPerMs = static_cast<float>(kSampleRate) / 1000.0f;
 constexpr int kMaxPreDelay = 250 * kSampleRate / 1000;
 constexpr int kMaxTailFrames = 20 * kSampleRate;
@@ -61,12 +62,14 @@ public:
         if (index == 6) lowCut_.setTarget(v);
         if (index == 7) highCut_.setTarget(v);
         if (index == 8) duck_.setTarget(v);
+        if (index == 9) feed_.setTarget(v);
     }
 
     void prepare() override {
         preL_.prepare(kMaxPreDelay);
         preR_.prepare(kMaxPreDelay);
         reverb_.prepare();
+        feedLoop_.prepare();
     }
 
     void reset() override {
@@ -76,12 +79,14 @@ public:
         reverb_.reset();
         band_.reset();
         ducker_.reset();
+        feedLoop_.reset();
+        returnL_ = returnR_ = 0.0f;
     }
 
     int tailFrames() const override {
         // RT60 = turun 60 dB; 1,5 kali RT60 = -90 dB.
         const float total = preDelay_.target() + 1.5f * decay_ * static_cast<float>(kSampleRate);
-        return std::min(static_cast<int>(total), kMaxTailFrames);
+        return std::min(static_cast<int>(total * (1.0f + feed_.target())), kMaxTailFrames);
     }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
@@ -109,7 +114,13 @@ private:
                 inL += tap.mix * (preL_.read(tap.to) - inL);
                 inR += tap.mix * (preR_.read(tap.to) - inR);
             }
-            reverb_.tick(inL, inR, wetL, wetR);
+            const float feed = reverb_.feedGain(feed_.next());
+            reverb_.tick(inL + feed * returnL_, inR + feed * returnR_, wetL, wetR);
+            returnL_ = wetL;
+            returnR_ = wetR;
+            feedLoop_.tick(returnL_, returnR_);
+            returnL_ = std::tanh(returnL_);
+            returnR_ = std::tanh(returnR_);
             const float lowCut = lowCut_.next();
             const float highCut = highCut_.next();
             band_.process(wetL, wetR, lowCut, highCut);
@@ -131,11 +142,14 @@ private:
         lowCut_.reset(lowCut_.target());
         highCut_.reset(highCut_.target());
         duck_.reset(duck_.target());
+        feed_.reset(feed_.target());
     }
 
     float size_ = 0.5f, decay_ = 2.0f, damping_ = 0.5f;
     XfadeDelay preDelay_;
-    SmoothedValue width_, mix_, lowCut_, highCut_, duck_;
+    SmoothedValue width_, mix_, lowCut_, highCut_, duck_, feed_;
+    float returnL_ = 0.0f, returnR_ = 0.0f;
+    FeedLoop feedLoop_;
     FracDelay preL_, preR_;
     FdnReverb reverb_;
     WetBand band_;

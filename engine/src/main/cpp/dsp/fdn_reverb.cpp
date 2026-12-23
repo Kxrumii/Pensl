@@ -62,6 +62,7 @@ void FdnReverb::set(float size, float decayS, float damping) {
     // Energi ekor sebanding dengan 1 / (1 - g^2), g = gain satu putaran pada panjang jalur rata-rata.
     const float g = std::pow(10.0f, -3.0f * kMeanLength * scale / (decayS * static_cast<float>(kSampleRate)));
     makeup_.setTarget(kMakeup * std::sqrt(1.0f - g * g));
+    loss_ = 1.0f - g;
 }
 
 // Modulasi dihitung tiap kModPeriod sampel lalu disambung lurus; LFO-nya jauh di bawah 1 Hz.

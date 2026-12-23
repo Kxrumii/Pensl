@@ -10,6 +10,7 @@
 #include "../../core/smoothed_value.h"
 #include "../../dsp/duck.h"
 #include "../../dsp/fdn_reverb.h"
+#include "../../dsp/feed_loop.h"
 #include "../../dsp/soft_limit.h"
 #include "../../dsp/granular_pitch.h"
 #include "../../dsp/stretch_pitch.h"
@@ -22,11 +23,11 @@ namespace engine {
 const NodeInfo& shimmerInfo() {
     static const NodeInfo info = [] {
         NodeInfo i;
-        i.paramCount = 12;
-        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz, interval, holdOnly
-        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f, 2.0f, 0.0f};
-        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f, 0.0f};
-        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 2.0f, 1.0f};
+        i.paramCount = 13;
+        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz, interval, holdOnly, feed
+        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f, 2.0f, 0.0f, 0.0f};
+        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f, 0.0f, 0.0f};
+        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 2.0f, 1.0f, 1.0f};
         i.maxInputs = 1;
         return i;
     }();
@@ -35,7 +36,7 @@ const NodeInfo& shimmerInfo() {
 
 namespace {
 
-constexpr int kParams = 12;
+constexpr int kParams = 13;
 constexpr int kChunk = 64;
 constexpr int kMaxTailFrames = 20 * kSampleRate;
 // Penguatan umpan balik pada amount penuh. Dikalikan sqrt(1 - g^2), sehingga penguatan daya satu putaran
@@ -89,6 +90,7 @@ public:
             downStretch_.setRatio(1.0f / ratio);
         }
         if (index == 11) holdOnly_.setTarget(v);
+        if (index == 12) feed_.setTarget(v);
         if (index == 2) loopHighCut_ = kLoopBrightHz * std::pow(kLoopDarkHz / kLoopBrightHz, v);
         if (index <= 2) reverb_.set(size_, decay_, damping_);
         if (index <= 3) updateFeedback();
@@ -96,6 +98,7 @@ public:
 
     void prepare() override {
         reverb_.prepare();
+        feedLoop_.prepare();
         upGranular_.prepare();
         downGranular_.prepare();
         upStretch_.prepare();
@@ -113,6 +116,8 @@ public:
         wetBand_.reset();
         ducker_.reset();
         sustain_.reset();
+        feedLoop_.reset();
+        feedL_ = feedR_ = 0.0f;
         send_.fill(0.0f);
         returnL_.fill(0.0f);
         returnR_.fill(0.0f);
@@ -122,7 +127,7 @@ public:
 
     int tailFrames() const override {
         // Umpan balik memanjangkan ekor reverb.
-        const float total = 1.5f * decay_ * (1.0f + amount_) * static_cast<float>(kSampleRate) + kSampleRate / 2;
+        const float total = 1.5f * decay_ * (1.0f + amount_ + feed_.target()) * static_cast<float>(kSampleRate) + kSampleRate / 2;
         return std::min(static_cast<int>(total), kMaxTailFrames);
     }
 
@@ -132,7 +137,14 @@ public:
             const float dryR = in[0].r[i];
             const float feedback = feedback_.next();
             float wetL = 0.0f, wetR = 0.0f;
-            reverb_.tick(dryL + feedback * returnL_[pos_], dryR + feedback * returnR_[pos_], wetL, wetR);
+            const float feed = reverb_.feedGain(feed_.next());
+            reverb_.tick(dryL + feedback * returnL_[pos_] + feed * feedL_, dryR + feedback * returnR_[pos_] + feed * feedR_,
+                         wetL, wetR);
+            feedL_ = wetL;
+            feedR_ = wetR;
+            feedLoop_.tick(feedL_, feedR_);
+            feedL_ = std::tanh(feedL_);
+            feedR_ = std::tanh(feedR_);
             // holdOnly: yang dikirim ke pitch hanya bagian yang ditahan.
             const float hold = holdOnly_.next();
             const float held = sustain_.tick(dryL, dryR);
@@ -206,12 +218,15 @@ private:
         lowCut_.reset(lowCut_.target());
         highCut_.reset(highCut_.target());
         holdOnly_.reset(holdOnly_.target());
+        feed_.reset(feed_.target());
     }
 
     float size_ = 0.7f, decay_ = 4.0f, damping_ = 0.4f, amount_ = 0.4f;
     bool highQuality_ = false;
     float loopHighCut_ = kLoopBrightHz;
-    SmoothedValue feedback_, up_, down_, mix_, duck_, lowCut_, highCut_, holdOnly_;
+    SmoothedValue feedback_, up_, down_, mix_, duck_, lowCut_, highCut_, holdOnly_, feed_;
+    float feedL_ = 0.0f, feedR_ = 0.0f;
+    FeedLoop feedLoop_;
     FdnReverb reverb_;
     GranularPitch upGranular_, downGranular_;
     StretchPitch upStretch_{1}, downStretch_{1};

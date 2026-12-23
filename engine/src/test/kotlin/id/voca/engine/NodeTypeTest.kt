@@ -144,6 +144,7 @@ class NodeTypeTest {
                 p("size", 0.5f, 0f, 1f), p("decayS", 2f, 0.2f, 12f), p("damping", 0.5f, 0f, 1f),
                 p("preDelayMs", 20f, 0f, 250f), p("width", 1f, 0f, 1f), p("mix", 0.25f, 0f, 1f),
                 p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("duck", 0f, 0f, 1f),
+                p("feed", 0f, 0f, 1f),
             )),
             NodeType.PITCH to (26 to listOf(
                 p("semitones", 0f, -12f, 12f), p("cents", 0f, -100f, 100f), p("mix", 1f, 0f, 1f),
@@ -155,7 +156,7 @@ class NodeTypeTest {
                 p("size", 0.7f, 0f, 1f), p("decayS", 4f, 0.5f, 12f), p("damping", 0.4f, 0f, 1f),
                 p("amount", 0.4f, 0f, 1f), p("direction", 0f, 0f, 2f), p("mix", 0.35f, 0f, 1f),
                 p("algorithm", 0f, 0f, 1f), p("duck", 0f, 0f, 1f),
-                p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("interval", 2f, 0f, 2f), p("holdOnly", 0f, 0f, 1f),
+                p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("interval", 2f, 0f, 2f), p("holdOnly", 0f, 0f, 1f), p("feed", 0f, 0f, 1f),
             )),
         )
         for ((type, spec) in expected) {

@@ -211,3 +211,41 @@ TEST(shimmer_fifths_decay_in_both_directions) {
         }
     }
 }
+
+TEST(feed_full_still_decays) {
+    Buf in = noise(20 * 48000, 0.4f);
+    for (size_t i = 48000; i < in.size(); ++i) in.l[i] = in.r[i] = 0.0f;
+    const auto peakIn = [](const Buf& b, size_t from, size_t to) {
+        float p = 0.0f;
+        for (size_t i = from; i < to; ++i) p = std::max({p, std::fabs(b.l[i]), std::fabs(b.r[i])});
+        return p;
+    };
+    for (int k = 0; k <= 10; ++k) {
+        const float size = 0.1f * static_cast<float>(k);
+        std::vector<Buf> outs;
+        for (const float direction : {0.0f, 1.0f, 2.0f})
+            outs.push_back(run(engine::kShimmer, {size, 12, 0, 1, direction, 1, 0, 0, 20, 20000, 2, 0, 1}, in));
+        outs.push_back(run(engine::kReverb, {size, 12, 0, 0, 1, 1, 20, 20000, 0, 1}, in));
+        for (const Buf& out : outs) CHECK(peakIn(out, 18 * 48000, 20 * 48000) < 0.5f * peakIn(out, 4 * 48000, 6 * 48000));
+    }
+}
+
+TEST(feed_thickens_tail) {
+    Buf in = sine(4 * 48000, 330.0, 0.4f);
+    for (size_t i = 48000; i < in.size(); ++i) in.l[i] = in.r[i] = 0.0f;
+    for (int type : {static_cast<int>(engine::kReverb), static_cast<int>(engine::kShimmer)}) {
+        const bool reverb = type == engine::kReverb;
+        const Buf dry = run(type, reverb ? std::vector<float>{0.6f, 4, 0.3f, 0, 1, 1, 20, 20000, 0, 0}
+                                         : std::vector<float>{0.6f, 4, 0.3f, 0.4f, 0, 1, 0, 0, 20, 20000, 2, 0, 0}, in);
+        const Buf wet = run(type, reverb ? std::vector<float>{0.6f, 4, 0.3f, 0, 1, 1, 20, 20000, 0, 1}
+                                         : std::vector<float>{0.6f, 4, 0.3f, 0.4f, 0, 1, 0, 0, 20, 20000, 2, 0, 1}, in);
+        double diff = 0, ref = 1e-30;
+        for (size_t i = 48000; i < 144000; ++i) {
+            diff += static_cast<double>(wet.l[i] - dry.l[i]) * (wet.l[i] - dry.l[i]);
+            ref += static_cast<double>(dry.l[i]) * dry.l[i];
+        }
+        const double change = 10.0 * std::log10(diff / ref + 1e-30);
+        std::printf("    feed tipe %d: perubahan ekor %.1f dB\n", type, change);
+        CHECK(change > -20.0);
+    }
+}

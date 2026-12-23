@@ -22,11 +22,15 @@ public:
     // Penguat supaya wet sekeras sumbernya di semua size dan decay. Dipanggil sekali per sampel; pasang
     // sesudah titik ambil umpan balik.
     float makeup() { return makeup_.next(); }
+    // Penguatan jalur balik dari luar pada amount 0..1. Sebanding dengan 1 - g karena penguatan di puncak
+    // resonansi sebanding dengan 1 / (1 - g); dengan begitu loop tetap meluruh pada decay berapa pun.
+    float feedGain(float amount) const { return amount * kFeedGain * loss_; }
 
 private:
     static constexpr int kLines = 8;
     static constexpr int kDiffusers = 4;
     static constexpr int kModPeriod = 32;
+    static constexpr float kFeedGain = 3.0f;
 
     void updateModulation();
 
@@ -34,6 +38,7 @@ private:
     std::array<std::array<FracDelay, kDiffusers>, 2> diffusers_;
     std::array<SmoothedValue, kLines> length_, gain_;
     SmoothedValue damp_, makeup_;
+    float loss_ = 0.0f;
     std::array<float, kLines> lowpass_{};
     std::array<double, kLines> phase_{};
     std::array<float, kLines> mod_{}, modSlope_{};
