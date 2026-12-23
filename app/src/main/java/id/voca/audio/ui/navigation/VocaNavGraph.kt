@@ -10,8 +10,10 @@ import id.voca.audio.core.audio.playback.SystemAudioFocus
 import id.voca.audio.core.audio.waveformDisplayLevels
 import id.voca.audio.core.audio.waveformPeaks
 import id.voca.audio.ui.convert.ConvertFile
+import id.voca.audio.ui.convert.ConvertReportDialog
 import id.voca.audio.ui.convert.ConvertScreen
 import id.voca.audio.ui.convert.ConvertViewModel
+import id.voca.audio.ui.convert.convertReport
 import id.voca.audio.ui.convert.documentName
 import id.voca.audio.ui.share.ShareDialog
 import id.voca.audio.ui.share.ShareViewModel
@@ -101,6 +103,11 @@ fun VocaNavGraph(
     val motionEnabled by rememberMotionEnabled()
     val shared by share.state.collectAsStateWithLifecycle()
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    val batchReport by container.exportCoordinator.batchReport.collectAsStateWithLifecycle()
+    batchReport?.let(::convertReport)?.let { report ->
+        ConvertReportDialog(report, onClose = container.exportCoordinator::acknowledgeBatch)
+    }
 
     // Selama merekam, pertanyaannya menunggu: pindah layar akan memutus layar rekam.
     if (shared.asking.isNotEmpty() && route != null && route != VocaRoutes.RECORD) {
@@ -245,8 +252,8 @@ fun VocaNavGraph(
                         },
                     ),
                     export = export,
+                    batchReport = batchReport,
                     onCancel = container.exportCoordinator::cancel,
-                    onSeen = container.exportCoordinator::acknowledge,
                     onBack = { navController.popBackStack() },
                 )
             }

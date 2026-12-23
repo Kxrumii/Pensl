@@ -16,9 +16,10 @@ import java.io.IOException
  */
 class AudioExporter(private val context: Context) : ExportTarget {
 
-    override suspend fun write(file: File, uri: String) = withContext(Dispatchers.IO) {
+    override suspend fun write(file: File, uri: String, onOpened: () -> Unit) = withContext(Dispatchers.IO) {
         val output = context.contentResolver.openOutputStream(Uri.parse(uri), "wt")
             ?: throw IOException("Tidak bisa membuka dokumen tujuan")
+        onOpened()
         output.use { out ->
             FileInputStream(file).use { input ->
                 val buffer = ByteArray(64 * 1024)

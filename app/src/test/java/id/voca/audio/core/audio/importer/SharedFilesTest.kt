@@ -43,6 +43,12 @@ class SharedFilesTest {
                 "content://app.project.kel2%2Efileprovider/recordings/a.wav",
                 "content://10%40app.project.kel2.fileprovider/a",
                 "content://app.project.kel2.androidx-startup",
+                // Android menganggap "\\" akhir authority, jadi ini tetap menuju provider sendiri.
+                "content://app.project.kel2.fileprovider\\exports_cache/a.wav",
+                "content://app.project.kel2.fileprovider\\@evil/a",
+                "content://app.project.kel2.androidx-startup\\a",
+                "content://media lain/1",
+                "content://a@b@media/1",
                 "content:///tanpa-authority",
                 "content://@/a",
             ).isEmpty(),

@@ -174,8 +174,7 @@ class LibraryViewModel(
             try {
                 val file = originals.file(checkNotNull(repository.get(id)).asset.fileName)
                 check(file.isFile)
-                writing = true
-                originals.documents.write(file, targetUri)
+                originals.documents.write(file, targetUri) { writing = true }
                 done = true
                 mutableState.update { it.copy(notice = UiText.of(R.string.library_original_saved)) }
             } catch (e: CancellationException) {

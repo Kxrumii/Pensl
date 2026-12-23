@@ -45,9 +45,12 @@ class LibraryViewModelTest {
     private val documents = mutableMapOf<String, ByteArray>()
     private val deleted = mutableListOf<String>()
     private var writeFails = false
+    private var openFails = false
 
     private val target = object : ExportTarget {
-        override suspend fun write(file: File, uri: String) {
+        override suspend fun write(file: File, uri: String, onOpened: () -> Unit) {
+            if (openFails) throw IOException("tidak bisa dibuka")
+            onOpened()
             documents[uri] = file.readBytes()
             if (writeFails) throw IOException("penuh")
         }
@@ -320,4 +323,16 @@ class LibraryViewModelTest {
         assertEquals(NewDocument("Rapat- pagi.wav", "audio/wav"), vm.originalDocument(byTitle.getValue("Rapat: pagi")))
         assertEquals(NewDocument("Rusak.bin", "application/octet-stream"), vm.originalDocument(byTitle.getValue("Rusak")))
     }
+
+    @Test
+    fun an_existing_document_that_cannot_be_opened_is_kept() = libraryTest {
+        val id = addOriginal("Rapat", ByteArray(10))
+        documents["content://lama"] = byteArrayOf(1)
+        openFails = true
+
+        viewModel().saveOriginal(id, "content://lama")
+
+        assertTrue(deleted.isEmpty())
+    }
+
 }

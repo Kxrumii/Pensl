@@ -29,6 +29,30 @@ enum class BuiltinExportPreset(@StringRes val nameRes: Int, val settings: Export
 /** @property builtin terisi untuk preset bawaan, yang namanya diambil dari teks aplikasi */
 data class ExportPreset(val name: String, val settings: ExportSettings, val builtin: BuiltinExportPreset? = null)
 
+private const val SEPARATOR = "\t"
+
+/** Setelan ekspor sebagai satu teks, untuk disimpan. */
+internal fun ExportSettings.encode(): String =
+    listOf(codec.name, bitDepth.name, sampleRateHz, mono, bitrateKbps, vbrQuality ?: "", loudness.name, ceilingDbtp ?: "")
+        .joinToString(SEPARATOR)
+
+/** Kebalikan [encode]. `null` bila tidak dikenali, mis. ditulis versi aplikasi yang lebih baru. */
+internal fun decodeExportSettings(text: String): ExportSettings? = decode(text.split(SEPARATOR))
+
+private fun decode(fields: List<String>): ExportSettings? {
+    if (fields.size != 8) return null
+    return ExportSettings(
+        codec = ExportCodec.entries.firstOrNull { it.name == fields[0] } ?: return null,
+        bitDepth = BitDepth.entries.firstOrNull { it.name == fields[1] } ?: return null,
+        sampleRateHz = fields[2].toIntOrNull() ?: return null,
+        mono = fields[3].toBooleanStrictOrNull() ?: return null,
+        bitrateKbps = fields[4].toIntOrNull() ?: return null,
+        vbrQuality = fields[5].toIntOrNull(),
+        loudness = LoudnessTarget.entries.firstOrNull { it.name == fields[6] } ?: return null,
+        ceilingDbtp = fields[7].toDoubleOrNull(),
+    )
+}
+
 /** Preset ekspor buatan pengguna serta setelan dan pola nama yang terakhir dipakai. */
 class ExportPreferences(private val store: DataStore<Preferences>) {
 
@@ -37,7 +61,7 @@ class ExportPreferences(private val store: DataStore<Preferences>) {
     }
 
     val lastSettings: Flow<ExportSettings> = store.data.map { prefs ->
-        prefs[KEY_LAST]?.let { decode(it.split(SEPARATOR)) } ?: BuiltinExportPreset.QUICK.settings
+        prefs[KEY_LAST]?.let { decodeExportSettings(it) } ?: BuiltinExportPreset.QUICK.settings
     }
 
     val namePattern: Flow<String> = store.data.map { it[KEY_PATTERN] ?: FileNamePattern.DEFAULT }
@@ -57,7 +81,7 @@ class ExportPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun remember(settings: ExportSettings, namePattern: String) {
         store.edit {
-            it[KEY_LAST] = encode(settings)
+            it[KEY_LAST] = settings.encode()
             it[KEY_PATTERN] = namePattern
         }
     }
@@ -66,7 +90,7 @@ class ExportPreferences(private val store: DataStore<Preferences>) {
         store.edit { prefs ->
             val presets = parsePresets(prefs[KEY_PRESETS]).toMutableList()
             change(presets)
-            prefs[KEY_PRESETS] = presets.joinToString("\n") { "${it.name}$SEPARATOR${encode(it.settings)}" }
+            prefs[KEY_PRESETS] = presets.joinToString("\n") { "${it.name}$SEPARATOR${it.settings.encode()}" }
         }
     }
 
@@ -75,28 +99,7 @@ class ExportPreferences(private val store: DataStore<Preferences>) {
         decode(fields.drop(1))?.let { ExportPreset(fields[0], it) }
     }.toList()
 
-    private fun encode(settings: ExportSettings): String = with(settings) {
-        listOf(codec.name, bitDepth.name, sampleRateHz, mono, bitrateKbps, vbrQuality ?: "", loudness.name, ceilingDbtp ?: "")
-            .joinToString(SEPARATOR)
-    }
-
-    /** `null` bila tidak dikenali, mis. ditulis versi aplikasi yang lebih baru. */
-    private fun decode(fields: List<String>): ExportSettings? {
-        if (fields.size != 8) return null
-        return ExportSettings(
-            codec = ExportCodec.entries.firstOrNull { it.name == fields[0] } ?: return null,
-            bitDepth = BitDepth.entries.firstOrNull { it.name == fields[1] } ?: return null,
-            sampleRateHz = fields[2].toIntOrNull() ?: return null,
-            mono = fields[3].toBooleanStrictOrNull() ?: return null,
-            bitrateKbps = fields[4].toIntOrNull() ?: return null,
-            vbrQuality = fields[5].toIntOrNull(),
-            loudness = LoudnessTarget.entries.firstOrNull { it.name == fields[6] } ?: return null,
-            ceilingDbtp = fields[7].toDoubleOrNull(),
-        )
-    }
-
     private companion object {
-        const val SEPARATOR = "\t"
         const val MAX_NAME = 40
         val KEY_PRESETS = stringPreferencesKey("presets")
         val KEY_LAST = stringPreferencesKey("last_settings")

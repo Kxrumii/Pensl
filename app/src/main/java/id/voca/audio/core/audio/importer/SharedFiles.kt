@@ -11,16 +11,18 @@ object SharedFiles {
 
     private const val SCHEME = "content://"
 
+    // Daftar putih, bukan daftar karakter terlarang: Android juga mengakhiri authority di "\" dan menerjemahkan
+    // %xx, jadi karakter di luar ini bisa membuat provider yang dibaca berbeda dari yang diperiksa di sini.
+    private val authorityPattern = Regex("""(\d+@)?[A-Za-z0-9._-]+""")
+
     fun accept(uris: List<String>, ownAuthorities: Set<String>): List<String> =
         uris.distinct().filter { isForeign(it, ownAuthorities) }.take(MAX_FILES)
 
     private fun isForeign(uri: String, ownAuthorities: Set<String>): Boolean {
         if (!uri.startsWith(SCHEME)) return false
         val authority = uri.substring(SCHEME.length).takeWhile { it !in "/?#" }
-        // Authority yang sah tidak memakai %xx; Android menerjemahkannya sebelum mencari provider.
-        if ('%' in authority) return false
+        if (!authorityPattern.matches(authority)) return false
         // "userId@authority" menunjuk provider yang sama.
-        val provider = authority.substringAfterLast('@')
-        return provider.isNotEmpty() && provider !in ownAuthorities
+        return authority.substringAfter('@') !in ownAuthorities
     }
 }

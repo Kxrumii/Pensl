@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,7 +36,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.export.ExportState
-import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.rememberMicPermission
 import id.voca.audio.ui.components.SectionLabel
 import id.voca.audio.ui.components.VocaButton
@@ -58,8 +55,8 @@ fun ConvertScreen(
     viewModel: ConvertViewModel,
     form: ExportViewModel,
     export: ExportState,
+    batchReport: ExportState?,
     onCancel: () -> Unit,
-    onSeen: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -84,6 +81,14 @@ fun ConvertScreen(
         value = state.folder?.let { context.documentName(it.toUri()) }
     }
     val running = export as? ExportState.Running
+    // Berkas yang sudah tersimpan keluar dari daftar begitu laporannya ada; dialognya ditampilkan di luar layar ini.
+    LaunchedEffect(batchReport) {
+        when (batchReport) {
+            is ExportState.Done -> viewModel.finished(batchReport.results)
+            is ExportState.Cancelled -> viewModel.finished(batchReport.results)
+            else -> Unit
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.convert_title), onBack = onBack)
@@ -192,19 +197,6 @@ fun ConvertScreen(
             }
         }
     }
-
-    convertReport(export)?.let { report ->
-        val close = {
-            val results = when (export) {
-                is ExportState.Done -> export.results
-                is ExportState.Cancelled -> export.results
-                else -> emptyList()
-            }
-            viewModel.finished(results)
-            onSeen()
-        }
-        ReportDialog(report, onClose = close)
-    }
 }
 
 @Composable
@@ -227,44 +219,4 @@ private fun FileRow(name: String, onRemove: () -> Unit) {
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
-}
-
-@Composable
-private fun ReportDialog(report: ConvertReport, onClose: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = {
-            Text(
-                stringResource(
-                    if (report.cancelled) R.string.convert_cancelled_title else R.string.convert_done_title,
-                ),
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (report.byTimeout) Text(stringResource(R.string.export_cancelled_timeout))
-                Text(stringResource(R.string.convert_saved_fmt, report.saved))
-                if (report.failed.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.convert_failed_fmt, report.failed.size),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    report.failed.forEach { result ->
-                        Text(
-                            stringResource(
-                                R.string.convert_failure_fmt,
-                                result.name,
-                                result.failure?.asString().orEmpty(),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.convert_close)) } },
-    )
 }

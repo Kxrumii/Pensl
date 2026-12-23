@@ -39,12 +39,15 @@ class ExportCoordinatorTest {
         val created = mutableListOf<String>()
         val deleted = mutableListOf<String>()
         var fail = false
+        var failOpen = false
         var failCreate = emptySet<String>()
         var empty = true
 
         override fun isEmpty(uri: String) = empty
 
-        override suspend fun write(file: File, uri: String) {
+        override suspend fun write(file: File, uri: String, onOpened: () -> Unit) {
+            if (failOpen) throw java.io.IOException("tidak bisa dibuka")
+            onOpened()
             if (fail) throw java.io.IOException("ditolak")
             written[uri] = file.readBytes()
         }
@@ -306,4 +309,59 @@ class ExportCoordinatorTest {
 
         assertTrue(target.deleted.isEmpty())
     }
+
+    private fun externalJob(name: String) = ExportJob(
+        JobSource.External("content://luar/$name", name),
+        ExportSettings(ExportCodec.WAV),
+        JobTarget.Folder("tree://x", name),
+        AudioMetadata(name),
+    )
+
+    @Test
+    fun an_existing_file_that_cannot_be_opened_is_kept() = runTest {
+        target.empty = false
+        target.failOpen = true
+
+        start(coordinator(), job())
+
+        assertTrue(target.deleted.isEmpty())
+    }
+
+    @Test
+    fun the_converter_report_survives_a_later_project_export() = runTest {
+        val coordinator = coordinator()
+        start(coordinator, externalJob("a.wav"))
+        val report = coordinator.batchReport.value as ExportState.Done
+
+        start(coordinator, job())
+        coordinator.acknowledge()
+
+        assertEquals(listOf("a.wav"), report.results.map { it.name })
+        assertEquals(report, coordinator.batchReport.value)
+        coordinator.acknowledgeBatch()
+        assertEquals(null, coordinator.batchReport.value)
+    }
+
+    @Test
+    fun a_project_export_has_no_converter_report() = runTest {
+        val coordinator = coordinator()
+
+        start(coordinator, job())
+
+        assertEquals(null, coordinator.batchReport.value)
+    }
+
+    @Test
+    fun a_stopped_converter_batch_is_marked_as_external() = runTest {
+        val coordinator = coordinator(StandardTestDispatcher(testScheduler))
+        start(coordinator, externalJob("a.wav"))
+
+        coordinator.cancelByTimeout()
+        testScheduler.runCurrent()
+
+        val stopped = ExportState.Cancelled(byTimeout = true, external = true)
+        assertEquals(stopped, coordinator.state.value)
+        assertEquals(stopped, coordinator.batchReport.value)
+    }
+
 }

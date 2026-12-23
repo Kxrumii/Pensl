@@ -37,13 +37,21 @@ sealed interface ExportState {
 
     data class Done(val results: List<JobResult>) : ExportState
 
-    /** [results] = pekerjaan yang sudah selesai sebelum dibatalkan. */
-    data class Cancelled(val byTimeout: Boolean, val results: List<JobResult> = emptyList()) : ExportState
+    /**
+     * @property results pekerjaan yang sudah selesai sebelum dibatalkan
+     * @property external antreannya berisi berkas luar (converter), bukan ekspor project
+     */
+    data class Cancelled(
+        val byTimeout: Boolean,
+        val results: List<JobResult> = emptyList(),
+        val external: Boolean = false,
+    ) : ExportState
 }
 
 /** Dokumen tujuan, dipisah supaya [ExportCoordinator] bisa dites tanpa Android. */
 interface ExportTarget {
-    suspend fun write(file: File, uri: String)
+    /** [onOpened] dipanggil sesudah dokumen terbuka, saat isi lamanya sudah mulai ditimpa. */
+    suspend fun write(file: File, uri: String, onOpened: () -> Unit)
 
     /** Membuat berkas baru di folder [treeUri] dan mengembalikan URI-nya. */
     fun create(treeUri: String, fileName: String, mimeType: String): String
@@ -72,6 +80,14 @@ class ExportCoordinator(
 ) {
     private val mutableState = MutableStateFlow<ExportState>(ExportState.Idle)
     val state: StateFlow<ExportState> = mutableState.asStateFlow()
+
+    private val mutableBatchReport = MutableStateFlow<ExportState?>(null)
+
+    /**
+     * Hasil antrean converter yang terakhir, terpisah dari [state] supaya tidak tertimpa ekspor berikutnya
+     * sebelum dilihat pengguna.
+     */
+    val batchReport: StateFlow<ExportState?> = mutableBatchReport.asStateFlow()
 
     private var job: Job? = null
     private var currentTargets = emptySet<String>()
@@ -115,6 +131,10 @@ class ExportCoordinator(
         mutableState.update { if (it is ExportState.Running) it else ExportState.Idle }
     }
 
+    fun acknowledgeBatch() {
+        mutableBatchReport.value = null
+    }
+
     private fun running(jobs: List<ExportJob>, index: Int) =
         ExportState.Running(jobs[index].label, index, jobs.size, 0f, jobs[index].projectId)
 
@@ -123,6 +143,11 @@ class ExportCoordinator(
         val fresh = jobs.map { job -> (job.target as? JobTarget.Document)?.let { target.isEmpty(it.uri) } == true }
         val results = mutableListOf<JobResult>()
         var entered = 0
+        val external = jobs.all { it.projectId == null }
+        fun end(outcome: ExportState) {
+            if (external) mutableBatchReport.value = outcome
+            mutableState.value = outcome
+        }
         try {
             val context = currentCoroutineContext()
             while (entered < jobs.size) {
@@ -131,13 +156,13 @@ class ExportCoordinator(
                 val index = entered++
                 results += runOne(jobs[index], fresh[index])
             }
-            mutableState.value = ExportState.Done(results)
+            end(ExportState.Done(results))
         } catch (e: CancellationException) {
             // Dokumen kosong milik pekerjaan yang belum sempat jalan.
             for (i in entered until jobs.size) {
                 if (fresh[i]) target.delete((jobs[i].target as JobTarget.Document).uri)
             }
-            mutableState.value = ExportState.Cancelled(byTimeout = timedOut, results = results.toList())
+            end(ExportState.Cancelled(byTimeout = timedOut, results = results.toList(), external = external))
             throw e
         }
     }
@@ -162,8 +187,7 @@ class ExportCoordinator(
                     created = true
                 }
             }
-            writing = true
-            target.write(file, destination)
+            target.write(file, destination) { writing = true }
             context.ensureActive()
             done = true
             result(null)

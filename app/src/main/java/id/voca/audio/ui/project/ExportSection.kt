@@ -35,8 +35,6 @@ import id.voca.audio.core.audio.export.AudioMetadata
 import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportState
 import id.voca.audio.core.audio.export.FileNamePattern
-import id.voca.audio.core.audio.export.JobSource
-import id.voca.audio.core.audio.export.JobTarget
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.rememberMicPermission
 import id.voca.audio.ui.components.SectionLabel
@@ -49,6 +47,7 @@ import id.voca.audio.ui.export.ExportSettingsForm
 import id.voca.audio.ui.export.ExportTextField
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.export.NewDocument
+import id.voca.audio.ui.export.PendingExport
 import java.time.LocalDate
 
 /** Tombol ekspor, lembar pilihannya, dan keadaan ekspor yang sedang atau baru saja berjalan untuk project ini. */
@@ -72,17 +71,11 @@ fun ExportSection(
     val title = state.title ?: projectTitle
     val fileName = FileNamePattern.apply(state.namePattern, title, presetName, LocalDate.now()) +
         "." + state.settings.codec.extension
+    var pending by rememberSaveable(stateSaver = PendingExport.Saver) { mutableStateOf<PendingExport?>(null) }
     val picker = rememberLauncherForActivityResult(CreateExportDocument()) { uri ->
-        if (uri != null) {
-            onExport(
-                ExportJob(
-                    JobSource.Project(projectId),
-                    state.settings,
-                    JobTarget.Document(uri.toString()),
-                    AudioMetadata(title, state.artist, state.album),
-                ),
-            )
-        }
+        val chosen = pending
+        pending = null
+        if (uri != null && chosen != null) onExport(chosen.job(projectId, uri.toString()))
     }
     val running = export as? ExportState.Running
     val done = (export as? ExportState.Done)?.results?.singleOrNull { it.projectId == projectId }
@@ -103,7 +96,7 @@ fun ExportSection(
                 error = done.failure != null,
                 onSeen,
             )
-            export is ExportState.Cancelled && export.byTimeout ->
+            export is ExportState.Cancelled && export.byTimeout && !export.external ->
                 Result(stringResource(R.string.export_cancelled_timeout), error = true, onSeen)
         }
         if (running != null && running.projectId != projectId) {
@@ -135,6 +128,7 @@ fun ExportSection(
             onConfirm = {
                 choosing = false
                 form.remember()
+                pending = PendingExport(state.settings, AudioMetadata(title, state.artist, state.album))
                 picker.launch(NewDocument(fileName, state.settings.codec.mimeType))
             },
         )
