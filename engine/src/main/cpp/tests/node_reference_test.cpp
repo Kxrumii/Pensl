@@ -71,3 +71,8 @@ TEST(reverb_wet_band_switching_on_does_not_click) {
     for (size_t i = 1; i < 2400; ++i) after = std::max(after, std::fabs(second.l[i] - second.l[i - 1]));
     CHECK(after <= 1.5f * before);
 }
+
+TEST(shimmer_output_matches_reference) {
+    check("shimmer", capture(kShimmer, {0.7f, 4, 0.4f, 0.4f, 2, 0.35f, 0, 0}, 3, 0.8f), 1520.351663617635,
+          {0.0435392112f,0.0610281155f,0.232910275f,-0.087426044f,0.0442106575f,0.175404146f,0.106716581f,0.0424688384f,0.00558149442f,-0.0470110252f,0.0361342132f,0.12583898f,0.0364655033f,-0.0782275051f,0.110045239f,-0.0483587757f});
+}
