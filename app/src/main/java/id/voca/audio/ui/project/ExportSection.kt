@@ -53,6 +53,7 @@ fun ExportSection(
         if (it != null) onExport(ExportFormat.M4A, it)
     }
     val running = export as? ExportState.Running
+    val done = (export as? ExportState.Done)?.results?.singleOrNull { it.projectId == projectId }
     val safeName = fileName.replace(Regex("""[\\/:*?"<>|]"""), "_").take(80).ifBlank { "audio" }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -66,10 +67,11 @@ fun ExportSection(
                     Text(stringResource(R.string.library_cancel))
                 }
             }
-            export is ExportState.Done && export.projectId == projectId ->
-                Result(stringResource(R.string.export_done), error = false, onSeen)
-            export is ExportState.Failed && export.projectId == projectId ->
-                Result(export.reason.asString(), error = true, onSeen)
+            done != null -> Result(
+                done.failure?.asString() ?: stringResource(R.string.export_done),
+                error = done.failure != null,
+                onSeen,
+            )
             export is ExportState.Cancelled && export.byTimeout ->
                 Result(stringResource(R.string.export_cancelled_timeout), error = true, onSeen)
         }

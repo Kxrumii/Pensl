@@ -2,7 +2,10 @@ package id.voca.audio.importer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import id.voca.audio.core.audio.AudioExporter
+import id.voca.audio.core.audio.export.AudioEncoder
+import id.voca.audio.core.audio.export.ExportCodec
+import id.voca.audio.core.audio.export.ExportSettings
+import id.voca.audio.core.audio.export.WavPcmSource
 import id.voca.audio.core.audio.importer.DecodeException
 import id.voca.audio.core.audio.importer.MediaCodecDecoder
 import id.voca.dsp.WavCodec
@@ -45,7 +48,7 @@ class MediaCodecDecoderTest {
     @Test
     fun m4a_goes_through_the_codec() = runBlocking {
         val m4a = File(dir, "nada.m4a")
-        AudioExporter(context).encodeM4a(wav(48_000), m4a)
+        WavPcmSource(wav(48_000)).use { AudioEncoder().encode(it, m4a, ExportSettings(ExportCodec.AAC), null) {} }
 
         val (rate, channels, samples) = decode(m4a)
 

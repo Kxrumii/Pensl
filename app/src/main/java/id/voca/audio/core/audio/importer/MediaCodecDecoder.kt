@@ -11,10 +11,13 @@ import java.nio.ByteOrder
 /** [PcmDecoder] memakai `MediaExtractor` dan `MediaCodec`. Dari berkas video hanya trek audio pertama yang dibaca. */
 class MediaCodecDecoder : PcmDecoder {
 
-    override fun open(source: File): DecodeStream {
+    override fun open(source: File): DecodeStream = open { it.setDataSource(source.path) }
+
+    /** Sama seperti [open] berkas, dengan sumber yang diatur pemanggil (mis. URI dari aplikasi lain). */
+    fun open(setSource: (MediaExtractor) -> Unit): DecodeStream {
         val extractor = MediaExtractor()
         try {
-            extractor.setDataSource(source.path)
+            setSource(extractor)
             val tracks = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
             val track = tracks.indexOfFirst { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") }
             if (track < 0) throw DecodeException(DecodeException.Reason.NO_AUDIO)
@@ -40,6 +43,9 @@ class MediaCodecDecoder : PcmDecoder {
         override val durationMs =
             if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) / 1_000L else 0L
         protected var encoding = encodingOf(format)
+
+        override val exact16
+            get() = encoding == AudioFormat.ENCODING_PCM_16BIT || encoding == AudioFormat.ENCODING_PCM_8BIT
 
         override fun close() = extractor.release()
 

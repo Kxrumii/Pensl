@@ -1,0 +1,195 @@
+package id.voca.audio.core.audio.export
+
+import id.voca.audio.R
+import id.voca.audio.core.audio.importer.DecodeException
+import id.voca.audio.core.audio.importer.DecodeStream
+import id.voca.audio.core.audio.importer.RateConverter
+import id.voca.audio.core.text.UiText
+import id.voca.engine.GraphSpec
+import id.voca.engine.RenderOutcome
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Menghasilkan satu berkas jadi dari satu [ExportJob]. Project dirender dari grafnya; berkas luar didekode apa
+ * adanya. Sesudah itu: langkah master bila diminta, pengubahan rate dan channel, lalu encode.
+ *
+ * Berkas luar yang tidak diolah sama sekali tidak lewat float 48 kHz dan tidak diberi dither, sehingga WAV dan
+ * FLAC 16-bit keluar persis sama.
+ */
+class ExportPipeline(
+    private val plan: suspend (Long, (Float) -> Unit) -> RenderPlan,
+    private val render: suspend (GraphSpec, File, File, (Float) -> Unit) -> RenderOutcome,
+    /** Membuka berkas luar. @throws DecodeException */
+    private val open: (uri: String) -> DecodeStream,
+    private val encoder: AudioEncoder,
+    private val master: suspend (input: File, output: File, mono: Boolean, targetLufs: Double?, ceilingDbtp: Double?, onProgress: (Float) -> Unit) -> Unit,
+    private val resampler: (inRate: Int, outRate: Int, channels: Int) -> RateConverter = ::engineResampler,
+    private val freeBytes: () -> Long,
+) {
+    /** Mengembalikan berkas hasil di [workDir]. Berkas sementara lain juga ditulis di sana. */
+    suspend fun produce(job: ExportJob, workDir: File, onProgress: (Float) -> Unit): File {
+        val settings = ExportOptions.normalize(job.settings)
+        val out = File(workDir, "hasil.${settings.codec.extension}")
+        when (val source = job.source) {
+            is JobSource.Project -> fromProject(source.id, job, settings, workDir, out, onProgress)
+            is JobSource.External -> fromFile(source.uri, job, settings, workDir, out, onProgress)
+        }
+        return out
+    }
+
+    private suspend fun fromProject(
+        projectId: Long,
+        job: ExportJob,
+        settings: ExportSettings,
+        workDir: File,
+        out: File,
+        onProgress: (Float) -> Unit,
+    ) {
+        val planned = plan(projectId) { onProgress(it * PLAN_END) }
+        requireSpace(planned.durationMs, settings, temporaries = if (settings.needsMaster) 2 else 1)
+
+        val rendered = File(workDir, "render.wav")
+        val renderEnd = if (settings.needsMaster) MASTERED_RENDER_END else RENDER_END
+        val outcome = render(planned.graph, planned.source, rendered) {
+            onProgress(PLAN_END + it * (renderEnd - PLAN_END))
+        }
+        if (outcome !is RenderOutcome.Success) {
+            if (outcome is RenderOutcome.Cancelled) throw CancellationException("render dibatalkan")
+            throw ExportException(UiText.of(R.string.export_failed))
+        }
+        val audio = if (settings.needsMaster) {
+            mastered(rendered, settings, workDir, planned.durationMs) {
+                onProgress(renderEnd + it * (MASTER_END - renderEnd))
+            }
+        } else {
+            rendered
+        }
+        val encodeStart = if (settings.needsMaster) MASTER_END else RENDER_END
+        WavPcmSource(audio).prepared(settings).use {
+            encoder.encode(it, out, settings, job.metadata, dither = true) { progress ->
+                onProgress(encodeStart + progress * (1f - encodeStart))
+            }
+        }
+        audio.delete()
+    }
+
+    private suspend fun fromFile(
+        uri: String,
+        job: ExportJob,
+        settings: ExportSettings,
+        workDir: File,
+        out: File,
+        onProgress: (Float) -> Unit,
+    ) {
+        try {
+            val stream = open(uri)
+            val decoded = DecoderPcmSource(stream)
+            decoded.use {
+                requireSpace(stream.durationMs, settings, temporaries = if (settings.needsMaster) 2 else 0)
+                if (!settings.needsMaster) {
+                    val rate = outputRate(settings, decoded.sampleRate)
+                    val untouched = stream.exact16 && rate == decoded.sampleRate && stream.channels <= 2 &&
+                        !(settings.mono && decoded.channels > 1)
+                    val audio = decoded.prepared(settings.copy(sampleRateHz = rate))
+                    encoder.encode(audio, out, settings, job.metadata, dither = !untouched, onProgress = onProgress)
+                    return
+                }
+                // Langkah master bekerja pada WAV float 48 kHz.
+                if (stream.durationMs > MAX_MASTER_MS) throw tooLongForLoudness()
+                val context = currentCoroutineContext()
+                val copy = File(workDir, "sumber.wav")
+                WavWriter.write(
+                    decoded.resampled(ENGINE_RATE, resampler), copy, BitDepth.FLOAT32,
+                    dither = false,
+                    metadata = null,
+                    onProgress = { onProgress(it * DECODE_END) },
+                    checkCancelled = { context.ensureActive() },
+                )
+                val audio = mastered(copy, settings, workDir, stream.durationMs) {
+                    onProgress(DECODE_END + it * (MASTER_FILE_END - DECODE_END))
+                }
+                copy.delete()
+                // Tanpa permintaan rate, hasilnya kembali ke rate berkas asalnya.
+                val rate = outputRate(settings, decoded.sampleRate)
+                WavPcmSource(audio).prepared(settings.copy(sampleRateHz = rate)).use { source ->
+                    encoder.encode(source, out, settings, job.metadata, dither = true) {
+                        onProgress(MASTER_FILE_END + it * (1f - MASTER_FILE_END))
+                    }
+                }
+                audio.delete()
+            }
+        } catch (e: DecodeException) {
+            val message = if (e.reason == DecodeException.Reason.NO_AUDIO) R.string.import_no_audio else R.string.import_unreadable
+            throw ExportException(UiText.of(message))
+        }
+    }
+
+    private suspend fun mastered(
+        input: File,
+        settings: ExportSettings,
+        workDir: File,
+        durationMs: Long,
+        onProgress: (Float) -> Unit,
+    ): File {
+        if (durationMs > MAX_MASTER_MS) throw tooLongForLoudness()
+        val output = File(workDir, "master.wav")
+        master(input, output, settings.mono, settings.loudness.lufs, settings.ceilingDbtp, onProgress)
+        input.delete()
+        return output
+    }
+
+    /** Mono dan rate tujuan. Rate 0 berarti dibiarkan. */
+    private fun PcmSource.prepared(settings: ExportSettings): PcmSource {
+        val folded = if (settings.mono) downmixed() else this
+        val rate = if (settings.sampleRateHz == 0) folded.sampleRate else settings.sampleRateHz
+        return folded.resampled(rate, resampler)
+    }
+
+    /** "Sama dengan sumber" hanya bila formatnya bisa menyimpan rate itu; WAV dan FLAC menerima rate apa pun. */
+    private fun outputRate(settings: ExportSettings, sourceRate: Int): Int = when {
+        settings.sampleRateHz != 0 -> settings.sampleRateHz
+        settings.codec == ExportCodec.WAV || settings.codec == ExportCodec.FLAC -> sourceRate
+        sourceRate in ExportOptions.sampleRates(settings.codec) -> sourceRate
+        else -> ENGINE_RATE
+    }
+
+    /** [temporaries] = jumlah salinan float 48 kHz stereo yang ada bersamaan selain hasilnya. */
+    private fun requireSpace(durationMs: Long, settings: ExportSettings, temporaries: Int) {
+        val rate = if (settings.sampleRateHz == 0) ENGINE_RATE else settings.sampleRateHz
+        val channels = if (settings.mono) 1 else 2
+        val outputBytesPerSecond = when (settings.codec) {
+            ExportCodec.WAV -> rate.toLong() * channels * when (settings.bitDepth) {
+                BitDepth.PCM16 -> 2
+                BitDepth.PCM24 -> 3
+                BitDepth.FLOAT32 -> 4
+            }
+            ExportCodec.FLAC -> rate.toLong() * channels * 2
+            ExportCodec.AAC, ExportCodec.OPUS, ExportCodec.MP3 -> settings.bitrateKbps * 125L
+        }
+        val needed = durationMs * (temporaries * FLOAT_BYTES_PER_SECOND + outputBytesPerSecond) / 1_000 + SPARE_BYTES
+        if (freeBytes() < needed) throw ExportException(UiText.of(R.string.export_no_space))
+    }
+
+    private fun tooLongForLoudness() = ExportException(UiText.of(R.string.export_loudness_too_long))
+
+    private val ExportSettings.needsMaster: Boolean get() = loudness.lufs != null || ceilingDbtp != null
+
+    private companion object {
+        const val ENGINE_RATE = 48_000
+        const val FLOAT_BYTES_PER_SECOND = 48_000L * 8
+        const val SPARE_BYTES = 50L shl 20
+
+        /** Batas analisis loudness di mesin. */
+        const val MAX_MASTER_MS = 3L * 3_600_000L
+
+        const val PLAN_END = 0.3f
+        const val RENDER_END = 0.85f
+        const val MASTERED_RENDER_END = 0.7f
+        const val MASTER_END = 0.85f
+        const val DECODE_END = 0.3f
+        const val MASTER_FILE_END = 0.65f
+    }
+}

@@ -6,9 +6,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ClipData
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -45,6 +48,7 @@ class ExportService : Service() {
     private var lastStartId = 0
     private var lastNotifyAtMs = 0L
     private var lastPercent = -1
+    private var lastIndex = -1
 
     private val coordinator: ExportCoordinator
         get() = (application as VocaApplication).container.exportCoordinator
@@ -73,9 +77,8 @@ class ExportService : Service() {
 
     private fun show(state: ExportState) {
         when (state) {
-            is ExportState.Running -> updateProgress(state.progress)
-            is ExportState.Done -> finish(terminal(R.string.export_notif_done_title, R.string.export_notif_done_text))
-            is ExportState.Failed -> finish(terminal(R.string.export_notif_failed_title, R.string.export_notif_failed_text))
+            is ExportState.Running -> updateProgress(state)
+            is ExportState.Done -> finish(summary(state.results))
             is ExportState.Cancelled -> finish(
                 if (state.byTimeout) {
                     terminal(R.string.export_notif_timeout_title, R.string.export_notif_timeout_text)
@@ -89,13 +92,27 @@ class ExportService : Service() {
 
     // Tanpa izin notifikasi (Android 13+), notify() tidak menampilkan apa pun. Ekspor tetap jalan.
     @SuppressLint("MissingPermission")
-    private fun updateProgress(progress: Float) {
-        val percent = (progress * 100).toInt()
+    private fun updateProgress(state: ExportState.Running) {
+        val percent = (state.progress * 100).toInt()
         val now = SystemClock.elapsedRealtime()
-        if (percent == lastPercent || now - lastNotifyAtMs < MIN_NOTIFY_INTERVAL_MS) return
+        // Berkas berikutnya selalu ditampilkan, walau persennya sama atau terlalu cepat.
+        if (state.index == lastIndex && (percent == lastPercent || now - lastNotifyAtMs < MIN_NOTIFY_INTERVAL_MS)) return
+        lastIndex = state.index
         lastPercent = percent
         lastNotifyAtMs = now
-        runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, progressNotification(percent)) }
+        runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, progressNotification(state)) }
+    }
+
+    private fun summary(results: List<JobResult>): Notification {
+        val failed = results.count { it.failure != null }
+        return when {
+            results.size > 1 -> terminal(
+                if (failed == results.size) R.string.export_notif_failed_title else R.string.export_notif_done_title,
+                getString(R.string.export_notif_batch_done_fmt, results.size - failed, results.size),
+            )
+            failed == 1 -> terminal(R.string.export_notif_failed_title, R.string.export_notif_failed_text)
+            else -> terminal(R.string.export_notif_done_title, R.string.export_notif_done_text)
+        }
     }
 
     /** Menutup foreground; [notification] hanya ditampilkan bila aplikasi sedang tidak terlihat. */
@@ -104,6 +121,7 @@ class ExportService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         releaseWakeLock()
         lastPercent = -1
+        lastIndex = -1
         if (notification != null && !AppVisibility.isVisible) {
             runCatching { NotificationManagerCompat.from(this).notify(RESULT_NOTIFICATION_ID, notification) }
         }
@@ -112,8 +130,7 @@ class ExportService : Service() {
 
     private fun promoteToForeground(): Boolean = try {
         ensureChannel()
-        val progress = (coordinator.state.value as? ExportState.Running)?.progress ?: 0f
-        val notification = progressNotification((progress * 100).toInt())
+        val notification = progressNotification(coordinator.state.value as? ExportState.Running)
         val type = foregroundTypeFor(Build.VERSION.SDK_INT)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             // ServiceCompat memotong tipe ke bit yang dikenalnya dan menjatuhkan mediaProcessing di API 35+,
@@ -157,7 +174,13 @@ class ExportService : Service() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun progressNotification(percent: Int): Notification {
+    private fun progressNotification(state: ExportState.Running?): Notification {
+        val percent = ((state?.progress ?: 0f) * 100).toInt()
+        val text = if (state != null && state.count > 1) {
+            getString(R.string.export_notif_batch_fmt, state.index + 1, state.count, percent)
+        } else {
+            getString(R.string.export_notif_text_fmt, percent)
+        }
         val cancel = PendingIntent.getService(
             this,
             1,
@@ -167,7 +190,7 @@ class ExportService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_export)
             .setContentTitle(getString(R.string.export_notif_title))
-            .setContentText(getString(R.string.export_notif_text_fmt, percent))
+            .setContentText(text)
             .setProgress(100, percent, false)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
@@ -179,11 +202,13 @@ class ExportService : Service() {
             .build()
     }
 
-    private fun terminal(title: Int, text: Int): Notification =
+    private fun terminal(title: Int, text: Int): Notification = terminal(title, getString(text))
+
+    private fun terminal(title: Int, text: String): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_export)
             .setContentTitle(getString(title))
-            .setContentText(getString(text))
+            .setContentText(text)
             .setAutoCancel(true)
             .setSilent(true)
             .setContentIntent(openAppIntent())
@@ -218,8 +243,37 @@ class ExportService : Service() {
         private const val MIN_NOTIFY_INTERVAL_MS = 700L
         private const val WAKE_LOCK_TIMEOUT_MS = 3L * 60L * 60L * 1000L
 
-        fun start(context: Context): Result<Unit> = runCatching {
-            ContextCompat.startForegroundService(context, Intent(context, ExportService::class.java))
+        /**
+         * [readUris] dan [writeUris] ikut dikirim supaya izin aksesnya bertahan selama service hidup, walau layar
+         * yang menerimanya sudah ditutup. Bila izin tidak bisa diteruskan, service tetap dimulai tanpanya.
+         */
+        fun start(context: Context, readUris: List<String>, writeUris: List<String>): Result<Unit> {
+            val started = runCatching {
+                ContextCompat.startForegroundService(context, intent(context, readUris, Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            }.recoverCatching {
+                ContextCompat.startForegroundService(context, Intent(context, ExportService::class.java))
+            }.map { }
+            // Izin tulis dikirim terpisah: flag berlaku untuk seluruh ClipData, sedangkan sumber hanya boleh dibaca.
+            if (writeUris.isNotEmpty()) {
+                runCatching {
+                    context.startService(
+                        intent(context, writeUris, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                    )
+                }
+            }
+            return started
+        }
+
+        private fun intent(context: Context, uris: List<String>, flags: Int): Intent {
+            val intent = Intent(context, ExportService::class.java)
+            val content = uris.map(Uri::parse).filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+            if (content.isNotEmpty()) {
+                val clip = ClipData.newRawUri("", content.first())
+                content.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+                intent.clipData = clip
+                intent.addFlags(flags)
+            }
+            return intent
         }
     }
 }

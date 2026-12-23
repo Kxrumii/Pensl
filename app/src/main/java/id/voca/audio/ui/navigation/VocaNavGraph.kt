@@ -32,7 +32,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import id.voca.audio.core.audio.export.ExportRequest
+import id.voca.audio.core.audio.export.AudioMetadata
+import id.voca.audio.core.audio.export.ExportCodec
+import id.voca.audio.core.audio.export.ExportFormat
+import id.voca.audio.core.audio.export.ExportJob
+import id.voca.audio.core.audio.export.ExportSettings
+import id.voca.audio.core.audio.export.JobSource
+import id.voca.audio.core.audio.export.JobTarget
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -163,8 +169,18 @@ fun VocaNavGraph(
                     projectId = projectId,
                     viewModel = project,
                     export = export,
-                    onExport = { format, uri ->
-                        container.exportCoordinator.start(ExportRequest(projectId, format, uri.toString()))
+                    onExport = { format, uri, title ->
+                        val codec = if (format == ExportFormat.WAV16) ExportCodec.WAV else ExportCodec.AAC
+                        container.exportCoordinator.start(
+                            listOf(
+                                ExportJob(
+                                    JobSource.Project(projectId),
+                                    ExportSettings(codec),
+                                    JobTarget.Document(uri.toString()),
+                                    AudioMetadata(title),
+                                ),
+                            ),
+                        )
                     },
                     onCancelExport = container.exportCoordinator::cancel,
                     onExportSeen = container.exportCoordinator::acknowledge,

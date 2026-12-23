@@ -191,7 +191,7 @@ fun PcmSource.resampled(
     factory: (inRate: Int, outRate: Int, channels: Int) -> RateConverter = ::engineResampler,
 ): PcmSource = if (rate == sampleRate) this else Resampled(this, rate, factory(sampleRate, rate, channels))
 
-private fun engineResampler(inRate: Int, outRate: Int, channels: Int): RateConverter {
+internal fun engineResampler(inRate: Int, outRate: Int, channels: Int): RateConverter {
     val resampler = AudioResampler(inRate, outRate, channels)
     return object : RateConverter {
         override fun process(interleaved: FloatArray, frames: Int) = resampler.process(interleaved, frames)

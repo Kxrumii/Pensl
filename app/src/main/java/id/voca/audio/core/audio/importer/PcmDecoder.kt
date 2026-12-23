@@ -22,6 +22,9 @@ interface DecodeStream : Closeable {
     /** Menurut metadata berkas; 0 bila tidak diketahui. */
     val durationMs: Long
 
+    /** `false` bila sampelnya lebih halus dari 16-bit, sehingga keluaran 16-bit perlu dither. */
+    val exact16: Boolean get() = true
+
     /** Potongan berikutnya, berselang-seling per kanal, atau `null` bila sudah habis. */
     fun read(): FloatArray?
 }

@@ -180,6 +180,9 @@
     <string name="export_model_missing">Model Noise Reduction belum diunduh. Unduh modelnya atau matikan Noise Reduction, lalu ekspor lagi.</string>
     <string name="export_cancelled_timeout">Sistem menghentikan ekspor karena berjalan terlalu lama.</string>
     <string name="export_wav_too_large">Hasilnya terlalu besar untuk WAV (lebih dari 4 GB). Pilih format lain atau sample rate yang lebih rendah.</string>
+    <string name="export_loudness_too_long">Loudness dan batas puncak hanya bisa untuk audio sampai 3 jam. Matikan keduanya untuk mengubah berkas ini.</string>
+    <string name="export_notif_batch_fmt">Berkas %1$d dari %2$d · %3$d%%</string>
+    <string name="export_notif_batch_done_fmt">%1$d dari %2$d berkas tersimpan. Buka aplikasi untuk rinciannya.</string>
     <string name="export_busy">Ekspor lain masih berjalan.</string>
     <string name="export_channel_name">Ekspor audio</string>
     <string name="export_channel_desc">Progres selama audio diekspor</string>

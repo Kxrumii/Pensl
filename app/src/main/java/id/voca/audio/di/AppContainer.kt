@@ -1,6 +1,7 @@
 package id.voca.audio.di
 
 import android.content.Context
+import id.voca.engine.AudioMaster
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
@@ -22,6 +23,8 @@ import id.voca.audio.core.audio.importer.PcmCacheProvider
 import id.voca.audio.core.audio.SherpaSpeechDenoiser
 import id.voca.audio.core.audio.export.ExportCoordinator
 import id.voca.audio.core.audio.export.ExportPlanner
+import id.voca.audio.core.audio.export.AudioEncoder
+import id.voca.audio.core.audio.export.ExportPipeline
 import id.voca.audio.core.audio.export.ExportService
 import id.voca.engine.AutoLevel
 import id.voca.engine.OfflineExport
@@ -135,16 +138,26 @@ class AppContainer(context: Context) {
             noiseReduction = noiseReduction,
             autoLevel = { file, preset -> AutoLevel.compute(file, preset) },
         )
-        ExportCoordinator(
-            scope = applicationScope,
+        val freeBytes = { appContext.cacheDir.usableSpace }
+        val decoder = MediaCodecDecoder()
+        val pipeline = ExportPipeline(
             plan = planner::plan,
             render = { graph, source, out, onProgress -> OfflineExport.render(graph, source, out, onProgress) },
-            encodeM4a = audioExporter::encodeM4a,
+            open = { uri -> decoder.open { it.setDataSource(appContext, Uri.parse(uri), null) } },
+            encoder = AudioEncoder(),
+            master = { input, output, mono, targetLufs, ceilingDbtp, onProgress ->
+                AudioMaster.process(input, output, mono, targetLufs, ceilingDbtp, onProgress)
+            },
+            freeBytes = freeBytes,
+        )
+        ExportCoordinator(
+            scope = applicationScope,
+            produce = pipeline::produce,
             target = audioExporter,
             workDir = exportDir,
-            freeBytes = { appContext.cacheDir.usableSpace },
+            freeBytes = freeBytes,
             // Service hanya pelindung: bila gagal dimulai, ekspor tetap jalan selama aplikasi terbuka.
-            onStarted = { ExportService.start(appContext) },
+            onStarted = { read, write -> ExportService.start(appContext, read, write) },
         )
     }
     val recordingController: RecordingSessionController by lazy {

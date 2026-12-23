@@ -58,7 +58,7 @@ fun ProjectScreen(
     projectId: Long,
     viewModel: ProjectViewModel,
     export: ExportState,
-    onExport: (ExportFormat, Uri) -> Unit,
+    onExport: (ExportFormat, Uri, String) -> Unit,
     onCancelExport: () -> Unit,
     onExportSeen: () -> Unit,
     onBack: () -> Unit,
@@ -167,7 +167,7 @@ fun ProjectScreen(
                 fileName = state.title,
                 export = export,
                 enabled = idle,
-                onExport = onExport,
+                onExport = { format, uri -> onExport(format, uri, state.title) },
                 onCancel = onCancelExport,
                 onSeen = onExportSeen,
             )

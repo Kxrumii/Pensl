@@ -31,13 +31,15 @@ class ExportCoordinatorTest {
     }
     private var free = Long.MAX_VALUE
     private var renders = 0
-    private var started = 0
+    private val started = mutableListOf<Pair<List<String>, List<String>>>()
     private val workDir by lazy { tmp.newFolder("work") }
 
     private class FakeTarget : ExportTarget {
         val written = mutableMapOf<String, ByteArray>()
+        val created = mutableListOf<String>()
         val deleted = mutableListOf<String>()
         var fail = false
+        var failCreate = emptySet<String>()
         var empty = true
 
         override fun isEmpty(uri: String) = empty
@@ -47,6 +49,11 @@ class ExportCoordinatorTest {
             written[uri] = file.readBytes()
         }
 
+        override fun create(treeUri: String, fileName: String, mimeType: String): String {
+            if (fileName in failCreate) throw java.io.FileNotFoundException("folder hilang")
+            return "$treeUri/$fileName".also { created += it }
+        }
+
         override fun delete(uri: String) {
             deleted += uri
         }
@@ -54,38 +61,58 @@ class ExportCoordinatorTest {
 
     private fun TestScope.coordinator(
         dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
-    ) = ExportCoordinator(
-        scope = backgroundScope,
-        plan = { _, onProgress ->
-            onProgress(1f)
-            RenderPlan(File("sumber"), GraphSpec(emptyList(), emptyList()), durationMs = 1_000)
-        },
-        render = { _, _, out, onProgress ->
-            renders++
-            onProgress(0.5f)
-            render(out)
-        },
-        encodeM4a = { pcm16, out -> out.writeBytes("m4a:${pcm16.length()}".toByteArray()) },
-        target = target,
-        workDir = workDir,
-        freeBytes = { free },
-        onStarted = { started++ },
-        dispatcher = dispatcher,
-    )
+    ): ExportCoordinator {
+        val encode = EncodePath { source, out, _, _, _, _, _ -> out.writeText("aac:${source.totalFrames}") }
+        val pipeline = ExportPipeline(
+            plan = { _, onProgress ->
+                onProgress(1f)
+                RenderPlan(File("sumber"), GraphSpec(emptyList(), emptyList()), durationMs = 1_000)
+            },
+            render = { _, _, out, onProgress ->
+                renders++
+                onProgress(0.5f)
+                render(out)
+            },
+            open = { error("tidak dipakai di tes ini") },
+            encoder = AudioEncoder(mp3 = encode, mediaCodec = encode, dispatcher = UnconfinedTestDispatcher(testScheduler)),
+            master = { _, _, _, _, _, _ -> error("tidak dipakai di tes ini") },
+            freeBytes = { free },
+        )
+        return ExportCoordinator(
+            scope = backgroundScope,
+            produce = pipeline::produce,
+            target = target,
+            workDir = workDir,
+            freeBytes = { free },
+            onStarted = { read, write -> started += read to write },
+            dispatcher = dispatcher,
+        )
+    }
 
-    private fun request(format: ExportFormat = ExportFormat.WAV16, uri: String = "doc://a") =
-        ExportRequest(projectId = 1, format = format, target = uri)
+    private fun job(codec: ExportCodec = ExportCodec.WAV, uri: String = "doc://a") =
+        ExportJob(JobSource.Project(1), ExportSettings(codec), JobTarget.Document(uri), AudioMetadata("Lagu"))
+
+    private fun folderJob(name: String) =
+        ExportJob(JobSource.Project(1), ExportSettings(ExportCodec.WAV), JobTarget.Folder("tree://x", name), AudioMetadata(name))
+
+    private fun start(coordinator: ExportCoordinator, vararg jobs: ExportJob) = coordinator.start(jobs.toList())
+
+    private fun failure(reason: Int) = ExportState.Done(listOf(JobResult("Lagu", UiText.of(reason), projectId = 1)))
+
+    private val ok = ExportState.Done(listOf(JobResult("Lagu", null, projectId = 1)))
 
     @Test
     fun wav_is_written_to_the_chosen_document() = runTest {
         val coordinator = coordinator()
 
-        assertTrue(coordinator.start(request()))
+        assertTrue(start(coordinator, job()))
 
-        assertEquals(ExportState.Done(1), coordinator.state.value)
-        assertEquals(44 + 96_000 * 2, target.written.getValue("doc://a").size)
+        assertEquals(ok, coordinator.state.value)
+        val out = target.written.getValue("doc://a")
+        assertEquals("RIFF", String(out, 0, 4, Charsets.US_ASCII))
+        assertTrue(out.size > 44 + 96_000 * 2)
         assertTrue(target.deleted.isEmpty())
-        assertEquals(1, started)
+        assertEquals(listOf(emptyList<String>() to listOf("doc://a")), started)
         assertTrue(workDir.listFiles()!!.isEmpty())
 
         coordinator.acknowledge()
@@ -93,12 +120,10 @@ class ExportCoordinatorTest {
     }
 
     @Test
-    fun m4a_goes_through_the_encoder() = runTest {
-        val coordinator = coordinator()
+    fun aac_goes_through_the_encoder() = runTest {
+        start(coordinator(), job(ExportCodec.AAC))
 
-        coordinator.start(request(ExportFormat.M4A))
-
-        assertEquals("m4a:${44 + 96_000 * 2}", String(target.written.getValue("doc://a")))
+        assertEquals("aac:48000", String(target.written.getValue("doc://a")))
         assertTrue(workDir.listFiles()!!.isEmpty())
     }
 
@@ -109,7 +134,7 @@ class ExportCoordinatorTest {
             awaitCancellation()
         }
         val coordinator = coordinator()
-        coordinator.start(request())
+        start(coordinator, job())
         assertTrue(coordinator.state.value is ExportState.Running)
 
         coordinator.cancel()
@@ -123,7 +148,7 @@ class ExportCoordinatorTest {
     @Test
     fun cancel_before_the_work_starts_still_cleans_up() = runTest {
         val coordinator = coordinator(StandardTestDispatcher(testScheduler))
-        coordinator.start(request())
+        start(coordinator, job())
 
         coordinator.cancel()
         testScheduler.runCurrent()
@@ -137,7 +162,7 @@ class ExportCoordinatorTest {
     fun system_timeout_is_told_apart_from_the_cancel_button() = runTest {
         render = { awaitCancellation() }
         val coordinator = coordinator()
-        coordinator.start(request())
+        start(coordinator, job())
 
         coordinator.cancelByTimeout()
 
@@ -149,9 +174,9 @@ class ExportCoordinatorTest {
         render = { RenderOutcome.Failed("graf rusak") }
         val coordinator = coordinator()
 
-        coordinator.start(request())
+        start(coordinator, job())
 
-        assertEquals(ExportState.Failed(1, UiText.of(R.string.export_failed)), coordinator.state.value)
+        assertEquals(failure(R.string.export_failed), coordinator.state.value)
         assertEquals(listOf("doc://a"), target.deleted)
         assertTrue(workDir.listFiles()!!.isEmpty())
     }
@@ -161,9 +186,9 @@ class ExportCoordinatorTest {
         target.fail = true
         val coordinator = coordinator()
 
-        coordinator.start(request())
+        start(coordinator, job())
 
-        assertTrue(coordinator.state.value is ExportState.Failed)
+        assertEquals(failure(R.string.export_failed), coordinator.state.value)
         assertEquals(listOf("doc://a"), target.deleted)
     }
 
@@ -172,19 +197,75 @@ class ExportCoordinatorTest {
         free = 1_000
         val coordinator = coordinator()
 
-        coordinator.start(request())
+        start(coordinator, job())
 
-        assertEquals(ExportState.Failed(1, UiText.of(R.string.export_no_space)), coordinator.state.value)
+        assertEquals(failure(R.string.export_no_space), coordinator.state.value)
         assertEquals(0, renders)
+    }
+
+    @Test
+    fun a_full_disk_while_writing_removes_the_half_written_document() = runTest {
+        val coordinator = coordinator()
+        target.fail = true
+        render = { out ->
+            writeFloatWav(out, FloatArray(200))
+            free = 1_000
+            RenderOutcome.Success(100)
+        }
+
+        start(coordinator, folderJob("a.wav"))
+
+        assertEquals(
+            ExportState.Done(listOf(JobResult("a.wav", UiText.of(R.string.export_no_space), projectId = 1))),
+            coordinator.state.value,
+        )
+        assertEquals(listOf("tree://x/a.wav"), target.deleted)
+    }
+
+    @Test
+    fun one_failing_file_does_not_stop_the_rest() = runTest {
+        target.failCreate = setOf("dua.wav")
+        val coordinator = coordinator()
+
+        start(coordinator, folderJob("satu.wav"), folderJob("dua.wav"), folderJob("tiga.wav"))
+
+        val results = (coordinator.state.value as ExportState.Done).results
+        assertEquals(listOf("satu.wav", "dua.wav", "tiga.wav"), results.map { it.name })
+        assertEquals(listOf(null, UiText.of(R.string.export_failed), null), results.map { it.failure })
+        assertEquals(setOf("tree://x/satu.wav", "tree://x/tiga.wav"), target.written.keys)
+        assertTrue(target.deleted.isEmpty())
+        assertEquals(listOf("tree://x"), started.single().second)
+    }
+
+    @Test
+    fun cancelling_a_batch_keeps_finished_files_and_creates_no_more() = runTest {
+        var count = 0
+        render = { out ->
+            if (count++ == 1) awaitCancellation()
+            writeFloatWav(out, FloatArray(200))
+            RenderOutcome.Success(100)
+        }
+        val coordinator = coordinator()
+        start(coordinator, folderJob("satu.wav"), folderJob("dua.wav"), folderJob("tiga.wav"))
+        assertEquals(1, (coordinator.state.value as ExportState.Running).index)
+
+        coordinator.cancel()
+
+        assertEquals(
+            ExportState.Cancelled(byTimeout = false, results = listOf(JobResult("satu.wav", null, projectId = 1))),
+            coordinator.state.value,
+        )
+        assertEquals(listOf("tree://x/satu.wav"), target.created)
+        assertTrue(target.deleted.isEmpty())
     }
 
     @Test
     fun second_export_is_refused_while_running() = runTest {
         render = { awaitCancellation() }
         val coordinator = coordinator()
-        coordinator.start(request())
+        start(coordinator, job())
 
-        assertFalse(coordinator.start(request(uri = "doc://b")))
+        assertFalse(start(coordinator, job(uri = "doc://b")))
 
         // Dokumen kosong yang sudah dibuat pemilih berkas ikut dibuang.
         assertEquals(listOf("doc://b"), target.deleted)
@@ -197,7 +278,7 @@ class ExportCoordinatorTest {
         target.empty = false
         render = { awaitCancellation() }
         val coordinator = coordinator()
-        coordinator.start(request())
+        start(coordinator, job())
 
         coordinator.cancel()
 
@@ -209,7 +290,7 @@ class ExportCoordinatorTest {
         target.empty = false
         target.fail = true
 
-        coordinator().start(request())
+        start(coordinator(), job())
 
         assertEquals(listOf("doc://a"), target.deleted)
     }
@@ -218,10 +299,10 @@ class ExportCoordinatorTest {
     fun a_rejected_second_export_keeps_an_existing_file() = runTest {
         render = { awaitCancellation() }
         val coordinator = coordinator()
-        coordinator.start(request())
+        start(coordinator, job())
         target.empty = false
 
-        assertFalse(coordinator.start(request(uri = "doc://b")))
+        assertFalse(start(coordinator, job(uri = "doc://b")))
 
         assertTrue(target.deleted.isEmpty())
     }
