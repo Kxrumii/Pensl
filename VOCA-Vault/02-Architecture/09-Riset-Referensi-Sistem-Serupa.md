@@ -152,6 +152,43 @@ Panjang dan lebar ekor sebanding, sedangkan level dan kecerahan jauh berbeda. Ba
 
 Sesudah Tahap 3b, level dan panjang ekor susunan Kilau Senja sudah dekat dengan klip; kecerahan ekor vokal masih di bawahnya. Angkanya ada di [[03-Execution/06-Roadmap-V2]].
 
+## Purpl: pengukuran langsung per kontrol (23 Desember 2026)
+
+Purpl 1.1.0 (CLAP) dijalankan di REAPER 7.86 lewat ReaScript, pada instance terpisah dengan konfigurasi sendiri. Satu file uji (klik, nada pendek, nada panjang A3, nyanyian, instrumen) dirender 25 kali dengan mix 100%, satu kontrol diubah tiap kali. Setelan dasar: `day`, decay 8,0 s, feed 50%, blend 50%, bloom 88%, shine 70%, space 50%, haze 45%, choir 0, breathe 0, burn 0, tint `even`, interval `+12`, rate 0,40 Hz, width 70%. Plugin dan hasil render tidak disimpan di repo.
+
+**Validasi.** Frasa dari dua klip demo dirender dengan setelan yang terbaca di video. Untuk vokal: RT60 8,5 s (klip 8,9), level efek +0,7 dB (klip +1,7), energi 4 sampai 20 kHz di ekor -5,4 dB (klip -5,8), korelasi kiri-kanan 0,02 (klip 0,02). Untuk piano, panjang dan level juga dekat, tetapi ekor klip lebih terang di atas 4 kHz. Penyebabnya belum diketahui.
+
+| Kontrol | Yang terukur |
+|---|---|
+| `mode` | `day` menaikkan oktaf, `night` menurunkan oktaf, `dusk` keduanya. `off` hasilnya hampir sama dengan `day`, jadi tidak mematikan shimmer |
+| `interval` | `+5` dan `+7` memunculkan nada kuart dan kuint yang jelas (sekitar -12 dB dari total) |
+| `bloom` | Menakar shimmer. Dari 0 ke 100%, energi 4 sampai 16 kHz saat nyanyian naik dari -41 ke -9 dB. 88% dan 100% hampir sama |
+| `shine` | Damping frekuensi tinggi di reverb: RT60 pita 4 sampai 16 kHz 1,6 / 6,6 / 8,2 s pada 0 / 70 / 100% |
+| `decay` | Angka di layar kurang lebih sama dengan RT60: 8,0 s terukur 8,6 s, 2,1 s terukur 2,3 s |
+| `feed` | RT60 7,8 / 8,6 / 9,8 s pada 0 / 50 / 100%. Warna suara hampir tidak berubah |
+| `blend` | 0% (chorus saja) sekitar 5 dB lebih pelan dan hampir tanpa frekuensi tinggi. 100% dekat dengan 50% |
+| `haze` | Menakar modulasi chorus |
+| `choir` | Menambah suara kuint |
+| `breathe` | Ducking: wet turun sekitar 15 dB selama sumber berbunyi, lalu ekornya kembali |
+| `burn` | Saturasi: +3 dB dan muncul harmonik baru |
+| `tint` | Kemiringan warna: pusat spektrum klik 310 / 490 / 1030 Hz pada warm / even / cold |
+| `space` | Ukuran ruang: awal bunyi 3,6 / 7,1 / 9,9 ms. RT60 hampir tetap. Pada 0% lebih terang dan lebih keras |
+
+Sinyal wet Purpl sangat lebar pada semua setelan (korelasi kiri-kanan 0,00 sampai 0,10).
+
+**Terhadap susunan Kilau Senja** pada file uji yang sama, wet saja:
+
+| Ukuran | Purpl | Kilau Senja | Kilau Senja, `holdOnly` 0 |
+|---|---|---|---|
+| Bunyi olahan mulai muncul | 7 ms | 50 ms | 50 ms |
+| RT60 | 8,6 s | 8,6 s | 11,7 s |
+| RT60 pita 4 sampai 16 kHz | 6,6 s | 7,2 s | 15,0 s |
+| Harmonik genap terhadap ganjil di ekor (sumber -5,2 dB) | +5,7 dB | -4,8 dB | +2,2 dB |
+| Pusat spektrum ekor | 1320 Hz | 490 Hz | 1430 Hz |
+| Energi 4 sampai 16 kHz saat nyanyian | -9,7 dB | -17,2 dB | -15,1 dB |
+
+Awal yang lambat berasal dari delay line FDN: pada `size` 0,8 yang terpendek sekitar 42 ms, ditambah geseran chorus. Tanpa `holdOnly`, oktaf atas kembali menumpuk di ekor, tetapi frekuensi tingginya bertahan jauh lebih lama daripada Purpl. Angka-angka ini tidak menilai mana yang lebih enak didengar.
+
 ## Batas riset
 
 - Sebagian besar halaman hanya terbaca lewat hasil pencarian atau ringkasan agen; situs rossbencina.com, timur.audio, dan dua halaman catatan Oboe di googlesource tidak bisa dibuka. Klaim dari sumber sekunder ditandai di atas.

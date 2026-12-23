@@ -245,8 +245,19 @@ Level dan panjang ekor sudah dekat. Ekor vokal masih lebih gelap sekitar 9 dB: s
 
 Gate beban 50% lolos. Puncak Kilau Senja hampir menyentuh anggaran, jadi di HP yang lebih lemah masih bisa putus. Angka antarskenario dipengaruhi clock CPU (Signalsmith terukur lebih ringan daripada granular, padahal di laptop sebaliknya), jadi selisih kecil tidak berarti.
 
+**Beban sebelum dan sesudah** (graf kreatif Tahap 3 dengan shimmer granular, HP sama, empat putaran bergantian, semua xrun 0, suhu 36 sampai 38 °C):
+
+| Build | Median per callback | Rata-rata |
+|---|---|---|
+| `cf44433` (sebelum node bertunda diringankan) | 1,12 ms | 1,11 ms |
+| `c4bebb1` (sesudahnya) | 1,07 ms | 1,06 ms |
+| `HEAD` sesudah Tahap 3b | 1,22 ms | 1,27 ms |
+
+Selisih `cf44433` dan `c4bebb1` sekitar 5% dan masih di dalam variasi antarputaran (1,02 sampai 1,17 ms), jadi pelonggaran itu tidak terbukti menurunkan beban di HP. `HEAD` sekitar 9% lebih berat daripada `cf44433` karena chorus, shimmer, dan reverb bertambah fitur. Graf yang sama pada pengukuran sebelumnya memakan 49% anggaran, kali ini 19 sampai 28%. Angka beban sangat bergantung pada keadaan HP, termasuk angka gate 42% di atas.
+
+**Purpl asli** sudah dirender langsung lewat REAPER, satu kontrol diubah per render. Hasilnya ada di [[02-Architecture/09-Riset-Referensi-Sistem-Serupa]]. Dua beda terbesar susunan Kilau Senja: bunyi olahan baru muncul 50 ms (Purpl 7 ms), dan ekornya kehilangan oktaf atas karena `holdOnly`.
+
 **Belum dijalankan:**
 
-- Perbandingan beban sebelum dan sesudah node bertunda diringankan: HP terputus sebelum pengukuran bergantian dimulai.
 - File dengar (termasuk `10-susunan`) belum didengar.
-- Pembanding dengan Purpl asli lewat Reaper menunggu hasil render user (`~/Documents/voca-dengar/uji-purpl/`). Yang sudah dibandingkan baru satu setelan dasar dari klip demo: choir, breathe, burn, tint, dan interval lain belum pernah diukur. Preset memakai chorus empat suara, sedangkan klip memakai satu (`choir alone`).
+- Perbandingan dengar Purpl dan Kilau Senja (`~/Documents/voca-dengar/uji-purpl/banding/`) belum dilakukan. Preset belum diubah.
