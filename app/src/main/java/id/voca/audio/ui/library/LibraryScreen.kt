@@ -50,6 +50,7 @@ import id.voca.audio.ui.common.dateTimeText
 import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.RecordButton
 import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.export.CreateExportDocument
 
 private val ImportMimeTypes = arrayOf("audio/*", "video/*", "application/ogg")
 
@@ -68,13 +69,20 @@ fun LibraryScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onImport(uri)
     }
+    // Project yang salinan aslinya sedang dipilihkan tujuannya.
+    var savingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val saver = rememberLauncherForActivityResult(CreateExportDocument()) { uri ->
+        val id = savingId
+        savingId = null
+        if (uri != null && id != null) viewModel.saveOriginal(id, uri.toString())
+    }
     LaunchedEffect(state.openProjectId) {
         state.openProjectId?.let {
             viewModel.projectOpened()
             onOpenProject(it)
         }
     }
-    KeepScreenOn(enabled = state.importProgress != null)
+    KeepScreenOn(enabled = state.importProgress != null || state.savingOriginals > 0)
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(
@@ -129,6 +137,10 @@ fun LibraryScreen(
                             onRename = { viewModel.startRename(item) },
                             onDuplicate = { viewModel.duplicate(item.id) },
                             onDelete = { viewModel.askDelete(item) },
+                            onSaveOriginal = {
+                                savingId = item.id
+                                saver.launch(viewModel.originalDocument(item))
+                            },
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
@@ -136,7 +148,15 @@ fun LibraryScreen(
             }
         }
 
-        state.message?.let { message ->
+        if (state.savingOriginals > 0) {
+            Text(
+                text = stringResource(R.string.library_saving_original),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        }
+
+        (state.message ?: state.notice)?.let { message ->
             Row(
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 verticalAlignment = Alignment.CenterVertically,
@@ -144,7 +164,11 @@ fun LibraryScreen(
                 Text(
                     text = message.asString(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    color = if (state.message != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = viewModel::dismissMessage) {
@@ -234,6 +258,7 @@ private fun ProjectRow(
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onSaveOriginal: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -272,6 +297,10 @@ private fun ProjectRow(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.library_duplicate)) },
                     onClick = { menu = false; onDuplicate() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.library_save_original)) },
+                    onClick = { menu = false; onSaveOriginal() },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.library_delete)) },

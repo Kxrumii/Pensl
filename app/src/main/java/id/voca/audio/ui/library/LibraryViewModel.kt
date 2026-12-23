@@ -3,16 +3,23 @@ package id.voca.audio.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.voca.audio.R
+import id.voca.audio.core.audio.export.FileNamePattern
+import id.voca.audio.core.audio.export.ORIGINAL_HEAD_BYTES
+import id.voca.audio.core.audio.export.Originals
+import id.voca.audio.core.audio.export.originalType
 import id.voca.audio.core.audio.importer.ImportResult
 import id.voca.audio.core.data.ProjectItem
 import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.text.UiText
+import id.voca.audio.ui.export.NewDocument
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class LibraryState(
     val loading: Boolean = true,
@@ -27,6 +34,9 @@ data class LibraryState(
     val message: UiText? = null,
     /** Diisi sesudah impor berhasil; layar membukanya lalu memanggil [LibraryViewModel.projectOpened]. */
     val openProjectId: Long? = null,
+    /** Kabar baik singkat, misalnya salinan sudah tersimpan. */
+    val notice: UiText? = null,
+    val savingOriginals: Int = 0,
 )
 
 /** Satu impor yang belum dijalankan. */
@@ -37,6 +47,7 @@ class LibraryViewModel(
     /** Judul yang ditampilkan, termasuk untuk project tanpa judul. */
     val titleOf: (ProjectItem) -> String,
     private val copyTitle: (String) -> String,
+    private val originals: Originals,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = mutableState.asStateFlow()
@@ -130,7 +141,53 @@ class LibraryViewModel(
         importJob?.cancel()
     }
 
-    fun dismissMessage() = mutableState.update { it.copy(message = null) }
+    fun dismissMessage() = mutableState.update { it.copy(message = null, notice = null) }
+
+    /** Nama dan jenis yang diusulkan untuk salinan berkas asli [item]. */
+    fun originalDocument(item: ProjectItem): NewDocument {
+        val head = runCatching {
+            originals.file(item.asset.fileName).inputStream().use { input ->
+                val buffer = ByteArray(ORIGINAL_HEAD_BYTES)
+                var size = 0
+                while (size < buffer.size) {
+                    val n = input.read(buffer, size, buffer.size - size)
+                    if (n < 0) break
+                    size += n
+                }
+                buffer.copyOf(size)
+            }
+        }.getOrDefault(ByteArray(0))
+        val type = originalType(head)
+        val name = FileNamePattern.apply(FileNamePattern.DEFAULT, titleOf(item), preset = "", date = LocalDate.now())
+        return NewDocument("$name.${type.extension}", type.mimeType)
+    }
+
+    /**
+     * Menyalin berkas asli project [id] apa adanya ke [targetUri], termasuk yang terlalu panjang untuk dibuka.
+     * Dokumen tujuan dihapus bila gagal, kecuali dokumen lama yang belum tersentuh.
+     */
+    fun saveOriginal(id: Long, targetUri: String) {
+        mutableState.update { it.copy(savingOriginals = it.savingOriginals + 1, message = null, notice = null) }
+        viewModelScope.launch {
+            var writing = false
+            var done = false
+            try {
+                val file = originals.file(checkNotNull(repository.get(id)).asset.fileName)
+                check(file.isFile)
+                writing = true
+                originals.documents.write(file, targetUri)
+                done = true
+                mutableState.update { it.copy(notice = UiText.of(R.string.library_original_saved)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                mutableState.update { it.copy(message = UiText.of(R.string.library_original_failed)) }
+            } finally {
+                if (!done && (writing || originals.documents.isEmpty(targetUri))) originals.documents.delete(targetUri)
+                mutableState.update { it.copy(savingOriginals = it.savingOriginals - 1) }
+            }
+        }
+    }
 
     fun projectOpened() = mutableState.update { it.copy(openProjectId = null) }
 

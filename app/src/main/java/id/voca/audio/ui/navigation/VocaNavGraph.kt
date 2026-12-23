@@ -145,6 +145,7 @@ fun VocaNavGraph(
                                 repository = container.projectRepository,
                                 titleOf = { projectTitle(context, it) },
                                 copyTitle = { context.getString(R.string.library_copy_title_fmt, it) },
+                                originals = container.originals,
                             )
                         }
                     },

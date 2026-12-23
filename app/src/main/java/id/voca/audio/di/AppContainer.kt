@@ -28,6 +28,7 @@ import id.voca.audio.core.audio.export.ExportPlanner
 import id.voca.audio.core.audio.export.AudioEncoder
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportOptions
+import id.voca.audio.core.audio.export.Originals
 import id.voca.audio.core.audio.export.hasEncoder
 import id.voca.audio.core.settings.ExportPreferences
 import id.voca.audio.core.audio.export.ExportPipeline
@@ -145,6 +146,7 @@ class AppContainer(context: Context) {
     }
 
     private val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }
+    val originals: Originals by lazy { Originals(audioFileManager::resolveRecordingFile, audioExporter) }
     private val exportDir: File get() = File(appContext.cacheDir, "export")
     val exportCoordinator: ExportCoordinator by lazy {
         val planner = ExportPlanner(

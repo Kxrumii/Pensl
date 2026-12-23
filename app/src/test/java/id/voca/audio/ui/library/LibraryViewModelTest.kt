@@ -1,12 +1,15 @@
 package id.voca.audio.ui.library
 
 import id.voca.audio.R
+import id.voca.audio.core.audio.export.ExportTarget
+import id.voca.audio.core.audio.export.Originals
 import id.voca.audio.core.audio.importer.ImportResult
 import id.voca.audio.core.data.FakeLibraryDao
 import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.data.local.AssetOrigin
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.text.UiText
+import id.voca.audio.ui.export.NewDocument
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,6 +20,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -26,6 +30,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
@@ -35,11 +41,31 @@ class LibraryViewModelTest {
     private val dao = FakeLibraryDao()
     private var now = 1_000L
     private lateinit var repository: ProjectRepository
+    private lateinit var files: AudioFileManager
+    private val documents = mutableMapOf<String, ByteArray>()
+    private val deleted = mutableListOf<String>()
+    private var writeFails = false
+
+    private val target = object : ExportTarget {
+        override suspend fun write(file: File, uri: String) {
+            documents[uri] = file.readBytes()
+            if (writeFails) throw IOException("penuh")
+        }
+
+        override fun create(treeUri: String, fileName: String, mimeType: String) = error("tidak dipakai")
+
+        override fun delete(uri: String) {
+            deleted += uri
+        }
+
+        override fun isEmpty(uri: String) = documents[uri]?.isNotEmpty() != true
+    }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        repository = ProjectRepository(dao, AudioFileManager(tmp.newFolder("files"))) { now }
+        files = AudioFileManager(tmp.newFolder("files"))
+        repository = ProjectRepository(dao, files) { now }
     }
 
     @After
@@ -54,6 +80,7 @@ class LibraryViewModelTest {
         repository = repository,
         titleOf = { it.title.ifBlank { "Rekaman ${it.asset.createdAt}" } },
         copyTitle = { "$it (salinan)" },
+        originals = Originals(files::resolveRecordingFile, target),
     )
 
     private fun LibraryViewModel.titles() = state.value.visible.map { it.title }
@@ -226,5 +253,71 @@ class LibraryViewModelTest {
         // Banyak berkas: tetap di daftar, tidak membuka salah satu project.
         assertNull(vm.state.value.openProjectId)
         assertEquals(UiText.of(R.string.library_import_failed_fmt, 1, 3, reason), vm.state.value.message)
+    }
+
+    private suspend fun addOriginal(title: String, bytes: ByteArray?, durationMs: Long = 2_000): Long {
+        now += 1_000L
+        val name = "asli_$now.media"
+        if (bytes != null) files.resolveRecordingFile(name).writeBytes(bytes)
+        return repository.create(AssetOrigin.IMPORT, name, 48_000, 2, durationMs, title)
+    }
+
+    @Test
+    fun the_original_is_saved_byte_for_byte_even_when_too_long_to_open() = libraryTest {
+        val bytes = ByteArray(300_000) { (it * 7).toByte() }
+        val id = addOriginal("Rapat", bytes, durationMs = 4 * 3_600_000L)
+        val vm = viewModel()
+
+        vm.saveOriginal(id, "content://tujuan")
+
+        assertArrayEquals(bytes, documents["content://tujuan"])
+        assertTrue(deleted.isEmpty())
+        assertEquals(UiText.of(R.string.library_original_saved), vm.state.value.notice)
+        assertEquals(0, vm.state.value.savingOriginals)
+    }
+
+    @Test
+    fun a_failed_copy_removes_the_half_written_document() = libraryTest {
+        val id = addOriginal("Rapat", ByteArray(10))
+        val vm = viewModel()
+        writeFails = true
+
+        vm.saveOriginal(id, "content://tujuan")
+
+        assertEquals(listOf("content://tujuan"), deleted)
+        assertEquals(UiText.of(R.string.library_original_failed), vm.state.value.message)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun a_missing_project_or_file_leaves_no_empty_document() = libraryTest {
+        val withoutFile = addOriginal("Hilang", bytes = null)
+        val vm = viewModel()
+
+        vm.saveOriginal(withoutFile, "content://a")
+        vm.saveOriginal(999, "content://b")
+
+        assertEquals(listOf("content://a", "content://b"), deleted)
+    }
+
+    @Test
+    fun an_existing_document_survives_when_nothing_was_written() = libraryTest {
+        val withoutFile = addOriginal("Hilang", bytes = null)
+        documents["content://lama"] = byteArrayOf(1)
+
+        viewModel().saveOriginal(withoutFile, "content://lama")
+
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun the_suggested_name_follows_what_is_in_the_file() = libraryTest {
+        addOriginal("Rapat: pagi", "RIFF\u0000\u0000\u0000\u0000WAVEfmt ".toByteArray())
+        addOriginal("Rusak", byteArrayOf(1, 2, 3))
+        val vm = viewModel()
+        val byTitle = vm.state.value.visible.associateBy { it.title }
+
+        assertEquals(NewDocument("Rapat- pagi.wav", "audio/wav"), vm.originalDocument(byTitle.getValue("Rapat: pagi")))
+        assertEquals(NewDocument("Rusak.bin", "application/octet-stream"), vm.originalDocument(byTitle.getValue("Rusak")))
     }
 }

@@ -233,7 +233,7 @@
     <string name="export_notif_timeout_title">Export stopped</string>
     <string name="export_notif_timeout_text">The system time limit was reached.</string>
     <string name="recording_limit_reached">Recording stopped at the 3 hour limit.</string>
-    <string name="project_too_long">Recordings longer than 3 hours cannot be processed yet. The file is still kept.</string>
+    <string name="project_too_long">Recordings longer than 3 hours cannot be processed yet. The file is still kept; use Save original copy in the Library to get it.</string>
     <string name="convert_open">Convert</string>
     <string name="convert_title">Convert format</string>
     <string name="convert_intro">Pick audio or video files. No effects are applied, only the format changes.</string>
@@ -257,4 +257,8 @@
     <string name="share_convert">Only change format</string>
     <string name="share_rejected">That file can\'t be opened.</string>
     <string name="library_import_failed_fmt">%1$d of %2$d files could not be imported. %3$s</string>
+    <string name="library_save_original">Save original copy</string>
+    <string name="library_saving_original">Saving a copy…</string>
+    <string name="library_original_saved">Original copy saved.</string>
+    <string name="library_original_failed">The copy could not be saved.</string>
 </resources>

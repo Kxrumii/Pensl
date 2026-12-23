@@ -233,7 +233,7 @@
     <string name="export_notif_timeout_title">Ekspor dihentikan</string>
     <string name="export_notif_timeout_text">Batas waktu dari sistem sudah habis.</string>
     <string name="recording_limit_reached">Rekaman berhenti di batas 3 jam.</string>
-    <string name="project_too_long">Rekaman lebih dari 3 jam belum bisa diolah. Berkasnya tetap tersimpan.</string>
+    <string name="project_too_long">Rekaman lebih dari 3 jam belum bisa diolah. Berkasnya tetap tersimpan dan bisa diambil lewat Simpan salinan asli di Library.</string>
     <string name="convert_open">Ubah format</string>
     <string name="convert_title">Ubah format</string>
     <string name="convert_intro">Pilih berkas audio atau video. Efek tidak dipakai, hanya formatnya yang diubah.</string>
@@ -257,4 +257,8 @@
     <string name="share_convert">Ubah format saja</string>
     <string name="share_rejected">Berkas itu tidak bisa dibuka.</string>
     <string name="library_import_failed_fmt">%1$d dari %2$d berkas gagal diimpor. %3$s</string>
+    <string name="library_save_original">Simpan salinan asli</string>
+    <string name="library_saving_original">Menyimpan salinan…</string>
+    <string name="library_original_saved">Salinan asli tersimpan.</string>
+    <string name="library_original_failed">Salinan gagal disimpan.</string>
 </resources>
