@@ -21,11 +21,11 @@ namespace engine {
 const NodeInfo& shimmerInfo() {
     static const NodeInfo info = [] {
         NodeInfo i;
-        i.paramCount = 8;
-        // size, decayS, damping, amount, direction, mix, algorithm, duck
-        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f};
-        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f};
+        i.paramCount = 10;
+        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz
+        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f};
+        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f};
+        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f};
         i.maxInputs = 1;
         return i;
     }();
@@ -34,7 +34,7 @@ const NodeInfo& shimmerInfo() {
 
 namespace {
 
-constexpr int kParams = 8;
+constexpr int kParams = 10;
 constexpr int kChunk = 64;
 constexpr int kMaxTailFrames = 20 * kSampleRate;
 // Penguatan umpan balik pada amount penuh. Dikalikan sqrt(1 - g^2), sehingga penguatan daya satu putaran
@@ -42,7 +42,9 @@ constexpr int kMaxTailFrames = 20 * kSampleRate;
 constexpr float kLoopGain = 3.0f;
 // Rentang frekuensi di jalur umpan balik: nada yang naik terus teredam, nada yang turun tidak menumpuk di bas.
 constexpr float kLoopLowCutHz = 90.0f;
-constexpr float kLoopHighCutHz = 7000.0f;
+// Batas atas di loop mengikuti damping: terang pada 0, gelap pada 1.
+constexpr float kLoopBrightHz = 18000.0f;
+constexpr float kLoopDarkHz = 4000.0f;
 // Gain tiap arah saat keduanya aktif. Nada yang naik lalu turun kembali ke frekuensi asalnya, sehingga puncak
 // resonansi FDN bisa membuat gain satu putaran melewati 1. Pada 0,55 ekornya tumbuh sendiri di sebagian
 // nilai size; 0,33 meluruh di seluruh rentang yang diuji.
@@ -79,6 +81,9 @@ public:
         if (index == 5) mix_.setTarget(v);
         if (index == 6) highQuality_ = v >= 0.5f;
         if (index == 7) duck_.setTarget(v);
+        if (index == 8) lowCut_.setTarget(v);
+        if (index == 9) highCut_.setTarget(v);
+        if (index == 2) loopHighCut_ = kLoopBrightHz * std::pow(kLoopDarkHz / kLoopBrightHz, v);
         if (index <= 2) reverb_.set(size_, decay_, damping_);
         if (index <= 3) updateFeedback();
     }
@@ -99,6 +104,7 @@ public:
         upStretch_.reset();
         downStretch_.reset();
         band_.reset();
+        wetBand_.reset();
         ducker_.reset();
         send_.fill(0.0f);
         returnL_.fill(0.0f);
@@ -128,6 +134,9 @@ public:
             const float g = ducker_.gain(dryL, dryR, duck_.next());
             const float mix = mix_.next();
             const float makeup = reverb_.makeup();
+            const float lowCut = lowCut_.next();
+            const float highCut = highCut_.next();
+            wetBand_.process(wetL, wetR, lowCut, highCut);
             out.l[i] = dryL * (1.0f - mix) + softLimit(wetL * makeup) * g * mix;
             out.r[i] = dryR * (1.0f - mix) + softLimit(wetR * makeup) * g * mix;
         }
@@ -159,7 +168,7 @@ private:
         for (int i = 0; i < kChunk; ++i) {
             float l = upL[i] * upGain[i] + downL[i] * downGain[i];
             float r = l;
-            band_.process(l, r, kLoopLowCutHz, kLoopHighCutHz);
+            band_.process(l, r, kLoopLowCutHz, loopHighCut_);
             // Pembatas lunak sebagai pengaman terakhir: umpan balik tidak pernah melewati ±1.
             returnL_[i] = std::tanh(l);
             returnR_[i] = returnL_[i];
@@ -184,15 +193,18 @@ private:
         down_.reset(down_.target());
         mix_.reset(mix_.target());
         duck_.reset(duck_.target());
+        lowCut_.reset(lowCut_.target());
+        highCut_.reset(highCut_.target());
     }
 
     float size_ = 0.7f, decay_ = 4.0f, damping_ = 0.4f, amount_ = 0.4f;
     bool highQuality_ = false;
-    SmoothedValue feedback_, up_, down_, mix_, duck_;
+    float loopHighCut_ = kLoopBrightHz;
+    SmoothedValue feedback_, up_, down_, mix_, duck_, lowCut_, highCut_;
     FdnReverb reverb_;
     GranularPitch upGranular_, downGranular_;
     StretchPitch upStretch_{1}, downStretch_{1};
-    WetBand band_;
+    WetBand band_, wetBand_;
     Ducker ducker_;
     std::array<float, kChunk> send_{}, returnL_{}, returnR_{};
     std::array<bool, 4> running_{};

@@ -388,3 +388,48 @@ TEST(shimmer_tail_decays_at_maximum_settings) {
         }
     }
 }
+
+namespace {
+
+// Gergaji 220 Hz selama 2 detik lalu senyap, sepanjang 5 detik.
+Buf sawThenSilence() {
+    Buf in(5 * 48000);
+    for (size_t i = 0; i < 2 * 48000; ++i) {
+        const double phase = std::fmod(220.0 * static_cast<double>(i) / 48000.0, 1.0);
+        in.l[i] = in.r[i] = 0.3f * static_cast<float>(2.0 * phase - 1.0);
+    }
+    return in;
+}
+
+}  // namespace
+
+TEST(shimmer_low_damping_gives_bright_tail) {
+    const Buf in = sawThenSilence();
+    const Buf open = run(kShimmer, {0.7f, 8, 0, 1, 0, 1, 0, 0}, in);
+    const Buf damped = run(kShimmer, {0.7f, 8, 1, 1, 0, 1, 0, 0}, in);
+    const double bright = bandShareDb(open.l, 2 * 48000 + 4800, 4 * 48000, 4000, 16000);
+    const double dark = bandShareDb(damped.l, 2 * 48000 + 4800, 4 * 48000, 4000, 16000);
+    std::printf("    porsi 4-16 kHz di ekor: %.1f dB (damping 1: %.1f dB)\n", bright, dark);
+    CHECK(bright >= -14.0);
+    CHECK(bright >= dark + 10.0);
+}
+
+TEST(shimmer_high_cut_darkens_wet) {
+    const Buf in = sawThenSilence();
+    const Buf open = run(kShimmer, {0.7f, 8, 0, 0.5f, 0, 1, 0, 0, 20, 20000}, in);
+    const Buf cut = run(kShimmer, {0.7f, 8, 0, 0.5f, 0, 1, 0, 0, 20, 2000}, in);
+    const double a = bandShareDb(open.l, 2 * 48000 + 4800, 4 * 48000, 4000, 16000);
+    const double b = bandShareDb(cut.l, 2 * 48000 + 4800, 4 * 48000, 4000, 16000);
+    std::printf("    high cut: %.1f dB -> %.1f dB\n", a, b);
+    CHECK(b <= a - 6.0);  // filter satu kutub, sama dengan delay dan reverb
+}
+
+TEST(shimmer_low_cut_removes_bass) {
+    const Buf in = sawThenSilence();
+    const Buf open = run(kShimmer, {0.7f, 8, 0, 0.5f, 0, 1, 0, 0, 20, 20000}, in);
+    const Buf cut = run(kShimmer, {0.7f, 8, 0, 0.5f, 0, 1, 0, 0, 1500, 20000}, in);
+    const double a = bandShareDb(open.l, 2 * 48000 + 4800, 4 * 48000, 100, 400);
+    const double b = bandShareDb(cut.l, 2 * 48000 + 4800, 4 * 48000, 100, 400);
+    std::printf("    low cut: %.1f dB -> %.1f dB\n", a, b);
+    CHECK(b <= a - 6.0);
+}

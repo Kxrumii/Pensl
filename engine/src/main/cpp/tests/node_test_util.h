@@ -94,4 +94,40 @@ inline float peak(const std::vector<float>& x, size_t from, size_t to) {
 
 inline double db(double ratio) { return 20.0 * std::log10(std::max(ratio, 1e-12)); }
 
+// Porsi energi pita [lo, hi) Hz terhadap seluruh spektrum di rentang [from, to), dalam dB. FFT radix-2.
+inline double bandShareDb(const std::vector<float>& x, size_t from, size_t to, double lo, double hi) {
+    size_t n = 1;
+    while (n < to - from) n <<= 1;
+    std::vector<double> re(n, 0.0), im(n, 0.0);
+    for (size_t i = from; i < to; ++i) re[i - from] = x[i];
+    for (size_t i = 1, j = 0; i < n; ++i) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j |= bit;
+        if (i < j) std::swap(re[i], re[j]);
+    }
+    for (size_t len = 2; len <= n; len <<= 1) {
+        for (size_t i = 0; i < n; i += len) {
+            for (size_t k = 0; k < len / 2; ++k) {
+                const double a = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(len);
+                const double wr = std::cos(a), wi = std::sin(a);
+                const size_t p = i + k, q = p + len / 2;
+                const double vr = re[q] * wr - im[q] * wi, vi = re[q] * wi + im[q] * wr;
+                re[q] = re[p] - vr;
+                im[q] = im[p] - vi;
+                re[p] += vr;
+                im[p] += vi;
+            }
+        }
+    }
+    double band = 0.0, total = 1e-30;
+    for (size_t k = 1; k < n / 2; ++k) {
+        const double e = re[k] * re[k] + im[k] * im[k];
+        const double hz = static_cast<double>(k) * 48000.0 / static_cast<double>(n);
+        total += e;
+        if (hz >= lo && hz < hi) band += e;
+    }
+    return 10.0 * std::log10(band / total + 1e-12);
+}
+
 }  // namespace nodetest
