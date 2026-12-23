@@ -54,6 +54,12 @@ internal object NativeEngine {
     /** Pesan galat panggilan [analyze] terakhir di thread ini; kosong bila panggilan terakhir berhasil. */
     @JvmStatic external fun analyzeError(): String
 
+    // ---- Resampler offline ([AudioResampler]) ----
+    @JvmStatic external fun resamplerCreate(inRate: Int, outRate: Int, channels: Int): Long
+    @JvmStatic external fun resamplerProcess(handle: Long, input: FloatArray, frames: Int): FloatArray?
+    @JvmStatic external fun resamplerFinish(handle: Long): FloatArray?
+    @JvmStatic external fun resamplerDestroy(handle: Long)
+
     // ---- Kait uji (hanya dipakai androidTest) ----
     @JvmStatic external fun debugForceReopen(handle: Long)
 

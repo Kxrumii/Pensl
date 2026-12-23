@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "analysis/analyzer.h"
+#include "dsp/resampler.h"
 #include "engine/engine_core.h"
 #include "graph/graph_desc.h"
 #include "graph/node_registry.h"
@@ -46,6 +47,19 @@ struct RenderJob {
 constexpr jint kRenderOk = 0, kRenderCancelled = 1, kRenderIoError = 2, kRenderBadInput = 3, kRenderCrash = 4;
 constexpr jint kBadHandle = 98, kUnknownFailure = 99;
 
+struct ResamplerHandle {
+    Resampler resampler;
+    int channels;
+    std::vector<float> in, out;
+    ResamplerHandle(int inRate, int outRate, int ch) : resampler(inRate, outRate, ch), channels(ch) {}
+};
+
+jfloatArray toFloatArray(JNIEnv* env, const std::vector<float>& v) {
+    jfloatArray out = env->NewFloatArray(static_cast<jsize>(v.size()));
+    if (out != nullptr && !v.empty()) env->SetFloatArrayRegion(out, 0, static_cast<jsize>(v.size()), v.data());
+    return out;
+}
+
 EngineHandle* eng(jlong h) { return reinterpret_cast<EngineHandle*>(h); }
 RenderJob* job(jlong h) { return reinterpret_cast<RenderJob*>(h); }
 
@@ -78,6 +92,49 @@ bool copyFloats(JNIEnv* env, jfloatArray a, std::vector<float>& out) {
 }  // namespace
 
 extern "C" {
+
+JNIEXPORT jlong JNICALL Java_id_voca_engine_NativeEngine_resamplerCreate(JNIEnv*, jclass, jint inRate, jint outRate,
+                                                                        jint channels) {
+    try {
+        if (inRate <= 0 || outRate <= 0 || channels <= 0) return 0;
+        return reinterpret_cast<jlong>(new ResamplerHandle(inRate, outRate, channels));
+    } catch (...) {
+        return 0;
+    }
+}
+
+JNIEXPORT jfloatArray JNICALL Java_id_voca_engine_NativeEngine_resamplerProcess(JNIEnv* env, jclass, jlong h,
+                                                                               jfloatArray input, jint frames) {
+    try {
+        if (h == 0 || input == nullptr || frames < 0) return nullptr;
+        auto* r = reinterpret_cast<ResamplerHandle*>(h);
+        const jlong n = static_cast<jlong>(frames) * r->channels;
+        if (n > env->GetArrayLength(input)) return nullptr;
+        r->in.resize(static_cast<size_t>(n));
+        if (n > 0) env->GetFloatArrayRegion(input, 0, static_cast<jsize>(n), r->in.data());
+        r->out.clear();
+        r->resampler.process(r->in.data(), frames, r->out);
+        return toFloatArray(env, r->out);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+JNIEXPORT jfloatArray JNICALL Java_id_voca_engine_NativeEngine_resamplerFinish(JNIEnv* env, jclass, jlong h) {
+    try {
+        if (h == 0) return nullptr;
+        auto* r = reinterpret_cast<ResamplerHandle*>(h);
+        r->out.clear();
+        r->resampler.finish(r->out);
+        return toFloatArray(env, r->out);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_resamplerDestroy(JNIEnv*, jclass, jlong h) {
+    delete reinterpret_cast<ResamplerHandle*>(h);
+}
 
 
 JNIEXPORT jlong JNICALL Java_id_voca_engine_NativeEngine_create(JNIEnv*, jclass) {

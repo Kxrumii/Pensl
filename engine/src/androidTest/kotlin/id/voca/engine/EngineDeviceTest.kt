@@ -100,6 +100,20 @@ class EngineDeviceTest {
     }
 
     /** Mencatat statistik apa adanya ke logcat (tag EngineDevice) untuk dokumentasi hasil uji. */
+    @Test
+    fun resamplerThroughJniKeepsLengthAndLevel() {
+        val input = FloatArray(44_100 * 2) { 0.5f }
+        var frames = 0
+        var middle = 0f
+        AudioResampler(44_100, 48_000, 2).use { r ->
+            val out = r.process(input, 44_100)
+            if (out.isNotEmpty()) middle = out[out.size / 2]
+            frames = (out.size + r.finish().size) / 2
+        }
+        assertEquals(48_000, frames)
+        assertEquals(0.5f, middle, 1e-3f)
+    }
+
     private fun log(test: String, s: EngineStats) = Log.i(
         "EngineDevice",
         "$test callbacks=${s.callbacks} avgUs=${"%.1f".format(s.avgMicros)} maxUs=${"%.1f".format(s.maxMicros)} " +

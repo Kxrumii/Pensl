@@ -50,6 +50,7 @@ set(ENGINE_CORE_SOURCES
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp
+    dsp/resampler.cpp
 )
 add_library(engine_core STATIC ${ENGINE_CORE_SOURCES})
 # Signalsmith Stretch dan Linear (header-only, MIT); hanya dipakai dsp/stretch_pitch.cpp.
