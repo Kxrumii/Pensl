@@ -10,6 +10,9 @@ import id.voca.audio.core.preset.EffectPresets
 import id.voca.dsp.WavHeader
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.cancellation.CancellationException
 
 data class ProjectItem(
     val id: Long,
@@ -26,6 +29,8 @@ class ProjectRepository(
     private val files: AudioFileManager,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    private val recovery = Mutex()
+
     fun observeAll(): Flow<List<ProjectItem>> = dao.observeAll().map { rows -> rows.map { it.toItem() } }
 
     suspend fun get(id: Long): ProjectItem? = dao.get(id)?.toItem()
@@ -80,13 +85,19 @@ class ProjectRepository(
      * WAV valid minimal [MIN_RECOVERABLE_DURATION_MS] dijadikan project (header diperbaiki dari panjang berkas),
      * yang lebih pendek atau lebih kecil dari satu header dihapus, dan berkas yang bukan WAV PCM 16-bit
      * dibiarkan. Berkas di antrean hapus, sisa pemrosesan v1, dan [inUse] tidak disentuh.
+     *
+     * Hanya satu pemulihan berjalan dalam satu waktu, dan berkas yang gagal dicatat (misalnya penyimpanan
+     * penuh) dilewati untuk dicoba lagi nanti. [inUse] ditanyakan sesudah daftar berkas dibaca, supaya
+     * rekaman yang baru dimulai tidak dianggap berkas terputus.
      */
-    suspend fun recoverOrphans(inUse: Set<String>): OrphanRecoveryResult {
-        val known = dao.assetFileNames().toSet() + dao.pendingDeletes() + inUse
+    suspend fun recoverOrphans(inUse: () -> Set<String>): OrphanRecoveryResult = recovery.withLock {
+        val known = dao.assetFileNames().toSet() + dao.pendingDeletes()
+        val orphans = files.findOrphanRecordingFiles(known)
+        val busy = inUse()
         var recovered = 0
         var deleted = 0
-        for (orphan in files.findOrphanRecordingFiles(known)) {
-            if (isLegacyLeftover(orphan.name)) continue
+        for (orphan in orphans) {
+            if (orphan.name in busy || isLegacyLeftover(orphan.name)) continue
             if (orphan.length() < WavHeader.HEADER_SIZE_BYTES) {
                 if (files.deleteRecordingFileSafely(orphan.name)) deleted++
                 continue
@@ -97,10 +108,16 @@ class ProjectRepository(
                 continue
             }
             val startedAt = orphan.lastModified() - info.durationMs
-            create(AssetOrigin.RECORDING, orphan.name, info.sampleRate, info.channels, info.durationMs, "", startedAt)
-            recovered++
+            try {
+                create(AssetOrigin.RECORDING, orphan.name, info.sampleRate, info.channels, info.durationMs, "", startedAt)
+                recovered++
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Berkas tetap ada, jadi dicoba lagi pada pemulihan berikutnya.
+            }
         }
-        return OrphanRecoveryResult(recovered, deleted)
+        OrphanRecoveryResult(recovered, deleted)
     }
 
     private suspend fun change(id: Long, edit: (EffectProjectEntity) -> EffectProjectEntity) {

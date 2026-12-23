@@ -70,8 +70,9 @@ object VocaMigrations {
     }
 
     /**
-     * v3 ke v4. Id project dan audio sama dengan id rekaman asal. Preset Studio dan pemakaian Noise Reduction
-     * dicatat di project, lalu nama berkas hasil Studio masuk `pending_deletes` (dihapus oleh `LegacyCleanup`).
+     * v3 ke v4. Id project sama dengan id rekaman asal; audio dicatat sekali per nama berkas dengan id rekaman
+     * pertamanya. Rekaman tanpa judul (semua rekaman latihan v1) diberi nama dari project latihan dan nomor
+     * take-nya, karena tabel project dibuang. Preset Studio dan pemakaian Noise Reduction dicatat di project, lalu nama berkas hasil Studio masuk `pending_deletes` (dihapus oleh `LegacyCleanup`).
      * Nama turunan `_studio.wav` ikut didaftarkan untuk hasil yang tertulis tetapi belum sempat dicatat.
      */
     val MIGRATION_3_4: Migration = object : Migration(3, 4) {
@@ -81,7 +82,7 @@ object VocaMigrations {
                     "`origin` TEXT NOT NULL, `fileName` TEXT NOT NULL, `sampleRateHz` INTEGER NOT NULL, " +
                     "`channelCount` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_audio_assets_fileName` ON `audio_assets` (`fileName`)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_audio_assets_fileName` ON `audio_assets` (`fileName`)")
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `effect_projects` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                     "`assetId` INTEGER NOT NULL, `title` TEXT NOT NULL, `presetId` TEXT NOT NULL, " +
@@ -94,17 +95,24 @@ object VocaMigrations {
             db.execSQL(
                 "INSERT INTO `audio_assets` (`id`, `origin`, `fileName`, `sampleRateHz`, `channelCount`, " +
                     "`durationMs`, `createdAt`) SELECT `id`, 'RECORDING', `rawAudioFileName`, `sampleRateHz`, " +
-                    "`channelCount`, `recordedAudioDurationMs`, `startedAt` FROM `recording_sessions`",
+                    "`channelCount`, `recordedAudioDurationMs`, `startedAt` FROM `recording_sessions` " +
+                    "WHERE `id` IN (SELECT MIN(`id`) FROM `recording_sessions` GROUP BY `rawAudioFileName`)",
             )
             val presetCases = StudioPresetId.entries.joinToString(" ") {
                 "WHEN '${it.name}' THEN '${EffectPresets.fromLegacy(it.name)}'"
             }
             db.execSQL(
                 "INSERT INTO `effect_projects` (`id`, `assetId`, `title`, `presetId`, `nrEnabled`, `createdAt`, " +
-                    "`updatedAt`) SELECT `id`, `id`, `title`, " +
-                    "CASE `appliedDspPreset` $presetCases ELSE '${EffectPresets.fromLegacy(null)}' END, " +
-                    "CASE WHEN `appliedDenoiserModelId` IS NULL THEN 0 ELSE 1 END, `startedAt`, `endedAt` " +
-                    "FROM `recording_sessions`",
+                    "`updatedAt`) SELECT r.`id`, " +
+                    "(SELECT MIN(f.`id`) FROM `recording_sessions` f WHERE f.`rawAudioFileName` = r.`rawAudioFileName`), " +
+                    "CASE WHEN TRIM(r.`title`) <> '' THEN r.`title` ELSE COALESCE((" +
+                    "SELECT TRIM(p.`title`) || CASE WHEN r.`takeIndex` IS NULL THEN '' ELSE ' · Take ' || r.`takeIndex` END " +
+                    "FROM `projects` p WHERE p.`id` = COALESCE(r.`projectId`, " +
+                    "(SELECT s.`projectId` FROM `practice_sessions` s WHERE s.`id` = r.`sessionId`)) " +
+                    "AND TRIM(p.`title`) <> ''), '') END, " +
+                    "CASE r.`appliedDspPreset` $presetCases ELSE '${EffectPresets.fromLegacy(null)}' END, " +
+                    "CASE WHEN r.`appliedDenoiserModelId` IS NULL THEN 0 ELSE 1 END, r.`startedAt`, r.`endedAt` " +
+                    "FROM `recording_sessions` r",
             )
             db.execSQL(
                 "INSERT OR IGNORE INTO `pending_deletes` (`fileName`) SELECT `studioAudioFileName` " +

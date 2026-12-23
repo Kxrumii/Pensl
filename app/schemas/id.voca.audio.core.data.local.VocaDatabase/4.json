@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "189faaf5bd1d05a1da5033e8528f3d9f",
+    "identityHash": "0efb9b7597d179a5cfe4cca31982e112",
     "entities": [
       {
         "tableName": "audio_assets",
@@ -60,12 +60,12 @@
         "indices": [
           {
             "name": "index_audio_assets_fileName",
-            "unique": false,
+            "unique": true,
             "columnNames": [
               "fileName"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_audio_assets_fileName` ON `${TABLE_NAME}` (`fileName`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_audio_assets_fileName` ON `${TABLE_NAME}` (`fileName`)"
           }
         ]
       },
@@ -226,7 +226,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '189faaf5bd1d05a1da5033e8528f3d9f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0efb9b7597d179a5cfe4cca31982e112')"
     ]
   }
 }

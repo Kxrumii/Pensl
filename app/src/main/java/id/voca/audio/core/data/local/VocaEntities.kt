@@ -11,7 +11,7 @@ import androidx.room.Relation
  * Satu berkas audio milik aplikasi di `filesDir/recordings`. Bisa dipakai lebih dari satu project (hasil
  * duplikasi); berkasnya baru dihapus saat project terakhir yang memakainya dihapus.
  */
-@Entity(tableName = "audio_assets", indices = [Index(value = ["fileName"])])
+@Entity(tableName = "audio_assets", indices = [Index(value = ["fileName"], unique = true)])
 data class AudioAssetEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,

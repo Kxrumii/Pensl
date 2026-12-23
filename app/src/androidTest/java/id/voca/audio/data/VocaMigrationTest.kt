@@ -1,11 +1,14 @@
 package id.voca.audio.data
 
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import id.voca.audio.core.data.local.VocaDatabase
 import id.voca.audio.core.data.local.VocaMigrations
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -151,12 +154,21 @@ class VocaMigrationTest {
                     "48000, 1, 5000, 'COMPLETED', 1, ${model?.let { "'$it'" } ?: "NULL"}, " +
                     "${preset?.let { "'$it'" } ?: "NULL"}, '', ${id * 100}, ${id * 100 + 50}, NULL, NULL)",
             )
-            recording(1, "Cepat", "rec_1_raw.wav", null, null, null)
-            recording(2, "Studio", "rec_2_raw.wav", "rec_2_studio.wav", "PODCAST_WARM", "GTCRN")
-            recording(3, "Take 1", "rec_3_raw.wav", null, "NONE", null)
+            // v1 menyimpan judul kosong; take latihan dikenali dari project dan nomor take.
+            recording(1, "", "rec_1_raw.wav", null, null, null)
+            recording(2, "Diberi nama", "rec_2_raw.wav", "rec_2_studio.wav", "PODCAST_WARM", "GTCRN_SIMPLE")
+            recording(3, "", "rec_3_raw.wav", null, "NONE", null)
+            execSQL("INSERT INTO practice_sessions (id, projectId, startedAt) VALUES (1, 1, 1)")
+            execSQL("UPDATE recording_sessions SET mode = 'PRACTICE', projectId = 1, sessionId = 1, takeIndex = 2 WHERE id = 3")
+            execSQL(
+                "INSERT INTO timeline_markers (sessionId, timestampMs, durationMs, type, source, label) " +
+                    "VALUES (3, 1000, 0, 'USER_NOTE', 'USER', 'catatan')",
+            )
+            // Dua baris untuk satu berkas (pemulihan v1 yang dijalankan dua kali).
+            recording(4, "", "rec_1_raw.wav", null, null, null)
             execSQL(
                 "INSERT INTO downloaded_models (modelId, fileName, expectedSizeBytes, actualSizeBytes, sha256, status) " +
-                    "VALUES ('GTCRN', 'gtcrn.onnx', 10, 10, 'x', 'READY')",
+                    "VALUES ('GTCRN_SIMPLE', 'gtcrn.onnx', 10, 10, 'x', 'READY')",
             )
             close()
         }
@@ -174,14 +186,14 @@ class VocaMigrationTest {
             rows("SELECT id, origin, fileName, durationMs, createdAt FROM audio_assets ORDER BY id"),
         )
         assertEquals(
-            listOf("1|1|Cepat|asli|0", "2|2|Studio|podcast|1", "3|3|Take 1|asli|0"),
+            listOf("1|1||asli|0", "2|2|Diberi nama|podcast|1", "3|3|Sidang · Take 2|asli|0", "4|1||asli|0"),
             rows("SELECT id, assetId, title, presetId, nrEnabled FROM effect_projects ORDER BY id"),
         )
         assertEquals(
             listOf("rec_1_studio.wav", "rec_2_studio.wav", "rec_3_studio.wav"),
             rows("SELECT fileName FROM pending_deletes ORDER BY fileName"),
         )
-        assertEquals(listOf("GTCRN|READY"), rows("SELECT modelId, status FROM downloaded_models"))
+        assertEquals(listOf("GTCRN_SIMPLE|READY"), rows("SELECT modelId, status FROM downloaded_models"))
         assertEquals(
             emptyList<String>(),
             rows(
@@ -189,6 +201,31 @@ class VocaMigrationTest {
                     "'timeline_markers', 'project_pages', 'page_tools', 'practice_sessions', 'practice_presets')",
             ),
         )
+    }
+
+    @Test
+    fun migrate1To4_oldDatabaseOpensWithRoom() = runBlocking {
+        helper.createDatabase(dbName, 1).apply {
+            insertProject(this, 1, "Pidato", "Halo", 300, "PDF", "ref_a.pdf")
+            execSQL(
+                "INSERT INTO recording_sessions (id, projectId, mode, title, rawAudioFileName, sampleRateHz, " +
+                    "channelCount, recordedAudioDurationMs, analysisStatus, analysisVersion, generalNotes, startedAt, endedAt) " +
+                    "VALUES (10, 1, 'PRACTICE', '', 'voca_a_raw.wav', 48000, 1, 5000, 'COMPLETED', 1, '', 100, 200)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(dbName, 4, true, *VocaMigrations.ALL).close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val room = Room.databaseBuilder(context, VocaDatabase::class.java, dbName)
+            .addMigrations(*VocaMigrations.ALL).build()
+        try {
+            val item = room.libraryDao().observeAll().first().single()
+            assertEquals("Pidato", item.project.title)
+            assertEquals("voca_a_raw.wav", item.asset.fileName)
+        } finally {
+            room.close()
+        }
     }
 
     @Test

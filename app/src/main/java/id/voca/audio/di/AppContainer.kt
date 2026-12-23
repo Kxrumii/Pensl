@@ -1,6 +1,7 @@
 package id.voca.audio.di
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import id.voca.audio.core.audio.AudioExporter
@@ -15,6 +16,7 @@ import id.voca.audio.core.data.local.VocaDatabase
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.settings.AppearanceRepository
 import id.voca.audio.core.settings.NoiseReductionPreferences
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,10 +76,23 @@ class AppContainer(context: Context) {
 
     fun initializeAsync() {
         applicationScope.launch(Dispatchers.IO) {
-            modelManager.syncWithDisk()
+            startupStep("model") { modelManager.syncWithDisk() }
             // Pembersihan dulu, supaya berkas yang harus dihapus tidak dipulihkan sebagai rekaman.
-            LegacyCleanup(database.libraryDao(), audioFileManager, appContext.filesDir).run()
-            projectRepository.recoverOrphans(recordingController.inUseFileNames())
+            startupStep("pembersihan") {
+                LegacyCleanup(database.libraryDao(), audioFileManager, appContext.filesDir).run()
+            }
+            startupStep("pemulihan") { projectRepository.recoverOrphans(recordingController::inUseFileNames) }
+        }
+    }
+
+    /** Kegagalan satu langkah (misalnya penyimpanan penuh) tidak boleh menutup aplikasi atau menahan langkah lain. */
+    private suspend fun startupStep(name: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppContainer", "Langkah awal '$name' gagal", e)
         }
     }
 }

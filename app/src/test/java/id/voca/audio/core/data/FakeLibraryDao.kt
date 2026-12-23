@@ -6,6 +6,7 @@ import id.voca.audio.core.data.local.LibraryDao
 import id.voca.audio.core.data.local.ProjectWithAsset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.yield
 
 /** DAO di memori untuk tes JVM. Fungsi gabungan (`@Transaction`) memakai implementasi asli dari [LibraryDao]. */
 class FakeLibraryDao : LibraryDao {
@@ -14,6 +15,11 @@ class FakeLibraryDao : LibraryDao {
     val pending = linkedSetOf<String>()
     private var nextAsset = 1L
     private var nextProject = 1L
+
+    /** Dipanggil saat daftar berkas audio dibaca, untuk meniru kejadian di tengah pemulihan. */
+    var onListAssets: () -> Unit = {}
+    /** Nama berkas yang gagal dicatat, meniru penyimpanan penuh. */
+    var failingFileName: String? = null
 
     private fun withAsset(p: EffectProjectEntity) = ProjectWithAsset(p, assets.getValue(p.assetId))
 
@@ -28,6 +34,8 @@ class FakeLibraryDao : LibraryDao {
     }
 
     override suspend fun insertAsset(asset: AudioAssetEntity): Long {
+        check(asset.fileName != failingFileName) { "database or disk is full" }
+        check(assets.values.none { it.fileName == asset.fileName }) { "UNIQUE constraint failed: ${asset.fileName}" }
         val id = nextAsset++
         assets[id] = asset.copy(id = id)
         return id
@@ -47,7 +55,12 @@ class FakeLibraryDao : LibraryDao {
         assets.remove(assetId)
     }
 
-    override suspend fun assetFileNames(): List<String> = assets.values.map { it.fileName }
+    override suspend fun assetFileNames(): List<String> {
+        onListAssets()
+        val names = assets.values.map { it.fileName }
+        yield() // Room menjalankan query di thread lain, jadi pemanggil lain bisa menyela di sini.
+        return names
+    }
 
     override suspend fun pendingDeletes(): List<String> = pending.toList()
 

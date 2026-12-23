@@ -6,7 +6,7 @@ import java.io.File
 
 /** Berkas sisa pemrosesan Studio v1 di folder rekaman. Aplikasi sekarang tidak membuat berkas seperti ini. */
 internal fun isLegacyLeftover(fileName: String): Boolean =
-    listOf("_denoised.f32", "_denoised.f32.tmp", "_denoised.wav", "_studio.wav.tmp").any { fileName.endsWith(it) }
+    listOf("_denoised.f32", "_denoised.f32.tmp", "_denoised.wav", "_studio.wav", "_studio.wav.tmp").any { fileName.endsWith(it) }
 
 /**
  * Membereskan berkas yang tidak dipakai lagi: antrean `pending_deletes`, sisa pemrosesan v1, dan lampiran

@@ -3,6 +3,7 @@ package id.voca.audio.core.data
 import id.voca.audio.core.data.local.AssetOrigin
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.dsp.WavCodec
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -88,8 +89,8 @@ class ProjectRepositoryTest {
         recording("terputus_raw.wav")
         val short = recording("pendek_raw.wav", seconds = 0)
 
-        val result = repository.recoverOrphans(inUse = emptySet())
-        val again = repository.recoverOrphans(inUse = emptySet())
+        val result = repository.recoverOrphans { emptySet() }
+        val again = repository.recoverOrphans { emptySet() }
 
         assertEquals(1, result.recoveredCount)
         assertEquals(1, result.deletedCount)
@@ -105,12 +106,49 @@ class ProjectRepositoryTest {
         val busy = recording("sedang_raw.wav")
         dao.pending += studio.name
 
-        val result = repository.recoverOrphans(inUse = setOf(busy.name))
+        val result = repository.recoverOrphans { setOf(busy.name) }
 
         assertEquals(0, result.recoveredCount)
         assertTrue(dao.assets.isEmpty())
         assertTrue(studio.exists())
         assertTrue(cache.exists())
         assertTrue(busy.exists())
+    }
+
+    @Test
+    fun recovery_run_twice_at_once_registers_each_file_once() = runTest {
+        recording("terputus_raw.wav")
+
+        val first = async { repository.recoverOrphans { emptySet() } }
+        val second = async { repository.recoverOrphans { emptySet() } }
+
+        assertEquals(1, first.await().recoveredCount + second.await().recoveredCount)
+        assertEquals(1, dao.assets.size)
+    }
+
+    @Test
+    fun recovery_skips_a_file_it_cannot_record_and_keeps_going() = runTest {
+        val failing = recording("a_raw.wav")
+        recording("b_raw.wav")
+        dao.failingFileName = failing.name
+
+        val result = repository.recoverOrphans { emptySet() }
+
+        assertEquals(1, result.recoveredCount)
+        assertEquals(listOf("b_raw.wav"), dao.assets.values.map { it.fileName })
+        assertTrue(failing.exists())
+    }
+
+    @Test
+    fun recovery_asks_for_files_in_use_after_listing_them() = runTest {
+        val started = File(files.recordingsDir, "baru_raw.wav")
+
+        // Perekaman dimulai tepat sesudah daftar berkas terpakai diminta: berkasnya baru berisi sebagian header.
+        repository.recoverOrphans {
+            started.writeBytes(ByteArray(10))
+            emptySet()
+        }
+
+        assertTrue(started.exists())
     }
 }

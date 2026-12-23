@@ -113,7 +113,7 @@ fun StorageSettingsScreen(
                 onClick = {
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
-                            projectRepository.recoverOrphans(recordingController.inUseFileNames())
+                            projectRepository.recoverOrphans(recordingController::inUseFileNames)
                         }
                         refresh++
                         message = buildList {

@@ -71,7 +71,7 @@ class LegacyCleanupTest {
 
     @Test
     fun cleanup_removes_v1_processing_leftovers_but_keeps_referenced_audio() = runTest {
-        val leftovers = listOf("a_denoised.f32", "a_denoised.f32.tmp", "a_denoised.wav", "a_studio.wav.tmp")
+        val leftovers = listOf("a_denoised.f32", "a_denoised.f32.tmp", "a_denoised.wav", "a_studio.wav", "a_studio.wav.tmp")
             .map(::recording)
         // Berkas sisa yang di v1 pernah dipulihkan jadi rekaman tidak boleh hilang.
         val revived = recording("b_denoised.wav")
@@ -93,5 +93,19 @@ class LegacyCleanupTest {
 
         assertTrue(raw.exists())
         assertEquals(emptySet<String>(), dao.pending)
+    }
+
+    @Test
+    fun cleanup_keeps_the_queue_row_when_a_file_cannot_be_deleted() = runTest {
+        // Folder berisi tidak bisa dihapus dengan File.delete().
+        File(files.recordingsDir, "macet_studio.wav/isi").apply {
+            parentFile!!.mkdirs()
+            writeBytes(byteArrayOf(1))
+        }
+        dao.pending += "macet_studio.wav"
+
+        cleanup().run()
+
+        assertEquals(setOf("macet_studio.wav"), dao.pending)
     }
 }
