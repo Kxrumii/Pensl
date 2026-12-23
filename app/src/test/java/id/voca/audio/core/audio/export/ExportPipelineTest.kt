@@ -33,6 +33,8 @@ class ExportPipelineTest {
     private val encoded = mutableListOf<Encoded>()
     private val mastered = mutableListOf<Mastered>()
     private val resampled = mutableListOf<Pair<Int, Int>>()
+    private var resamplersClosed = 0
+    private var streamsClosed = 0
     private val dir by lazy { tmp.newFolder("job") }
 
     private var sourceRate = 48_000
@@ -89,13 +91,17 @@ class ExportPipelineTest {
 
         override fun read(): FloatArray? = if (left-- > 0) FloatArray(200) { 0.5f } else null
 
-        override fun close() = Unit
+        override fun close() {
+            streamsClosed++
+        }
     }
 
-    private class PassThrough(private val channels: Int) : RateConverter {
+    private inner class PassThrough(private val channels: Int) : RateConverter {
         override fun process(interleaved: FloatArray, frames: Int) = interleaved.copyOf(frames * channels)
         override fun finish() = FloatArray(0)
-        override fun close() = Unit
+        override fun close() {
+            resamplersClosed++
+        }
     }
 
     private fun external(settings: ExportSettings) = ExportJob(
@@ -136,6 +142,19 @@ class ExportPipelineTest {
         assertEquals(listOf(44_100 to 48_000), resampled)
         assertEquals(true, encoded.single().dither)
         assertEquals(listOf("hasil"), dir.listFiles()!!.map { it.readText() })
+    }
+
+    @Test
+    fun every_resampler_is_closed_and_the_stream_only_once() = runTest {
+        sourceRate = 44_100
+
+        pipeline().run(external(ExportSettings(ExportCodec.WAV)))
+        pipeline().run(external(ExportSettings(ExportCodec.WAV, sampleRateHz = 0, loudness = LoudnessTarget.PODCAST)))
+
+        // Satu untuk konversi langsung; dua untuk jalur master (ke 48 kHz lalu kembali ke 44,1 kHz).
+        assertEquals(3, resampled.size)
+        assertEquals(3, resamplersClosed)
+        assertEquals(2, streamsClosed)
     }
 
     @Test

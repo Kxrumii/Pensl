@@ -185,6 +185,23 @@ TEST(peak_and_noise_floor_match_kotlin) {
     }
 }
 
+TEST(true_peak_only_when_asked) {
+    // Sinus fs/4 digeser 45 derajat: sampelnya hanya +-0,707 padahal puncak gelombangnya 1,0.
+    std::vector<float> x(48000);
+    for (size_t i = 0; i < x.size(); ++i)
+        x[i] = static_cast<float>(std::sin(1.57079632679489662 * static_cast<double>(i % 4) + 0.785398163397448310));
+    const std::string path = tmpPath("true_peak", ".pcm");
+    CHECK(writeMonoCache(path, x));
+    AnalysisResult plain{}, measured{};
+    std::string err;
+    CHECK(analyzeFile(path.c_str(), 0, -1, true, &plain, &err));
+    CHECK(analyzeFile(path.c_str(), 0, -1, true, &measured, &err, true));
+    CHECK_NEAR(plain.peakDb, -3.01, 0.05);
+    CHECK(plain.truePeakDb == plain.peakDb);
+    CHECK_NEAR(measured.truePeakDb, 0.0, 0.2);
+    std::remove(path.c_str());
+}
+
 TEST(analyze_file_formats) {
     // FXPC mono, FXPC stereo (L = R), dan WAV float stereo berisi sinyal yang sama menghasilkan hasil yang sama.
     const std::vector<float> x = caseSignal("speech_x8");

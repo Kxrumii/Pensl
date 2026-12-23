@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -249,24 +250,23 @@ class ExportService : Service() {
          */
         fun start(context: Context, readUris: List<String>, writeUris: List<String>): Result<Unit> {
             val started = runCatching {
-                ContextCompat.startForegroundService(context, intent(context, readUris, Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                ContextCompat.startForegroundService(context, intent(context, readUris.map(Uri::parse), grantFlags(write = false, folder = false)))
             }.recoverCatching {
                 ContextCompat.startForegroundService(context, Intent(context, ExportService::class.java))
             }.map { }
             // Izin tulis dikirim terpisah: flag berlaku untuk seluruh ClipData, sedangkan sumber hanya boleh dibaca.
-            if (writeUris.isNotEmpty()) {
-                runCatching {
-                    context.startService(
-                        intent(context, writeUris, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                    )
-                }
+            // Folder butuh izin awalan supaya berkas di dalamnya ikut terbuka; dokumen tunggal tidak bisa memberikannya.
+            val (folders, documents) = writeUris.map(Uri::parse).partition { DocumentsContract.isTreeUri(it) }
+            for ((uris, folder) in listOf(folders to true, documents to false)) {
+                if (uris.isEmpty()) continue
+                runCatching { context.startService(intent(context, uris, grantFlags(write = true, folder = folder))) }
             }
             return started
         }
 
-        private fun intent(context: Context, uris: List<String>, flags: Int): Intent {
+        private fun intent(context: Context, uris: List<Uri>, flags: Int): Intent {
             val intent = Intent(context, ExportService::class.java)
-            val content = uris.map(Uri::parse).filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+            val content = uris.filter { it.scheme == ContentResolver.SCHEME_CONTENT }
             if (content.isNotEmpty()) {
                 val clip = ClipData.newRawUri("", content.first())
                 content.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
@@ -276,6 +276,14 @@ class ExportService : Service() {
             return intent
         }
     }
+}
+
+/** Flag izin URI yang diteruskan ke service. */
+internal fun grantFlags(write: Boolean, folder: Boolean): Int {
+    var flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+    if (write) flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    if (folder) flags = flags or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+    return flags
 }
 
 /**

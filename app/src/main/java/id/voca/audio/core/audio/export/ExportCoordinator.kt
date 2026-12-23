@@ -163,7 +163,7 @@ class ExportCoordinator(
             // Berkas di folder baru dibuat sesudah hasilnya jadi, supaya kegagalan tidak meninggalkan berkas kosong.
             val destination = when (val to = job.target) {
                 is JobTarget.Document -> to.uri
-                is JobTarget.Folder -> target.create(to.treeUri, to.fileName, job.settings.codec.mimeType).also {
+                is JobTarget.Folder -> createIn(to, job.settings.codec.mimeType).also {
                     uri = it
                     created = true
                 }
@@ -184,6 +184,12 @@ class ExportCoordinator(
             dir.deleteRecursively()
             if (!done && (created || writing)) uri?.let(target::delete)
         }
+    }
+
+    private fun createIn(to: JobTarget.Folder, mimeType: String): String = try {
+        target.create(to.treeUri, to.fileName, mimeType)
+    } catch (e: Exception) {
+        throw ExportException(UiText.of(R.string.export_folder_gone))
     }
 
     private fun report(progress: Float) {

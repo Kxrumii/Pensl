@@ -131,7 +131,8 @@ private val MediaCodecPath = EncodePath { source, out, settings, metadata, dithe
         frames = pump(codec, sink, source, dither, onProgress, checkCancelled)
         sink.finish()
     } finally {
-        sink?.close()
+        // Disk penuh bisa membuat close melempar; codec tetap harus dilepas.
+        runCatching { sink?.close() }
         runCatching { codec.stop() }
         codec.release()
     }

@@ -50,7 +50,13 @@ internal object NativeEngine {
      * `-Infinity` dipertahankan; `null` bila gagal (pesan di [analyzeError] pada thread yang sama). Memakai file I/O,
      * jadi jangan dipanggil dari thread utama.
      */
-    @JvmStatic external fun analyze(path: String, startFrame: Long, endFrame: Long, monoMode: Boolean): DoubleArray?
+    @JvmStatic external fun analyze(
+        path: String,
+        startFrame: Long,
+        endFrame: Long,
+        monoMode: Boolean,
+        truePeak: Boolean,
+    ): DoubleArray?
 
     /** Pesan galat panggilan [analyze] terakhir di thread ini; kosong bila panggilan terakhir berhasil. */
     @JvmStatic external fun analyzeError(): String

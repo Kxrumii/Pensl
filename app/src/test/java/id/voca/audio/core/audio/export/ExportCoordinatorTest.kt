@@ -231,7 +231,7 @@ class ExportCoordinatorTest {
 
         val results = (coordinator.state.value as ExportState.Done).results
         assertEquals(listOf("satu.wav", "dua.wav", "tiga.wav"), results.map { it.name })
-        assertEquals(listOf(null, UiText.of(R.string.export_failed), null), results.map { it.failure })
+        assertEquals(listOf(null, UiText.of(R.string.export_folder_gone), null), results.map { it.failure })
         assertEquals(setOf("tree://x/satu.wav", "tree://x/tiga.wav"), target.written.keys)
         assertTrue(target.deleted.isEmpty())
         assertEquals(listOf("tree://x"), started.single().second)

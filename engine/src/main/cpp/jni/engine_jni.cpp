@@ -415,7 +415,7 @@ thread_local std::string g_analyzeError;
 
 // [lufs, peakDb, noiseFloorDb, roomToneDb, frames] atau null bila gagal (pesan lewat analyzeError). -inf dipertahankan.
 JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_analyze(JNIEnv* env, jclass, jstring path, jlong start,
-                                                                       jlong end, jboolean monoMode) {
+                                                                       jlong end, jboolean monoMode, jboolean truePeak) {
     try {
         g_analyzeError.clear();
         if (path == nullptr) {
@@ -426,7 +426,7 @@ JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_analyze(JNIEnv* 
         AnalysisResult r{};
         std::string err;
         if (!analyzeFile(p.c_str(), static_cast<int64_t>(start), static_cast<int64_t>(end), monoMode == JNI_TRUE, &r,
-                         &err)) {
+                         &err, truePeak == JNI_TRUE)) {
             g_analyzeError = err.empty() ? "analisis gagal" : err;
             return nullptr;
         }

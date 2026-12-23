@@ -67,7 +67,7 @@ bool runMaster(const std::string& in, const std::string& out, const MasterOption
 double truePeakOf(const std::string& path) {
     AnalysisResult r{};
     std::string error;
-    return analyzeFile(path.c_str(), 0, -1, true, &r, &error) ? r.truePeakDb : 999.0;
+    return analyzeFile(path.c_str(), 0, -1, true, &r, &error, true) ? r.truePeakDb : 999.0;
 }
 
 std::vector<float> noise(size_t n, float amplitude, uint32_t seed) {
@@ -90,7 +90,7 @@ TEST(true_peak_reads_intersample_peak) {
     CHECK(writeStereo(path, x, x));
     AnalysisResult r{};
     std::string error;
-    CHECK(analyzeFile(path.c_str(), 0, -1, true, &r, &error));
+    CHECK(analyzeFile(path.c_str(), 0, -1, true, &r, &error, true));
     CHECK_NEAR(r.peakDb, -3.01, 0.05);
     CHECK_NEAR(r.truePeakDb, 0.0, 0.2);
     std::remove(path.c_str());

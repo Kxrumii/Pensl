@@ -46,7 +46,9 @@ class AudioMasterTest {
 
     private class Loudness(vararg values: Double) : AnalysisBackend {
         private val queue = ArrayDeque(values.toList())
-        override fun analyze(file: File, monoMode: Boolean, startFrame: Long, endFrame: Long): AnalysisResult {
+        val truePeakAsked = mutableListOf<Boolean>()
+        override fun analyze(file: File, monoMode: Boolean, startFrame: Long, endFrame: Long, truePeak: Boolean): AnalysisResult {
+            truePeakAsked += truePeak
             val lufs = queue.removeFirst()
             return AnalysisResult(lufs, -6.0, -90.0, -80.0, 48_000, -5.5)
         }
@@ -65,7 +67,9 @@ class AudioMasterTest {
     @Test
     fun gain_reaches_target() {
         val master = FakeMaster()
-        val result = process(master, Loudness(-26.0, -16.1), target = -16.0)
+        val analysis = Loudness(-26.0, -16.1)
+        val result = process(master, analysis, target = -16.0)
+        assertEquals(listOf(true, true), analysis.truePeakAsked)
         assertEquals(listOf(Call(false, 10.0, -1.0)), master.calls)
         assertEquals(-16.1, result.lufs, 1e-9)
         assertEquals(-5.5, result.truePeakDb, 1e-9)

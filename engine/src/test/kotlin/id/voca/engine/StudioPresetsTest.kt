@@ -141,7 +141,8 @@ class StudioPresetsTest {
         val asked = mutableListOf<File>()
         var error = "pesan galat palsu"
 
-        override fun analyze(file: File, monoMode: Boolean, startFrame: Long, endFrame: Long): AnalysisResult? {
+        override fun analyze(file: File, monoMode: Boolean, startFrame: Long, endFrame: Long, truePeak: Boolean): AnalysisResult? {
+            check(!truePeak) { "auto-level tidak butuh true peak" }
             asked += file
             return results.getOrNull(asked.size - 1)
         }

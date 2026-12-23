@@ -49,7 +49,7 @@ class ExportPipeline(
         onProgress: (Float) -> Unit,
     ) {
         val planned = plan(projectId) { onProgress(it * PLAN_END) }
-        requireSpace(planned.durationMs, settings, temporaries = if (settings.needsMaster) 2 else 1)
+        requireSpace(planned.durationMs, settings, temporaries = if (settings.needsMaster) MASTER_COPIES else 1)
 
         val rendered = File(workDir, "render.wav")
         val renderEnd = if (settings.needsMaster) MASTERED_RENDER_END else RENDER_END
@@ -87,13 +87,15 @@ class ExportPipeline(
         try {
             val stream = open(uri)
             val decoded = DecoderPcmSource(stream)
-            decoded.use {
-                requireSpace(stream.durationMs, settings, temporaries = if (settings.needsMaster) 2 else 0)
+            // Menutup ujung rantai ikut menutup sumber di dalamnya, termasuk resampler native.
+            var audio: PcmSource = decoded
+            try {
+                requireSpace(stream.durationMs, settings, temporaries = if (settings.needsMaster) MASTER_COPIES else 0)
                 if (!settings.needsMaster) {
                     val rate = outputRate(settings, decoded.sampleRate)
                     val untouched = stream.exact16 && rate == decoded.sampleRate && stream.channels <= 2 &&
                         !(settings.mono && decoded.channels > 1)
-                    val audio = decoded.prepared(settings.copy(sampleRateHz = rate))
+                    audio = decoded.prepared(settings.copy(sampleRateHz = rate))
                     encoder.encode(audio, out, settings, job.metadata, dither = !untouched, onProgress = onProgress)
                     return
                 }
@@ -101,25 +103,28 @@ class ExportPipeline(
                 if (stream.durationMs > MAX_MASTER_MS) throw tooLongForLoudness()
                 val context = currentCoroutineContext()
                 val copy = File(workDir, "sumber.wav")
+                audio = decoded.resampled(ENGINE_RATE, resampler)
                 WavWriter.write(
-                    decoded.resampled(ENGINE_RATE, resampler), copy, BitDepth.FLOAT32,
+                    audio, copy, BitDepth.FLOAT32,
                     dither = false,
                     metadata = null,
                     onProgress = { onProgress(it * DECODE_END) },
                     checkCancelled = { context.ensureActive() },
                 )
-                val audio = mastered(copy, settings, workDir, stream.durationMs) {
+                val mastered = mastered(copy, settings, workDir, stream.durationMs) {
                     onProgress(DECODE_END + it * (MASTER_FILE_END - DECODE_END))
                 }
                 copy.delete()
                 // Tanpa permintaan rate, hasilnya kembali ke rate berkas asalnya.
                 val rate = outputRate(settings, decoded.sampleRate)
-                WavPcmSource(audio).prepared(settings.copy(sampleRateHz = rate)).use { source ->
+                WavPcmSource(mastered).prepared(settings.copy(sampleRateHz = rate)).use { source ->
                     encoder.encode(source, out, settings, job.metadata, dither = true) {
                         onProgress(MASTER_FILE_END + it * (1f - MASTER_FILE_END))
                     }
                 }
-                audio.delete()
+                mastered.delete()
+            } finally {
+                audio.close()
             }
         } catch (e: DecodeException) {
             val message = if (e.reason == DecodeException.Reason.NO_AUDIO) R.string.import_no_audio else R.string.import_unreadable
@@ -181,6 +186,9 @@ class ExportPipeline(
         const val ENGINE_RATE = 48_000
         const val FLOAT_BYTES_PER_SECOND = 48_000L * 8
         const val SPARE_BYTES = 50L shl 20
+
+        /** Masukan master, hasil putaran pertama, dan hasil putaran koreksi ada bersamaan. */
+        const val MASTER_COPIES = 3
 
         /** Batas analisis loudness di mesin. */
         const val MAX_MASTER_MS = 3L * 3_600_000L

@@ -231,7 +231,8 @@ bool parseHeader(std::FILE* f, int64_t fileSize, FileFormat* fmt, std::string* e
 }  // namespace
 
 bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool monoMode, AnalysisResult* out,
-                 std::string* error) {
+                 std::string* error,
+                 bool measureTruePeak) {
     if (path == nullptr || out == nullptr) return fail(error, "argumen kosong");
     std::FILE* f = std::fopen(path, "rb");
     if (!f) return fail(error, std::string("berkas tidak bisa dibuka: ") + path);
@@ -285,8 +286,9 @@ bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool mo
             const double b = std::fabs(static_cast<double>(r[static_cast<size_t>(i)]));
             if (a > peak) peak = a;
             if (b > peak) peak = b;
-            truePeak = std::fmax(truePeak, std::fmax(truePeakL.push(l[static_cast<size_t>(i)]),
-                                                     truePeakR.push(r[static_cast<size_t>(i)])));
+            if (measureTruePeak)
+                truePeak = std::fmax(truePeak, std::fmax(truePeakL.push(l[static_cast<size_t>(i)]),
+                                                         truePeakR.push(r[static_cast<size_t>(i)])));
             mid[static_cast<size_t>(i)] = static_cast<float>((static_cast<double>(l[static_cast<size_t>(i)]) +
                                                               static_cast<double>(r[static_cast<size_t>(i)])) * 0.5);
         }
@@ -305,9 +307,13 @@ bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool mo
     out->roomToneDb = floor.roomToneDb();
     out->frames = total;
     // Ekor filter: sampel terakhir baru terbaca setelah beberapa sampel senyap.
-    for (int i = 0; i < TruePeakDetector::kDelay; ++i)
-        truePeak = std::fmax(truePeak, std::fmax(truePeakL.push(0.0f), truePeakR.push(0.0f)));
-    out->truePeakDb = truePeak > 1e-12f ? 20.0 * std::log10(static_cast<double>(truePeak)) : -kInf;
+    if (measureTruePeak) {
+        for (int i = 0; i < TruePeakDetector::kDelay; ++i)
+            truePeak = std::fmax(truePeak, std::fmax(truePeakL.push(0.0f), truePeakR.push(0.0f)));
+        out->truePeakDb = truePeak > 1e-12f ? 20.0 * std::log10(static_cast<double>(truePeak)) : -kInf;
+    } else {
+        out->truePeakDb = out->peakDb;
+    }
     return true;
 }
 

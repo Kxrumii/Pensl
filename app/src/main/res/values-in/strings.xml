@@ -183,6 +183,7 @@
     <string name="export_loudness_too_long">Loudness dan batas puncak hanya bisa untuk audio sampai 3 jam. Matikan keduanya untuk mengubah berkas ini.</string>
     <string name="export_notif_batch_fmt">Berkas %1$d dari %2$d · %3$d%%</string>
     <string name="export_notif_batch_done_fmt">%1$d dari %2$d berkas tersimpan. Buka aplikasi untuk rinciannya.</string>
+    <string name="export_folder_gone">Berkas tidak bisa dibuat di folder tujuan. Mungkin foldernya dipindah atau dihapus.</string>
     <string name="export_busy">Ekspor lain masih berjalan.</string>
     <string name="export_channel_name">Ekspor audio</string>
     <string name="export_channel_desc">Progres selama audio diekspor</string>

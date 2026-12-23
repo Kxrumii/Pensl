@@ -183,6 +183,7 @@
     <string name="export_loudness_too_long">Loudness and peak limiting only work for audio up to 3 hours. Turn them off to convert this file.</string>
     <string name="export_notif_batch_fmt">File %1$d of %2$d · %3$d%%</string>
     <string name="export_notif_batch_done_fmt">%1$d of %2$d files saved. Open the app for details.</string>
+    <string name="export_folder_gone">Couldn\'t create the file in the destination folder. It may have been moved or removed.</string>
     <string name="export_busy">Another export is still running.</string>
     <string name="export_channel_name">Audio export</string>
     <string name="export_channel_desc">Progress while audio is being exported</string>

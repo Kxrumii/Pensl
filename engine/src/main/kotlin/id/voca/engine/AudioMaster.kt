@@ -119,6 +119,6 @@ object AudioMaster {
     }
 
     private fun measure(analysis: AnalysisBackend, file: File, mono: Boolean): AnalysisResult =
-        analysis.analyze(file, mono, 0, -1)
+        analysis.analyze(file, mono, 0, -1, truePeak = true)
             ?: throw IllegalStateException("Analisis gagal untuk ${file.name}: ${analysis.lastError()}")
 }

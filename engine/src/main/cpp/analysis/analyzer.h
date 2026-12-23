@@ -18,7 +18,7 @@ struct AnalysisResult {
     double noiseFloorDb;  // persentil 10 RMS jendela 200 ms setelah HPF 85 Hz; -120 bila kosong
     double roomToneDb;    // persentil 50 dari jendela yang sama
     int64_t frames;       // jumlah frame yang dianalisis
-    double truePeakDb;    // puncak 4x oversampling kedua kanal; -inf bila senyap
+    double truePeakDb;    // puncak 4x oversampling kedua kanal bila diminta, selain itu sama dengan peakDb
 };
 
 // Pengukur loudness streaming (K-weighting BS.1770-4 @ 48 kHz, blok 400 ms hop 100 ms, gerbang -70 LUFS dan -10 LU).
@@ -69,8 +69,9 @@ double measureIntegratedLufs(const float* l, const float* r, size_t n, bool mono
 // atau mono 48 kHz berheader 44 byte (hasil WavFloatSink atau MasterJob). Berkas mono selalu diukur sebagai mono. endFrame < 0 = sampai akhir. monoMode = true: LUFS dihitung pada
 // mid = (L + R) / 2 (identik dengan v1 untuk sumber dual-mono); false: jumlah daya per kanal. Noise floor dan room
 // tone selalu pada mid. Mengembalikan false dan mengisi *error (bila tidak null) untuk berkas hilang, format salah,
-// berkas terpotong, atau rentang tidak valid.
+// berkas terpotong, atau rentang tidak valid. measureTruePeak membuat analisis beberapa kali lebih lama, jadi
+// hanya diminta oleh yang membutuhkannya.
 bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool monoMode, AnalysisResult* out,
-                 std::string* error);
+                 std::string* error, bool measureTruePeak = false);
 
 }  // namespace engine

@@ -135,7 +135,7 @@ object AutoLevel {
     }
 
     private suspend fun measure(analysis: AnalysisBackend, file: File): AnalysisResult = withContext(Dispatchers.IO) {
-        analysis.analyze(file, true, 0, -1)
+        analysis.analyze(file, true, 0, -1, truePeak = false)
             ?: throw IllegalStateException("Analisis AutoLevel gagal untuk ${file.name}: ${analysis.lastError()}")
     }
 }
