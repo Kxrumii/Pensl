@@ -261,4 +261,8 @@
     <string name="library_saving_original">Saving a copy…</string>
     <string name="library_original_saved">Original copy saved.</string>
     <string name="library_original_failed">The copy could not be saved.</string>
+    <string name="settings_lame_license">MP3 encoder license</string>
+    <string name="settings_lame_license_desc">LAME, LGPL</string>
+    <string name="settings_lame_notice_fmt">MP3 files are written with LAME %1$s (libmp3lame), used under the GNU Library General Public License, version 2 or later; the full text is below. LAME is built without changes as a separate library, libmp3lame.so, so it can be replaced.\n\nSource code, configuration, and build rules: %2$s\n\nTo use a modified LAME, edit it there and build the app again with ./gradlew :app:assembleRelease. Original project: https://lame.sourceforge.io</string>
+    <string name="settings_lame_source">Open the source code</string>
 </resources>

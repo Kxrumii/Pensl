@@ -261,4 +261,8 @@
     <string name="library_saving_original">Menyimpan salinan…</string>
     <string name="library_original_saved">Salinan asli tersimpan.</string>
     <string name="library_original_failed">Salinan gagal disimpan.</string>
+    <string name="settings_lame_license">Lisensi encoder MP3</string>
+    <string name="settings_lame_license_desc">LAME, LGPL</string>
+    <string name="settings_lame_notice_fmt">Berkas MP3 ditulis dengan LAME %1$s (libmp3lame), dipakai di bawah GNU Library General Public License versi 2 atau lebih baru; teks lengkapnya ada di bawah. LAME dibangun tanpa perubahan sebagai pustaka terpisah, libmp3lame.so, jadi bisa diganti.\n\nKode sumber, konfigurasi, dan aturan build: %2$s\n\nUntuk memakai LAME yang diubah, ubah di sana lalu bangun ulang aplikasi dengan ./gradlew :app:assembleRelease. Proyek asli: https://lame.sourceforge.io</string>
+    <string name="settings_lame_source">Buka kode sumber</string>
 </resources>

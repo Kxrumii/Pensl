@@ -28,7 +28,7 @@ import id.voca.audio.ui.models.ModelLicensesDialog
 
 private const val PRIVACY_POLICY_URL = "https://kxrumii.github.io/VOCA/PRIVACY_POLICY"
 
-/** Tentang: versi, kebijakan privasi, lisensi font, dan lisensi model Noise Reduction. */
+/** Tentang: versi, kebijakan privasi, serta lisensi font, model Noise Reduction, dan encoder MP3. */
 @Composable
 fun AboutSettingsScreen(
     onBack: () -> Unit,
@@ -36,6 +36,7 @@ fun AboutSettingsScreen(
 ) {
     var showFontLicenses by remember { mutableStateOf(false) }
     var showModelLicenses by remember { mutableStateOf(false) }
+    var showLameLicense by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -71,9 +72,18 @@ fun AboutSettingsScreen(
                 summary = stringResource(R.string.settings_font_licenses_desc),
                 onClick = { showFontLicenses = true },
             )
+            SettingsDivider()
+            NavRow(
+                title = stringResource(R.string.settings_lame_license),
+                summary = stringResource(R.string.settings_lame_license_desc),
+                onClick = { showLameLicense = true },
+            )
         }
     }
 
+    if (showLameLicense) {
+        LameLicenseDialog(onDismiss = { showLameLicense = false })
+    }
     if (showModelLicenses) {
         ModelLicensesDialog(onDismiss = { showModelLicenses = false })
     }
