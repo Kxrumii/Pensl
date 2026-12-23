@@ -28,7 +28,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 | 1 | Mesin audio inti `:engine` (executor graf, Oboe, render offline, JNI) | Pratinjau dan ekspor identik, tanpa klik saat graf berubah | Lolos teknis dengan batas (satu perangkat, belum didengar, uji cabut headphone manual belum) |
 | 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Lolos teknis dengan batas (satu perangkat arm64, Noise Reduction belum diuji dengan model nyata) |
 | 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Lolos dengan catatan (dengar baru lewat speaker, shimmer Signalsmith di atas batas CPU) |
-| 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, alur utama sudah diuji di HP; sisa uji dengar, cabut headphone, dan Noise Reduction |
+| 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, alur utama sudah diuji di HP; uji manual (dengar dan cabut headphone) dijadwalkan sesudah v2.0.0 beres |
 | 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Belum |
 | 5 | Canvas node editor | Bisa dipakai satu tangan dan dengan TalkBack | Belum |
 | 6 | Brand, identitas visual, dan teks | Brand dipilih user, lolos kontras dan performa | Belum |
@@ -324,12 +324,15 @@ Rencana: [[03-Execution/12-Rencana-Implementasi-Tahap-4-Library-dan-Data]]. Ekse
 - Ekspor: WAV 16-bit stereo 48 kHz (-14,2 LUFS, sample peak -1,0 dBFS, true peak +0,1 dBTP) dan M4A AAC (-14,3 LUFS, true peak -0,3 dBTP). Service ekspor bertipe `mediaProcessing` dan `dataSync` (`0x2001`).
 - Batal ekspor di tengah proses: dokumen baru yang masih kosong terhapus, berkas lama di folder yang sama tidak berubah.
 - Tes instrumentasi: aplikasi 10/10 (termasuk migrasi Room, dekoder `MediaCodec`, ekspor M4A) dan mesin audio 22/22 (termasuk resampler dan `suspendOutput`).
+- Noise Reduction dengan GTCRN: diunduh dari Release `models-v1` lewat aplikasi, rekaman 10 menit selesai sekitar 52 detik, batal di tengah jalan mematikan saklar tanpa sisa berkas, dan ekspor memprosesnya sendiri saat cache belum ada (WAV stereo 48 kHz).
 
 **Belum terverifikasi:**
 
+Uji manual berikut dijalankan pemilik proyek sesudah v2.0.0 beres.
+
 - Cabut headphone saat pemutaran.
 - Mendengarkan hasil ekspor di pemutar lain.
-- Noise Reduction dengan model asli (belum ada model yang diunduh di HP).
+- Kualitas hasil Noise Reduction di telinga, dan empat model selain GTCRN.
 - Pembersihan data v1 yang terputus di tengah jalan: di HP pembersihan selesai sebelum aplikasi sempat dihentikan paksa.
 - Batal ekspor saat menimpa berkas lama: pemilih berkas di HP ini tidak mengizinkan memilih berkas yang sudah ada.
 - Pesan galat saat mikrofon sedang dipakai aplikasi lain.
@@ -339,6 +342,8 @@ Rencana: [[03-Execution/12-Rencana-Implementasi-Tahap-4-Library-dan-Data]]. Ekse
 
 - Sesudah audio habis, ikon masih "jeda" selama ekor efek berbunyi, padahal posisi sudah di ujung.
 - Di layar rekam, tombol "Berhenti dan simpan" lebih tinggi daripada tombol "Jeda".
+- Di dialog ekspor, dua pilihan formatnya tidak rata (WAV rata kiri dan terlipat, M4A di tengah).
+- Teks model bawaan di pengaturan Noise Reduction masih menyebut fitur v1. Sudah diperbaiki, belum dilihat di HP.
 
 **Masih terbuka:**
 
