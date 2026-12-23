@@ -228,6 +228,7 @@ class ExportService : Service() {
  * Tipe foreground service menurut versi Android: `mediaProcessing or dataSync` di API 35+, `dataSync` di API 29
  * sampai 34, dan tanpa tipe di bawahnya (tipe belum dikenal sebelum API 29).
  */
+@SuppressLint("InlinedApi") // tiap konstanta hanya dipakai di versi yang mengenalnya
 internal fun foregroundTypeFor(sdkInt: Int): Int = when {
     sdkInt >= Build.VERSION_CODES.VANILLA_ICE_CREAM ->
         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC

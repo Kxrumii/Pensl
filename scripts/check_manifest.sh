@@ -29,8 +29,8 @@ ALLOWED_PERMISSIONS=(
     android.permission.FOREGROUND_SERVICE_DATA_SYNC         # ekspor, Android 14 ke bawah
     android.permission.POST_NOTIFICATIONS
     android.permission.INTERNET
-    android.permission.ACCESS_NETWORK_STATE   # media3; juga dipakai peringatan jaringan berbayar (#10)
-    android.permission.WAKE_LOCK              # ekspor dan media3 ExoPlayer
+    android.permission.ACCESS_NETWORK_STATE   # peringatan jaringan berbayar saat mengunduh model (#10)
+    android.permission.WAKE_LOCK              # ekspor
     "$APP_ID.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"  # androidx.core
 )
 # Komponen yang boleh diekspor (exported=true).
