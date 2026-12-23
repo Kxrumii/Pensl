@@ -174,6 +174,9 @@ class NodeTypeTest {
             NodeType.BITCRUSHER to (34 to listOf(
                 p("bits", 8f, 2f, 16f), p("rateHz", 12000f, 500f, 48000f), p("mix", 1f, 0f, 1f),
             )),
+            NodeType.EQ5 to (32 to listOf(
+                p("lowFreq", 100f, 20f, 20000f), p("lowGainDb", 0f, -18f, 18f), p("peak1Freq", 300f, 20f, 20000f), p("peak1GainDb", 0f, -18f, 18f), p("peak1Q", 1f, 0.2f, 8f), p("peak2Freq", 1000f, 20f, 20000f), p("peak2GainDb", 0f, -18f, 18f), p("peak2Q", 1f, 0.2f, 8f), p("peak3Freq", 3500f, 20f, 20000f), p("peak3GainDb", 0f, -18f, 18f), p("peak3Q", 1f, 0.2f, 8f), p("highFreq", 8000f, 20f, 20000f), p("highGainDb", 0f, -18f, 18f),
+            )),
         )
         for ((type, spec) in expected) {
             val (id, params) = spec

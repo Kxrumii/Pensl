@@ -45,6 +45,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/vibrato.cpp
     graph/nodes/width.cpp
     graph/nodes/bitcrusher.cpp
+    graph/nodes/eq5.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

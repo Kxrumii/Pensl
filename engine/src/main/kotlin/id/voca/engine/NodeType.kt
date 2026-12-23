@@ -259,6 +259,26 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
         1,
     ),
 
+    EQ5(
+        32,
+        listOf(
+            ParamDef("lowFreq", 100f, 20f, 20000f),
+            ParamDef("lowGainDb", 0f, -18f, 18f),
+            ParamDef("peak1Freq", 300f, 20f, 20000f),
+            ParamDef("peak1GainDb", 0f, -18f, 18f),
+            ParamDef("peak1Q", 1f, 0.2f, 8f),
+            ParamDef("peak2Freq", 1000f, 20f, 20000f),
+            ParamDef("peak2GainDb", 0f, -18f, 18f),
+            ParamDef("peak2Q", 1f, 0.2f, 8f),
+            ParamDef("peak3Freq", 3500f, 20f, 20000f),
+            ParamDef("peak3GainDb", 0f, -18f, 18f),
+            ParamDef("peak3Q", 1f, 0.2f, 8f),
+            ParamDef("highFreq", 8000f, 20f, 20000f),
+            ParamDef("highGainDb", 0f, -18f, 18f),
+        ),
+        1,
+    ),
+
     /**
      * Noise Reduction offline: hanya boleh mengambil masukan dari SOURCE dan harus satu-satunya konsumen SOURCE.
      * Dirender di luar mesin (model sherpa-onnx/MossFormer di :app) lalu hasilnya dibaca graf lewat cache PCM.

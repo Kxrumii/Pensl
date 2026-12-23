@@ -32,6 +32,7 @@ const NodeInfo& flangerInfo();
 const NodeInfo& vibratoInfo();
 const NodeInfo& widthInfo();
 const NodeInfo& bitcrusherInfo();
+const NodeInfo& eq5Info();
 
 std::unique_ptr<Node> makeGain();
 std::unique_ptr<Node> makePan();
@@ -57,5 +58,6 @@ std::unique_ptr<Node> makeFlanger();
 std::unique_ptr<Node> makeVibrato();
 std::unique_ptr<Node> makeWidth();
 std::unique_ptr<Node> makeBitcrusher();
+std::unique_ptr<Node> makeEq5();
 
 }  // namespace engine

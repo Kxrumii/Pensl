@@ -68,7 +68,7 @@ float peakFrom(const Buf& b, size_t from) {
     return p;
 }
 
-void checkContract(int type) {
+void checkContract(int type, float peakLimit = 8.0f) {
     const NodeInfo* info = nodeInfo(type);
     CHECK(info != nullptr);
     if (info == nullptr) return;
@@ -93,7 +93,7 @@ void checkContract(int type) {
         bool finite = true;
         for (size_t i = 0; i < out.l.size(); ++i) finite = finite && std::isfinite(out.l[i]) && std::isfinite(out.r[i]);
         check(finite, "keluaran tidak finite pada parameter ekstrem");
-        check(peakFrom(out, 0) < 8.0f, "keluaran tidak terbatas pada parameter ekstrem");
+        check(peakFrom(out, 0) < peakLimit, "keluaran tidak terbatas pada parameter ekstrem");
     }
 
     for (const auto& params : {info->defaults, info->maxs}) {
@@ -173,3 +173,7 @@ TEST(node_contract_vibrato) { checkContract(kVibrato); }
 TEST(node_contract_width) { checkContract(kWidth); }
 
 TEST(node_contract_bitcrusher) { checkContract(kBitcrusher); }
+
+// Kelima band bisa ditumpuk di satu frekuensi (5 x +18 dB), jadi puncak besar memang wajar untuk EQ;
+// yang dijaga hanya keluarannya tetap finite dan di bawah penguatan teoretis.
+TEST(node_contract_eq5) { checkContract(kEq5, 0.25f * 31623.0f); }

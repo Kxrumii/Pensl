@@ -45,6 +45,7 @@ std::map<int, Entry> builtins() {
     t[kVibrato] = {vibratoInfo(), makeVibrato};
     t[kWidth] = {widthInfo(), makeWidth};
     t[kBitcrusher] = {bitcrusherInfo(), makeBitcrusher};
+    t[kEq5] = {eq5Info(), makeEq5};
     return t;
 }
 

@@ -32,6 +32,7 @@ enum NodeType : int32_t {
     kVibrato = 31,
     kWidth = 33,
     kBitcrusher = 34,
+    kEq5 = 32,
 };
 
 }  // namespace engine

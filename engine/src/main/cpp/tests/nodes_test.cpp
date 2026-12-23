@@ -319,3 +319,48 @@ TEST(width_bass_mono_keeps_highs) {
         else CHECK(change > -1.0);
     }
 }
+
+// EQ5: lowFreq, lowGainDb, peak1..3 (Freq, GainDb, Q), highFreq, highGainDb
+namespace {
+
+// Penguatan (dB) node EQ5 pada sinus `hz` dengan satu parameter gain diubah.
+double eq5GainDb(int gainParam, float gainDb, double hz) {
+    auto node = make(kEq5);
+    if (gainParam >= 0) node->setParam(gainParam, gainDb);
+    node->reset();
+    Stereo in(48000);
+    for (size_t i = 0; i < in.l.size(); ++i)
+        in.l[i] = in.r[i] = 0.1f * static_cast<float>(std::sin(2.0 * 3.14159265358979323846 * hz * static_cast<double>(i) / 48000.0));
+    const Stereo out = run1(*node, in, 256);
+    double before = 0, after = 0;
+    for (size_t i = 24000; i < in.l.size(); ++i) {
+        before += static_cast<double>(in.l[i]) * in.l[i];
+        after += static_cast<double>(out.l[i]) * out.l[i];
+    }
+    return 10.0 * std::log10(after / before);
+}
+
+}  // namespace
+
+TEST(eq5_flat_is_identity) {
+    auto node = make(kEq5);
+    const Stereo in = noise(48000, 9);
+    const Stereo out = run1(*node, in, 256);
+    for (size_t i = 0; i < in.l.size(); i += 11) {
+        CHECK_NEAR(out.l[i], in.l[i], 1e-5);
+        CHECK_NEAR(out.r[i], in.r[i], 1e-5);
+    }
+}
+
+TEST(eq5_each_peak_boosts_its_frequency) {
+    CHECK_NEAR(eq5GainDb(3, 12.0f, 300.0), 12.0, 0.5);
+    CHECK_NEAR(eq5GainDb(6, 12.0f, 1000.0), 12.0, 0.5);
+    CHECK_NEAR(eq5GainDb(9, 12.0f, 3500.0), 12.0, 0.5);
+}
+
+TEST(eq5_shelves_boost_ends) {
+    CHECK_NEAR(eq5GainDb(1, 12.0f, 25.0), 12.0, 0.6);
+    CHECK_NEAR(eq5GainDb(1, 12.0f, 2000.0), 0.0, 0.3);
+    CHECK_NEAR(eq5GainDb(12, 12.0f, 18000.0), 12.0, 0.6);
+    CHECK_NEAR(eq5GainDb(12, 12.0f, 500.0), 0.0, 0.3);
+}
