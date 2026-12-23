@@ -194,3 +194,20 @@ TEST(reverb_wet_stays_bounded_at_resonance) {
 TEST(reverb_wet_level_is_steady_across_decay) {
     for (const float decay : {0.5f, 2.5f, 8.0f, 12.0f}) checkWetLevel(engine::kReverb, {0.5f, decay, 0.3f, 20, 1, 1, 20, 20000, 0});
 }
+
+TEST(shimmer_fifths_decay_in_both_directions) {
+    for (const float interval : {0.0f, 1.0f}) {
+        for (int k = 0; k <= 10; ++k) {
+            const float size = 0.1f * static_cast<float>(k);
+            for (const float algorithm : {0.0f, 1.0f}) {
+                Buf in = sine(24 * 48000, 440.0, 0.5f);
+                for (size_t i = 2 * 48000; i < in.size(); ++i) in.l[i] = in.r[i] = 0.0f;
+                const Buf out = run(engine::kShimmer, {size, 12, 0, 1, 2, 1, algorithm, 0, 20, 20000, interval}, in);
+                double early = 0, late = 0;
+                for (size_t i = 3 * 48000; i < 4 * 48000; ++i) early += static_cast<double>(out.l[i]) * out.l[i];
+                for (size_t i = 23 * 48000; i < 24 * 48000; ++i) late += static_cast<double>(out.l[i]) * out.l[i];
+                CHECK(late < 0.01 * early);
+            }
+        }
+    }
+}

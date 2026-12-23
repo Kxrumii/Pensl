@@ -433,3 +433,36 @@ TEST(shimmer_low_cut_removes_bass) {
     std::printf("    low cut: %.1f dB -> %.1f dB\n", a, b);
     CHECK(b <= a - 6.0);
 }
+
+TEST(shimmer_interval_shifts_tail) {
+    const Buf in = sine(3 * 48000, 220, 0.4f);
+    for (const float algorithm : {0.0f, 1.0f}) {
+        const auto fifth = [&](float interval) {
+            const Buf out = run(kShimmer, {0.7f, 6, 0.2f, 1, 0, 1, algorithm, 0, 20, 20000, interval}, in);
+            double best = 0.0;
+            for (double f = 329.6 * 0.98; f <= 329.6 * 1.02; f += 0.5) best = std::max(best, amplitudeAt(out.l, f, 96000, 144000));
+            return best;
+        };
+        const double seven = fifth(1), twelve = fifth(2);
+        std::printf("    algoritma %.0f: 329,6 Hz interval 7 = %.4f, interval 12 = %.4f\n", algorithm, seven, twelve);
+        CHECK(seven > 3.0 * twelve);
+    }
+}
+
+TEST(shimmer_interval_change_has_no_click) {
+    const std::vector<float> params = {0.7f, 6, 0.2f, 1, 0, 1, 0, 0, 20, 20000, 2};
+    const Buf in = sine(2 * 48000, 220, 0.4f);
+    const auto steepest = [](const Buf& b) {
+        float m = 0.0f;
+        for (size_t i = 1; i < 9600; ++i) m = std::max(m, std::fabs(b.l[i] - b.l[i - 1]));
+        return m;
+    };
+    auto same = make(kShimmer, params);
+    run(*same, in);
+    const float plain = steepest(run(*same, in));
+    auto changed = make(kShimmer, params);
+    run(*changed, in);
+    changed->setParam(10, 0.0f);
+    const float switched = steepest(run(*changed, in));
+    CHECK(switched <= 1.5f * plain);
+}

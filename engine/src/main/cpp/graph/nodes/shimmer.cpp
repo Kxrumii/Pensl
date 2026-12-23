@@ -1,4 +1,4 @@
-// Node Shimmer: reverb FDN dengan pitch ±1 oktaf di jalur umpan baliknya.
+// Node Shimmer: reverb FDN dengan pitch naik atau turun (5, 7, atau 12 semitone) di jalur umpan baliknya.
 // Pitch diproses per blok internal tetap, jadi umpan balik tertunda satu blok dan hasilnya sama di semua
 // ukuran blok pemanggil. Sinyal kering tidak lewat pitch, jadi node ini tanpa latensi.
 #include <algorithm>
@@ -21,11 +21,11 @@ namespace engine {
 const NodeInfo& shimmerInfo() {
     static const NodeInfo info = [] {
         NodeInfo i;
-        i.paramCount = 10;
-        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz
-        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f};
-        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f};
-        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f};
+        i.paramCount = 11;
+        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz, interval
+        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f, 2.0f};
+        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f};
+        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 2.0f};
         i.maxInputs = 1;
         return i;
     }();
@@ -34,7 +34,7 @@ const NodeInfo& shimmerInfo() {
 
 namespace {
 
-constexpr int kParams = 10;
+constexpr int kParams = 11;
 constexpr int kChunk = 64;
 constexpr int kMaxTailFrames = 20 * kSampleRate;
 // Penguatan umpan balik pada amount penuh. Dikalikan sqrt(1 - g^2), sehingga penguatan daya satu putaran
@@ -53,10 +53,6 @@ constexpr float kBothGain = 0.33f;
 class ShimmerNode : public Node {
 public:
     ShimmerNode() {
-        upGranular_.setRatio(2.0f);
-        downGranular_.setRatio(0.5f);
-        upStretch_.setRatio(2.0f);
-        downStretch_.setRatio(0.5f);
         const NodeInfo& i = shimmerInfo();
         for (int k = 0; k < kParams; ++k) setParam(k, i.defaults[static_cast<size_t>(k)]);
         resetParams();
@@ -83,6 +79,14 @@ public:
         if (index == 7) duck_.setTarget(v);
         if (index == 8) lowCut_.setTarget(v);
         if (index == 9) highCut_.setTarget(v);
+        if (index == 10) {
+            constexpr int kSemitones[3] = {5, 7, 12};
+            const float ratio = std::pow(2.0f, static_cast<float>(kSemitones[std::lround(v)]) / 12.0f);
+            upGranular_.setRatio(ratio);
+            downGranular_.setRatio(1.0f / ratio);
+            upStretch_.setRatio(ratio);
+            downStretch_.setRatio(1.0f / ratio);
+        }
         if (index == 2) loopHighCut_ = kLoopBrightHz * std::pow(kLoopDarkHz / kLoopBrightHz, v);
         if (index <= 2) reverb_.set(size_, decay_, damping_);
         if (index <= 3) updateFeedback();

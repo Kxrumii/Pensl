@@ -189,6 +189,8 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
             ParamDef("duck", 0f, 0f, 1f),
             ParamDef("lowCutHz", 20f, 20f, 2000f),
             ParamDef("highCutHz", 20000f, 500f, 20000f),
+            /** 0 = 5 semitone, 1 = 7, 2 = 12 (satu oktaf). */
+            ParamDef("interval", 2f, 0f, 2f),
         ),
         1,
     ),
