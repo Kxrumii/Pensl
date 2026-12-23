@@ -136,6 +136,7 @@ class NodeTypeTest {
             )),
             NodeType.CHORUS to (23 to listOf(
                 p("rateHz", 0.8f, 0.05f, 8f), p("depthMs", 4f, 0f, 12f), p("mix", 0.5f, 0f, 1f), p("width", 1f, 0f, 1f),
+                p("voices", 2f, 2f, 5f), p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f),
             )),
             NodeType.DOUBLER to (24 to listOf(
                 p("delayMs", 25f, 5f, 60f), p("detuneCents", 8f, 0f, 30f), p("mix", 0.5f, 0f, 1f), p("width", 1f, 0f, 1f),

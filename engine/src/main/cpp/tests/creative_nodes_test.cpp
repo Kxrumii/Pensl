@@ -105,6 +105,46 @@ TEST(chorus_full_width_decorrelates_channels) {
     CHECK(lr / std::sqrt(ll * rr) < 0.95);
 }
 
+// Chorus: ..., voices, lowCutHz, highCutHz
+TEST(chorus_five_voices_keep_level) {
+    const Buf in = noise(96000, 0.25f);
+    const Buf two = run(kChorus, {0.8f, 4.0f, 1.0f, 1.0f, 2.0f}, in);
+    const Buf five = run(kChorus, {0.8f, 4.0f, 1.0f, 1.0f, 5.0f}, in);
+    CHECK(std::fabs(db(rms(five.l, 4800, 96000) / rms(two.l, 4800, 96000))) < 2.0);
+    double difference = 0;
+    for (size_t i = 4800; i < in.size(); ++i) difference = std::max(difference, std::fabs(static_cast<double>(five.l[i]) - two.l[i]));
+    CHECK(difference > 0.01);  // jumlah suara benar-benar berpengaruh
+}
+
+TEST(chorus_low_cut_removes_bass) {
+    const Buf in = sine(96000, 80, 0.3f);
+    const Buf full = run(kChorus, {0.8f, 1.0f, 1.0f, 0.0f, 2.0f, 20.0f, 20000.0f}, in);
+    const Buf cut = run(kChorus, {0.8f, 1.0f, 1.0f, 0.0f, 2.0f, 800.0f, 20000.0f}, in);
+    CHECK(db(rms(cut.l, 48000, 96000) / rms(full.l, 48000, 96000)) <= -18.0);
+}
+
+TEST(chorus_voice_change_has_no_click) {
+    const Buf in = sine(24000, 220, 0.3f);
+    const auto step = [](const std::vector<float>& x) {
+        float m = 0;
+        for (size_t i = 961; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+        return m;
+    };
+    const float limit = 1.5f * std::max(step(run(kChorus, {0.8f, 4.0f, 1.0f, 1.0f, 2.0f}, in).l),
+                                        step(run(kChorus, {0.8f, 4.0f, 1.0f, 1.0f, 5.0f}, in).l));
+    auto node = make(kChorus, {0.8f, 4.0f, 1.0f, 1.0f, 2.0f});
+    const Buf first = run(*node, in);
+    float previous = first.l.back();
+    for (const float voices : {5.0f, 3.0f, 4.0f}) {
+        node->setParam(4, voices);
+        const Buf next = run(*node, in);
+        float largest = std::fabs(next.l[0] - previous);
+        for (size_t i = 1; i < 4800; ++i) largest = std::max(largest, std::fabs(next.l[i] - next.l[i - 1]));
+        previous = next.l.back();
+        CHECK(largest <= limit);
+    }
+}
+
 // Doubler: delayMs, detuneCents, mix, width
 TEST(doubler_places_two_delayed_copies_left_and_right) {
     Buf impulse(9600);
