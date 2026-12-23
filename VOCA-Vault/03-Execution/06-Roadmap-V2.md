@@ -171,7 +171,9 @@ Rencana: [[03-Execution/09-Rencana-Implementasi-Tahap-3-Efek-Kreatif]]. Dikerjak
 
 Persentase ikut dipengaruhi clock CPU yang turun saat beban ringan. ADPF tetap mati karena pengukuran ulang tidak menunjukkan beda berarti (3,22 ke 3,12 ms).
 
-**Sesudah perbaikan review** (satu kali jalan, 23 Desember 2026): graf kreatif dengan shimmer granular rata-rata 2,84 ms atau 53% anggaran (sebelumnya 49%), xrun 0, di atas batas gate 50%. Graf yang sama dengan Signalsmith 3,49 ms (65%), dua shimmer Signalsmith dua arah 4,22 ms (79%, xrun 1), preset 9 node tetap 18%. Di laptop, waktu proses per node sebelum dan sesudah perbaikan berselisih sekitar 2% secara total, jadi kenaikan di HP belum bisa dipastikan berasal dari kode atau dari variasi clock CPU. Perlu pengukuran ulang; batas tes tidak diubah.
+**Sesudah perbaikan review** (satu kali jalan, 23 Desember 2026): graf kreatif dengan shimmer granular rata-rata 2,84 ms atau 53% anggaran (sebelumnya 49%), xrun 0, di atas batas gate 50%. Graf yang sama dengan Signalsmith 3,49 ms (65%), dua shimmer Signalsmith dua arah 4,22 ms (79%, xrun 1), preset 9 node tetap 18%. Di laptop, waktu proses per node sebelum dan sesudah perbaikan berselisih sekitar 2% secara total, tetapi pengukuran ulang di HP menunjukkan selisihnya nyata (di bawah). Batas tes tidak diubah.
+
+**Pengukuran ulang bergantian** (empat kali tiap versi, suhu baterai 32 °C): kode sebelum perbaikan review 2,69 sampai 2,77 ms (rata-rata 2,73 ms, 51%), kode sesudahnya 2,82 sampai 2,95 ms (rata-rata 2,91 ms, 55%), xrun 0 di semua jalan. Semua angka sesudah perbaikan lebih tinggi daripada semua angka sebelumnya, jadi perbaikan itu menambah beban sekitar 6%. Kode sebelum perbaikan pun sedikit di atas gate 50% pada sesi ini, jadi angka 49% sebelumnya memang di tepi batas.
 
 **Penilaian dengar** (user, lewat speaker, belum lewat headphone): Signalsmith terdengar lebih rapi daripada granular. Kedua algoritma dipertahankan (D-080). File dengar dirender ulang sesudah perbaikan review dan belum didengar lagi.
 
