@@ -1,0 +1,7 @@
+# Preset bawaan Ruang. Sama dengan EffectPresets ("ruang") di Kotlin.
+node 1 reverb:size=0.55,decayS=1.8,damping=0.5,preDelayMs=20,width=1,mix=0.25,lowCutHz=120,highCutHz=9000
+node 4 output
+node 6 limiter
+edge 0 1
+edge 1 6
+edge 6 4

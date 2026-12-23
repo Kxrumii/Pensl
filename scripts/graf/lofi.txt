@@ -1,0 +1,11 @@
+# Preset bawaan Lo-fi. Sama dengan EffectPresets ("lofi") di Kotlin.
+node 1 bitcrusher:bits=10,rateHz=16000,mix=1
+node 2 filter:mode=0,cutoffHz=4500,q=0.707,lfoDepthOct=0
+node 3 saturation:driveDb=8,toneHz=6000,outputDb=-3,mix=1,type=0
+node 4 output
+node 6 limiter
+edge 0 1
+edge 1 2
+edge 2 3
+edge 3 6
+edge 6 4

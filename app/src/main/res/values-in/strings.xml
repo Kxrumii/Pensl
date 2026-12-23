@@ -414,4 +414,13 @@
     <string name="workspace_edit_done">Selesai</string>
     <string name="record_player_back10">Mundur 10 detik</string>
     <string name="record_player_forward10">Maju 10 detik</string>
+
+    <!-- Preset efek bawaan -->
+    <string name="effect_preset_original">Asli</string>
+    <string name="effect_preset_natural">Natural</string>
+    <string name="effect_preset_podcast">Podcast</string>
+    <string name="effect_preset_voiceover">Voiceover</string>
+    <string name="effect_preset_glow">Pendar</string>
+    <string name="effect_preset_room">Ruang</string>
+    <string name="effect_preset_lofi">Lo-fi</string>
 </resources>
