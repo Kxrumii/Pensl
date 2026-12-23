@@ -232,9 +232,21 @@ Temuan kecil yang ditunda: ekor reverb ber-feed pada decay sangat pendek bisa te
 
 Level dan panjang ekor sudah dekat. Ekor vokal masih lebih gelap sekitar 9 dB: sebagian karena `holdOnly` menutup kilau pada nada pendek (tanpa `holdOnly` angkanya -8,3 dB). Nilai `damping` 0, `amount` 1, gain 0,65 dan 0,85 disetel dari pengukuran ini, belum dari telinga. Angka ini tidak menilai mana yang lebih enak.
 
+**Uji di HP** (Infinix X6871, 23 Desember 2026, satu kali jalan, buffer 2× burst, anggaran 5,33 ms per callback): 20 tes perangkat `:engine` lulus.
+
+| Skenario | Rata-rata | Dari anggaran | Puncak |
+|---|---|---|---|
+| Susunan Kilau Senja (shimmer Signalsmith) | 2,26 ms | 42%, xrun 0 | 5,14 ms |
+| Susunan yang sama, shimmer granular | 2,37 ms | 45%, xrun 0 | 4,06 ms |
+| Graf kreatif Tahap 3, shimmer granular | 2,63 ms | 49%, xrun 0 | 5,61 ms |
+| Reverb sendirian | 1,18 ms | 22% | 2,04 ms |
+| Chorus sendirian | 0,38 ms | 7% | 0,80 ms |
+| Dua shimmer Signalsmith dua arah | 4,20 ms | 79%, xrun 1 | 9,53 ms |
+
+Gate beban 50% lolos. Puncak Kilau Senja hampir menyentuh anggaran, jadi di HP yang lebih lemah masih bisa putus. Angka antarskenario dipengaruhi clock CPU (Signalsmith terukur lebih ringan daripada granular, padahal di laptop sebaliknya), jadi selisih kecil tidak berarti.
+
 **Belum dijalankan:**
 
-- Tidak ada bagian Tahap 3b yang sudah diuji di HP, termasuk beban susunan Kilau Senja dan selisih beban sebelum dan sesudah node bertunda diringankan.
+- Perbandingan beban sebelum dan sesudah node bertunda diringankan: HP terputus sebelum pengukuran bergantian dimulai.
 - File dengar (termasuk `10-susunan`) belum didengar.
-- Pembanding dengan Purpl asli lewat Reaper menunggu hasil render user (`~/Documents/voca-dengar/uji-purpl/`).
-
+- Pembanding dengan Purpl asli lewat Reaper menunggu hasil render user (`~/Documents/voca-dengar/uji-purpl/`). Yang sudah dibandingkan baru satu setelan dasar dari klip demo: choir, breathe, burn, tint, dan interval lain belum pernah diukur. Preset memakai chorus empat suara, sedangkan klip memakai satu (`choir alone`).
