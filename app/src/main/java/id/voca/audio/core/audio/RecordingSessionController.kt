@@ -20,11 +20,11 @@ import java.io.File
 class RecordingSessionController(
     context: Context,
     scope: CoroutineScope,
-) {
+) : RecorderPort {
     private val appContext = context.applicationContext
     private val captureEngine = AudioCaptureEngine(appContext, scope)
 
-    val state: StateFlow<CaptureState> = captureEngine.state
+    override val state: StateFlow<CaptureState> = captureEngine.state
 
     private val _serviceWarning = MutableStateFlow<UiText?>(null)
 
@@ -33,7 +33,7 @@ class RecordingSessionController(
      * (rekaman tetap berjalan selama layar terbuka, tetapi bisa terhenti di latar belakang), dan
      * mikrofon dibisukan sistem karena dipakai aplikasi lain (rekaman tetap jalan, tetapi hening).
      */
-    val recordingWarning: StateFlow<UiText?> =
+    override val recordingWarning: StateFlow<UiText?> =
         combine(_serviceWarning, state.map { it.micSilenced }.distinctUntilChanged()) { service, silenced ->
             service ?: if (silenced) UiText.of(R.string.recording_mic_silenced) else null
         }.stateIn(scope, SharingStarted.Eagerly, null)
@@ -48,7 +48,7 @@ class RecordingSessionController(
     fun inUseFileNames(): Set<String> =
         setOfNotNull(state.value.activeFile?.name, state.value.lastRecordedFile?.name)
 
-    fun start(targetFile: File) {
+    override fun start(targetFile: File) {
         _serviceWarning.value = null
         MicrophoneRecordingService.start(appContext).onFailure { showServiceWarning() }
         captureEngine.startRecording(targetFile)
@@ -58,21 +58,21 @@ class RecordingSessionController(
         _serviceWarning.value = UiText.of(R.string.recording_service_start_failed)
     }
 
-    fun pause() {
+    override fun pause() {
         captureEngine.pauseRecording()
         if (state.value.isRecording) {
             runCatching { MicrophoneRecordingService.updatePaused(appContext, paused = true) }
         }
     }
 
-    fun resume() {
+    override fun resume() {
         captureEngine.resumeRecording()
         if (state.value.isRecording) {
             runCatching { MicrophoneRecordingService.updatePaused(appContext, paused = false) }
         }
     }
 
-    suspend fun stop(): CapturedAudioResult? {
+    override suspend fun stop(): CapturedAudioResult? {
         return try {
             captureEngine.stopRecordingWithResult()
         } finally {
@@ -80,7 +80,7 @@ class RecordingSessionController(
         }
     }
 
-    suspend fun cancelAndDelete() {
+    override suspend fun cancelAndDelete() {
         try {
             captureEngine.cancelAndDelete()
         } finally {

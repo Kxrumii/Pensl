@@ -35,6 +35,8 @@ class ProjectRepository(
 
     suspend fun get(id: Long): ProjectItem? = dao.get(id)?.toItem()
 
+    suspend fun hasAsset(fileName: String): Boolean = fileName in dao.assetFileNames()
+
     /** Mencatat berkas [fileName] di folder rekaman sebagai project baru dengan preset asli. */
     suspend fun create(
         origin: AssetOrigin,

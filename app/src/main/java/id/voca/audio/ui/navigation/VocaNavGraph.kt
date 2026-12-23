@@ -1,5 +1,20 @@
 package id.voca.audio.ui.navigation
 
+import android.content.Context
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import id.voca.audio.core.audio.playback.AudioEnginePort
+import id.voca.audio.core.audio.playback.PlaybackController
+import id.voca.audio.core.audio.playback.SystemAudioFocus
+import id.voca.audio.core.audio.waveformDisplayLevels
+import id.voca.audio.core.audio.waveformPeaks
+import id.voca.audio.ui.project.ProjectScreen
+import id.voca.audio.ui.project.ProjectViewModel
+import id.voca.audio.ui.record.RecordScreen
+import id.voca.audio.ui.record.RecordViewModel
+import id.voca.engine.AutoLevel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -41,6 +56,7 @@ import id.voca.audio.ui.theme.rememberMotionEnabled
 
 private const val FadeOutMillis = 90
 private const val FadeInMillis = 180
+private const val WaveformBars = 120
 
 private val FadeThroughOut: ExitTransition =
     fadeOut(tween(durationMillis = FadeOutMillis, easing = VocaMotion.Accelerate))
@@ -108,12 +124,42 @@ fun VocaNavGraph(
                     onOpenSettings = { navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true } },
                 )
             }
-            // Layar rekam dan project menyusul di Task 9.
             composable(route = VocaRoutes.RECORD) {
-                VocaTopBar(title = stringResource(R.string.library_record), onBack = { navController.popBackStack() })
+                val record = viewModel<RecordViewModel>(
+                    factory = viewModelFactory {
+                        initializer {
+                            RecordViewModel(
+                                recorder = container.recordingController,
+                                repository = container.projectRepository,
+                                newFile = {
+                                    container.audioFileManager.resolveRecordingFile("rec_${System.currentTimeMillis()}_raw.wav")
+                                },
+                            )
+                        }
+                    },
+                )
+                RecordScreen(
+                    viewModel = record,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { id ->
+                        navController.navigate(VocaRoutes.project(id)) { popUpTo(VocaRoutes.LIBRARY) }
+                    },
+                )
             }
-            composable(route = VocaRoutes.PROJECT) {
-                VocaTopBar(title = stringResource(R.string.home_title), onBack = { navController.popBackStack() })
+            composable(
+                route = VocaRoutes.PROJECT,
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) { entry ->
+                val projectId = entry.arguments?.getLong("id") ?: 0L
+                val context = LocalContext.current.applicationContext
+                val project = viewModel<ProjectViewModel>(
+                    factory = viewModelFactory { initializer { projectViewModel(context, container, projectId) } },
+                )
+                ProjectScreen(
+                    viewModel = project,
+                    onBack = { navController.popBackStack() },
+                    onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
+                )
             }
             composable(route = VocaRoutes.SETTINGS) {
                 SettingsScreen(
@@ -166,3 +212,19 @@ fun VocaNavGraph(
         }
     }
 }
+
+private fun projectViewModel(context: Context, container: AppContainer, projectId: Long) = ProjectViewModel(
+    projectId = projectId,
+    repository = container.projectRepository,
+    newPlayback = { scope ->
+        lateinit var controller: PlaybackController
+        val focus = SystemAudioFocus(context) { controller.onFocusLost() }
+        controller = PlaybackController(AudioEnginePort(), focus, scope)
+        controller
+    },
+    preparePcm = container.pcmCacheProvider::ensure,
+    autoLevel = { file, preset -> AutoLevel.compute(file, preset) },
+    noiseReduction = container.noiseReduction,
+    levels = { file -> withContext(Dispatchers.IO) { waveformDisplayLevels(waveformPeaks(file, WaveformBars)) } },
+    titleOf = { projectTitle(context, it) },
+)

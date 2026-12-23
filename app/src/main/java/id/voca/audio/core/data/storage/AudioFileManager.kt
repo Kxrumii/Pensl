@@ -8,9 +8,9 @@ import java.util.UUID
  * Mengelola seluruh berkas privat aplikasi di bawah filesDir dengan validasi canonical path
  * untuk mencegah path traversal dan file terputus.
  */
-class AudioFileManager(rootFilesDir: File) {
+class AudioFileManager(rootFilesDir: File, private val cacheDir: File = File(rootFilesDir, "cache")) {
 
-    constructor(context: Context) : this(context.filesDir)
+    constructor(context: Context) : this(context.filesDir, context.cacheDir)
 
     val recordingsDir: File = File(rootFilesDir, DIR_RECORDINGS).apply { mkdirs() }
     val modelsDir: File = File(rootFilesDir, DIR_MODELS).apply { mkdirs() }
@@ -44,20 +44,27 @@ class AudioFileManager(rootFilesDir: File) {
         (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && !isProcessingCache(it) }.sumOf { it.length() }
 
     /**
-     * Cache hasil Noise Reduction (`*_denoised.f32`) yang disimpan supaya pemrosesan ulang dengan
-     * pengaturan lain tidak perlu menjalankan model lagi. Ukurannya sekitar dua kali rekaman asli.
+     * Cache yang bisa dibuat ulang: hasil Noise Reduction (`nr/`), audio yang sudah didekode (`pcm/`), dan sisa
+     * cache v1 di folder rekaman.
      */
-    fun computeProcessingCacheBytes(): Long =
-        (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && isProcessingCache(it) }.sumOf { it.length() }
+    fun computeProcessingCacheBytes(): Long = processingCacheFiles().sumOf { it.length() }
 
-    /** Menghapus cache pemrosesan. Rekaman dan hasil Studio tidak disentuh. Mengembalikan jumlah byte yang dibebaskan. */
+    /** Menghapus cache pemrosesan. Rekaman tidak disentuh. Mengembalikan jumlah byte yang dibebaskan. */
     fun deleteProcessingCache(): Long {
         var freed = 0L
-        (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && isProcessingCache(it) }.forEach { file ->
+        processingCacheFiles().forEach { file ->
             val size = file.length()
             if (runCatching { file.delete() }.getOrDefault(false)) freed += size
         }
         return freed
+    }
+
+    private fun processingCacheFiles(): List<File> {
+        val legacy = (recordingsDir.listFiles() ?: emptyArray()).filter { it.isFile && isProcessingCache(it) }
+        val cached = listOf("nr", "pcm").flatMap { name ->
+            (File(cacheDir, name).listFiles() ?: emptyArray()).filter { it.isFile }
+        }
+        return legacy + cached
     }
 
     private fun isProcessingCache(file: File): Boolean =

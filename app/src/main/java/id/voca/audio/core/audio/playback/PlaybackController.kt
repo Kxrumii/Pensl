@@ -45,6 +45,7 @@ class PlaybackController(
 
     fun load(cache: File, graph: GraphSpec) {
         if (closed) return
+        pause()
         totalFrames = PcmCacheReader(cache).use { it.frames }
         engine.loadSource(cache)
         engine.setGraph(graph)

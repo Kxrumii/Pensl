@@ -45,4 +45,18 @@ class AudioFileManagerTest {
         assertFalse(orphanFile.exists())
         assertTrue(knownFile.exists())
     }
+
+    @Test
+    fun processing_cache_covers_noise_reduction_and_decoded_audio() {
+        val cacheDir = tempFolder.newFolder("cache")
+        val manager = AudioFileManager(tempFolder.newFolder("files"), cacheDir)
+        listOf("nr/nr-1.fxpc", "pcm/a.wav.fxpc", "lain.bin").forEach { name ->
+            java.io.File(cacheDir, name).apply { parentFile!!.mkdirs() }.writeBytes(ByteArray(100))
+        }
+
+        org.junit.Assert.assertEquals(200L, manager.computeProcessingCacheBytes())
+        org.junit.Assert.assertEquals(200L, manager.deleteProcessingCache())
+        org.junit.Assert.assertEquals(0L, manager.computeProcessingCacheBytes())
+        org.junit.Assert.assertTrue(java.io.File(cacheDir, "lain.bin").exists())
+    }
 }

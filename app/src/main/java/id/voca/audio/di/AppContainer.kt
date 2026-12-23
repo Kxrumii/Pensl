@@ -6,7 +6,13 @@ import android.provider.OpenableColumns
 import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
+import id.voca.audio.core.audio.AppNoiseReduction
 import id.voca.audio.core.audio.AudioExporter
+import id.voca.audio.core.audio.BackendDenoiseEngine
+import id.voca.audio.core.audio.MossFormerDenoiseAdapter
+import id.voca.audio.core.audio.NoiseReductionPort
+import id.voca.audio.core.audio.NoiseReductionRenderer
+import id.voca.audio.core.audio.SherpaDenoiseAdapter
 import id.voca.audio.core.audio.MossFormerSpeechDenoiser
 import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.audio.importer.AudioImporter
@@ -22,6 +28,7 @@ import id.voca.audio.core.data.local.VocaDatabase
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.settings.AppearanceRepository
 import id.voca.audio.core.settings.NoiseReductionPreferences
+import java.io.File
 import java.io.FileNotFoundException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -100,6 +107,19 @@ class AppContainer(context: Context) {
 
     val sherpaDenoiser: SherpaSpeechDenoiser by lazy { SherpaSpeechDenoiser(appContext) }
     val mossFormerDenoiser: MossFormerSpeechDenoiser by lazy { MossFormerSpeechDenoiser(appContext) }
+    private val noiseReductionRenderer: NoiseReductionRenderer by lazy {
+        NoiseReductionRenderer(
+            engine = BackendDenoiseEngine(
+                SherpaDenoiseAdapter(sherpaDenoiser),
+                MossFormerDenoiseAdapter(mossFormerDenoiser),
+            ),
+            cacheDir = File(appContext.cacheDir, "nr"),
+        )
+    }
+    val noiseReduction: NoiseReductionPort by lazy {
+        AppNoiseReduction(noiseReductionPreferences, audioFileManager, noiseReductionRenderer)
+    }
+
     val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }
     val recordingController: RecordingSessionController by lazy {
         RecordingSessionController(
@@ -111,6 +131,7 @@ class AppContainer(context: Context) {
     fun initializeAsync() {
         applicationScope.launch(Dispatchers.IO) {
             startupStep("model") { modelManager.syncWithDisk() }
+            startupStep("cache") { noiseReductionRenderer.pruneCache() }
             // Pembersihan dulu, supaya berkas yang harus dihapus tidak dipulihkan sebagai rekaman.
             startupStep("pembersihan") {
                 LegacyCleanup(database.libraryDao(), audioFileManager, appContext.filesDir).run()

@@ -178,4 +178,19 @@ class PlaybackControllerTest {
         controller.play()
         assertFalse(controller.state.value.playing)
     }
+
+    @Test
+    fun loading_a_new_source_while_playing_pauses_first() = runTest {
+        val controller = controller()
+        controller.load(cache(), graph)
+        controller.play()
+        engine.calls.clear()
+
+        controller.load(cache(5), graph)
+
+        assertEquals("pause", engine.calls.first())
+        assertFalse(controller.state.value.playing)
+        assertFalse(focus.held)
+        assertEquals(5_000L, controller.state.value.durationMs)
+    }
 }
