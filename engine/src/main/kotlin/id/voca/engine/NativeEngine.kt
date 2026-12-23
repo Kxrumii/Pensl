@@ -68,6 +68,13 @@ internal object NativeEngine {
     @JvmStatic external fun masterProgress(job: Long): Float
     @JvmStatic external fun masterClose(job: Long)
 
+    /** Encoder MP3 (LAME); lihat [Mp3Encoder]. 0 bila setelannya tidak didukung. */
+    @JvmStatic external fun mp3Create(sampleRate: Int, channels: Int, bitrateKbps: Int, vbrQuality: Int): Long
+    @JvmStatic external fun mp3Encode(handle: Long, input: FloatArray, frames: Int): ByteArray?
+    @JvmStatic external fun mp3Finish(handle: Long): ByteArray?
+    @JvmStatic external fun mp3Header(handle: Long): ByteArray?
+    @JvmStatic external fun mp3Destroy(handle: Long)
+
     // ---- Kait uji (hanya dipakai androidTest) ----
     @JvmStatic external fun debugForceReopen(handle: Long)
 

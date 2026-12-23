@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(voca_engine LANGUAGES CXX)
+project(voca_engine LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -65,17 +65,27 @@ target_compile_definitions(engine_core PUBLIC _FILE_OFFSET_BITS=64)
 # pada ukuran blok atau jalur vektor vs skalar.
 target_compile_options(engine_core PUBLIC -O3 -Wall -Wextra -ffp-contract=off)
 
+# LAME 3.100 (LGPL, D-087): pustaka bersama terpisah supaya bisa diganti; lihat third_party/README.md.
+file(GLOB LAME_SOURCES CONFIGURE_DEPENDS third_party/lame/libmp3lame/*.c)
+add_library(mp3lame SHARED ${LAME_SOURCES})
+target_include_directories(mp3lame
+    PRIVATE third_party/lame third_party/lame/libmp3lame
+    PUBLIC third_party/lame/include)
+target_compile_definitions(mp3lame PRIVATE HAVE_CONFIG_H)
+target_compile_options(mp3lame PRIVATE -O3 -w)
+target_link_libraries(mp3lame PRIVATE m)
+
 if(ANDROID)
     find_package(oboe REQUIRED CONFIG)
-    add_library(engine SHARED jni/engine_jni.cpp io/oboe_output.cpp)
-    target_link_libraries(engine PRIVATE engine_core oboe::oboe log)
+    add_library(engine SHARED jni/engine_jni.cpp jni/mp3_jni.cpp io/oboe_output.cpp io/mp3_stream.cpp)
+    target_link_libraries(engine PRIVATE engine_core mp3lame oboe::oboe log)
 endif()
 
 if(ENGINE_BUILD_TESTS AND NOT ANDROID)
     enable_testing()
     file(GLOB ENGINE_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
-    add_executable(engine_tests ${ENGINE_TEST_SOURCES} tools/render_chain.cpp)
-    target_link_libraries(engine_tests PRIVATE engine_core)
+    add_executable(engine_tests ${ENGINE_TEST_SOURCES} tools/render_chain.cpp io/mp3_stream.cpp)
+    target_link_libraries(engine_tests PRIVATE engine_core mp3lame)
     # Alat render host untuk file dengar; tidak ikut ke .so Android.
     add_executable(engine_render tools/engine_render.cpp tools/render_chain.cpp)
     target_link_libraries(engine_render PRIVATE engine_core)
