@@ -246,7 +246,17 @@ class EngineDeviceTest {
         engine.play(2)
         Thread.sleep(1_000)
         val early = engine.stats()
-        Thread.sleep((seconds - 1) * 1_000L)
+        // Uji panjang dipecah per menit supaya arah beban dan xrun (mis. saat HP memanas) ikut tercatat.
+        var left = seconds - 1
+        while (left > 0) {
+            val step = minOf(left, 60)
+            Thread.sleep(step * 1_000L)
+            left -= step
+            if (left > 0) {
+                val now = engine.stats()
+                Log.i("EngineDevice", "cost $name sisaDetik=$left avgUs=${"%.1f".format(now.avgMicros)} xruns=${now.xruns}")
+            }
+        }
         val s = engine.stats()
         engine.close()
         engines -= engine
@@ -311,16 +321,18 @@ class EngineDeviceTest {
         )
 
     /**
-     * Gate Tahap 3c: preset Pendar diputar 10 detik tanpa xrun sesudah detik pertama, dengan rata-rata callback di
-     * bawah 50% anggaran.
+     * Gate Tahap 3c (D-084): preset Pendar diputar tanpa xrun sesudah detik pertama, dengan rata-rata callback di
+     * bawah 70% anggaran. Batasnya longgar karena angka di callback ikut clock CPU yang turun saat beban ringan.
+     * Untuk menutup gate, jalankan 10 menit dengan argumen instrumentasi `soakSeconds=600`; bawaannya 10 detik.
      */
     @Test
     fun creativeGraphRunsWithoutXruns() {
-        val (early, s) = measure("preset-pendar", CreativePresets.pendar(), 10)
+        val seconds = InstrumentationRegistry.getArguments().getString("soakSeconds")?.toInt() ?: 10
+        val (early, s) = measure("preset-pendar", CreativePresets.pendar(), seconds)
         val budget = s.framesPerBurst * 1_000_000.0 / s.sampleRate
         assertEquals("xruns bertambah setelah detik pertama", early.xruns, s.xruns)
         assertEquals("underrun bertambah setelah detik pertama", early.underrunFrames, s.underrunFrames)
-        assertTrue("rata-rata ${s.avgMicros} us melewati 50% anggaran $budget us", s.avgMicros < 0.5 * budget)
+        assertTrue("rata-rata ${s.avgMicros} us melewati 70% anggaran $budget us", s.avgMicros < 0.7 * budget)
     }
 
     /** Graf kreatif Tahap 3 dengan shimmer granular, sebagai pembanding antarsesi. Hanya dicatat. */

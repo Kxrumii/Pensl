@@ -117,7 +117,9 @@ Penghematan yang sudah dicoba di HP:
 | Tiga perubahan di atas sekaligus | 6% | beda di bit terakhir |
 | Baca kubik di reverb | 6% | berubah, ekor tinggi lebih pendek |
 
-Gate 50% belum ditutup. Batasnya belum diubah.
+Gate diganti (D-084): 10 menit tanpa xrun sesudah detik pertama, rata-rata di bawah 70% anggaran. Uji ulang preset Pendar di HP yang sama **lolos**: rata-rata 1,65 ms atau 31% anggaran selama 10 menit, puncak 5,04 ms, xrun 0. Rata-rata per menit di tiga menit terakhir naik pelan dari sekitar 33% ke 36%, suhu baterai 32,8 ke 35,2 °C. Layar menyala, speaker, pengisi daya tersambung.
+
+Angka 31% pada uji panjang dan 53% pada uji 10 detik berasal dari kode yang sama, jadi rata-rata di callback berubah banyak antarsesi. Uji dengan baterai, mode hemat daya, panas tinggi, atau HP yang lebih lemah belum ada.
 
 ## Yang belum diketahui
 
