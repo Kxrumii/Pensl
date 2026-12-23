@@ -189,6 +189,41 @@ Sinyal wet Purpl sangat lebar pada semua setelan (korelasi kiri-kanan 0,00 sampa
 
 Awal yang lambat berasal dari delay line FDN: pada `size` 0,8 yang terpendek sekitar 42 ms, ditambah geseran chorus. Tanpa `holdOnly`, oktaf atas kembali menumpuk di ekor, tetapi frekuensi tingginya bertahan jauh lebih lama daripada Purpl. Angka-angka ini tidak menilai mana yang lebih enak didengar.
 
+## Purpl: pembedahan per modul (23 Desember 2026)
+
+Purpl diukur sebagai kotak hitam: sinyal uji khusus (klik beruntun, klik tunggal, nada murni, nada dengan panjang berbeda) dirender satu modul per satu modul lewat `blend`, `bloom`, `feed`, dan `haze`. Berkas biner tidak dibongkar. Ketentuan di `README.txt` paketnya mengizinkan pemakaian bebas dan melarang penjualan serta penyebaran ulang.
+
+**Chorus** (`blend` 0):
+
+| Ukuran | Purpl | Mesin ini |
+|---|---|---|
+| Salinan per kanal | 2 penuh dan 1 setengah volume | 2 penuh |
+| Telat tengah | sekitar 13, 16, dan 17 ms | 10 ms, dua suara berlawanan fase |
+| Ayunan | `haze` 20 / 45 / 100%: ±0,8 / ±1,7 / ±5,5 ms | ±3 ms pada `depthMs` 6 |
+| Laju | tiap suara sedikit berbeda, 0,39 sampai 0,45 Hz | satu laju |
+
+Kanal kiri dan kanan berbeda fase. Pada `width` 0 keduanya sama persis.
+
+**Reverb** (`blend` 100%, `bloom` 0):
+
+| Ukuran | Purpl | Mesin ini (`size` 1,0) |
+|---|---|---|
+| Bunyi pertama | 7 ms, lalu naik bertahap sampai sekitar 150 ms | 51 ms, langsung penuh |
+| RT60 4–8 kHz dan 8–16 kHz | 6,5 dan 5,1 s | 7,6 dan 6,4 s |
+| Energi di bawah 250 Hz | lebih sedikit | sekitar 3 sampai 4 dB lebih banyak |
+| Lebar garis spektrum ekor nada 3 kHz | 13 Hz | 4 Hz |
+
+Menurut diagram resminya, masukan reverb Purpl adalah sinyal asli ditambah chorus. Di susunan kita masukannya hanya chorus.
+
+**Shimmer** (`blend` 100%, `bloom` 88%, `feed` 0), nada 440 Hz:
+
+- Purpl: oktaf 880 Hz muncul dalam 1 s dan bertahan setara nada dasarnya (-5 sampai +2 dB), selama nada dan di ekor.
+- Purwarupa E: oktaf lebih lemah selama nada (-7 sampai -14 dB), lalu di ekor tumbuh melampaui nada dasar (+7 sampai +12 dB, termasuk 1,7 dan 3,5 kHz). Gerbang yang dibiarkan terbuka di purwarupa membuat oktaf terus menumpuk.
+- Ambang gerbang keduanya mirip: nada 0,15 s tidak diberi kilau, 0,45 s sudah. Pada nada 1,2 s kilau Purpl muncul lebih cepat.
+- Kilau Purpl tersebar di sekitar oktaf pas, tidak menumpuk di satu frekuensi.
+
+**Usulan, belum diputuskan:** satu node baru dengan nama sendiri yang meniru susunan di atas (chorus tiga suara, reverb dengan pantulan awal dan modulasi, shimmer bergerbang dengan level oktaf yang seimbang), sebagai pengganti rangkaian node umum di susunan Kilau Senja. Hasilnya diharapkan mendekati, bukan sama persis: struktur reverb dan pitch shifter Purpl tidak bisa diketahui dari keluarannya saja.
+
 ## Batas riset
 
 - Sebagian besar halaman hanya terbaca lewat hasil pencarian atau ringkasan agen; situs rossbencina.com, timur.audio, dan dua halaman catatan Oboe di googlesource tidak bisa dibuka. Klaim dari sumber sekunder ditandai di atas.
