@@ -17,6 +17,7 @@
 #include "graph/node_registry.h"
 #include "io/chunked_file_source.h"
 #include "io/oboe_output.h"
+#include "offline/master.h"
 #include "offline/offline_renderer.h"
 #include "offline/wav_float_sink.h"
 
@@ -429,10 +430,10 @@ JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_analyze(JNIEnv* 
             g_analyzeError = err.empty() ? "analisis gagal" : err;
             return nullptr;
         }
-        const double v[5] = {r.lufs, r.peakDb, r.noiseFloorDb, r.roomToneDb, static_cast<double>(r.frames)};
-        jdoubleArray out = env->NewDoubleArray(5);
+        const double v[6] = {r.lufs, r.peakDb, r.noiseFloorDb, r.roomToneDb, static_cast<double>(r.frames), r.truePeakDb};
+        jdoubleArray out = env->NewDoubleArray(6);
         if (out == nullptr) return nullptr;
-        env->SetDoubleArrayRegion(out, 0, 5, v);
+        env->SetDoubleArrayRegion(out, 0, 6, v);
         return out;
     } catch (...) {
         g_analyzeError = "galat tak terduga saat analisis";
@@ -446,6 +447,42 @@ JNIEXPORT jstring JNICALL Java_id_voca_engine_NativeEngine_analyzeError(JNIEnv* 
     } catch (...) {
         return nullptr;
     }
+}
+
+JNIEXPORT jlong JNICALL Java_id_voca_engine_NativeEngine_masterOpen(JNIEnv* env, jclass, jstring input, jstring output,
+                                                                    jboolean mono, jdouble gainDb, jboolean limit,
+                                                                    jdouble ceilingDb) {
+    try {
+        MasterOptions options;
+        options.mono = mono == JNI_TRUE;
+        options.gainDb = gainDb;
+        options.limit = limit == JNI_TRUE;
+        options.ceilingDb = ceilingDb;
+        auto job = std::make_unique<MasterJob>(toStd(env, input), toStd(env, output), options);
+        std::string error;
+        return job->open(&error) ? reinterpret_cast<jlong>(job.release()) : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
+// 0 = masih ada, 1 = selesai, 2 = gagal.
+JNIEXPORT jint JNICALL Java_id_voca_engine_NativeEngine_masterStep(JNIEnv*, jclass, jlong h) {
+    try {
+        if (h == 0) return 2;
+        std::string error;
+        return static_cast<jint>(reinterpret_cast<MasterJob*>(h)->step(&error));
+    } catch (...) {
+        return 2;
+    }
+}
+
+JNIEXPORT jfloat JNICALL Java_id_voca_engine_NativeEngine_masterProgress(JNIEnv*, jclass, jlong h) {
+    return h == 0 ? 0.0f : reinterpret_cast<MasterJob*>(h)->progress();
+}
+
+JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_masterClose(JNIEnv*, jclass, jlong h) {
+    delete reinterpret_cast<MasterJob*>(h);
 }
 
 JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_debugHoldReopen(JNIEnv*, jclass, jlong h, jint ms) {

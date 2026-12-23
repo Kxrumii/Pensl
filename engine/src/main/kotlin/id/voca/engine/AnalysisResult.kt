@@ -9,6 +9,7 @@ package id.voca.engine
  * @property noiseFloorDb persentil 10 RMS jendela 200 ms setelah HPF 85 Hz; -120 bila sinyal kosong
  * @property roomToneDb persentil 50 dari jendela yang sama
  * @property frames jumlah frame yang dianalisis
+ * @property truePeakDb puncak 4x oversampling kedua kanal, dBTP
  */
 data class AnalysisResult(
     val lufs: Double,
@@ -16,4 +17,5 @@ data class AnalysisResult(
     val noiseFloorDb: Double,
     val roomToneDb: Double,
     val frames: Long,
+    val truePeakDb: Double = peakDb,
 )

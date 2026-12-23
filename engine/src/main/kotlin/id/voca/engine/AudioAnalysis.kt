@@ -13,7 +13,7 @@ internal interface AnalysisBackend {
 internal object NativeAnalysisBackend : AnalysisBackend {
     override fun analyze(file: File, monoMode: Boolean, startFrame: Long, endFrame: Long): AnalysisResult? {
         val v = NativeEngine.analyze(file.path, startFrame, endFrame, monoMode) ?: return null
-        return AnalysisResult(v[0], v[1], v[2], v[3], v[4].toLong())
+        return AnalysisResult(v[0], v[1], v[2], v[3], v[4].toLong(), v[5])
     }
 
     override fun lastError(): String = NativeEngine.analyzeError()

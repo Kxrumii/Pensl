@@ -61,6 +61,13 @@ internal object NativeEngine {
     @JvmStatic external fun resamplerFinish(handle: Long): FloatArray?
     @JvmStatic external fun resamplerDestroy(handle: Long)
 
+    /** Langkah master offline; lihat [AudioMaster]. 0 bila gagal disiapkan. */
+    @JvmStatic external fun masterOpen(input: String, output: String, mono: Boolean, gainDb: Double, limit: Boolean, ceilingDb: Double): Long
+    /** 0 = masih ada, 1 = selesai, 2 = gagal. */
+    @JvmStatic external fun masterStep(job: Long): Int
+    @JvmStatic external fun masterProgress(job: Long): Float
+    @JvmStatic external fun masterClose(job: Long)
+
     // ---- Kait uji (hanya dipakai androidTest) ----
     @JvmStatic external fun debugForceReopen(handle: Long)
 

@@ -8,6 +8,7 @@
 
 #include "../core/constants.h"
 #include "../dsp/db_util.h"
+#include "../dsp/true_peak.h"
 #include "../io/pcm_cache.h"
 
 namespace engine {
@@ -216,11 +217,11 @@ bool parseHeader(std::FILE* f, int64_t fileSize, FileFormat* fmt, std::string* e
         std::memcpy(&dataSize, h + 40, 4);
         if (std::memcmp(h + 12, "fmt ", 4) != 0 || std::memcmp(h + 36, "data", 4) != 0)
             return fail(error, "WAV bukan format hasil render (header 44 byte)");
-        if (format != 3 || bits != 32 || channels != 2) return fail(error, "WAV harus float32 stereo");
+        if (format != 3 || bits != 32 || (channels != 1 && channels != 2)) return fail(error, "WAV harus float32 mono atau stereo");
         if (rate != static_cast<uint32_t>(kSampleRate)) return fail(error, "sample rate bukan 48000 Hz");
         if (static_cast<int64_t>(dataSize) + 44 > fileSize) return fail(error, "berkas WAV terpotong");
-        fmt->channels = 2;
-        fmt->frames = static_cast<int64_t>(dataSize / 8);
+        fmt->channels = static_cast<int>(channels);
+        fmt->frames = static_cast<int64_t>(dataSize / (channels * 4u));
         fmt->dataOffset = 44;
         return true;
     }
@@ -252,9 +253,12 @@ bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool mo
     if (fseeko(f, static_cast<off_t>(fmt.dataOffset + startFrame * frameBytes), SEEK_SET) != 0)
         return fail(error, "berkas tidak bisa dibaca");
 
-    LufsMeter lufs(monoMode);
+    const bool asMono = monoMode || fmt.channels == 1;
+    LufsMeter lufs(asMono);
     NoiseFloorMeter floor;
     double peak = 0.0;
+    TruePeakDetector truePeakL, truePeakR;
+    float truePeak = 0.0f;
 
     constexpr int kChunk = 8192;
     std::vector<float> raw(static_cast<size_t>(kChunk) * 2);
@@ -281,10 +285,12 @@ bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool mo
             const double b = std::fabs(static_cast<double>(r[static_cast<size_t>(i)]));
             if (a > peak) peak = a;
             if (b > peak) peak = b;
+            truePeak = std::fmax(truePeak, std::fmax(truePeakL.push(l[static_cast<size_t>(i)]),
+                                                     truePeakR.push(r[static_cast<size_t>(i)])));
             mid[static_cast<size_t>(i)] = static_cast<float>((static_cast<double>(l[static_cast<size_t>(i)]) +
                                                               static_cast<double>(r[static_cast<size_t>(i)])) * 0.5);
         }
-        if (monoMode) {
+        if (asMono) {
             lufs.process(mid.data(), nullptr, static_cast<size_t>(n));
         } else {
             lufs.process(l.data(), r.data(), static_cast<size_t>(n));
@@ -298,6 +304,10 @@ bool analyzeFile(const char* path, int64_t startFrame, int64_t endFrame, bool mo
     out->noiseFloorDb = floor.noiseFloorDb();
     out->roomToneDb = floor.roomToneDb();
     out->frames = total;
+    // Ekor filter: sampel terakhir baru terbaca setelah beberapa sampel senyap.
+    for (int i = 0; i < TruePeakDetector::kDelay; ++i)
+        truePeak = std::fmax(truePeak, std::fmax(truePeakL.push(0.0f), truePeakR.push(0.0f)));
+    out->truePeakDb = truePeak > 1e-12f ? 20.0 * std::log10(static_cast<double>(truePeak)) : -kInf;
     return true;
 }
 

@@ -49,6 +49,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/eq5.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
+    offline/master.cpp
     offline/wav_float_sink.cpp
     dsp/resampler.cpp
 )
