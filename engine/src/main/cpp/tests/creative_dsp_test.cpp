@@ -130,21 +130,3 @@ TEST(frac_delay_six_point_reads_a_ramp_across_the_wrap) {
     }
     CHECK_EQ(worst, 0);
 }
-
-TEST(frac_delay_cubic_pair_matches_single_reads) {
-    // Dua saluran dibaca dengan sekali hitung indeks, hasilnya harus sama persis, termasuk di ujung buffer.
-    FracDelay a, b;
-    a.prepare(40);
-    b.prepare(40);
-    int differences = 0;
-    for (int n = 0; n < 200; ++n) {
-        a.write(static_cast<float>(std::sin(0.3 * n)));
-        b.write(static_cast<float>(std::cos(0.7 * n)));
-        for (float delay = 0.5f; delay <= 39.5f; delay += 0.3f) {
-            float l = 0.0f, r = 0.0f;
-            FracDelay::readCubicPair(a, b, delay, l, r);
-            if (l != a.readCubic(delay) || r != b.readCubic(delay)) ++differences;
-        }
-    }
-    CHECK_EQ(differences, 0);
-}

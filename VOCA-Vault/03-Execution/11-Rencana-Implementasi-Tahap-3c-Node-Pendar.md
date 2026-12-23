@@ -88,15 +88,36 @@ Lolos tes host (291, juga dengan sanitizer), tes unit Kotlin, build release `:en
 
 - Preset bawaan **Pendar** (sumber, Pendar, limiter, keluaran) ada di `CreativePresets.pendar()` dan `scripts/graf/pendar.txt`. Susunan Kilau Senja dihapus. Limiter dipertahankan untuk menahan puncak sinyal wet.
 - Pendar dihitung node berat bersama `PITCH_HQ` dan `SHIMMER`, paling banyak dua per graf (`TOO_MANY_HEAVY_NODES`).
-- Pembacaan garis tunda yang bersebelahan di buffer (enam titik di reverb, stereo di penggeser nada) dibaca tanpa cek lilitan per sampel. Keluaran identik bit demi bit pada enam setelan Pendar.
 
-| Render 76 s audio di laptop (preset + limiter) | Waktu |
-|---|---|
-| Susunan Kilau Senja lama | 958 ms |
-| Pendar sebelum optimasi | 1296 ms |
-| Pendar sesudah optimasi | 1193 ms |
+Tes perangkat `:engine` di Infinix X6871 (23 Desember 2026, satu kali jalan): 19 dari 20 lulus. Gate beban preset Pendar gagal.
 
-Beban di HP belum diukur. Angka laptop (x86) tidak bisa dipakai untuk menilai anggaran di arm64.
+| Skenario di callback (anggaran 5,33 ms) | Rata-rata | Dari anggaran | Xrun |
+|---|---|---|---|
+| Node Pendar sendirian | 2,89 ms | 54% | 0 |
+| Preset Pendar (Pendar + limiter), gate 50% | 2,84 ms | 53% | 0 |
+| Dua Pendar dua arah | 4,49 ms | 84% | 1 (di detik pertama) |
+| Graf kreatif Tahap 3, sebagai pembanding | 3,24 ms | 61% (pernah 49 sampai 55%) | 0 |
+
+Render preset yang sama di luar callback (76 s audio, program arm64 di `/data/local/tmp`, clock penuh):
+
+| Inti | Waktu | Setara per callback |
+|---|---|---|
+| Menengah 3,0 GHz | 2,42 s | sekitar 3% anggaran |
+| Kecil 2,0 GHz | 11,5 s | sekitar 15% anggaran |
+
+Jadi angka di callback sebagian besar ditentukan clock CPU yang rendah saat beban dianggap ringan, sama seperti temuan spike.
+
+Penghematan yang sudah dicoba di HP:
+
+| Perubahan | Inti kecil | Suara |
+|---|---|---|
+| Baca garis tunda bersebelahan (sempat masuk, lalu dikembalikan) | 0% | identik |
+| LTO, atau `-fno-math-errno` | 1% | identik |
+| Perkalian sebagai ganti pembagian di Lagrange | 4% | beda di bit terakhir |
+| Tiga perubahan di atas sekaligus | 6% | beda di bit terakhir |
+| Baca kubik di reverb | 6% | berubah, ekor tinggi lebih pendek |
+
+Gate 50% belum ditutup. Batasnya belum diubah.
 
 ## Yang belum diketahui
 

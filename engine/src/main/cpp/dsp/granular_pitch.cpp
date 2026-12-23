@@ -38,10 +38,8 @@ void GranularPitch::process(const float* inL, const float* inR, float* outL, flo
             if (p >= 1.0f) p -= 1.0f;
             const float s = fastSin(0.5f * p);  // sin(pi * p); kuadrat dua butirnya selalu berjumlah 1
             const float delay = 1.0f + p * static_cast<float>(window_);
-            float a = 0.0f, b = 0.0f;
-            FracDelay::readCubicPair(lineL_, lineR_, delay, a, b);
-            l += a * s * s;
-            r += b * s * s;
+            l += lineL_.readCubic(delay) * s * s;
+            r += lineR_.readCubic(delay) * s * s;
         }
         outL[i] = l;
         outR[i] = r;
