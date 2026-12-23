@@ -1,4 +1,7 @@
-// Node Saturation: drive ke soft clipper, peredam nada (one-pole), lalu mix dan level keluaran.
+// Node Saturation: drive ke pembentuk gelombang (lembut, overdrive asimetris, atau fuzz), peredam nada (one-pole),
+// lalu mix dan level keluaran. Bentuk asimetris menghasilkan DC, jadi bagian itu dilewatkan high-pass 10 Hz.
+// Pergantian jenis diramp.
+#include <algorithm>
 #include <cmath>
 
 #include "../../core/constants.h"
@@ -12,10 +15,10 @@ namespace engine {
 const NodeInfo& saturationInfo() {
     static const NodeInfo info = [] {
         NodeInfo i;
-        i.paramCount = 4;
-        i.defaults = {6.0f, 12000.0f, 0.0f, 1.0f};  // driveDb, toneHz, outputDb, mix
-        i.mins = {0.0f, 1000.0f, -24.0f, 0.0f};
-        i.maxs = {36.0f, 20000.0f, 12.0f, 1.0f};
+        i.paramCount = 5;
+        i.defaults = {6.0f, 12000.0f, 0.0f, 1.0f, 0.0f};  // driveDb, toneHz, outputDb, mix, type
+        i.mins = {0.0f, 1000.0f, -24.0f, 0.0f, 0.0f};
+        i.maxs = {36.0f, 20000.0f, 12.0f, 1.0f, 2.0f};
         i.maxInputs = 1;
         return i;
     }();
@@ -28,14 +31,14 @@ class SaturationNode : public Node {
 public:
     SaturationNode() {
         const NodeInfo& i = saturationInfo();
-        for (int k = 0; k < 4; ++k) setParam(k, i.defaults[static_cast<size_t>(k)]);
+        for (int k = 0; k < 5; ++k) setParam(k, i.defaults[static_cast<size_t>(k)]);
         reset();
     }
 
-    int paramCount() const override { return 4; }
+    int paramCount() const override { return 5; }
 
     void setParam(int index, float value) override {
-        if (index < 0 || index > 3) return;
+        if (index < 0 || index > 4) return;
         const NodeInfo& i = saturationInfo();
         const size_t k = static_cast<size_t>(index);
         const float v = sanitizeParam(value, i.mins[k], i.maxs[k], i.defaults[k]);
@@ -43,6 +46,12 @@ public:
         if (index == 1) tone_.setTarget(1.0f - std::exp(-6.2831853f * v / static_cast<float>(kSampleRate)));
         if (index == 2) output_.setTarget(std::pow(10.0f, v / 20.0f));
         if (index == 3) mix_.setTarget(v);
+        if (index == 4) {
+            const int type = static_cast<int>(std::lround(v));
+            soft_.setTarget(type == 0 ? 1.0f : 0.0f);
+            overdrive_.setTarget(type == 1 ? 1.0f : 0.0f);
+            fuzz_.setTarget(type == 2 ? 1.0f : 0.0f);
+        }
     }
 
     void prepare() override {}
@@ -52,7 +61,10 @@ public:
         tone_.reset(tone_.target());
         output_.reset(output_.target());
         mix_.reset(mix_.target());
-        lpL_ = lpR_ = 0.0f;
+        soft_.reset(soft_.target());
+        overdrive_.reset(overdrive_.target());
+        fuzz_.reset(fuzz_.target());
+        lpL_ = lpR_ = dcL_ = dcR_ = 0.0f;
     }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
@@ -65,8 +77,11 @@ public:
             const float makeup = 1.0f / std::sqrt(drive);
             const float dryL = in[0].l[i];
             const float dryR = in[0].r[i];
-            lpL_ += a * (fastTanh(drive * dryL) * makeup - lpL_);
-            lpR_ += a * (fastTanh(drive * dryR) * makeup - lpR_);
+            const float soft = soft_.next();
+            const float overdrive = overdrive_.next();
+            const float fuzz = fuzz_.next();
+            lpL_ += a * (shape(drive * dryL, soft, overdrive, fuzz, dcL_) * makeup - lpL_);
+            lpR_ += a * (shape(drive * dryR, soft, overdrive, fuzz, dcR_) * makeup - lpR_);
             if (std::fabs(lpL_) < 1e-20f) lpL_ = 0.0f;
             if (std::fabs(lpR_) < 1e-20f) lpR_ = 0.0f;
             out.l[i] = (dryL * (1.0f - mix) + lpL_ * mix) * gain;
@@ -75,8 +90,18 @@ public:
     }
 
 private:
-    SmoothedValue drive_, tone_, output_, mix_;
-    float lpL_ = 0.0f, lpR_ = 0.0f;
+    static float shape(float x, float soft, float overdrive, float fuzz, float& dc) {
+        float uneven = 0.0f;
+        if (overdrive != 0.0f) uneven += overdrive * (fastTanh(x + 0.5f) - fastTanh(0.5f));
+        if (fuzz != 0.0f) uneven += fuzz * std::min(std::max(8.0f * x, -0.8f), 1.0f);
+        // High-pass 10 Hz hanya untuk bentuk asimetris, supaya jenis lembut tetap persis seperti semula.
+        dc += 0.0013081f * (uneven - dc);
+        if (std::fabs(dc) < 1e-20f) dc = 0.0f;
+        return soft * fastTanh(x) + (uneven - dc);
+    }
+
+    SmoothedValue drive_, tone_, output_, mix_, soft_, overdrive_, fuzz_;
+    float lpL_ = 0.0f, lpR_ = 0.0f, dcL_ = 0.0f, dcR_ = 0.0f;
 };
 
 }  // namespace

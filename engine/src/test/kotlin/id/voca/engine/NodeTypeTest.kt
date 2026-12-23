@@ -124,7 +124,7 @@ class NodeTypeTest {
         val expected = mapOf(
             NodeType.SATURATION to (20 to listOf(
                 p("driveDb", 6f, 0f, 36f), p("toneHz", 12000f, 1000f, 20000f),
-                p("outputDb", 0f, -24f, 12f), p("mix", 1f, 0f, 1f),
+                p("outputDb", 0f, -24f, 12f), p("mix", 1f, 0f, 1f), p("type", 0f, 0f, 2f),
             )),
             NodeType.TREMOLO to (21 to listOf(
                 p("rateHz", 4f, 0.1f, 20f), p("depth", 0.5f, 0f, 1f),

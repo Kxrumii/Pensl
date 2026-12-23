@@ -97,6 +97,8 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
             ParamDef("toneHz", 12000f, 1000f, 20000f),
             ParamDef("outputDb", 0f, -24f, 12f),
             ParamDef("mix", 1f, 0f, 1f),
+            /** 0 = lembut, 1 = overdrive asimetris, 2 = fuzz. */
+            ParamDef("type", 0f, 0f, 2f),
         ),
         1,
     ),

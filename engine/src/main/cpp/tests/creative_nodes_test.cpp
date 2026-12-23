@@ -254,6 +254,50 @@ TEST(bitcrusher_mix_zero_is_dry) {
     for (size_t i = 0; i < in.size(); i += 97) CHECK_NEAR(out.l[i], in.l[i], 1e-7);
 }
 
+// Saturation: ..., type (0 lembut, 1 overdrive, 2 fuzz)
+TEST(saturation_overdrive_adds_even_harmonics) {
+    const Buf in = sine(96000, 440.0, 0.5f);
+    const auto second = [&](float type) {
+        const Buf out = run(kSaturation, {12.0f, 20000.0f, 0.0f, 1.0f, type}, in);
+        return db(amplitudeAt(out.l, 880.0, 48000, 96000) / amplitudeAt(out.l, 440.0, 48000, 96000));
+    };
+    CHECK(second(1.0f) > -30.0);
+    CHECK(second(0.0f) < -60.0);
+}
+
+TEST(saturation_fuzz_is_bounded) {
+    const Buf out = run(kSaturation, {36.0f, 20000.0f, 0.0f, 1.0f, 2.0f}, noise(48000, 1.0f));
+    CHECK(peak(out.l, 0, 48000) <= 1.5f);
+    CHECK(rms(out.l, 4800, 48000) > 0.02);
+}
+
+TEST(saturation_type_change_has_no_click) {
+    const Buf in = sine(96000, 220.0, 0.1f);
+    const auto step = [](const std::vector<float>& x, size_t from) {
+        float m = 0;
+        for (size_t i = from; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+        return m;
+    };
+    float steady = 0;
+    for (const float type : {0.0f, 1.0f, 2.0f})
+        steady = std::max(steady, step(run(kSaturation, {0.0f, 20000.0f, 0.0f, 1.0f, type}, in).l, 4800));
+    auto node = make(kSaturation, {0.0f, 20000.0f, 0.0f, 1.0f, 0.0f});
+    Buf out(in.size());
+    size_t pos = 0;
+    int change = 0;
+    const float types[] = {2.0f, 0.0f, 1.0f, 2.0f};
+    for (const size_t end : {size_t(24053), size_t(43253), size_t(62453), size_t(81653), in.size()}) {
+        const StereoIn si{in.l.data() + pos, in.r.data() + pos};
+        for (size_t at = pos; at < end; at += 256) {
+            const StereoIn part{si.l + (at - pos), si.r + (at - pos)};
+            node->process(&part, 1, StereoOut{out.l.data() + at, out.r.data() + at}, static_cast<int>(std::min<size_t>(256, end - at)));
+        }
+        pos = end;
+        if (change < 4) node->setParam(4, types[change++]);
+    }
+    CHECK(step(out.l, 4800) <= 1.5f * steady);
+}
+
 // Doubler: delayMs, detuneCents, mix, width
 TEST(doubler_places_two_delayed_copies_left_and_right) {
     Buf impulse(9600);
