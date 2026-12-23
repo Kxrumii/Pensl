@@ -60,6 +60,7 @@ fun LibraryScreen(
     onImport: (Uri) -> Unit,
     onOpenProject: (Long) -> Unit,
     onRecord: () -> Unit,
+    onOpenConverter: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -82,11 +83,14 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = stringResource(R.string.settings_open_desc),
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onOpenConverter) { Text(stringResource(R.string.convert_open)) }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_settings),
+                        contentDescription = stringResource(R.string.settings_open_desc),
+                    )
+                }
             }
         }
 

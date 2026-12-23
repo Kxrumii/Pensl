@@ -234,4 +234,21 @@
     <string name="export_notif_timeout_text">Batas waktu dari sistem sudah habis.</string>
     <string name="recording_limit_reached">Rekaman berhenti di batas 3 jam.</string>
     <string name="project_too_long">Rekaman lebih dari 3 jam belum bisa diolah. Berkasnya tetap tersimpan.</string>
+    <string name="convert_open">Ubah format</string>
+    <string name="convert_title">Ubah format</string>
+    <string name="convert_intro">Pilih berkas audio atau video. Efek tidak dipakai, hanya formatnya yang diubah.</string>
+    <string name="convert_add">Tambah berkas</string>
+    <string name="convert_remove_desc_fmt">Keluarkan %1$s dari daftar</string>
+    <string name="convert_folder_pick">Pilih folder tujuan</string>
+    <string name="convert_folder_fmt">Simpan ke: %1$s</string>
+    <string name="convert_folder_chosen">Folder sudah dipilih</string>
+    <string name="convert_limit_fmt">Maksimal %1$d berkas sekali jalan. Sisanya tidak ditambahkan.</string>
+    <string name="convert_action">Ubah format</string>
+    <string name="convert_running_fmt">Berkas %1$d dari %2$d: %3$d%%</string>
+    <string name="convert_done_title">Format selesai diubah</string>
+    <string name="convert_cancelled_title">Pengubahan format dihentikan</string>
+    <string name="convert_saved_fmt">Tersimpan: %1$d</string>
+    <string name="convert_failed_fmt">Gagal: %1$d</string>
+    <string name="convert_failure_fmt">%1$s: %2$s</string>
+    <string name="convert_close">Tutup</string>
 </resources>

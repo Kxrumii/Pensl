@@ -3,22 +3,17 @@ package id.voca.audio.ui.project
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,7 +44,9 @@ import id.voca.audio.ui.components.VocaButton
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.export.CreateExportDocument
 import id.voca.audio.ui.export.ExportFormState
+import id.voca.audio.ui.export.ExportPresetRow
 import id.voca.audio.ui.export.ExportSettingsForm
+import id.voca.audio.ui.export.ExportTextField
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.export.NewDocument
 import java.time.LocalDate
@@ -144,7 +141,7 @@ fun ExportSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExportSheet(
     state: ExportFormState,
@@ -171,30 +168,14 @@ private fun ExportSheet(
             Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleLarge)
 
             SectionLabel(stringResource(R.string.export_section_preset))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                state.presets.forEach { preset ->
-                    FilterChip(
-                        selected = preset.settings == state.settings,
-                        onClick = { form.applyPreset(preset) },
-                        label = { Text(preset.builtin?.let { stringResource(it.nameRes) } ?: preset.name) },
-                    )
-                }
-            }
-            state.presets.firstOrNull { it.builtin == null && it.settings == state.settings }?.let { preset ->
-                TextButton(onClick = { form.deletePreset(preset.name) }) {
-                    Text(stringResource(R.string.export_delete_preset_fmt, preset.name))
-                }
-            }
+            ExportPresetRow(state, form)
 
             ExportSettingsForm(settings = state.settings, codecs = state.codecs, onChange = form::change) {
                 SectionLabel(stringResource(R.string.export_section_metadata))
-                Field(title, form::setTitle, R.string.export_meta_title)
-                Field(state.artist, form::setArtist, R.string.export_meta_artist)
-                Field(state.album, form::setAlbum, R.string.export_meta_album)
-                Field(state.namePattern, form::setPattern, R.string.export_name_pattern, R.string.export_name_tokens)
+                ExportTextField(title, form::setTitle, R.string.export_meta_title)
+                ExportTextField(state.artist, form::setArtist, R.string.export_meta_artist)
+                ExportTextField(state.album, form::setAlbum, R.string.export_meta_album)
+                ExportTextField(state.namePattern, form::setPattern, R.string.export_name_pattern, R.string.export_name_tokens)
             }
 
             Text(
@@ -216,7 +197,7 @@ private fun ExportSheet(
         AlertDialog(
             onDismissRequest = { naming = false },
             title = { Text(stringResource(R.string.export_save_preset)) },
-            text = { Field(name, { name = it }, R.string.export_preset_name) },
+            text = { ExportTextField(name, { name = it }, R.string.export_preset_name) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -231,18 +212,6 @@ private fun ExportSheet(
             },
         )
     }
-}
-
-@Composable
-private fun Field(value: String, onChange: (String) -> Unit, label: Int, hint: Int? = null) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(stringResource(label)) },
-        supportingText = hint?.let { { Text(stringResource(it)) } },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @Composable

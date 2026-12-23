@@ -9,6 +9,8 @@ import id.voca.audio.core.audio.playback.registerNoisyReceiver
 import id.voca.audio.core.audio.playback.SystemAudioFocus
 import id.voca.audio.core.audio.waveformDisplayLevels
 import id.voca.audio.core.audio.waveformPeaks
+import id.voca.audio.ui.convert.ConvertScreen
+import id.voca.audio.ui.convert.ConvertViewModel
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.project.ProjectScreen
 import id.voca.audio.ui.project.ProjectViewModel
@@ -71,6 +73,7 @@ object VocaRoutes {
     const val RECORD = "record"
     const val PROJECT = "project/{id}"
     fun project(id: Long) = "project/$id"
+    const val CONVERT = "convert"
     const val MODELS = "models"
     const val SETTINGS = "settings"
     const val SETTINGS_APPEARANCE = "settings_appearance"
@@ -124,6 +127,7 @@ fun VocaNavGraph(
                     onImport = { uri -> library.import { progress -> container.audioImporter.import(uri, progress) } },
                     onOpenProject = { navController.navigate(VocaRoutes.project(it)) { launchSingleTop = true } },
                     onRecord = { navController.navigate(VocaRoutes.RECORD) { launchSingleTop = true } },
+                    onOpenConverter = { navController.navigate(VocaRoutes.CONVERT) { launchSingleTop = true } },
                     onOpenSettings = { navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true } },
                 )
             }
@@ -173,6 +177,26 @@ fun VocaNavGraph(
                     onExportSeen = container.exportCoordinator::acknowledge,
                     onBack = { navController.popBackStack() },
                     onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
+                )
+            }
+            composable(route = VocaRoutes.CONVERT) {
+                val convert = viewModel<ConvertViewModel>(
+                    factory = viewModelFactory {
+                        initializer { ConvertViewModel(startExport = container.exportCoordinator::start) }
+                    },
+                )
+                val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
+                ConvertScreen(
+                    viewModel = convert,
+                    form = viewModel<ExportViewModel>(
+                        factory = viewModelFactory {
+                            initializer { ExportViewModel(container.exportPreferences, container::exportCodecs) }
+                        },
+                    ),
+                    export = export,
+                    onCancel = container.exportCoordinator::cancel,
+                    onSeen = container.exportCoordinator::acknowledge,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(route = VocaRoutes.SETTINGS) {
