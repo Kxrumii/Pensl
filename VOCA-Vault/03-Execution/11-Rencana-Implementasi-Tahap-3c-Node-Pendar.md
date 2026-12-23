@@ -121,6 +121,20 @@ Gate diganti (D-084): 10 menit tanpa xrun sesudah detik pertama, rata-rata di ba
 
 Angka 31% pada uji panjang dan 53% pada uji 10 detik berasal dari kode yang sama, jadi rata-rata di callback berubah banyak antarsesi. Uji dengan baterai, mode hemat daya, panas tinggi, atau HP yang lebih lemah belum ada.
 
+## Review akhir
+
+Review independen atas seluruh perubahan Tahap 3c menemukan tiga masalah di jalur yang tidak disentuh tes. Ketiganya diperbaiki dengan tes yang gagal dulu.
+
+| Temuan | Perbaikan |
+|---|---|
+| Arah "keduanya" berosilasi sendiri selama gerbang terbuka. Derau ruangan -41 dB tumbuh jadi dengung sekitar -12 dB | Penguatan dua arah diturunkan: dikali 0,55 untuk interval 12 semitone dan 0,38 untuk 5 dan 7. Di 81 kombinasi interval, tail, dan bright, hasilnya paling tinggi 0,5 dB di atas render tanpa shimmer |
+| Nada lama berbunyi lagi sesudah arah dipindah bolak-balik, sampai -12,6 dBFS | Penggeser nada yang baru dipakai lagi dibersihkan dulu |
+| Ekor bisa dilaporkan 60 detik, dan setelan bawaan menambah sekitar 10 detik hening saat ekspor | Ekor dibatasi 20 detik dan rumusnya `1 + tail × (1,2 + 0,2 × shimmer) + 6 × feed × min(1, tail / 4)`. Bawaan 20,8 s jadi 15,1 s, dan sinyal sudah di bawah -70 dB di akhir ekor |
+
+Suara arah "keduanya" berubah (shimmer lebih pelan) dan perlu didengar ulang. Arah naik dan turun tidak berubah.
+
+Ditunda: satu sampel NaN atau Inf mematikan node sampai di-reset. Node Reverb, Shimmer, Delay, dan EQ lima band juga begitu, jadi ini batas lama mesin.
+
 ## Yang belum diketahui
 
 - Struktur reverb dan pitch shifter Purpl tidak bisa dipastikan dari keluarannya, jadi hasilnya mendekati, bukan sama persis.

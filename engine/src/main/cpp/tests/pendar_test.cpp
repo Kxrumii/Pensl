@@ -334,3 +334,80 @@ TEST(pendar_shimmer_and_feed_stay_stable) {
         }
     }
 }
+
+// Nada keras, lalu derau ruangan pelan yang menahan gerbang tetap terbuka. Sisa nada keras harus habis, dan shimmer
+// tidak boleh membesarkan derau itu dengan sendirinya: hasilnya kembali sama dengan render yang derau saja.
+TEST(pendar_shimmer_does_not_self_oscillate_on_room_noise) {
+    const Buf quiet = noise(45 * kRate, 0.015f);
+    Buf loud = quiet;
+    for (size_t i = 0; i < 3u * kRate; ++i) {
+        const float s = 0.25f * static_cast<float>(std::sin(2.0 * kPi * 220.0 * static_cast<double>(i) / kRate));
+        loud.l[i] += s;
+        loud.r[i] += s;
+    }
+    for (const float interval : {0.0f, 1.0f, 2.0f}) {
+        for (const float tail : {1.0f, 8.0f, 20.0f}) {
+            const std::vector<float> params = {0.45f, 0.7f, tail, 0.7f, 0.5f, 0.5f, 1.0f, 2.0f, interval, 1.0f};
+            const Buf after = run(kPendar, params, loud);
+            const Buf only = run(kPendar, params, quiet);
+            CHECK(energy(after.l, 43.0, 45.0) < 1.6 * energy(only.l, 43.0, 45.0));
+            CHECK(energy(only.l, 43.0, 45.0) < 1.6 * energy(only.l, 20.0, 22.0));
+        }
+    }
+}
+
+// Penggeser nada untuk arah yang sedang tidak dipakai tidak boleh menyimpan suara lama.
+TEST(pendar_shimmer_direction_switch_keeps_no_old_audio) {
+    Buf in(21 * kRate);
+    auto tone = [&](Buf& b, double hz, double from, double to) {
+        for (size_t i = static_cast<size_t>(from * kRate); i < static_cast<size_t>(to * kRate); ++i)
+            b.l[i] = b.r[i] = 0.25f * static_cast<float>(std::sin(2.0 * kPi * hz * static_cast<double>(i) / kRate));
+    };
+    tone(in, 220.0, 18.0, 21.0);
+    Buf withOld = in;
+    tone(withOld, 523.0, 0.0, 2.0);
+    for (const float first : {0.0f, 1.0f}) {
+        auto render = [&](const Buf& src) {
+            auto node = make(kPendar, {0.45f, 0.7f, 1.0f, 0.7f, 1.0f, 1.0f, 1.0f, first, 2.0f, 0.0f});
+            Buf out(src.size());
+            for (size_t pos = 0; pos < src.size(); pos += 128) {
+                if (pos == 2u * kRate) node->setParam(7, 1.0f - first);
+                if (pos == 20u * kRate) node->setParam(7, first);
+                const int n = static_cast<int>(std::min<size_t>(128, src.size() - pos));
+                const StereoIn si{src.l.data() + pos, src.r.data() + pos};
+                node->process(&si, 1, StereoOut{out.l.data() + pos, out.r.data() + pos}, n);
+            }
+            return out;
+        };
+        Buf diff = render(withOld);
+        const Buf clean = render(in);
+        for (size_t i = 0; i < diff.size(); ++i) diff.l[i] -= clean.l[i];
+        CHECK(peak(diff.l, 20u * kRate, 21u * kRate) < 1e-4f);
+    }
+}
+
+TEST(pendar_tail_is_capped_at_twenty_seconds) {
+    CHECK(make(kPendar, {0.45f, 0.7f, 20.0f, 0.7f, 0.5f, 0.5f, 1.0f, 2.0f, 2.0f, 1.0f})->tailFrames() <= 20 * kRate);
+}
+
+// Ekor yang dilaporkan tidak jauh melebihi peluruhannya (ekspor tidak diisi hening panjang), tapi juga tidak
+// memotongnya: sesudah tailFrames, sinyal sudah 70 dB di bawah level saat sumber berhenti.
+TEST(pendar_tail_length_follows_the_decay) {
+    CHECK(make(kPendar, {0.45f, 0.7f, 8.0f, 0.7f, 0.5f, 0.5f, 0.88f, 0.0f, 2.0f, 0.5f})->tailFrames() <= 16 * kRate);
+    CHECK(make(kPendar, {0.45f, 0.7f, 1.0f, 0.7f, 0.5f, 0.5f, 0.88f, 0.0f, 2.0f, 0.5f})->tailFrames() <= 4 * kRate);
+    for (const float tail : {1.0f, 2.0f, 4.0f, 8.0f}) {
+        for (const float direction : {0.0f, 1.0f, 2.0f}) {
+            for (const float feed : {0.0f, 1.0f}) {
+                auto node = make(kPendar, {0.45f, 0.7f, tail, 0.7f, 0.5f, 1.0f, 1.0f, direction, 2.0f, feed});
+                const size_t stop = 4u * kRate, end = stop + static_cast<size_t>(node->tailFrames());
+                Buf in(end + kRate / 2);
+                for (size_t i = 0; i < stop; ++i)
+                    in.l[i] = in.r[i] = static_cast<float>(
+                        0.2 * std::sin(2.0 * kPi * 220.0 * static_cast<double>(i) / kRate) +
+                        0.1 * std::sin(2.0 * kPi * 880.0 * static_cast<double>(i) / kRate));
+                const Buf out = run(*node, in);
+                CHECK(db(rms(out.l, end, end + kRate / 2) / rms(out.l, stop - kRate / 2, stop)) < -70.0);
+            }
+        }
+    }
+}

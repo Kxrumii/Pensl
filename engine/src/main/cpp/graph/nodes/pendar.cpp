@@ -16,6 +16,7 @@ namespace engine {
 
 namespace {
 constexpr int kParams = 10;
+constexpr int kMaxTailSeconds = 20;  // sama dengan batas ekor node lain; ekspor memudarkan 2 detik terakhirnya
 // Penguatan jalur shimmer pada shimmer 1 dan tail 8 s; level oktafnya disetel terhadap pengukuran.
 constexpr float kShimmerGain = 1.9f;
 // Penguatan jalur feed (reverb kembali ke chorus) pada feed 1 dan tail 8 s; disetel supaya RT60-nya sama dengan Purpl.
@@ -84,10 +85,12 @@ public:
         sendL_ = sendR_ = roomL_ = roomR_ = 0.0f;
     }
 
-    // RT60 = turun 60 dB; 1,5 kali RT60 = -90 dB. Feed dan shimmer memanjangkan ekor.
+    // Disetel terhadap pengukuran peluruhan sampai -70 dB di berbagai tail, shimmer, dan feed. Feed menambah waktu
+    // yang hampir tetap karena penguatannya sudah dikecilkan untuk ekor panjang; di bawah tail 4 detik
+    // tambahannya ikut mengecil.
     int tailFrames() const override {
-        const float longer = 1.0f + 0.5f * (feed_.target() + glow_.target());
-        return static_cast<int>((0.5f + 1.5f * tail_ * longer) * static_cast<float>(kSampleRate));
+        const float seconds = 1.0f + tail_ * (1.2f + 0.2f * glow_.target()) + 6.0f * feed_.target() * std::min(1.0f, tail_ / 4.0f);
+        return static_cast<int>(std::min(seconds, static_cast<float>(kMaxTailSeconds)) * static_cast<float>(kSampleRate));
     }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {

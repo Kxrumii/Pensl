@@ -39,8 +39,18 @@ public:
             up_[v].setRatio(ratio * kDetune[v]);
             down_[v].setRatio(kDetune[v] / ratio);
         }
-        upGain_ = direction == 1 ? 0.0f : (direction == 2 ? kBothUp : 1.0f);
-        downGain_ = direction == 0 ? 0.0f : (direction == 2 ? kBothDown : kDownGain);
+        // Dua arah sekaligus membawa nada naik lalu turun kembali ke frekuensi asal, jadi putarannya bisa membesar
+        // sendiri. Penguatannya diturunkan sampai aman di semua tail; kuart dan kuint butuh lebih rendah.
+        const float both = interval == 2 ? kBothOctave : kBothInterval;
+        const float up = direction == 1 ? 0.0f : (direction == 2 ? kBothUp * both : 1.0f);
+        const float down = direction == 0 ? 0.0f : (direction == 2 ? kBothDown * both : kDownGain);
+        // Penggeser yang baru dipakai lagi dibersihkan dulu, supaya suara lama tidak ikut terputar.
+        if (upGain_ == 0.0f && up > 0.0f)
+            for (auto& s : up_) s.reset();
+        if (downGain_ == 0.0f && down > 0.0f)
+            for (auto& s : down_) s.reset();
+        upGain_ = up;
+        downGain_ = down;
     }
 
     // dry = suara asli (untuk gerbang), wet = keluaran reverb sampel ini. Hasilnya dipakai sampel berikutnya.
@@ -81,6 +91,7 @@ private:
     static constexpr float kClose = 0.000104161f;  // 200 ms
     // Nada yang turun tidak ikut teredam di jalur ini, jadi penguatannya lebih kecil.
     static constexpr float kDownGain = 0.6f, kBothUp = 0.8f, kBothDown = 0.35f;
+    static constexpr float kBothOctave = 0.55f, kBothInterval = 0.38f;
     static constexpr float kTone = 0.156f;  // satu kutub 1,3 kHz pada 48 kHz
     static constexpr float kAir = 0.4f;     // sisa frekuensi tinggi di atas titik itu
 
