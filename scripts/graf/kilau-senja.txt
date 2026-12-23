@@ -1,0 +1,16 @@
+# Kilau Senja (nama sementara): suara asli sejajar dengan cabang harmoni dan kilau.
+# Dipakai scripts/dengar.py, tes perangkat, dan engine_render --graph.
+node 1 chorus:voices=4,rateHz=0.4,depthMs=6,mix=1,width=0.7
+node 2 shimmer:size=0.8,decayS=8,damping=0,amount=1,direction=0,mix=1,algorithm=1,holdOnly=1,feed=0.5
+node 3 mix:gain0=0.65,gain1=0.85
+node 4 output
+node 6 limiter
+edge 0 1
+edge 1 2
+edge 0 3 0
+edge 2 3 1
+# Limiter di ujung supaya jumlah jalur kering dan wet tidak melewati batas.
+edge 3 6
+edge 6 4
+# Warna kasar opsional di cabang wet: tambahkan "node 5 saturation:driveDb=9,type=1,mix=0.5",
+# lalu ganti "edge 2 3 1" menjadi "edge 2 5" dan "edge 5 3 1".

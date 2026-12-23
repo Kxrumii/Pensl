@@ -20,6 +20,8 @@ import tempfile
 AUDIO = {".wav", ".flac", ".mp3", ".ogg", ".oga", ".opus", ".m4a"}
 LEVELS = ("1-halus", "2-sedang", "3-ekstrem")
 TARGET_LUFS = -23.0
+SUSUNAN = pathlib.Path(__file__).resolve().parent / "graf" / "kilau-senja.txt"
+ARAH = (("naik", 0), ("turun", 1), ("dua-arah", 2))
 
 # efek -> (yang perlu didengarkan, setelan per tingkat)
 EFFECTS = {
@@ -127,12 +129,22 @@ def main():
                         target = args.hasil / effect / f"{name}-{level}{suffix}.wav"
                         gain, top, seconds = export(wet, target, reference)
                         rows.append((target.relative_to(args.hasil), spec, gain, top, seconds))
+            graph = SUSUNAN.read_text(encoding="utf-8")
+            for label, direction in ARAH:
+                variant = tmp / "graf.txt"
+                variant.write_text(graph.replace("direction=0", f"direction={direction}"), encoding="utf-8")
+                wet = tmp / "wet.wav"
+                run([str(args.alat), str(pcm), str(wet), "--graph", str(variant)])
+                target = args.hasil / "10-susunan" / f"{name}-{label}.wav"
+                gain, top, seconds = export(wet, target, reference)
+                rows.append((target.relative_to(args.hasil), f"{SUSUNAN.name}, direction={direction}", gain, top, seconds))
             print(f"selesai: {name}", flush=True)
 
     lines = ["# Daftar file dengar", "",
              "Mulai dari `00-asli`, lalu bandingkan dengan setelan sedang tiap efek. Pakai IEM atau headphone.", "",
              "## Yang didengarkan", ""]
     lines += [f"- **{effect}**: {what}" for effect, (what, _) in EFFECTS.items()]
+    lines += ["- **10-susunan**: susunan harmoni dan kilau; kilau hanya muncul pada nada yang ditahan."]
     lines += ["", "## Setelan", "", "| Berkas | Setelan | Gain penyama (dB) | Puncak (dBFS) | Durasi (s) |",
               "|---|---|---|---|---|"]
     lines += [f"| {f} | `{s}` | {g:+.1f} | {t:.1f} | {d:.1f} |" for f, s, g, t, d in rows]
