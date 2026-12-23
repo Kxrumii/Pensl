@@ -5,6 +5,7 @@
 #include "../dsp/duck.h"
 #include "../dsp/frac_delay.h"
 #include "../dsp/lfo.h"
+#include "../dsp/sustain_detector.h"
 #include "../dsp/svf.h"
 #include "test_harness.h"
 
@@ -77,4 +78,40 @@ TEST(ducker_reduces_wet_while_dry_is_loud) {
     for (int i = 0; i < 96000; ++i) g = d.gain(0.0f, 0.0f, 1.0f);
     CHECK(g > 0.98f);
     CHECK_NEAR(d.gain(0.9f, 0.9f, 0.0f), 1.0f, 1e-6);
+}
+
+TEST(sustain_opens_on_held_note) {
+    SustainDetector d;
+    d.reset();
+    float last = 0.0f;
+    for (int i = 0; i < 72000; ++i) {
+        const float x = 0.3f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * i / 48000.0));
+        last = d.tick(x, x);
+    }
+    CHECK(last > 0.8f);
+}
+
+TEST(sustain_stays_closed_on_short_notes) {
+    SustainDetector d;
+    d.reset();
+    float peak = 0.0f;
+    for (int i = 0; i < 144000; ++i) {
+        const bool on = i % 12000 < 4800;  // ketukan 100 ms tiap 250 ms
+        const float x = on ? 0.3f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 440.0 * i / 48000.0)) : 0.0f;
+        peak = std::fmax(peak, d.tick(x, x));
+    }
+    CHECK(peak < 0.2f);
+}
+
+TEST(sustain_ignores_noise_floor) {
+    SustainDetector d;
+    d.reset();
+    float peak = 0.0f;
+    uint32_t state = 5;
+    for (int i = 0; i < 144000; ++i) {
+        state = state * 1664525u + 1013904223u;
+        const float x = 0.0031f * (static_cast<float>(state >> 8) / 8388608.0f - 1.0f);  // sekitar -55 dBFS RMS
+        peak = std::fmax(peak, d.tick(x, x));
+    }
+    CHECK(peak < 0.05f);
 }

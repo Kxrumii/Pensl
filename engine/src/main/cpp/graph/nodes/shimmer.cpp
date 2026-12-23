@@ -13,6 +13,7 @@
 #include "../../dsp/soft_limit.h"
 #include "../../dsp/granular_pitch.h"
 #include "../../dsp/stretch_pitch.h"
+#include "../../dsp/sustain_detector.h"
 #include "../../dsp/wet_band.h"
 #include "builtin_nodes.h"
 
@@ -21,11 +22,11 @@ namespace engine {
 const NodeInfo& shimmerInfo() {
     static const NodeInfo info = [] {
         NodeInfo i;
-        i.paramCount = 11;
-        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz, interval
-        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f, 2.0f};
-        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f};
-        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 2.0f};
+        i.paramCount = 12;
+        // size, decayS, damping, amount, direction, mix, algorithm, duck, lowCutHz, highCutHz, interval, holdOnly
+        i.defaults = {0.7f, 4.0f, 0.4f, 0.4f, 0.0f, 0.35f, 0.0f, 0.0f, 20.0f, 20000.0f, 2.0f, 0.0f};
+        i.mins = {0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 500.0f, 0.0f, 0.0f};
+        i.maxs = {1.0f, 12.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 2000.0f, 20000.0f, 2.0f, 1.0f};
         i.maxInputs = 1;
         return i;
     }();
@@ -34,7 +35,7 @@ const NodeInfo& shimmerInfo() {
 
 namespace {
 
-constexpr int kParams = 11;
+constexpr int kParams = 12;
 constexpr int kChunk = 64;
 constexpr int kMaxTailFrames = 20 * kSampleRate;
 // Penguatan umpan balik pada amount penuh. Dikalikan sqrt(1 - g^2), sehingga penguatan daya satu putaran
@@ -87,6 +88,7 @@ public:
             upStretch_.setRatio(ratio);
             downStretch_.setRatio(1.0f / ratio);
         }
+        if (index == 11) holdOnly_.setTarget(v);
         if (index == 2) loopHighCut_ = kLoopBrightHz * std::pow(kLoopDarkHz / kLoopBrightHz, v);
         if (index <= 2) reverb_.set(size_, decay_, damping_);
         if (index <= 3) updateFeedback();
@@ -110,6 +112,7 @@ public:
         band_.reset();
         wetBand_.reset();
         ducker_.reset();
+        sustain_.reset();
         send_.fill(0.0f);
         returnL_.fill(0.0f);
         returnR_.fill(0.0f);
@@ -130,7 +133,10 @@ public:
             const float feedback = feedback_.next();
             float wetL = 0.0f, wetR = 0.0f;
             reverb_.tick(dryL + feedback * returnL_[pos_], dryR + feedback * returnR_[pos_], wetL, wetR);
-            send_[pos_] = 0.5f * (wetL + wetR);
+            // holdOnly: yang dikirim ke pitch hanya bagian yang ditahan.
+            const float hold = holdOnly_.next();
+            const float held = sustain_.tick(dryL, dryR);
+            send_[pos_] = 0.5f * (wetL + wetR) * (1.0f - hold + hold * held);
             if (++pos_ == kChunk) {
                 shiftChunk();
                 pos_ = 0;
@@ -199,17 +205,19 @@ private:
         duck_.reset(duck_.target());
         lowCut_.reset(lowCut_.target());
         highCut_.reset(highCut_.target());
+        holdOnly_.reset(holdOnly_.target());
     }
 
     float size_ = 0.7f, decay_ = 4.0f, damping_ = 0.4f, amount_ = 0.4f;
     bool highQuality_ = false;
     float loopHighCut_ = kLoopBrightHz;
-    SmoothedValue feedback_, up_, down_, mix_, duck_, lowCut_, highCut_;
+    SmoothedValue feedback_, up_, down_, mix_, duck_, lowCut_, highCut_, holdOnly_;
     FdnReverb reverb_;
     GranularPitch upGranular_, downGranular_;
     StretchPitch upStretch_{1}, downStretch_{1};
     WetBand band_, wetBand_;
     Ducker ducker_;
+    SustainDetector sustain_;
     std::array<float, kChunk> send_{}, returnL_{}, returnR_{};
     std::array<bool, 4> running_{};
     int pos_ = 0;

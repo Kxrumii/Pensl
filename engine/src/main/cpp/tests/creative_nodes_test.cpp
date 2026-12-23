@@ -466,3 +466,21 @@ TEST(shimmer_interval_change_has_no_click) {
     const float switched = steepest(run(*changed, in));
     CHECK(switched <= 1.5f * plain);
 }
+
+TEST(shimmer_hold_only_mutes_short_notes) {
+    const auto octave = [](const Buf& in, float holdOnly, size_t from, size_t to) {
+        const Buf out = run(kShimmer, {0.6f, 3, 0.2f, 1, 0, 1, 0, 0, 20, 20000, 2, holdOnly}, in);
+        double best = 0.0;
+        for (double f = 880.0 * 0.98; f <= 880.0 * 1.02; f += 0.5) best = std::max(best, amplitudeAt(out.l, f, from, to));
+        return best;
+    };
+    Buf shortNotes = sine(3 * 48000, 440, 0.4f);
+    for (size_t i = 0; i < shortNotes.size(); ++i)
+        if (i % 12000 >= 4800) shortNotes.l[i] = shortNotes.r[i] = 0.0f;
+    const Buf held = sine(3 * 48000, 440, 0.4f);
+    const double shortOpen = octave(shortNotes, 0, 48000, 144000), shortGated = octave(shortNotes, 1, 48000, 144000);
+    const double heldOpen = octave(held, 0, 96000, 144000), heldGated = octave(held, 1, 96000, 144000);
+    std::printf("    pendek %.3f, ditahan %.3f (dibanding tanpa gate)\n", shortGated / shortOpen, heldGated / heldOpen);
+    CHECK(shortGated < 0.25 * shortOpen);
+    CHECK(heldGated >= 0.7 * heldOpen);
+}

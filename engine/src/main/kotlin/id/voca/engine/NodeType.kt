@@ -191,6 +191,8 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
             ParamDef("highCutHz", 20000f, 500f, 20000f),
             /** 0 = 5 semitone, 1 = 7, 2 = 12 (satu oktaf). */
             ParamDef("interval", 2f, 0f, 2f),
+            /** 1 = shimmer hanya muncul pada nada yang ditahan. */
+            ParamDef("holdOnly", 0f, 0f, 1f),
         ),
         1,
     ),

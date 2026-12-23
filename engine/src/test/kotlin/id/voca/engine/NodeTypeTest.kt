@@ -155,7 +155,7 @@ class NodeTypeTest {
                 p("size", 0.7f, 0f, 1f), p("decayS", 4f, 0.5f, 12f), p("damping", 0.4f, 0f, 1f),
                 p("amount", 0.4f, 0f, 1f), p("direction", 0f, 0f, 2f), p("mix", 0.35f, 0f, 1f),
                 p("algorithm", 0f, 0f, 1f), p("duck", 0f, 0f, 1f),
-                p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("interval", 2f, 0f, 2f),
+                p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("interval", 2f, 0f, 2f), p("holdOnly", 0f, 0f, 1f),
             )),
         )
         for ((type, spec) in expected) {
