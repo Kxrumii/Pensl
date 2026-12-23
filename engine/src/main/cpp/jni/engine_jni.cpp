@@ -297,10 +297,10 @@ JNIEXPORT jfloatArray JNICALL Java_id_voca_engine_NativeEngine_meters(JNIEnv* en
 
 // Indeks (lihat EngineStats di Kotlin): 0 callbacks, 1 avgMicros, 2 maxMicros, 3 underrunFrames, 4 positionFrames,
 // 5 sampleRate, 6 framesPerBurst, 7 bufferFrames, 8 xruns, 9 latencyMs, 10 api, 11 performanceMode,
-// 12 sharingMode, 13 reopenCount, 14 graphLatencyFrames, 15 graphTailFrames, 16 running.
+// 12 sharingMode, 13 reopenCount, 14 graphLatencyFrames, 15 graphTailFrames, 16 running, 17 finished.
 JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_stats(JNIEnv* env, jclass, jlong h) {
     try {
-        double v[17] = {};
+        double v[18] = {};
         if (h != 0) {
             EngineHandle* e = eng(h);
             const Stats s = e->core.stats();
@@ -322,9 +322,10 @@ JNIEXPORT jdoubleArray JNICALL Java_id_voca_engine_NativeEngine_stats(JNIEnv* en
             v[14] = e->core.graphLatencyFrames();
             v[15] = e->core.graphTailFrames();
             v[16] = i.running ? 1.0 : 0.0;
+            v[17] = e->core.finished() ? 1.0 : 0.0;
         }
-        jdoubleArray out = env->NewDoubleArray(17);
-        if (out != nullptr) env->SetDoubleArrayRegion(out, 0, 17, v);
+        jdoubleArray out = env->NewDoubleArray(18);
+        if (out != nullptr) env->SetDoubleArrayRegion(out, 0, 18, v);
         return out;
     } catch (...) {
         return nullptr;

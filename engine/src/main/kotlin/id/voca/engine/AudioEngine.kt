@@ -24,6 +24,8 @@ data class EngineStats(
     val graphLatencyFrames: Int,
     val graphTailFrames: Int,
     val running: Boolean,
+    /** Sumber sudah habis dan ekor efek sudah selesai diputar. */
+    val finished: Boolean,
 ) {
     companion object {
         internal fun from(v: DoubleArray) = EngineStats(
@@ -44,6 +46,7 @@ data class EngineStats(
             graphLatencyFrames = v[14].toInt(),
             graphTailFrames = v[15].toInt(),
             running = v[16] != 0.0,
+            finished = v[17] != 0.0,
         )
     }
 }
