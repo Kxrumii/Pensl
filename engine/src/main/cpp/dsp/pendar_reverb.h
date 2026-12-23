@@ -1,4 +1,5 @@
-// Reverb untuk node Pendar: pantulan awal yang menanjak sampai sekitar 150 ms, lalu FDN 8 jalur bermodulasi.
+// Reverb untuk node Pendar: pantulan awal yang menanjak sampai sekitar 150 ms, lalu FDN 8 jalur bermodulasi
+// yang dibaca dengan interpolasi enam titik.
 // Waktu bunyi pertama, RT60 per pita, dan level berasal dari pengukuran (Riset 09). Keluaran hanya wet.
 #pragma once
 
@@ -24,7 +25,8 @@ public:
         for (int c = 0; c < 2; ++c) {
             for (int k = 0; k < kDiffusers; ++k) diffusers_[c][k].prepare(kDiffuserLengths[c][k]);
             spread_[c].prepare(kMaxSpreadFrames);
-            dip_[c].set(makePeaking(static_cast<double>(kSampleRate), 300.0, -2.5, 1.2));
+            dip_[c][0].set(makePeaking(static_cast<double>(kSampleRate), 310.0, -3.5, 1.8));
+            dip_[c][1].set(makePeaking(static_cast<double>(kSampleRate), 900.0, -2.0, 0.9));
         }
         reset();
     }
@@ -35,7 +37,8 @@ public:
         for (auto& channel : diffusers_)
             for (auto& d : channel) d.reset();
         for (auto& s : spread_) s.reset();
-        for (auto& f : dip_) f.reset();
+        for (auto& channel : dip_)
+            for (auto& f : channel) f.reset();
         for (int i = 0; i < kLines; ++i) {
             gain_[i].reset(gain_[i].target());
             highGain_[i].reset(highGain_[i].target());
@@ -45,7 +48,6 @@ public:
         }
         modStep_ = 0;
         lowpass_.fill(0.0f);
-        allpass_.fill(0.0f);
         cut_.fill(0.0f);
     }
 
@@ -69,7 +71,7 @@ public:
         std::array<float, 2> early{}, late{};
         for (int c = 0; c < 2; ++c) {
             cut_[c] = flush(cut_[c] + kLowCutCoefficient * (in[c] - cut_[c]));
-            float x = static_cast<float>(dip_[c].process(in[c] - cut_[c]));
+            float x = static_cast<float>(dip_[c][1].process(dip_[c][0].process(in[c] - cut_[c])));
             for (int k = 0; k < kDiffusers; ++k) {
                 FracDelay& d = diffusers_[c][k];
                 // Allpass Schroeder; baca n - 1 sebelum write = tunda n sampel.
@@ -90,14 +92,8 @@ public:
         std::array<float, kLines> s;
         for (int i = 0; i < kLines; ++i) {
             mod_[i] += modSlope_[i];
-            // Interpolasi allpass: seluruh frekuensi lolos sama kuat, jadi panjang ekor tidak bergantung modulasi.
-            const float delay = static_cast<float>(kLengths[i]) + mod_[i] - 1.0f;
-            const int whole = static_cast<int>(delay - 0.5f);
-            const float frac = delay - static_cast<float>(whole);  // 0,5..1,5
-            const float a = (1.0f - frac) / (1.0f + frac);
-            const float raw =
-                flush(a * (lines_[i].readWhole(whole) - allpass_[i]) + lines_[i].readWhole(whole + 1));
-            allpass_[i] = raw;
+            // Interpolasi enam titik: bermodulasi tanpa desis, dan ekor frekuensi tinggi tidak ikut terpangkas.
+            const float raw = lines_[i].readSixPoint(static_cast<float>(kLengths[i]) + mod_[i] - 1.0f);
             lowpass_[i] = flush(lowpass_[i] + kDampCoefficient * (raw - lowpass_[i]));
             const float high = highGain_[i].next();
             s[i] = high * raw + (gain_[i].next() - high) * lowpass_[i];
@@ -138,7 +134,7 @@ private:
     static constexpr float kModFrames = 7.0f;
     static constexpr float kRtScale = 1.03f;
     static constexpr float kInputGain = 0.3f;
-    static constexpr float kOutputGain = 0.355f;
+    static constexpr float kOutputGain = 0.38f;
     static constexpr float kEarlyLevel = 0.35f;
     static constexpr float kDampCoefficient = 0.513f;    // satu kutub 5,5 kHz pada 48 kHz
     static constexpr float kLowCutCoefficient = 0.0131f;  // satu kutub 100 Hz pada 48 kHz
@@ -158,10 +154,10 @@ private:
     std::array<FracDelay, kLines> lines_;
     std::array<std::array<FracDelay, kDiffusers>, 2> diffusers_;
     std::array<FracDelay, 2> spread_;
-    std::array<Biquad, 2> dip_;  // meredam sedikit sekitar 300 Hz
+    std::array<std::array<Biquad, 2>, 2> dip_;  // meredam sedikit sekitar 300 dan 900 Hz
     std::array<SmoothedValue, kLines> gain_, highGain_;
     float tail_ = -1.0f, bright_ = -1.0f;
-    std::array<float, kLines> lowpass_{}, allpass_{}, mod_{}, modSlope_{};
+    std::array<float, kLines> lowpass_{}, mod_{}, modSlope_{};
     std::array<float, 2> cut_{};
     std::array<double, kLines> phase_{};
     int modStep_ = 0;

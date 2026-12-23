@@ -62,6 +62,20 @@ public:
         return b + 0.5f * t * (c - a + t * (2.0f * a - 5.0f * b + 4.0f * c - e + t * (3.0f * (b - c) + e - a)));
     }
 
+    // Interpolasi Lagrange enam titik: redaman nada tinggi jauh lebih kecil daripada kubik. Untuk jalur reverb
+    // bermodulasi, tempat sinyal yang sama dibaca berulang-ulang.
+    float readSixPoint(float delayFrames) const {
+        const float d = std::min(std::max(delayFrames, 2.0f), static_cast<float>(max_ - 3));
+        const int whole = static_cast<int>(d);
+        const float t = d - static_cast<float>(whole);
+        const float p2 = t + 2.0f, p1 = t + 1.0f, m1 = t - 1.0f, m2 = t - 2.0f, m3 = t - 3.0f;
+        const float left = p2 * p1, right = m2 * m3;
+        return -p1 * t * m1 * right * at(whole - 2) / 120.0f +
+               p2 * t * m1 * right * at(whole - 1) / 24.0f - left * m1 * right * at(whole) / 12.0f +
+               left * t * right * at(whole + 1) / 12.0f - left * t * m1 * m3 * at(whole + 2) / 24.0f +
+               left * t * m1 * m2 * at(whole + 3) / 120.0f;
+    }
+
 private:
     float at(int delay) const {
         int i = write_ - delay;

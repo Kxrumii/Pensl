@@ -46,18 +46,23 @@ Tiap modul diukur terhadap Purpl pada sinyal uji yang sama, lalu didengar dan di
 
 ## Hasil modul 2
 
-Reverbnya `dsp/pendar_reverb.h`: HP satu kutub 100 Hz dan peredam kecil di 300 Hz, empat allpass, pantulan awal enam tap pada 7 sampai 101 ms, lalu FDN 8 jalur yang mulai terisi sesudah 100 ms. Modulasi jalur memakai interpolasi allpass supaya panjang ekor frekuensi tinggi tidak ikut teredam. Level tidak dikompensasi terhadap panjang ekor.
+Reverbnya `dsp/pendar_reverb.h`: HP satu kutub 100 Hz dan peredam kecil di 310 dan 900 Hz, empat allpass, pantulan awal enam tap pada 7 sampai 101 ms, lalu FDN 8 jalur yang mulai terisi sesudah 100 ms. Modulasi jalur memakai interpolasi Lagrange enam titik. Level tidak dikompensasi terhadap panjang ekor.
+
+Sesudah dengar pertama, reverb Pendar terasa lebih kasar dan ramai dari Purpl di bagian instrumen. Dua penyebabnya:
+
+- Interpolasi allpass melompat tiap kali telat melewati batas sampel dan menambah desis lebar. Pada nada 3000 Hz, energi di atas 4000 Hz tercatat -61 dB (Purpl -69 dB), sekarang -86 dB.
+- Rentang 100 sampai 1500 Hz 2 sampai 3 dB lebih keras.
 
 | Ukuran (Ekor 8 s, Terang 0,7) | Purpl | Pendar |
 |---|---|---|
 | Bunyi pertama | 7,2 ms | 7,0 ms |
 | RT60 500 Hz sampai 4 kHz | 7,3 sampai 7,9 s | 7,2 sampai 8,0 s |
-| RT60 8 sampai 16 kHz | 5,1 s | 5,5 s |
+| RT60 8 sampai 16 kHz | 5,1 s | 5,1 s |
 | Lebar garis ekor nada 3 kHz | 9 sampai 13 Hz | 8 sampai 14 Hz |
-| Chorus + reverb, instrumen uji, terhadap masukan | +4,0 dB | +5,0 dB |
-| Chorus + reverb, nyanyian uji, terhadap masukan | +5,0 dB | +5,0 dB |
+| Chorus + reverb, instrumen uji, terhadap masukan | +4,0 dB | +4,7 dB |
+| Chorus + reverb, nyanyian uji, terhadap masukan | +5,0 dB | +4,4 dB |
 
-Lolos tes host (283, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Belum diuji di HP dan belum didengar.
+Lolos tes host (285, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Belum diuji di HP. Versi sesudah perbaikan belum didengar.
 
 ## Yang belum diketahui
 

@@ -228,3 +228,23 @@ TEST(pendar_blend_half_adds_chorus_and_reverb) {
     }
     CHECK(std::sqrt(residual / static_cast<double>(both.size())) < 1e-3 * rms(both.l, 0, both.size()));
 }
+
+TEST(pendar_reverb_modulation_adds_no_noise) {
+    // Modulasi jalur hanya boleh melebarkan nada sedikit. Desis jauh di atas nada membuat ekor terdengar kasar.
+    const Buf in = sine(7 * kRate, 3000.0, 0.25f);
+    const Buf out = run(kPendar, {0.0f, 0.0f, 8.0f, 0.7f, 1.0f, 1.0f}, in);
+    const size_t n = 1 << 16, from = 5 * kRate;
+    std::vector<float> windowed(n);
+    for (size_t i = 0; i < n; ++i)
+        windowed[i] = out.l[from + i] *
+                      static_cast<float>(0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
+    CHECK(bandShareDb(windowed, 0, n, 4000.0, 24000.0) < -72.0);
+}
+
+TEST(pendar_reverb_keeps_top_octave_at_full_bright) {
+    // Interpolasi yang meredam tiap putaran akan memendekkan ekor frekuensi tinggi.
+    const Buf out = run(kPendar, reverbOnly(8.0f, 1.0f), tick(4.0));
+    const double early = bandShareDb(out.l, kRate, 3 * kRate / 2, 8000.0, 14000.0);
+    const double late = bandShareDb(out.l, 3 * kRate, 7 * kRate / 2, 8000.0, 14000.0);
+    CHECK(late - early > -5.0);
+}
