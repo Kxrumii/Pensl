@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -48,14 +49,65 @@ TEST(render_chain_rejects_unknown_names) {
     const std::string in = makeInput();
     const std::string out = tmp("bad.wav");
     std::string error;
-    CHECK(!tools::renderChain(in, out, {"flanger"}, error));
-    CHECK(error.find("flanger") != std::string::npos);
+    CHECK(!tools::renderChain(in, out, {"vocoder"}, error));
+    CHECK(error.find("vocoder") != std::string::npos);
     CHECK(!tools::renderChain(in, out, {"gain:volume=1"}, error));
     CHECK(error.find("volume") != std::string::npos);
     CHECK(!tools::renderChain(in, out, {"gain:gainDb=keras"}, error));
     CHECK(error.find("keras") != std::string::npos);
     CHECK(!tools::renderChain(tmp("tidak-ada.fxpc"), out, {"gain"}, error));
     CHECK(!error.empty());
+    CHECK(!std::filesystem::exists(out));
+    std::filesystem::remove(in);
+}
+
+TEST(graph_file_parallel_equals_manual_mix) {
+    const std::string in = makeInput();
+    const std::string out = tmp("graf.wav");
+    std::string error;
+    const std::string graph =
+        "# dua jalur sejajar\n"
+        "node 1 mix\n"
+        "node 2 gain:gainDb=-6\n"
+        "node 3 output\n"
+        "edge 0 1 0\n"
+        "edge 0 2\n"
+        "edge 2 1 1\n"
+        "edge 1 3\n";
+    CHECK(tools::renderGraphText(in, out, graph, error));
+    CHECK_EQ(wavFrames(out), 4800);
+    std::vector<float> data(4800 * 2);
+    std::ifstream file(out, std::ios::binary);
+    file.seekg(44);
+    file.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size() * sizeof(float)));
+    CHECK(static_cast<bool>(file));
+    for (size_t i = 0; i < data.size(); i += 101) CHECK_NEAR(data[i], 0.25 * 1.501187, 0.001 * 0.25);
+    std::filesystem::remove(in);
+    std::filesystem::remove(out);
+}
+
+TEST(graph_file_cycle_is_rejected) {
+    const std::string in = makeInput();
+    const std::string out = tmp("siklus.wav");
+    std::string error;
+    CHECK(!tools::renderGraphText(in, out,
+                                  "node 1 mix\nnode 2 gain\nnode 3 output\nedge 0 1 0\nedge 1 2\nedge 2 1 1\nedge 2 3\n",
+                                  error));
+    CHECK(error.find("siklus") != std::string::npos);
+    CHECK(!std::filesystem::exists(out));
+    std::filesystem::remove(in);
+}
+
+TEST(graph_file_unknown_node_is_rejected) {
+    const std::string in = makeInput();
+    const std::string out = tmp("asing.wav");
+    std::string error;
+    CHECK(!tools::renderGraphText(in, out, "node 1 vocoder\nnode 2 output\nedge 0 1\nedge 1 2\n", error));
+    CHECK(error.find("vocoder") != std::string::npos);
+    CHECK(!tools::renderGraphText(in, out, "node 1 gain\nedge 0 1\n", error));
+    CHECK(!error.empty());
+    CHECK(!tools::renderGraphText(in, out, "node 1 output\nsambung 0 1\n", error));
+    CHECK(error.find("sambung") != std::string::npos);
     CHECK(!std::filesystem::exists(out));
     std::filesystem::remove(in);
 }

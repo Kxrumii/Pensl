@@ -2,7 +2,9 @@
 
 #include <cstdlib>
 #include <map>
+#include <sstream>
 
+#include "../graph/graph_desc.h"
 #include "../graph/node_registry.h"
 #include "../graph/node_types.h"
 #include "../io/chunked_file_source.h"
@@ -20,25 +22,39 @@ struct Named {
 // Nama parameter mengikuti NodeType.kt; urutannya sama dengan tabel di graph/nodes.
 const std::map<std::string, Named>& catalog() {
     static const std::map<std::string, Named> t = {
+        {"output", {engine::kOutput, {}}},
         {"gain", {engine::kGain, {"gainDb"}}},
         {"pan", {engine::kPan, {"pan"}}},
+        {"mix", {engine::kMix, {"gain0", "gain1", "gain2", "gain3"}}},
         {"delay", {engine::kDelay, {"timeMs", "feedback", "mix", "pingPong", "lowCutHz", "highCutHz", "duck"}}},
         {"hpf", {engine::kHpf, {"cutoffHz"}}},
         {"eq3", {engine::kEq3, {"lowFreq", "lowGainDb", "midFreq", "midGainDb", "midQ", "highFreq", "highGainDb"}}},
+        {"eq5",
+         {engine::kEq5,
+          {"lowFreq", "lowGainDb", "peak1Freq", "peak1GainDb", "peak1Q", "peak2Freq", "peak2GainDb", "peak2Q",
+           "peak3Freq", "peak3GainDb", "peak3Q", "highFreq", "highGainDb"}}},
         {"compressor", {engine::kCompressor, {"thresholdDb", "ratio", "kneeDb", "attackMs", "releaseMs", "makeupDb"}}},
         {"limiter", {engine::kLimiter, {"ceilingDb", "releaseMs"}}},
-        {"saturation", {engine::kSaturation, {"driveDb", "toneHz", "outputDb", "mix"}}},
+        {"saturation", {engine::kSaturation, {"driveDb", "toneHz", "outputDb", "mix", "type"}}},
+        {"bitcrusher", {engine::kBitcrusher, {"bits", "rateHz", "mix"}}},
         {"tremolo", {engine::kTremolo, {"rateHz", "depth", "shape", "stereoPhase"}}},
+        {"vibrato", {engine::kVibrato, {"rateHz", "depthCents"}}},
         {"filter", {engine::kFilter, {"mode", "cutoffHz", "q", "lfoRateHz", "lfoDepthOct"}}},
-        {"chorus", {engine::kChorus, {"rateHz", "depthMs", "mix", "width"}}},
+        {"chorus",
+         {engine::kChorus, {"rateHz", "depthMs", "mix", "width", "voices", "lowCutHz", "highCutHz"}}},
+        {"flanger", {engine::kFlanger, {"rateHz", "depthMs", "delayMs", "feedback", "mix", "stereoPhase"}}},
+        {"phaser", {engine::kPhaser, {"rateHz", "depth", "feedback", "stages", "mix", "stereoPhase"}}},
         {"doubler", {engine::kDoubler, {"delayMs", "detuneCents", "mix", "width"}}},
+        {"width", {engine::kWidth, {"width", "bassMonoHz"}}},
         {"reverb",
          {engine::kReverb,
-          {"size", "decayS", "damping", "preDelayMs", "width", "mix", "lowCutHz", "highCutHz", "duck"}}},
+          {"size", "decayS", "damping", "preDelayMs", "width", "mix", "lowCutHz", "highCutHz", "duck", "feed"}}},
         {"pitch", {engine::kPitch, {"semitones", "cents", "mix"}}},
         {"pitch_hq", {engine::kPitchHq, {"semitones", "cents", "mix"}}},
         {"shimmer",
-         {engine::kShimmer, {"size", "decayS", "damping", "amount", "direction", "mix", "algorithm", "duck"}}},
+         {engine::kShimmer,
+          {"size", "decayS", "damping", "amount", "direction", "mix", "algorithm", "duck", "lowCutHz", "highCutHz",
+           "interval", "holdOnly", "feed"}}},
     };
     return t;
 }
@@ -81,6 +97,41 @@ bool parseNode(const std::string& spec, int id, engine::NodeDesc& out, std::stri
     return true;
 }
 
+const char* describe(engine::GraphError e) {
+    switch (e) {
+        case engine::GraphError::DuplicateId: return "id node dipakai dua kali";
+        case engine::GraphError::NeedOneSource: return "harus ada tepat satu sumber";
+        case engine::GraphError::NeedOneOutput: return "harus ada tepat satu node output";
+        case engine::GraphError::Cycle: return "graf mengandung siklus";
+        case engine::GraphError::TooManyInputs: return "masukan node melebihi batas";
+        case engine::GraphError::SlotInUse: return "satu slot masukan dipakai dua kabel";
+        case engine::GraphError::BadSlot: return "kabel atau slot tidak sah";
+        default: return "graf tidak sah";
+    }
+}
+
+bool render(const engine::GraphDesc& graph, const std::string& inputPcm, const std::string& outputWav,
+            std::string& error) {
+    const engine::GraphError invalid = engine::validateGraph(graph);
+    if (invalid != engine::GraphError::Ok) {
+        error = describe(invalid);
+        return false;
+    }
+    auto source = engine::ChunkedFileSource::open(inputPcm, &error);
+    if (!source) return false;
+    if (!source->waitReady(10000)) {
+        error = "sumber tidak siap: " + inputPcm;
+        return false;
+    }
+    engine::WavFloatSink sink(outputWav);
+    const engine::RenderResult result = engine::renderOffline(graph, std::move(source), sink, {}, nullptr, nullptr);
+    if (result.status != engine::RenderResult::Status::Ok) {
+        error = result.message.empty() ? "render gagal" : result.message;
+        return false;
+    }
+    return true;
+}
+
 }  // namespace
 
 bool renderChain(const std::string& inputPcm, const std::string& outputWav, const std::vector<std::string>& nodes,
@@ -96,20 +147,44 @@ bool renderChain(const std::string& inputPcm, const std::string& outputWav, cons
     }
     graph.nodes.push_back({id + 1, engine::kOutput, false, {}});
     graph.edges.push_back({id, id + 1, 0});
+    return render(graph, inputPcm, outputWav, error);
+}
 
-    auto source = engine::ChunkedFileSource::open(inputPcm, &error);
-    if (!source) return false;
-    if (!source->waitReady(10000)) {
-        error = "sumber tidak siap: " + inputPcm;
-        return false;
+bool renderGraphText(const std::string& inputPcm, const std::string& outputWav, const std::string& graphText,
+                     std::string& error) {
+    engine::GraphDesc graph;
+    graph.nodes.push_back({0, engine::kSource, false, {}});
+    std::istringstream lines(graphText);
+    std::string line;
+    while (std::getline(lines, line)) {
+        const size_t hash = line.find('#');
+        std::istringstream words(line.substr(0, hash));
+        std::string command;
+        if (!(words >> command)) continue;
+        if (command == "node") {
+            int id = 0;
+            std::string spec;
+            if (!(words >> id >> spec)) {
+                error = "baris node tidak lengkap: " + line;
+                return false;
+            }
+            engine::NodeDesc node;
+            if (!parseNode(spec, id, node, error)) return false;
+            graph.nodes.push_back(node);
+        } else if (command == "edge") {
+            int from = 0, to = 0, slot = 0;
+            if (!(words >> from >> to)) {
+                error = "baris edge tidak lengkap: " + line;
+                return false;
+            }
+            words >> slot;
+            graph.edges.push_back({from, to, slot});
+        } else {
+            error = "perintah tidak dikenal: " + command;
+            return false;
+        }
     }
-    engine::WavFloatSink sink(outputWav);
-    const engine::RenderResult result = engine::renderOffline(graph, std::move(source), sink, {}, nullptr, nullptr);
-    if (result.status != engine::RenderResult::Status::Ok) {
-        error = result.message.empty() ? "render gagal" : result.message;
-        return false;
-    }
-    return true;
+    return render(graph, inputPcm, outputWav, error);
 }
 
 }  // namespace tools
