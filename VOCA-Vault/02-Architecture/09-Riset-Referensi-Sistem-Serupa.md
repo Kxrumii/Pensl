@@ -137,6 +137,21 @@ Gate shimmer hanya terbuka pada nada yang ditahan, dikendalikan detektor dari in
 3. Node dasar tambahan: phaser, flanger, vibrato, EQ parametrik, lebar stereo, lalu bitcrusher dan jenis distorsi lain.
 
 
+## Purpl: pengukuran dari klip demo (23 Desember 2026)
+
+Empat klip demo resmi (AAC 128 kbps, hanya itu versi yang tersedia) diunduh untuk diukur dan tidak disimpan di repo. Tiap klip berisi frasa asli lalu frasa yang sama lewat Purpl, dan posisi kenop terbaca di videonya. Frasa asli dua klip (vokal dan piano) juga dilewatkan ke chorus + shimmer mesin ini dengan susunan paralel.
+
+| Ukuran | Purpl | Mesin ini |
+|---|---|---|
+| Level sinyal efek terhadap suara asli | +0,6 sampai +1,7 dB | -8 sampai -10 dB |
+| Porsi energi 4 sampai 20 kHz di ekor vokal | -5,8 dB | -25,7 dB |
+| Setara RT60 ekor vokal | 8,9 s | 7,8 s |
+| Korelasi kiri-kanan sinyal efek | 0,02 | -0,03 |
+
+Panjang dan lebar ekor sebanding, sedangkan level dan kecerahan jauh berbeda. Batasnya: hanya dua klip yang dibandingkan, setelan berupa kata dipetakan dengan perkiraan, gate dan feed belum ada di mesin ini, dan angka ini tidak menilai mana yang lebih enak. Keterangan di bagian sebelumnya bahwa klip demo belum didengarkan tetap berlaku.
+
+## Batas riset
+
 - Sebagian besar halaman hanya terbaca lewat hasil pencarian atau ringkasan agen; situs rossbencina.com, timur.audio, dan dua halaman catatan Oboe di googlesource tidak bisa dibuka. Klaim dari sumber sekunder ditandai di atas.
 - Tidak ada pengukuran baru. Semua klaim tentang perilaku di Infinix tetap bergantung pada tes Task 10.
 - Riset ini tidak menemukan bug spesifik pada kombinasi Oboe 1.11.2 dan Android 16; itu tidak berarti tidak ada.
