@@ -203,3 +203,28 @@ Persentase ikut dipengaruhi clock CPU yang turun saat beban ringan. ADPF tetap m
 - Modul `:spike` belum dihapus (permintaan user).
 - Minor yang ditunda: perpindahan mode filter LP ke BP sempat melewati HP, akhir ramp `size` reverb melompat sampai dua sampel, ekor filter terlalu pendek pada Q dan cutoff rendah, resonansi reverb bisa sekitar +26 dB pada `size` 0 dengan decay 12, dan delay tidak membuang denormal di thread tanpa FTZ.
 
+## Status Tahap 3b (23 Desember 2026)
+
+Rencana: [[03-Execution/10-Rencana-Implementasi-Tahap-3b-Efek-Dasar-dan-Shimmer]]. Eksekusi native dengan satu review akhir independen.
+
+**Yang jadi.** Enam node baru (flanger, phaser, vibrato, EQ lima band, lebar stereo, bitcrusher), overdrive dan fuzz di saturasi, chorus sampai lima suara, level wet reverb dan shimmer yang setara masukan, tambahan shimmer (kecerahan, interval, nada ditahan, feed), render graf bercabang di host, dan susunan Kilau Senja.
+
+**Sudah diuji di host:** tes C++ 264 lulus (polos, ASan+UBSan, TSan), tes JVM `:engine`, lint `:app`, build rilis `:engine`, dan alignment 16 KB.
+
+**Susunan Kilau Senja terhadap klip Purpl** (dua klip, cara ukur sama dengan [[02-Architecture/09-Riset-Referensi-Sistem-Serupa]]):
+
+| Ukuran | Purpl (vokal / piano) | Kilau Senja (vokal / piano) |
+|---|---|---|
+| Level sinyal efek terhadap suara asli | +1,7 / +0,6 dB | +1,5 / +2,5 dB |
+| Porsi suara asli di hasil | -3,3 / -5,5 dB | -3,8 / -3,5 dB |
+| Energi 4 sampai 20 kHz di ekor | -5,8 / -44,9 dB | -14,4 / -44,4 dB |
+| Setara RT60 ekor | 8,9 / 8,5 s | 8,3 / 8,2 s |
+
+Level dan panjang ekor sudah dekat. Ekor vokal masih lebih gelap sekitar 9 dB: sebagian karena `holdOnly` menutup kilau pada nada pendek (tanpa `holdOnly` angkanya -8,3 dB). Nilai `damping` 0, `amount` 1, gain 0,65 dan 0,85 disetel dari pengukuran ini, belum dari telinga. Angka ini tidak menilai mana yang lebih enak.
+
+**Belum dijalankan:**
+
+- Tidak ada bagian Tahap 3b yang sudah diuji di HP, termasuk beban susunan Kilau Senja dan selisih beban sebelum dan sesudah node bertunda diringankan.
+- File dengar (termasuk `10-susunan`) belum didengar.
+- Pembanding dengan Purpl asli lewat Reaper menunggu hasil render user (`~/Documents/voca-dengar/uji-purpl/`).
+

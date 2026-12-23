@@ -150,6 +150,8 @@ Empat klip demo resmi (AAC 128 kbps, hanya itu versi yang tersedia) diunduh untu
 
 Panjang dan lebar ekor sebanding, sedangkan level dan kecerahan jauh berbeda. Batasnya: hanya dua klip yang dibandingkan, setelan berupa kata dipetakan dengan perkiraan, gate dan feed belum ada di mesin ini, dan angka ini tidak menilai mana yang lebih enak. Keterangan di bagian sebelumnya bahwa klip demo belum didengarkan tetap berlaku.
 
+Sesudah Tahap 3b, level dan panjang ekor susunan Kilau Senja sudah dekat dengan klip; kecerahan ekor vokal masih di bawahnya. Angkanya ada di [[03-Execution/06-Roadmap-V2]].
+
 ## Batas riset
 
 - Sebagian besar halaman hanya terbaca lewat hasil pencarian atau ringkasan agen; situs rossbencina.com, timur.audio, dan dua halaman catatan Oboe di googlesource tidak bisa dibuka. Klaim dari sumber sekunder ditandai di atas.

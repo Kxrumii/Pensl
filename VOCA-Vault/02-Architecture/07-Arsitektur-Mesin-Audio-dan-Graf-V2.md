@@ -129,3 +129,13 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]; pemetaan tahap v1 ke node ada d
 - **Ekor** tiap node dibatasi 20 detik. Render offline memudarkan 2 detik terakhir bila ekor graf mencapai batas itu.
 - **Pustaka:** Signalsmith Stretch dan Linear (MIT) disalin ke `third_party/` dengan lisensinya.
 
+## 13. Implementasi Tahap 3b (efek dasar dan shimmer)
+
+- **Node baru** (id): phaser 29, flanger 30, vibrato 31, EQ lima band 32, lebar stereo 33, bitcrusher 34. Semuanya tanpa latensi graf.
+- **Pergantian diskrit tanpa klik:** jumlah suara chorus dan jumlah tingkat phaser lewat crossfade 30 ms; jenis distorsi lewat bobot yang diramp.
+- **Level wet** reverb dan shimmer dinormalkan terhadap decay, dengan pembatas lunak (puncak paling tinggi 1,98).
+- **Shimmer** ditambah rentang frekuensi wet, pilihan interval (5, 7, atau 12 semitone), `holdOnly` (kilau hanya pada nada yang ditahan), dan `feed` (ekor diumpankan kembali lewat delay termodulasi). `feed` juga ada di reverb. Penguatannya sebanding `1 - g` supaya ekor tetap meluruh.
+- **Chorus** sampai lima suara dengan rentang frekuensi wet; **saturasi** punya jenis lembut, overdrive asimetris, dan fuzz.
+- **Susunan "Kilau Senja"** (nama sementara) ada di `scripts/graf/kilau-senja.txt`: sumber ke chorus lalu shimmer, dicampur dengan jalur kering, ditutup limiter. Ini graf biasa, bukan node gabungan.
+- **Alat render** `engine_render` menerima `--graph <berkas>` untuk graf bercabang.
+
