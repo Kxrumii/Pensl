@@ -1,7 +1,7 @@
 ---
 title: Rencana Implementasi Tahap 4, Library dan Data
 tags: [voca, v2, rencana, tahap-4]
-status: draf
+status: disetujui
 ---
 
 # Tahap 4: Library, Data, dan Ekspor Dasar

@@ -22,7 +22,7 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * Renderer Noise Reduction dengan mesin denoiser palsu: model asli (sherpa-onnx, onnxruntime) tidak bisa jalan di JVM.
- * Yang diuji: downmix ke mid, penulisan dual-mono, cache (pakai, basi, rusak), pembatalan, dan tanpa sisa berkas.
+ * Yang diuji: downmix ke mid, penulisan mono, cache (pakai, basi, rusak), pembatalan, dan tanpa sisa berkas.
  */
 class NoiseReductionRendererTest {
     @get:Rule
@@ -109,7 +109,7 @@ class NoiseReductionRendererTest {
                 System.arraycopy(br, 0, rr, pos, n)
                 pos += n
             }
-            assertEquals(2, r.channels)
+            assertEquals(1, r.channels)
             Triple(r.frames, l, rr)
         }
 
@@ -118,7 +118,58 @@ class NoiseReductionRendererTest {
     private fun success(o: NoiseReductionOutcome) = o as NoiseReductionOutcome.Success
 
     @Test
-    fun downmixes_to_mid_and_writes_dual_mono() {
+    fun cache_key_changes_with_model_identity() {
+        writeSource(pattern(100, 1), null)
+        val old = NoiseReductionRenderer(FakeEngine(), cacheDir) { "model-lama" }
+        val new = NoiseReductionRenderer(FakeEngine(), cacheDir) { "model-baru" }
+        assertNotEquals(old.cacheFileFor(source, request), new.cacheFileFor(source, request))
+    }
+
+    @Test
+    fun non_finite_model_output_is_zeroed() = runBlocking {
+        writeSource(floatArrayOf(0.1f, 0.2f, 0.3f, 0.4f), null)
+        val engine = FakeEngine(transform = { block ->
+            block.copyOf().also {
+                it[1] = Float.NaN
+                it[2] = Float.POSITIVE_INFINITY
+            }
+        })
+        val out = success(renderer(engine).render(source, request) {})
+        assertArrayEquals(floatArrayOf(0.1f, 0f, 0f, 0.4f), readCache(out.cacheFile).second, 0f)
+    }
+
+    @Test
+    fun prune_removes_tmp_leftovers_and_oldest_first() {
+        cacheDir.mkdirs()
+        fun file(name: String, modified: Long) = File(cacheDir, name).also {
+            it.writeBytes(ByteArray(1000))
+            it.setLastModified(modified)
+        }
+        val leftover = file("nr-aa.fxpc.1.abc.tmp", 9_000_000L)
+        val old = file("nr-old.fxpc", 1_000_000L)
+        val recent = file("nr-new.fxpc", 2_000_000L)
+        val other = file("lain.bin", 500_000L)
+
+        renderer(FakeEngine()).pruneCache(maxBytes = 1000L)
+
+        assertFalse(leftover.exists())
+        assertFalse(old.exists())
+        assertTrue(recent.exists())
+        assertTrue("berkas di luar cache Noise Reduction tidak disentuh", other.exists())
+    }
+
+    @Test
+    fun cache_hit_counts_as_recent_use() = runBlocking {
+        writeSource(pattern(100, 1), null)
+        val engine = FakeEngine()
+        val first = success(renderer(engine).render(source, request) {}).cacheFile
+        first.setLastModified(2_000_000L)
+        success(renderer(engine).render(source, request) {})
+        assertTrue(first.lastModified() > 2_000_000L)
+    }
+
+    @Test
+    fun downmixes_to_mid_and_writes_mono() {
         val l = pattern(30_000, 3)
         val r = pattern(30_000, 17)
         writeSource(l, r)
@@ -132,10 +183,9 @@ class NoiseReductionRendererTest {
         // Masukan mesin = (L + R) / 2 persis.
         val mid = FloatArray(30_000) { (l[it] + r[it]) * 0.5f }
         assertArrayEquals(mid, engine.received.toFloatArray(), 0f)
-        // Keluaran dual-mono: L == R == hasil denoiser.
-        val (frames, gotL, gotR) = readCache(out.cacheFile)
+        // Keluaran mono = hasil denoiser; mesin audio yang menggandakannya ke dua kanal.
+        val (frames, gotL) = readCache(out.cacheFile)
         assertEquals(30_000L, frames)
-        assertArrayEquals(gotL, gotR, 0f)
         assertArrayEquals(FloatArray(30_000) { mid[it] * 0.5f }, gotL, 0f)
         assertEquals(renderer(engine).cacheFileFor(source, request), out.cacheFile)
         assertEquals(listOf(out.cacheFile.name), leftovers())

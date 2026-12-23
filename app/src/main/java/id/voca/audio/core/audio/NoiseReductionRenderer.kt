@@ -1,6 +1,7 @@
 package id.voca.audio.core.audio
 
 import id.voca.audio.R
+import id.voca.audio.core.audio.model.AiModelCatalog
 import id.voca.audio.core.text.UiText
 import id.voca.dsp.SampleReader
 import id.voca.dsp.SampleSink
@@ -55,6 +56,12 @@ object NoiseReductionModels {
     }
 
     /** Batas atenuasi hanya dipakai backend DPDFNet; backend lain mengabaikannya (sama dengan kunci cache v1). */
+    /** Identitas berkas model, dipakai di kunci cache supaya model yang diganti tidak memakai hasil lama. */
+    fun identityOf(modelIndex: Int): String {
+        val model = DenoiserModel.entries.getOrNull(modelIndex) ?: return modelIndex.toString()
+        return AiModelCatalog.specFor(model).sha256
+    }
+
     fun effectiveAttenuationLimitDb(request: NoiseReductionRequest): Float =
         if (DenoiserModel.entries.getOrNull(request.modelIndex)?.backend == DenoiserBackend.SHERPA_DPDFNET) {
             request.attenuationLimitDb
@@ -71,7 +78,23 @@ object NoiseReductionModels {
 class NoiseReductionRenderer(
     private val engine: SpeechDenoiseEngine,
     private val cacheDir: File,
+    private val modelIdentity: (Int) -> String = NoiseReductionModels::identityOf,
 ) {
+    /**
+     * Membuang sisa berkas sementara dan cache paling lama dipakai sampai total di bawah [maxBytes].
+     * Dipanggil saat tidak ada render yang berjalan (awal aplikasi).
+     */
+    fun pruneCache(maxBytes: Long = 1L shl 30) {
+        val mine = cacheDir.listFiles()?.filter { it.isFile && it.name.startsWith("nr-") } ?: return
+        val (leftovers, caches) = mine.partition { it.name.endsWith(".tmp") }
+        leftovers.forEach { it.delete() }
+        var total = 0L
+        for (file in caches.sortedByDescending { it.lastModified() }) {
+            total += file.length()
+            if (total > maxBytes) file.delete()
+        }
+    }
+
     /**
      * Nama cache dari hash jalur, `lastModified`, dan panjang berkas sumber plus parameter permintaan. Batas atenuasi
      * hanya ikut bila model-nya DPDFNet. Tidak membuat berkas apa pun.
@@ -82,6 +105,7 @@ class NoiseReductionRenderer(
             source.lastModified(),
             source.length(),
             request.modelIndex,
+            modelIdentity(request.modelIndex),
             NoiseReductionModels.effectiveAttenuationLimitDb(request).toBits(),
             request.wetMix.toBits(),
         ).joinToString("|")
@@ -107,6 +131,7 @@ class NoiseReductionRenderer(
 
             val cache = cacheFileFor(source, request)
             if (isUsableCache(cache, source, frames)) {
+                cache.setLastModified(System.currentTimeMillis())  // dipakai lagi, jadi terakhir dibuang
                 progress.report(1f)
                 return@withContext NoiseReductionOutcome.Success(cache, frames, cacheHit = true)
             }
@@ -116,12 +141,12 @@ class NoiseReductionRenderer(
             }
 
             val writer = try {
-                PcmCacheWriter(cache, channels = 2)
+                PcmCacheWriter(cache, channels = 1)
             } catch (e: IOException) {
                 return@withContext NoiseReductionOutcome.Failure(UiText.of(R.string.nr_io_failed_fmt, e.message.orEmpty()))
             }
             writer.use {
-                val sink = DualMonoSink(writer)
+                val sink = MonoSink(writer)
                 val result = try {
                     engine.denoise(
                         source = MidSource(source),
@@ -160,7 +185,7 @@ class NoiseReductionRenderer(
     private fun isUsableCache(cache: File, source: File, frames: Long): Boolean {
         if (!cache.isFile || cache.lastModified() < source.lastModified()) return false
         return try {
-            PcmCacheReader(cache).use { it.frames == frames && it.channels == 2 }
+            PcmCacheReader(cache).use { it.frames == frames && it.channels == 1 }
         } catch (_: IOException) {
             false
         }
@@ -211,12 +236,14 @@ class NoiseReductionRenderer(
     }
 
     /** Menulis hasil mono sebagai stereo L = R dan menghitung jumlah sampel yang diterima. */
-    private class DualMonoSink(private val writer: PcmCacheWriter) : SampleSink {
+    private class MonoSink(private val writer: PcmCacheWriter) : SampleSink {
         var written = 0L
             private set
 
         override fun write(samples: FloatArray) {
-            writer.write(samples, samples, samples.size)
+            // NaN atau tak hingga dari model dinolkan sebelum tersimpan.
+            for (i in samples.indices) if (!samples[i].isFinite()) samples[i] = 0f
+            writer.write(samples, null, samples.size)
             written += samples.size
         }
     }
