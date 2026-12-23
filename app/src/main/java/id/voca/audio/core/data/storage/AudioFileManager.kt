@@ -1,12 +1,7 @@
 package id.voca.audio.core.data.storage
 
 import android.content.Context
-import android.net.Uri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
-import java.util.Locale
 import java.util.UUID
 
 /**
@@ -19,27 +14,13 @@ class AudioFileManager(rootFilesDir: File) {
 
     val recordingsDir: File = File(rootFilesDir, DIR_RECORDINGS).apply { mkdirs() }
     val modelsDir: File = File(rootFilesDir, DIR_MODELS).apply { mkdirs() }
-    val referencesDir: File = File(rootFilesDir, DIR_REFERENCES).apply { mkdirs() }
     val exportsDir: File = File(rootFilesDir, DIR_EXPORTS).apply { mkdirs() }
 
     fun createNewRawRecordingFileName(): String = "voca_${UUID.randomUUID()}_raw.wav"
 
-    fun deriveStudioFileName(rawFileName: String): String {
-        val clean = sanitizeSimpleFileName(rawFileName)
-        return when {
-            clean.endsWith("_raw.wav", ignoreCase = true) ->
-                clean.dropLast("_raw.wav".length) + "_studio.wav"
-            clean.endsWith(".wav", ignoreCase = true) ->
-                clean.dropLast(".wav".length) + "_studio.wav"
-            else -> "${clean}_studio.wav"
-        }
-    }
-
     fun resolveRecordingFile(fileName: String): File = resolveInsideDirectory(recordingsDir, fileName)
 
     fun resolveModelFile(fileName: String): File = resolveInsideDirectory(modelsDir, fileName)
-
-    fun resolveReferenceFile(fileName: String): File = resolveInsideDirectory(referencesDir, fileName)
 
     fun resolveExportFile(fileName: String): File = resolveInsideDirectory(exportsDir, fileName)
 
@@ -47,64 +28,6 @@ class AudioFileManager(rootFilesDir: File) {
         if (fileName.isNullOrBlank()) return false
         return runCatching {
             val file = resolveRecordingFile(fileName)
-            !file.exists() || file.delete()
-        }.getOrDefault(false)
-    }
-
-    fun createReferenceFileName(extension: String): String {
-        val safeExt = extension.lowercase(Locale.US)
-            .filter { it.isLetterOrDigit() }
-            .ifBlank { "bin" }
-            .take(12)
-        return "ref_${UUID.randomUUID()}.$safeExt"
-    }
-
-    suspend fun importReferenceUri(
-        context: Context,
-        uri: Uri,
-        extension: String,
-    ): File = withContext(Dispatchers.IO) {
-        val fileName = createReferenceFileName(extension)
-        val targetFile = resolveReferenceFile(fileName)
-        val tmpFile = File(targetFile.parentFile, "$fileName.tmp")
-        try {
-            val input = context.contentResolver.openInputStream(uri)
-                ?: error("Tidak dapat membuka berkas referensi dari URI.")
-            input.use { stream ->
-                FileOutputStream(tmpFile).use { output ->
-                    stream.copyTo(output)
-                    output.flush()
-                }
-            }
-            if (targetFile.exists()) {
-                targetFile.delete()
-            }
-            check(tmpFile.renameTo(targetFile)) {
-                "Gagal menyimpan salinan referensi lokal."
-            }
-            targetFile
-        } catch (t: Throwable) {
-            tmpFile.delete()
-            throw t
-        }
-    }
-
-    /** Menyalin berkas referensi yang sudah ada ke berkas baru (dipakai saat menduplikat halaman). */
-    suspend fun duplicateReferenceFile(fileName: String): File? = withContext(Dispatchers.IO) {
-        runCatching {
-            val source = resolveReferenceFile(fileName)
-            if (!source.exists()) return@runCatching null
-            val extension = source.extension.ifBlank { "bin" }
-            val target = resolveReferenceFile(createReferenceFileName(extension))
-            source.copyTo(target, overwrite = false)
-            target
-        }.getOrNull()
-    }
-
-    fun deleteReferenceFileSafely(fileName: String?): Boolean {
-        if (fileName.isNullOrBlank()) return false
-        return runCatching {
-            val file = resolveReferenceFile(fileName)
             !file.exists() || file.delete()
         }.getOrDefault(false)
     }
@@ -177,7 +100,6 @@ class AudioFileManager(rootFilesDir: File) {
     companion object {
         const val DIR_RECORDINGS = "recordings"
         const val DIR_MODELS = "models"
-        const val DIR_REFERENCES = "references"
         const val DIR_EXPORTS = "exports"
     }
 }

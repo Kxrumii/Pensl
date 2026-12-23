@@ -2,10 +2,12 @@ package id.voca.audio.core.data.local
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import id.voca.audio.core.preset.EffectPresets
+import id.voca.engine.StudioPresetId
 
 /**
- * Migrasi skema Room. Semuanya additive: tabel dan kolom lama tidak diubah atau dihapus supaya
- * rekaman, project, dan marker yang sudah ada tetap utuh.
+ * Migrasi skema Room. v1 ke v3 (aplikasi latihan) hanya menambah. v3 ke v4 membuang fitur latihan: yang
+ * dibawa hanya rekaman mentah, sebagai audio dan project efek, serta status unduhan model.
  */
 object VocaMigrations {
 
@@ -67,7 +69,62 @@ object VocaMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /**
+     * v3 ke v4. Id project dan audio sama dengan id rekaman asal. Preset Studio dan pemakaian Noise Reduction
+     * dicatat di project, lalu nama berkas hasil Studio masuk `pending_deletes` (dihapus oleh `LegacyCleanup`).
+     * Nama turunan `_studio.wav` ikut didaftarkan untuk hasil yang tertulis tetapi belum sempat dicatat.
+     */
+    val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `audio_assets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`origin` TEXT NOT NULL, `fileName` TEXT NOT NULL, `sampleRateHz` INTEGER NOT NULL, " +
+                    "`channelCount` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_audio_assets_fileName` ON `audio_assets` (`fileName`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `effect_projects` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`assetId` INTEGER NOT NULL, `title` TEXT NOT NULL, `presetId` TEXT NOT NULL, " +
+                    "`nrEnabled` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`assetId`) REFERENCES `audio_assets`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_effect_projects_assetId` ON `effect_projects` (`assetId`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `pending_deletes` (`fileName` TEXT NOT NULL, PRIMARY KEY(`fileName`))")
+
+            db.execSQL(
+                "INSERT INTO `audio_assets` (`id`, `origin`, `fileName`, `sampleRateHz`, `channelCount`, " +
+                    "`durationMs`, `createdAt`) SELECT `id`, 'RECORDING', `rawAudioFileName`, `sampleRateHz`, " +
+                    "`channelCount`, `recordedAudioDurationMs`, `startedAt` FROM `recording_sessions`",
+            )
+            val presetCases = StudioPresetId.entries.joinToString(" ") {
+                "WHEN '${it.name}' THEN '${EffectPresets.fromLegacy(it.name)}'"
+            }
+            db.execSQL(
+                "INSERT INTO `effect_projects` (`id`, `assetId`, `title`, `presetId`, `nrEnabled`, `createdAt`, " +
+                    "`updatedAt`) SELECT `id`, `id`, `title`, " +
+                    "CASE `appliedDspPreset` $presetCases ELSE '${EffectPresets.fromLegacy(null)}' END, " +
+                    "CASE WHEN `appliedDenoiserModelId` IS NULL THEN 0 ELSE 1 END, `startedAt`, `endedAt` " +
+                    "FROM `recording_sessions`",
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO `pending_deletes` (`fileName`) SELECT `studioAudioFileName` " +
+                    "FROM `recording_sessions` WHERE `studioAudioFileName` IS NOT NULL",
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO `pending_deletes` (`fileName`) " +
+                    "SELECT substr(`rawAudioFileName`, 1, length(`rawAudioFileName`) - 8) || '_studio.wav' " +
+                    "FROM `recording_sessions` WHERE substr(`rawAudioFileName`, -8) = '_raw.wav'",
+            )
+
+            // Anak dulu, baru induk.
+            listOf(
+                "timeline_markers", "page_tools", "project_pages", "recording_sessions", "practice_sessions",
+                "projects", "practice_presets",
+            ).forEach { db.execSQL("DROP TABLE `$it`") }
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
     private fun backfillDefaultPages(db: SupportSQLiteDatabase) {
         db.execSQL(

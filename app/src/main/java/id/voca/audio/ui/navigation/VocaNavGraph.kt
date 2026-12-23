@@ -112,7 +112,7 @@ fun VocaNavGraph(
             composable(route = VocaRoutes.SETTINGS_STORAGE) {
                 StorageSettingsScreen(
                     audioFileManager = container.audioFileManager,
-                    sessionRepository = container.sessionRepository,
+                    projectRepository = container.projectRepository,
                     recordingController = container.recordingController,
                     onBack = { navController.popBackStack() },
                 )

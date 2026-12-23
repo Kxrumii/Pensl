@@ -139,6 +139,59 @@ class VocaMigrationTest {
     }
 
     @Test
+    fun migrate3To4_keepsRecordingsAsProjectsAndQueuesStudioFilesForDeletion() {
+        helper.createDatabase(dbName, 3).apply {
+            insertProject(this, 1, "Sidang", "Halo", 300, "PDF", "ref_a.pdf")
+            execSQL("INSERT INTO project_pages (id, projectId, position, title, createdAt, updatedAt) VALUES (1, 1, 0, '', 1, 1)")
+            fun recording(id: Int, title: String, file: String, studio: String?, preset: String?, model: String?) = execSQL(
+                "INSERT INTO recording_sessions (id, projectId, mode, title, rawAudioFileName, studioAudioFileName, " +
+                    "sampleRateHz, channelCount, recordedAudioDurationMs, analysisStatus, analysisVersion, " +
+                    "appliedDenoiserModelId, appliedDspPreset, generalNotes, startedAt, endedAt, sessionId, takeIndex) " +
+                    "VALUES ($id, NULL, 'STUDIO_RECORD', '$title', '$file', ${studio?.let { "'$it'" } ?: "NULL"}, " +
+                    "48000, 1, 5000, 'COMPLETED', 1, ${model?.let { "'$it'" } ?: "NULL"}, " +
+                    "${preset?.let { "'$it'" } ?: "NULL"}, '', ${id * 100}, ${id * 100 + 50}, NULL, NULL)",
+            )
+            recording(1, "Cepat", "rec_1_raw.wav", null, null, null)
+            recording(2, "Studio", "rec_2_raw.wav", "rec_2_studio.wav", "PODCAST_WARM", "GTCRN")
+            recording(3, "Take 1", "rec_3_raw.wav", null, "NONE", null)
+            execSQL(
+                "INSERT INTO downloaded_models (modelId, fileName, expectedSizeBytes, actualSizeBytes, sha256, status) " +
+                    "VALUES ('GTCRN', 'gtcrn.onnx', 10, 10, 'x', 'READY')",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 4, true, VocaMigrations.MIGRATION_3_4)
+
+        fun rows(sql: String): List<String> = db.query(sql).use { c ->
+            generateSequence {
+                if (c.moveToNext()) (0 until c.columnCount).joinToString("|") { c.getString(it) ?: "null" } else null
+            }.toList()
+        }
+
+        assertEquals(
+            listOf("1|RECORDING|rec_1_raw.wav|5000|100", "2|RECORDING|rec_2_raw.wav|5000|200", "3|RECORDING|rec_3_raw.wav|5000|300"),
+            rows("SELECT id, origin, fileName, durationMs, createdAt FROM audio_assets ORDER BY id"),
+        )
+        assertEquals(
+            listOf("1|1|Cepat|asli|0", "2|2|Studio|podcast|1", "3|3|Take 1|asli|0"),
+            rows("SELECT id, assetId, title, presetId, nrEnabled FROM effect_projects ORDER BY id"),
+        )
+        assertEquals(
+            listOf("rec_1_studio.wav", "rec_2_studio.wav", "rec_3_studio.wav"),
+            rows("SELECT fileName FROM pending_deletes ORDER BY fileName"),
+        )
+        assertEquals(listOf("GTCRN|READY"), rows("SELECT modelId, status FROM downloaded_models"))
+        assertEquals(
+            emptyList<String>(),
+            rows(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('projects', 'recording_sessions', " +
+                    "'timeline_markers', 'project_pages', 'page_tools', 'practice_sessions', 'practice_presets')",
+            ),
+        )
+    }
+
+    @Test
     fun migrate1To2_emptyDatabaseStillMigrates() {
         helper.createDatabase(dbName, 1).close()
         val db = helper.runMigrationsAndValidate(dbName, 2, true, VocaMigrations.MIGRATION_1_2)

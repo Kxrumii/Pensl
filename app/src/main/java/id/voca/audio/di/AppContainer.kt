@@ -9,8 +9,9 @@ import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.audio.SherpaSpeechDenoiser
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.DeviceCapabilityChecker
+import id.voca.audio.core.data.LegacyCleanup
+import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.data.local.VocaDatabase
-import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.settings.AppearanceRepository
 import id.voca.audio.core.settings.NoiseReductionPreferences
@@ -46,12 +47,8 @@ class AppContainer(context: Context) {
         )
     }
 
-    val sessionRepository: RecordingSessionRepository by lazy {
-        RecordingSessionRepository(
-            sessionDao = database.recordingSessionDao(),
-            markerDao = database.timelineMarkerDao(),
-            audioFileManager = audioFileManager,
-        )
+    val projectRepository: ProjectRepository by lazy {
+        ProjectRepository(database.libraryDao(), audioFileManager)
     }
 
     val deviceCapabilityChecker: DeviceCapabilityChecker by lazy { DeviceCapabilityChecker() }
@@ -78,9 +75,9 @@ class AppContainer(context: Context) {
     fun initializeAsync() {
         applicationScope.launch(Dispatchers.IO) {
             modelManager.syncWithDisk()
-            sessionRepository.recoverOrphanRecordings(
-                excludedFileNames = recordingController.inUseFileNames(),
-            )
+            // Pembersihan dulu, supaya berkas yang harus dihapus tidak dipulihkan sebagai rekaman.
+            LegacyCleanup(database.libraryDao(), audioFileManager, appContext.filesDir).run()
+            projectRepository.recoverOrphans(recordingController.inUseFileNames())
         }
     }
 }

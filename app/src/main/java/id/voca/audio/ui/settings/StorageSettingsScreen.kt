@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.core.audio.RecordingSessionController
-import id.voca.audio.core.data.repository.RecordingSessionRepository
+import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.VocaTopBar
@@ -38,7 +38,7 @@ import java.util.Locale
 @Composable
 fun StorageSettingsScreen(
     audioFileManager: AudioFileManager,
-    sessionRepository: RecordingSessionRepository,
+    projectRepository: ProjectRepository,
     recordingController: RecordingSessionController,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -113,9 +113,7 @@ fun StorageSettingsScreen(
                 onClick = {
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
-                            sessionRepository.recoverOrphanRecordings(
-                                excludedFileNames = recordingController.inUseFileNames(),
-                            )
+                            projectRepository.recoverOrphans(recordingController.inUseFileNames())
                         }
                         refresh++
                         message = buildList {
