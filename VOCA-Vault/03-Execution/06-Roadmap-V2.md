@@ -349,6 +349,15 @@ Uji manual berikut dijalankan pemilik proyek sesudah v2.0.0 beres.
 
 - Noise Reduction untuk pratinjau belum di foreground service.
 - Menyimpan WAV asli dari rekaman lebih dari 3 jam (Tahap 4b).
-- Temuan kecil yang ditunda dicatat di ledger pengerjaan.
+- Temuan kecil yang ditunda (bahan Tahap 7):
+  - Proses dimatikan di tengah impor bisa meninggalkan `import_<uuid>.media` tanpa baris database dan `import-*.part` di cache.
+  - Batal tepat saat impor dicatat bisa meninggalkan baris tanpa berkas. Impor berkas 0 byte hanya menampilkan "Impor gagal". Video impor disimpan utuh, bukan hanya track audionya.
+  - MossFormer2 tidak bisa dibatalkan di tengah inferensi.
+  - Ruang kosong tidak dicek untuk dekode ulang, Noise Reduction, dan AutoLevel. Rename, duplikat, atau hapus saat penyimpanan penuh bisa membuat aplikasi crash.
+  - Hapus cache saat ekspor berjalan menggagalkan ekspor. Cache PCM yang dibuang saat project terbuka menggagalkan analisis preset dan Noise Reduction sampai project dibuka ulang. Pembersihan saat start bisa berbarengan dengan olahan yang dipulihkan.
+  - `loadSource` dan penghapusan dokumen berjalan di thread utama.
+  - Menggeser lama sebelum putar memenuhi antrean pesan mesin, juga sesudah kembali dari latar belakang. Sesudah audio habis lalu digeser ke ujung, putar perlu dua ketukan.
+  - Galat rekaman hampir tidak terlihat karena layar langsung pindah ke project. Library tidak menandai rekaman yang masih berjalan.
+  - `FileProvider`, `file_paths.xml`, `exportsDir`, dan `captureRoomSample` tidak terpakai.
 
 **Catatan rilis nanti harus menyebut:** berkas hasil Studio dihapus, catatan dan nilai per rekaman dari v1 tidak dibawa, dan HP 32-bit tidak didukung.
