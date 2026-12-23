@@ -42,6 +42,7 @@ std::map<int, Entry> builtins() {
     t[kShimmer] = {shimmerInfo(), makeShimmer};
     t[kPhaser] = {phaserInfo(), makePhaser};
     t[kFlanger] = {flangerInfo(), makeFlanger};
+    t[kVibrato] = {vibratoInfo(), makeVibrato};
     return t;
 }
 

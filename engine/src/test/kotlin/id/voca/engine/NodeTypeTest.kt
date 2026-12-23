@@ -165,6 +165,9 @@ class NodeTypeTest {
             NodeType.FLANGER to (30 to listOf(
                 p("rateHz", 0.25f, 0.05f, 8f), p("depthMs", 2f, 0f, 8f), p("delayMs", 1f, 0.2f, 10f), p("feedback", 0.5f, -0.9f, 0.9f), p("mix", 0.5f, 0f, 1f), p("stereoPhase", 0.5f, 0f, 1f),
             )),
+            NodeType.VIBRATO to (31 to listOf(
+                p("rateHz", 5f, 0.1f, 12f), p("depthCents", 20f, 0f, 100f),
+            )),
         )
         for ((type, spec) in expected) {
             val (id, params) = spec

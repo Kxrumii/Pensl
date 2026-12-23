@@ -203,6 +203,31 @@ TEST(phaser_stage_change_has_no_click) {
     }
 }
 
+// Vibrato: rateHz, depthCents
+TEST(vibrato_depth_matches_cents) {
+    const Buf out = run(kVibrato, {5.0f, 50.0f}, sine(96000, 440, 0.3f));
+    double previous = -1, highest = -1000, lowest = 1000;
+    for (size_t i = 24001; i < out.size(); ++i) {
+        if (!(out.l[i - 1] < 0.0f && out.l[i] >= 0.0f)) continue;
+        const double at = static_cast<double>(i - 1) + out.l[i - 1] / (out.l[i - 1] - out.l[i]);
+        if (previous >= 0) {
+            const double cents = 1200.0 * std::log2(48000.0 / (at - previous) / 440.0);
+            highest = std::max(highest, cents);
+            lowest = std::min(lowest, cents);
+        }
+        previous = at;
+    }
+    CHECK_NEAR(highest, 50.0, 8.0);
+    CHECK_NEAR(lowest, -50.0, 8.0);
+}
+
+TEST(vibrato_slow_and_deep_stays_in_bounds) {
+    const Buf in = sine(96000, 440, 0.3f);
+    const Buf out = run(kVibrato, {0.1f, 100.0f}, in);
+    CHECK(peak(out.l, 0, out.size()) <= 0.32f);
+    CHECK(rms(out.l, 48000, 96000) > 0.15);
+}
+
 // Doubler: delayMs, detuneCents, mix, width
 TEST(doubler_places_two_delayed_copies_left_and_right) {
     Buf impulse(9600);
