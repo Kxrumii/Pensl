@@ -101,6 +101,33 @@ class LibraryViewModelTest {
         assertEquals(listOf("Kedua", "Pertama"), vm.titles())
     }
 
+    // Daftar menahan posisi scroll pada item teratas yang lama, jadi project baru harus diminta ditampilkan.
+    @Test
+    fun a_new_project_asks_the_list_to_scroll_to_the_top() = libraryTest {
+        val first = add("Lama")
+        val vm = viewModel()
+        assertFalse(vm.state.value.revealNewest)
+
+        add("Baru")
+        assertTrue(vm.state.value.revealNewest)
+
+        vm.newestRevealed()
+        assertFalse(vm.state.value.revealNewest)
+
+        now += 1_000L
+        repository.rename(first, "Lama diubah")
+        assertFalse("mengubah project lama tidak menggeser daftar", vm.state.value.revealNewest)
+    }
+
+    @Test
+    fun the_first_project_in_an_empty_library_does_not_need_scrolling() = libraryTest {
+        val vm = viewModel()
+
+        add("Pertama")
+
+        assertFalse(vm.state.value.revealNewest)
+    }
+
     @Test
     fun search_ignores_case_and_matches_the_shown_title() = libraryTest {
         add("Sidang Akhir")

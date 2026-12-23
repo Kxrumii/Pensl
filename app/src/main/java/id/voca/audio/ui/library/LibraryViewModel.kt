@@ -37,6 +37,8 @@ data class LibraryState(
     /** Kabar baik singkat, misalnya salinan sudah tersimpan. */
     val notice: UiText? = null,
     val savingOriginals: Int = 0,
+    /** Ada project baru; layar menggulir ke atas lalu memanggil [LibraryViewModel.newestRevealed]. */
+    val revealNewest: Boolean = false,
 )
 
 /** Satu impor yang belum dijalankan. */
@@ -53,13 +55,24 @@ class LibraryViewModel(
     val state: StateFlow<LibraryState> = mutableState.asStateFlow()
 
     private var all: List<ProjectItem> = emptyList()
+    private var newestId = 0L
     private var importJob: Job? = null
 
     init {
         viewModelScope.launch {
             repository.observeAll().collect { items ->
+                val newest = items.maxOfOrNull { it.id } ?: 0L
+                val added = all.isNotEmpty() && newest > newestId
+                newestId = maxOf(newestId, newest)
                 all = items
-                mutableState.update { it.copy(loading = false, total = items.size, visible = matching(it.query)) }
+                mutableState.update {
+                    it.copy(
+                        loading = false,
+                        total = items.size,
+                        visible = matching(it.query),
+                        revealNewest = it.revealNewest || added,
+                    )
+                }
             }
         }
     }
@@ -189,6 +202,8 @@ class LibraryViewModel(
     }
 
     fun projectOpened() = mutableState.update { it.copy(openProjectId = null) }
+
+    fun newestRevealed() = mutableState.update { it.copy(revealNewest = false) }
 
     private fun matching(query: String): List<ProjectItem> {
         val needle = query.trim()

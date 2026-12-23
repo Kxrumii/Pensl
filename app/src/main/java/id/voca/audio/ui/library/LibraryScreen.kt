@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -83,6 +84,14 @@ fun LibraryScreen(
         }
     }
     KeepScreenOn(enabled = state.importProgress != null || state.savingOriginals > 0)
+    // LazyColumn menahan posisi pada item teratas yang lama, jadi project baru tersembunyi di atasnya.
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.revealNewest) {
+        if (state.revealNewest) {
+            listState.scrollToItem(0)
+            viewModel.newestRevealed()
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(
@@ -128,7 +137,7 @@ fun LibraryScreen(
                 state.loading -> Unit
                 state.total == 0 -> EmptyText(stringResource(R.string.library_empty))
                 state.visible.isEmpty() -> EmptyText(stringResource(R.string.library_no_match))
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(state.visible, key = { it.id }) { item ->
                         ProjectRow(
                             item = item,
