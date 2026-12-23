@@ -79,6 +79,7 @@ class ProjectRepository(
 
     suspend fun delete(id: Long) {
         val fileName = dao.deleteProject(id) ?: return
+        files.deleteDerivedCaches(fileName)
         if (files.deleteRecordingFileSafely(fileName)) dao.removePendingDelete(fileName)
     }
 

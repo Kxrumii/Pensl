@@ -38,6 +38,9 @@ class ExportCoordinatorTest {
         val written = mutableMapOf<String, ByteArray>()
         val deleted = mutableListOf<String>()
         var fail = false
+        var empty = true
+
+        override fun isEmpty(uri: String) = empty
 
         override suspend fun write(file: File, uri: String) {
             if (fail) throw java.io.IOException("ditolak")
@@ -187,5 +190,39 @@ class ExportCoordinatorTest {
         assertEquals(listOf("doc://b"), target.deleted)
         assertEquals(1, renders)
         coordinator.cancel()
+    }
+
+    @Test
+    fun cancelling_over_an_existing_file_keeps_it() = runTest {
+        target.empty = false
+        render = { awaitCancellation() }
+        val coordinator = coordinator()
+        coordinator.start(request())
+
+        coordinator.cancel()
+
+        assertTrue(target.deleted.isEmpty())
+    }
+
+    @Test
+    fun an_existing_file_that_was_half_overwritten_is_deleted() = runTest {
+        target.empty = false
+        target.fail = true
+
+        coordinator().start(request())
+
+        assertEquals(listOf("doc://a"), target.deleted)
+    }
+
+    @Test
+    fun a_rejected_second_export_keeps_an_existing_file() = runTest {
+        render = { awaitCancellation() }
+        val coordinator = coordinator()
+        coordinator.start(request())
+        target.empty = false
+
+        assertFalse(coordinator.start(request(uri = "doc://b")))
+
+        assertTrue(target.deleted.isEmpty())
     }
 }

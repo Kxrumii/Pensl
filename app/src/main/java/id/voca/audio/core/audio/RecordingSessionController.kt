@@ -18,11 +18,12 @@ import java.io.File
  * Pengendali terpadu untuk AudioCaptureEngine 48 kHz dan MicrophoneRecordingService.
  */
 class RecordingSessionController(
-    context: Context,
+    private val captureEngine: CaptureSource,
+    private val service: RecordingServicePort,
     scope: CoroutineScope,
 ) : RecorderPort {
-    private val appContext = context.applicationContext
-    private val captureEngine = AudioCaptureEngine(appContext, scope)
+    constructor(context: Context, scope: CoroutineScope) :
+        this(AudioCaptureEngine(context.applicationContext, scope), MicrophoneServicePort(context), scope)
 
     override val state: StateFlow<CaptureState> = captureEngine.state
 
@@ -40,7 +41,7 @@ class RecordingSessionController(
 
     init {
         scope.launch {
-            MicrophoneRecordingService.startFailures.collect { showServiceWarning() }
+            service.startFailures.collect { showServiceWarning() }
         }
     }
 
@@ -50,8 +51,12 @@ class RecordingSessionController(
 
     override fun start(targetFile: File) {
         _serviceWarning.value = null
-        MicrophoneRecordingService.start(appContext).onFailure { showServiceWarning() }
-        captureEngine.startRecording(targetFile)
+        captureEngine.startRecording(targetFile) { service.stop() }
+        // Service hanya dimulai kalau perekaman benar-benar jalan, supaya tidak ada notifikasi tanpa rekaman.
+        if (!state.value.isRecording) return
+        service.start().onFailure { showServiceWarning() }
+        // Bisa saja sudah berhenti sendiri sebelum service sempat dimulai.
+        if (!state.value.isRecording) service.stop()
     }
 
     private fun showServiceWarning() {
@@ -61,14 +66,14 @@ class RecordingSessionController(
     override fun pause() {
         captureEngine.pauseRecording()
         if (state.value.isRecording) {
-            runCatching { MicrophoneRecordingService.updatePaused(appContext, paused = true) }
+            service.updatePaused(true)
         }
     }
 
     override fun resume() {
         captureEngine.resumeRecording()
         if (state.value.isRecording) {
-            runCatching { MicrophoneRecordingService.updatePaused(appContext, paused = false) }
+            service.updatePaused(false)
         }
     }
 
@@ -76,7 +81,7 @@ class RecordingSessionController(
         return try {
             captureEngine.stopRecordingWithResult()
         } finally {
-            MicrophoneRecordingService.stop(appContext)
+            service.stop()
         }
     }
 
@@ -84,7 +89,7 @@ class RecordingSessionController(
         try {
             captureEngine.cancelAndDelete()
         } finally {
-            MicrophoneRecordingService.stop(appContext)
+            service.stop()
         }
     }
 }

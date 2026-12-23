@@ -9,6 +9,7 @@ import android.content.Context
 import android.util.Log
 import id.voca.dsp.AudioMixer
 import id.voca.dsp.MossFormer2Frontend
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.FloatBuffer
@@ -28,6 +29,8 @@ class MossFormerSpeechDenoiser(private val context: Context) {
         samples: FloatArray,
         sampleRate: Int = 48_000,
         options: DenoiseOptions,
+        /** Dipanggil sebelum tiap jendela; melempar `CancellationException` bila pekerjaan dibatalkan. */
+        checkCancelled: () -> Unit = {},
     ): DenoiseResult = withContext(Dispatchers.Default) {
         if (sampleRate != MossFormer2Frontend.SAMPLE_RATE) {
             return@withContext DenoiseResult.FallbackDspOnly(
@@ -104,6 +107,7 @@ class MossFormerSpeechDenoiser(private val context: Context) {
             var aggNonFinite = 0
 
             for ((chunkIdx, start) in chunkStarts.withIndex()) {
+                checkCancelled()
                 val validLen = min(windowSamples, samples.size - start)
                 windowBuf.fill(0.0f)
                 System.arraycopy(samples, start, windowBuf, 0, validLen)
@@ -187,6 +191,8 @@ class MossFormerSpeechDenoiser(private val context: Context) {
                 model = options.model,
                 diagnosticNote = diag,
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (t: Throwable) {
             val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
             Log.e(TAG, "MossFormer2 failed model=${options.model.fileName}", t)

@@ -133,6 +133,22 @@ class EngineDeviceTest {
     }
 
     @Test
+    fun playbackContinuesAfterTheOutputIsSuspended() {
+        val (source, _) = noiseSource(seconds = 5, name = "suspend.fxpc")
+        val engine = newEngine()
+        engine.loadSource(source)
+        engine.setGraph(parityGraph())
+        engine.play()
+        assertTrue(waitFor(3_000) { engine.stats().positionFrames > 4_800 })
+
+        engine.suspendOutput()
+        val stoppedAt = engine.stats().positionFrames
+        engine.play()
+
+        assertTrue(waitFor(3_000) { engine.stats().positionFrames > stoppedAt + 4_800 })
+    }
+
+    @Test
     fun nativeParamTablesMatchKotlin() {
         for (t in NodeType.entries) {
             if (t == NodeType.SOURCE || t == NodeType.OUTPUT || t.kotlinOnly) continue  // Kotlin-only tidak dikenal mesin

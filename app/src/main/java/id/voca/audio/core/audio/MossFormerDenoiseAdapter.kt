@@ -54,7 +54,7 @@ class MossFormerDenoiseAdapter(
         }
         checkCancelled()
         // MossFormer2.denoise adalah suspend; renderer sudah berjalan di thread latar, jadi aman memblokir di sini.
-        val result = runBlocking { denoiser.denoise(samples, source.sampleRate, options) }
+        val result = runBlocking { denoiser.denoise(samples, source.sampleRate, options, checkCancelled) }
         checkCancelled()
         return when (result) {
             is DenoiseResult.Success -> {

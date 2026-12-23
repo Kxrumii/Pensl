@@ -32,6 +32,26 @@ class AudioFileManager(rootFilesDir: File, private val cacheDir: File = File(roo
         }.getOrDefault(false)
     }
 
+    /** Membuang audio turunan (cache dekode dan hasil Noise Reduction) milik rekaman [fileName]. */
+    fun deleteDerivedCaches(fileName: String) {
+        File(cacheDir, "pcm/$fileName.fxpc").delete()
+        File(cacheDir, "nr").listFiles()
+            ?.filter { it.name.startsWith("nr-$fileName.fxpc-") }
+            ?.forEach { it.delete() }
+    }
+
+    /** Membuang berkas sementara yang tertinggal dari proses yang mati, yang dibuat sebelum [startedBefore]. */
+    fun deleteInterruptedCacheFiles(startedBefore: Long) {
+        val imports = cacheDir.listFiles().orEmpty()
+            .filter { it.name.startsWith("import-") && it.name.endsWith(".part") }
+        val renders = listOf("pcm", "nr")
+            .flatMap { File(cacheDir, it).listFiles().orEmpty().toList() }
+            .filter { it.name.endsWith(".tmp") || it.name.startsWith("autolevel-") }
+        (imports + renders)
+            .filter { it.isFile && it.lastModified() < startedBefore }
+            .forEach { it.delete() }
+    }
+
     fun computeDirectoryBytes(dir: File): Long {
         if (!dir.exists() || !dir.isDirectory) return 0L
         return dir.walkTopDown()

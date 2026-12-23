@@ -39,6 +39,11 @@ class AudioExporter(private val context: Context) : ExportTarget {
         }
     }
 
+    /** Ukuran yang tidak diketahui dianggap tidak kosong, supaya berkas lama tidak terhapus. */
+    override fun isEmpty(uri: String): Boolean = runCatching {
+        context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize == 0L } ?: false
+    }.getOrDefault(false)
+
     override fun delete(uri: String) {
         runCatching { DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(uri)) }
     }

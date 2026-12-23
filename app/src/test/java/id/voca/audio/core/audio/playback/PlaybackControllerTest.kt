@@ -41,6 +41,7 @@ class PlaybackControllerTest {
         override fun setGraph(spec: GraphSpec) { calls += "graph" }
         override fun play() { calls += "play" }
         override fun pause() { calls += "pause" }
+        override fun suspendOutput() { calls += "suspend" }
         override fun seek(frame: Long) {
             calls += "seek $frame"
             position = frame
@@ -82,13 +83,18 @@ class PlaybackControllerTest {
         val controller = controller()
         controller.load(cache(), graph)
 
-        listOf(controller::onFocusLost, controller::onNoisy, controller::onStop).forEach { event ->
+        val events = listOf(
+            controller::onFocusLost to listOf("pause"),
+            controller::onNoisy to listOf("pause"),
+            controller::onStop to listOf("pause", "suspend"),
+        )
+        events.forEach { (event, expected) ->
             controller.play()
             engine.calls.clear()
 
             event()
 
-            assertEquals(listOf("pause"), engine.calls)
+            assertEquals(expected, engine.calls)
             assertFalse(controller.state.value.playing)
             assertFalse(focus.held)
         }
@@ -192,5 +198,36 @@ class PlaybackControllerTest {
         assertFalse(controller.state.value.playing)
         assertFalse(focus.held)
         assertEquals(5_000L, controller.state.value.durationMs)
+    }
+
+    @Test
+    fun unplugging_headphones_pauses_without_any_screen() = runTest {
+        var unplug: (() -> Unit)? = null
+        var watching = 0
+        val controller = PlaybackController(engine, focus, backgroundScope, StandardTestDispatcher(testScheduler)) {
+            unplug = it
+            watching++
+            { watching-- }
+        }
+        controller.load(cache(), graph)
+        controller.play()
+        assertEquals(1, watching)
+
+        unplug!!.invoke()
+
+        assertFalse(controller.state.value.playing)
+        assertEquals(0, watching)
+    }
+
+    @Test
+    fun going_to_the_background_closes_the_output() = runTest {
+        val controller = controller()
+        controller.load(cache(), graph)
+        controller.play()
+        controller.pause()
+
+        controller.onStop()
+
+        assertEquals("suspend", engine.calls.last())
     }
 }

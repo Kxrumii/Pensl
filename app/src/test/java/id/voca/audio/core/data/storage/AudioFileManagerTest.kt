@@ -59,4 +59,33 @@ class AudioFileManagerTest {
         org.junit.Assert.assertEquals(0L, manager.computeProcessingCacheBytes())
         org.junit.Assert.assertTrue(java.io.File(cacheDir, "lain.bin").exists())
     }
+
+    @Test
+    fun interrupted_cache_files_are_removed_but_fresh_ones_stay() {
+        val cacheDir = tempFolder.newFolder("cache")
+        val manager = AudioFileManager(tempFolder.newFolder("files"), cacheDir)
+        fun file(path: String, modified: Long) = File(cacheDir, path).apply {
+            parentFile!!.mkdirs()
+            writeText("x")
+            setLastModified(modified)
+        }
+        val leftovers = listOf(
+            file("import-1.part", 1_000_000),
+            file("pcm/a_raw.wav.fxpc.tmp", 1_000_000),
+            file("pcm/autolevel-1.wav", 1_000_000),
+            file("pcm/autolevel-2.wav.part", 1_000_000),
+            file("nr/nr-x.fxpc.tmp", 1_000_000),
+            file("nr/autolevel-3.wav", 1_000_000),
+        )
+        val kept = listOf(
+            file("import-2.part", 9_000_000),
+            file("pcm/a_raw.wav.fxpc", 1_000_000),
+            file("nr/nr-x.fxpc", 1_000_000),
+        )
+
+        manager.deleteInterruptedCacheFiles(startedBefore = 5_000_000)
+
+        assertEquals(emptyList<File>(), leftovers.filter { it.exists() })
+        assertEquals(kept, kept.filter { it.exists() })
+    }
 }

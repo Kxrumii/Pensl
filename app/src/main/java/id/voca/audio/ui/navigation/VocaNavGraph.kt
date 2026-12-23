@@ -5,6 +5,7 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import id.voca.audio.core.audio.playback.AudioEnginePort
 import id.voca.audio.core.audio.playback.PlaybackController
+import id.voca.audio.core.audio.playback.registerNoisyReceiver
 import id.voca.audio.core.audio.playback.SystemAudioFocus
 import id.voca.audio.core.audio.waveformDisplayLevels
 import id.voca.audio.core.audio.waveformPeaks
@@ -229,7 +230,9 @@ private fun projectViewModel(context: Context, container: AppContainer, projectI
     newPlayback = { scope ->
         lateinit var controller: PlaybackController
         val focus = SystemAudioFocus(context) { controller.onFocusLost() }
-        controller = PlaybackController(AudioEnginePort(), focus, scope)
+        controller = PlaybackController(AudioEnginePort(), focus, scope) { onNoisy ->
+            registerNoisyReceiver(context.applicationContext, onNoisy)
+        }
         controller
     },
     preparePcm = container.pcmCacheProvider::ensure,

@@ -29,8 +29,20 @@ class PcmCacheProvider(
 
     fun open(source: File): DecodeStream = decoder.open(source)
 
+    /** Membuang cache paling lama sampai total di bawah [maxBytes]; yang terbaru selalu disisakan. */
+    fun prune(maxBytes: Long = 2L shl 30) {
+        val caches = File(cacheDir, "pcm").listFiles()?.filter { it.isFile && it.extension == "fxpc" } ?: return
+        var total = 0L
+        caches.sortedByDescending { it.lastModified() }.forEachIndexed { index, file ->
+            total += file.length()
+            if (index > 0 && total > maxBytes) file.delete()
+        }
+    }
+
     /** Cache audio [asset], dibuat dulu bila belum ada atau rusak. */
     suspend fun ensure(asset: AudioAssetEntity, onProgress: (Float) -> Unit): File = withContext(dispatcher) {
+        // Ditolak sebelum didekode: mendekode berjam-jam hanya untuk gagal di akhir tidak ada gunanya.
+        if (asset.durationMs > MAX_DURATION_MS) throw SourceTooLongException()
         val cache = cacheFileFor(asset.fileName)
         if (runCatching { PcmCacheReader(cache).close() }.isFailure) {
             open(files.resolveRecordingFile(asset.fileName)).use { write(it, cache, onProgress) }

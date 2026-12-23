@@ -25,7 +25,7 @@
 
     <string name="models_action_cancel_download">Cancel</string>
     <string name="models_cleanup_orphans_cta">Recover and clean up interrupted audio files</string>
-    <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d recordings recovered to History.</string>
+    <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d recordings recovered to your audio list.</string>
     <string name="recording_service_start_failed">The background recording service could not start. Recording continues while this screen is open, but it may stop if the app moves to the background or the screen locks.</string>
     <string name="recording_mic_silenced">The microphone seems to be in use by another app (a call or a recorder app), so the incoming audio is silent. Close that app, then record again if this part matters.</string>
     <string name="studio_input_too_long_fmt">This recording is about %1$d minutes, too long to process on this device (the safe limit is about %2$d minutes). Trim the recording or record it in several parts.</string>
@@ -96,7 +96,7 @@
     <string name="settings_storage_cache_clear">Clear processing cache</string>
     <string name="settings_storage_cache_cleared_fmt">Cache cleared, %1$s freed.</string>
     <string name="settings_storage_models_fmt">Noise Reduction models: %1$s</string>
-    <string name="settings_storage_recover_desc">If the app closed while recording, interrupted audio files can be recovered into History.</string>
+    <string name="settings_storage_recover_desc">If the app closed while recording, interrupted audio files can be recovered into your audio list.</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_desc">Opens in your browser.</string>
     <string name="settings_model_licenses_desc">Authors and licenses of the Noise Reduction models.</string>
@@ -190,4 +190,6 @@
     <string name="export_notif_failed_text">Open the app to see why.</string>
     <string name="export_notif_timeout_title">Export stopped</string>
     <string name="export_notif_timeout_text">The system time limit was reached.</string>
+    <string name="recording_limit_reached">Recording stopped at the 3 hour limit.</string>
+    <string name="project_too_long">Recordings longer than 3 hours cannot be processed yet. The file is still kept.</string>
 </resources>

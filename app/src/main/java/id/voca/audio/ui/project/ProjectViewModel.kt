@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import id.voca.audio.R
 import id.voca.audio.core.audio.NoiseReductionOutcome
 import id.voca.audio.core.audio.NoiseReductionPort
+import id.voca.audio.core.audio.importer.SourceTooLongException
 import id.voca.audio.core.audio.playback.PlaybackController
 import id.voca.audio.core.audio.playback.PlaybackState
 import id.voca.audio.core.data.ProjectItem
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -126,6 +128,9 @@ class ProjectViewModel(
 
     fun pause() = controller.pause()
 
+    /** Layar tidak lagi terlihat. */
+    fun onStop() = controller.onStop()
+
     fun seek(fraction: Float) {
         if (mutableState.value.ready) controller.seek(fraction)
     }
@@ -146,6 +151,8 @@ class ProjectViewModel(
                 block()
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: SourceTooLongException) {
+                mutableState.update { it.copy(error = UiText.of(R.string.project_too_long)) }
             } catch (_: Exception) {
                 val message = if (mutableState.value.ready) R.string.project_failed else R.string.project_open_failed
                 mutableState.update { it.copy(error = UiText.of(message)) }
@@ -169,20 +176,29 @@ class ProjectViewModel(
                 if (it.busy is ProjectBusy.Preparing) it.copy(busy = ProjectBusy.Preparing(progress)) else it
             }
         }
-        var start = original
-        if (item.nrEnabled) {
-            val cleaned = clean(original)
-            if (cleaned != null) {
-                start = cleaned
-                mutableState.update { it.copy(nrEnabled = true) }
-            } else {
-                // Yang tampil harus sama dengan yang tersimpan, karena ekspor membaca database.
-                repository.setEffect(projectId, preset.id, nrEnabled = false)
+        load(original, graphFor(preset, original))
+        mutableState.update { it.copy(ready = true) }
+        drawWaveform(original)
+        if (item.nrEnabled) restoreNoiseReduction(preset)
+    }
+
+    /** Noise Reduction yang tersimpan dikerjakan sesudah audio asli sudah bisa diputar, dan bisa dibatalkan. */
+    private suspend fun restoreNoiseReduction(preset: EffectPreset) {
+        mutableState.update { it.copy(nrEnabled = true) }
+        var applied = false
+        try {
+            val cleaned = clean(original) ?: return
+            load(cleaned, graphFor(preset, cleaned))
+            applied = true
+            drawWaveform(cleaned)
+        } finally {
+            // Yang tampil harus sama dengan yang tersimpan, karena ekspor membaca database. Saat layarnya ditutup,
+            // pilihan yang tersimpan dibiarkan.
+            if (!applied) {
+                mutableState.update { it.copy(nrEnabled = false) }
+                if (viewModelScope.isActive) save(preset.id, false)
             }
         }
-        load(start, graphFor(preset, start))
-        mutableState.update { it.copy(ready = true) }
-        drawWaveform(start)
     }
 
     private suspend fun save(presetId: String, nrEnabled: Boolean) = withContext(NonCancellable) {

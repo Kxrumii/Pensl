@@ -25,7 +25,7 @@
 
     <string name="models_action_cancel_download">Batal</string>
     <string name="models_cleanup_orphans_cta">Pulihkan dan bersihkan file audio terputus</string>
-    <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke Riwayat.</string>
+    <string name="models_cleanup_orphans_recovered_fmt" tools:ignore="PluralsCandidate">%1$d rekaman dipulihkan ke daftar audio.</string>
     <string name="recording_service_start_failed">Layanan perekaman latar belakang tidak bisa dimulai. Rekaman tetap berjalan selama layar ini terbuka, tetapi bisa terhenti bila aplikasi dipindah ke latar belakang atau layar dikunci.</string>
     <string name="recording_mic_silenced">Mikrofon sepertinya sedang dipakai aplikasi lain (panggilan atau aplikasi perekam), jadi suara yang masuk hening. Tutup aplikasi itu, lalu rekam lagi bila bagian ini penting.</string>
     <string name="studio_input_too_long_fmt">Rekaman ini sekitar %1$d menit, terlalu panjang untuk diproses di perangkat ini (batas aman sekitar %2$d menit). Potong rekaman atau rekam dalam beberapa bagian.</string>
@@ -96,7 +96,7 @@
     <string name="settings_storage_cache_clear">Hapus cache pemrosesan</string>
     <string name="settings_storage_cache_cleared_fmt">Cache dihapus, %1$s dibebaskan.</string>
     <string name="settings_storage_models_fmt">Model Noise Reduction: %1$s</string>
-    <string name="settings_storage_recover_desc">Kalau aplikasi tertutup saat merekam, file audio yang terputus bisa dipulihkan ke Riwayat.</string>
+    <string name="settings_storage_recover_desc">Kalau aplikasi tertutup saat merekam, file audio yang terputus bisa dipulihkan ke daftar audio.</string>
     <string name="settings_privacy_policy">Kebijakan privasi</string>
     <string name="settings_privacy_policy_desc">Dibuka di browser.</string>
     <string name="settings_model_licenses_desc">Pembuat dan lisensi model Noise Reduction.</string>
@@ -190,4 +190,6 @@
     <string name="export_notif_failed_text">Buka aplikasi untuk melihat sebabnya.</string>
     <string name="export_notif_timeout_title">Ekspor dihentikan</string>
     <string name="export_notif_timeout_text">Batas waktu dari sistem sudah habis.</string>
+    <string name="recording_limit_reached">Rekaman berhenti di batas 3 jam.</string>
+    <string name="project_too_long">Rekaman lebih dari 3 jam belum bisa diolah. Berkasnya tetap tersimpan.</string>
 </resources>

@@ -151,4 +151,28 @@ class ProjectRepositoryTest {
 
         assertTrue(started.exists())
     }
+
+    @Test
+    fun deleting_the_last_project_of_a_recording_removes_its_decoded_audio() = runTest {
+        val cacheDir = tmp.newFolder("cache")
+        val files = AudioFileManager(tmp.newFolder("files2"), cacheDir)
+        val repository = ProjectRepository(FakeLibraryDao(), files) { 1_000L }
+        files.resolveRecordingFile("a_raw.wav").writeText("x")
+        val caches = listOf("pcm/a_raw.wav.fxpc", "nr/nr-a_raw.wav.fxpc-0123.fxpc").map { path ->
+            File(cacheDir, path).apply {
+                parentFile!!.mkdirs()
+                writeText("x")
+            }
+        }
+        val other = File(cacheDir, "pcm/b_raw.wav.fxpc").apply { writeText("x") }
+        val first = repository.create(AssetOrigin.RECORDING, "a_raw.wav", 48_000, 1, 10_000, "")
+        val copy = repository.duplicate(first)
+
+        repository.delete(first)
+        assertEquals(caches, caches.filter { it.exists() })
+
+        repository.delete(copy)
+        assertEquals(emptyList<File>(), caches.filter { it.exists() })
+        assertTrue(other.exists())
+    }
 }

@@ -1,6 +1,8 @@
 package id.voca.audio.ui.project
 
+import androidx.lifecycle.ViewModelStore
 import id.voca.audio.R
+import id.voca.audio.core.audio.importer.SourceTooLongException
 import id.voca.audio.core.audio.NoiseReductionOutcome
 import id.voca.audio.core.audio.NoiseReductionPort
 import id.voca.audio.core.audio.playback.AudioFocusPort
@@ -51,6 +53,7 @@ class ProjectViewModelTest {
     private val autoLevelCalls = mutableListOf<Pair<String, StudioPresetId>>()
     private var autoLevel: suspend () -> AutoLevelResult = { AutoLevelResult(-20.0, 3.0, -50.0, 2.0) }
     private var levelsGate: CompletableDeferred<Unit>? = null
+    private var prepareFailure: Exception? = null
     private var id = 0L
 
     @Before
@@ -76,6 +79,7 @@ class ProjectViewModelTest {
         }
         override fun play() { calls += "play" }
         override fun pause() { calls += "pause" }
+        override fun suspendOutput() { calls += "suspend" }
         override fun seek(frame: Long) {
             position = frame
             calls += "seek $frame"
@@ -113,6 +117,7 @@ class ProjectViewModelTest {
         repository = repository,
         newPlayback = { scope -> PlaybackController(engine, Focus, scope, UnconfinedTestDispatcher()) },
         preparePcm = { _, onProgress ->
+            prepareFailure?.let { throw it }
             onProgress(1f)
             original
         },
@@ -259,7 +264,7 @@ class ProjectViewModelTest {
         val vm = viewModel()
 
         assertTrue(vm.state.value.nrEnabled)
-        assertEquals("load nr-bersih.fxpc", engine.calls.first())
+        assertEquals("load nr-bersih.fxpc", engine.calls.last { it.startsWith("load") })
     }
 
     @Test
@@ -360,5 +365,48 @@ class ProjectViewModelTest {
         assertEquals("asli", vm.state.value.presetId)
         assertEquals("asli", project().presetId)
         assertTrue(engine.calls.isEmpty())
+    }
+
+    @Test
+    fun project_with_noise_reduction_is_usable_while_processing_and_can_be_cancelled() = runTest {
+        repository.setEffect(id, "asli", nrEnabled = true)
+        noise.gate = CompletableDeferred()
+
+        val vm = viewModel()
+
+        assertTrue(vm.state.value.ready)
+        assertTrue(vm.state.value.busy is ProjectBusy.Cleaning)
+        assertEquals("load asli.fxpc", engine.calls.first())
+        vm.togglePlay()
+        assertTrue(vm.playback.value.playing)
+        vm.pause()  // loop posisi berjalan di waktu virtual, jadi harus dihentikan
+
+        vm.cancelWork()
+
+        assertFalse(vm.state.value.nrEnabled)
+        assertFalse(project().nrEnabled)
+        assertNull(vm.state.value.busy)
+    }
+
+    @Test
+    fun leaving_while_processing_keeps_noise_reduction_saved() = runTest {
+        repository.setEffect(id, "asli", nrEnabled = true)
+        noise.gate = CompletableDeferred()
+        val store = ViewModelStore()
+        store.put("project", viewModel())
+
+        store.clear()
+
+        assertTrue(project().nrEnabled)
+    }
+
+    @Test
+    fun a_recording_over_the_limit_says_so() = runTest {
+        prepareFailure = SourceTooLongException()
+
+        val vm = viewModel()
+
+        assertFalse(vm.state.value.ready)
+        assertEquals(UiText.of(R.string.project_too_long), vm.state.value.error)
     }
 }

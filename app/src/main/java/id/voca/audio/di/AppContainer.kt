@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
  */
 class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
+    private val startedAt = System.currentTimeMillis()
 
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -158,6 +159,8 @@ class AppContainer(context: Context) {
             startupStep("model") { modelManager.syncWithDisk() }
             startupStep("cache") {
                 noiseReductionRenderer.pruneCache()
+                audioFileManager.deleteInterruptedCacheFiles(startedAt)
+                pcmCacheProvider.prune()
                 exportDir.deleteRecursively() // sisa ekspor yang terputus
             }
             // Pembersihan dulu, supaya berkas yang harus dihapus tidak dipulihkan sebagai rekaman.

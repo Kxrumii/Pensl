@@ -17,6 +17,8 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Hasil satu pemanggilan [SpeechDenoiseEngine.denoise]. Sampel hasil sudah ditulis ke sink yang diberikan. */
@@ -111,13 +113,25 @@ class NoiseReductionRenderer(
         ).joinToString("|")
         val hash = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
         val hex = hash.take(16).joinToString("") { "%02x".format(it) }
-        return File(cacheDir, "nr-$hex.fxpc")
+        return File(cacheDir, "nr-${source.name}-$hex.fxpc")
     }
 
+    private val rendering = Mutex()
+
     /**
+     * Satu render dalam satu waktu: model besar tidak boleh berjalan dobel, dan permintaan kedua untuk audio yang
+     * sama cukup memakai cache hasil yang pertama.
+     *
      * @throws CancellationException bila dibatalkan; tidak ada cache atau berkas sementara yang tersisa
      */
     suspend fun render(source: File, request: NoiseReductionRequest, onProgress: (Float) -> Unit): NoiseReductionOutcome =
+        rendering.withLock { renderLocked(source, request, onProgress) }
+
+    private suspend fun renderLocked(
+        source: File,
+        request: NoiseReductionRequest,
+        onProgress: (Float) -> Unit,
+    ): NoiseReductionOutcome =
         withContext(Dispatchers.IO) {
             val job = coroutineContext[Job]
             val progress = MonotonicProgress(onProgress)

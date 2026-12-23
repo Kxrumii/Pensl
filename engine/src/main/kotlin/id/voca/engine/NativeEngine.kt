@@ -22,6 +22,7 @@ internal object NativeEngine {
     @JvmStatic external fun setGlobalBypass(handle: Long, bypass: Boolean): Boolean
     @JvmStatic external fun play(handle: Long, burstMultiplier: Int): Boolean
     @JvmStatic external fun pause(handle: Long)
+    @JvmStatic external fun suspendOutput(handle: Long)
     @JvmStatic external fun seek(handle: Long, frame: Long): Boolean
     @JvmStatic external fun setLoop(handle: Long, start: Long, end: Long): Boolean
     @JvmStatic external fun clearLoop(handle: Long): Boolean

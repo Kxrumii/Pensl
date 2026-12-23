@@ -42,11 +42,15 @@ interface ExportTarget {
     suspend fun write(file: File, uri: String)
 
     fun delete(uri: String)
+
+    /** `true` hanya bila dokumennya pasti kosong, artinya baru dibuat oleh pemilih berkas. */
+    fun isEmpty(uri: String): Boolean
 }
 
 /**
  * Satu ekspor dalam satu waktu: render offline ke berkas sementara di [workDir], ubah ke format tujuan, lalu tulis ke
- * dokumen pilihan pengguna. Bila gagal atau dibatalkan, berkas sementara dan dokumennya dihapus.
+ * dokumen pilihan pengguna. Bila gagal atau dibatalkan, berkas sementara dihapus. Dokumennya ikut dihapus hanya bila
+ * baru dibuat (masih kosong) atau sudah mulai ditimpa; berkas lama yang belum disentuh dibiarkan.
  */
 @OptIn(DelicateCoroutinesApi::class)
 class ExportCoordinator(
@@ -71,7 +75,7 @@ class ExportCoordinator(
     fun start(request: ExportRequest): Boolean {
         if (job?.isActive == true) {
             // Pemilih berkas sudah membuat dokumen kosong untuk permintaan yang ditolak ini.
-            if (request.target != currentTarget) target.delete(request.target)
+            if (request.target != currentTarget && target.isEmpty(request.target)) target.delete(request.target)
             return false
         }
         timedOut = false
@@ -107,6 +111,8 @@ class ExportCoordinator(
         val pcm16 = File(workDir, "$id.wav")
         val encoded = File(workDir, "$id.m4a")
         var done = false
+        var writing = false
+        val created = target.isEmpty(request.target)
         try {
             val job = currentCoroutineContext()
             job.ensureActive()
@@ -131,6 +137,7 @@ class ExportCoordinator(
                 ExportFormat.M4A -> encoded.also { encodeM4a(pcm16, it) }
             }
             report(ENCODE_END)
+            writing = true
             target.write(result, request.target)
             job.ensureActive()
             done = true
@@ -148,7 +155,7 @@ class ExportCoordinator(
             File(rendered.path + ".part").delete()
             pcm16.delete()
             encoded.delete()
-            if (!done) target.delete(request.target)
+            if (!done && (created || writing)) target.delete(request.target)
         }
     }
 

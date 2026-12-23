@@ -32,7 +32,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,7 +44,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.playback.PlaybackState
-import id.voca.audio.core.audio.playback.registerNoisyReceiver
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
@@ -69,14 +67,10 @@ fun ProjectScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback = viewModel.playback.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
-    // Berhenti saat headphone dicabut (supaya tidak berbunyi di speaker) dan saat layar tidak lagi terlihat.
-    DisposableEffect(viewModel) {
-        val unregister = registerNoisyReceiver(context.applicationContext, viewModel::pause)
-        onDispose { unregister() }
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.pause() }
+    // Berhenti saat layar ditinggalkan (pindah ke layar lain) maupun saat aplikasi ke belakang.
+    DisposableEffect(viewModel) { onDispose { viewModel.onStop() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStop() }
     LaunchedEffect(state.missing) { if (state.missing) onBack() }
     KeepScreenOn(enabled = state.busy != null)
 

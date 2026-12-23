@@ -21,6 +21,8 @@ interface EnginePort : AutoCloseable {
     fun setGraph(spec: GraphSpec)
     fun play()
     fun pause()
+    /** Menutup stream keluaran; [play] membukanya lagi. */
+    fun suspendOutput()
     fun seek(frame: Long)
     fun setGlobalBypass(bypass: Boolean)
     fun position(): EnginePosition
@@ -34,6 +36,9 @@ class AudioEnginePort(private val engine: AudioEngine = AudioEngine()) : EngineP
     }
     override fun play() = engine.play()
     override fun pause() = engine.pause()
+    override fun suspendOutput() {
+        engine.suspendOutput()
+    }
     override fun seek(frame: Long) {
         engine.seek(frame)
     }

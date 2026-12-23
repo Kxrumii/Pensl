@@ -34,6 +34,7 @@ class PlaybackController(
     private val focus: AudioFocusPort,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val watchNoisy: (onNoisy: () -> Unit) -> (() -> Unit) = { {} },
 ) : AutoCloseable {
     private val mutableState = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = mutableState.asStateFlow()
@@ -42,6 +43,7 @@ class PlaybackController(
     private var ended = false
     private var closed = false
     private var poll: Job? = null
+    private var unwatchNoisy: (() -> Unit)? = null
 
     fun load(cache: File, graph: GraphSpec) {
         if (closed) return
@@ -70,6 +72,8 @@ class PlaybackController(
             return false
         }
         mutableState.update { it.copy(playing = true) }
+        // Selama berbunyi, headphone yang dicabut menghentikan pemutaran, apa pun layar yang sedang tampil.
+        unwatchNoisy = watchNoisy(::onNoisy)
         poll = scope.launch(dispatcher) {
             while (true) {
                 delay(POLL_MS)
@@ -87,6 +91,8 @@ class PlaybackController(
     fun pause() {
         if (closed || !mutableState.value.playing) return
         poll?.cancel()
+        unwatchNoisy?.invoke()
+        unwatchNoisy = null
         engine.pause()
         focus.abandon()
         mutableState.update { it.copy(playing = false) }
@@ -111,7 +117,12 @@ class PlaybackController(
 
     fun onNoisy() = pause()
 
-    fun onStop() = pause()
+    /** Layar tidak lagi terlihat: berhenti dan lepaskan stream keluaran supaya tidak memakan baterai. */
+    fun onStop() {
+        if (closed) return
+        pause()
+        engine.suspendOutput()
+    }
 
     override fun close() {
         if (closed) return

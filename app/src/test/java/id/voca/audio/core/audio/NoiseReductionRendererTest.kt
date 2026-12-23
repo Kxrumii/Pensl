@@ -7,7 +7,11 @@ import id.voca.engine.PcmCacheReader
 import id.voca.engine.PcmCacheWriter
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -417,5 +421,35 @@ class NoiseReductionRendererTest {
         }
         assertEquals(null, NoiseReductionModels.optionsFor(NoiseReductionRequest(-1, 18f, 0.6f)))
         assertEquals(null, NoiseReductionModels.optionsFor(NoiseReductionRequest(5, 18f, 0.6f)))
+    }
+
+    @Test
+    fun cache_name_carries_the_source_name() {
+        writeSource(pattern(100, 1), null)
+
+        val name = NoiseReductionRenderer(FakeEngine(), cacheDir) { "model" }.cacheFileFor(source, request).name
+
+        assertTrue(name, name.startsWith("nr-source.fxpc-"))
+    }
+
+    @Test
+    fun two_requests_for_the_same_audio_run_the_model_once() = runBlocking {
+        writeSource(pattern(100, 1), null)
+        val running = AtomicInteger()
+        val most = AtomicInteger()
+        val engine = FakeEngine(
+            afterBlock = {
+                most.accumulateAndGet(running.incrementAndGet(), ::maxOf)
+                Thread.sleep(150)
+                running.decrementAndGet()
+            },
+        )
+        val renderer = NoiseReductionRenderer(engine, cacheDir) { "model" }
+
+        val outcomes = List(2) { async(Dispatchers.Default) { renderer.render(source, request) {} } }.awaitAll()
+
+        assertEquals(1, engine.calls)
+        assertEquals(1, most.get())
+        assertTrue(outcomes.all { it is NoiseReductionOutcome.Success })
     }
 }

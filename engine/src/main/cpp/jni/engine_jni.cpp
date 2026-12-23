@@ -224,7 +224,8 @@ JNIEXPORT jboolean JNICALL Java_id_voca_engine_NativeEngine_setGlobalBypass(JNIE
     }
 }
 
-// Memulai stream bila belum berjalan, lalu play. Stream tetap terbuka saat pause (menghasilkan senyap).
+// Memulai stream bila belum berjalan, lalu play. Stream tetap terbuka saat pause (menghasilkan senyap) sampai
+// suspendOutput dipanggil.
 JNIEXPORT jboolean JNICALL Java_id_voca_engine_NativeEngine_play(JNIEnv*, jclass, jlong h, jint burstMultiplier) {
     try {
         if (h == 0) return JNI_FALSE;
@@ -248,6 +249,15 @@ JNIEXPORT jboolean JNICALL Java_id_voca_engine_NativeEngine_play(JNIEnv*, jclass
 JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_pause(JNIEnv*, jclass, jlong h) {
     try {
         if (h != 0) eng(h)->core.pause();
+    } catch (...) {
+    }
+}
+
+JNIEXPORT void JNICALL Java_id_voca_engine_NativeEngine_suspendOutput(JNIEnv*, jclass, jlong h) {
+    try {
+        if (h == 0) return;
+        eng(h)->core.pause();
+        eng(h)->output.stop();
     } catch (...) {
     }
 }

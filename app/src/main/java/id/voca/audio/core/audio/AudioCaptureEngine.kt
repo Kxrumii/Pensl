@@ -2,6 +2,7 @@ package id.voca.audio.core.audio
 
 import android.util.Log
 import id.voca.audio.R
+import id.voca.audio.core.audio.importer.PcmCacheProvider
 import id.voca.audio.core.text.UiText
 import android.annotation.SuppressLint
 import android.content.Context
@@ -57,9 +58,9 @@ data class CapturedAudioResult(
 class AudioCaptureEngine(
     private val context: Context,
     private val scope: CoroutineScope,
-) {
+) : CaptureSource {
     private val _state = MutableStateFlow(CaptureState())
-    val state: StateFlow<CaptureState> = _state.asStateFlow()
+    override val state: StateFlow<CaptureState> = _state.asStateFlow()
 
     private var recordJob: Job? = null
     private val pausedFlag = AtomicBoolean(false)
@@ -67,7 +68,7 @@ class AudioCaptureEngine(
     private var lastDurationMs: Long = 0L
 
     @SuppressLint("MissingPermission")
-    fun startRecording(targetFile: File? = null) {
+    override fun startRecording(targetFile: File?, onEnded: () -> Unit) {
         if (_state.value.isRecording) return
 
         val (audioRecord, sourceLabel) = createAudioRecord() ?: run {
@@ -152,6 +153,10 @@ class AudioCaptureEngine(
                                     micSilenced = silenced,
                                 )
                             }
+                            if (recordingLimitReached(dataBytesWritten)) {
+                                _state.update { it.copy(errorMessage = UiText.of(R.string.recording_limit_reached)) }
+                                break
+                            }
                         } else if (readSamples < 0) {
                             throw IllegalStateException("AudioRecord.read error code: $readSamples")
                         }
@@ -204,17 +209,18 @@ class AudioCaptureEngine(
                         )
                     }
                 }
+                onEnded()
             }
         }
     }
 
-    fun pauseRecording() {
+    override fun pauseRecording() {
         if (!_state.value.isRecording || pausedFlag.get()) return
         pausedFlag.set(true)
         _state.update { it.copy(isPaused = true, levelNormalized = 0f) }
     }
 
-    fun resumeRecording() {
+    override fun resumeRecording() {
         if (!_state.value.isRecording || !pausedFlag.get()) return
         pausedFlag.set(false)
         _state.update { it.copy(isPaused = false) }
@@ -222,7 +228,7 @@ class AudioCaptureEngine(
 
     suspend fun stopRecording(): File? = stopRecordingWithResult()?.file
 
-    suspend fun stopRecordingWithResult(): CapturedAudioResult? {
+    override suspend fun stopRecordingWithResult(): CapturedAudioResult? {
         if (_state.value.isRecording) {
             _state.update { it.copy(isRecording = false, isPaused = false) }
             withContext(Dispatchers.IO) {
@@ -239,7 +245,7 @@ class AudioCaptureEngine(
         )
     }
 
-    suspend fun cancelAndDelete() {
+    override suspend fun cancelAndDelete() {
         val activeTarget = _state.value.activeFile
         if (_state.value.isRecording) {
             discardOnStopFlag.set(true)
@@ -346,5 +352,10 @@ class AudioCaptureEngine(
 
     companion object {
         const val SAMPLE_RATE = 48_000
+
+        /** Sedikit di bawah batas audio yang masih bisa dibuka, supaya hasil rekaman tidak pernah melewatinya. */
+        private const val MAX_RECORDING_BYTES = (PcmCacheProvider.MAX_DURATION_MS / 1_000 - 1) * SAMPLE_RATE * 2
+
+        internal fun recordingLimitReached(dataBytesWritten: Long): Boolean = dataBytesWritten >= MAX_RECORDING_BYTES
     }
 }

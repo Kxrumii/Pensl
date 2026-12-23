@@ -112,6 +112,9 @@ class AudioEngine : AutoCloseable {
 
     fun pause() = locked { NativeEngine.pause(it) }
 
+    /** Berhenti dan menutup stream keluaran; [play] berikutnya membukanya lagi. Posisi dan graf bertahan. */
+    fun suspendOutput() = locked { NativeEngine.suspendOutput(it) }
+
     fun seek(frame: Long): Boolean = locked { NativeEngine.seek(it, frame) }
 
     fun setLoop(start: Long, end: Long): Boolean = locked { NativeEngine.setLoop(it, start, end) }
