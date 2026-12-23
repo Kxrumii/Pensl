@@ -51,7 +51,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi produknya di [[01-Product/06-Spe
 
 Model Noise Reduction (sherpa-onnx dan onnxruntime, lima model) terlalu berat untuk real-time di HP. Perannya jadi **node offline** yang hanya boleh menempel langsung di sumber:
 
-1. Saat node ditambahkan atau sumber berubah, hasilnya dirender di foreground service pemrosesan dan disimpan sebagai cache (pola D-063).
+1. Saat node ditambahkan atau sumber berubah, hasilnya dirender dan disimpan sebagai cache (pola D-063). Rancangan awal memakai foreground service pemrosesan; di Tahap 4 pratinjaunya masih berjalan di layar project (bagian 14), sedangkan ekspor berjalan di foreground service.
 2. Graf real-time membaca cache itu sebagai sumber.
 3. Perbaikan #104 (bit `mediaProcessing` terpotong `ServiceCompat`) sudah dibawa di Tahap 2 (bagian 11).
 
@@ -139,3 +139,10 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]; pemetaan tahap v1 ke node ada d
 - **Preset Pendar** (Tahap 3c) menggantikan susunan "Kilau Senja": sumber, node gabungan Pendar, limiter, keluaran. Ada di `CreativePresets.pendar()` dan `scripts/graf/pendar.txt`. Node berat (`PITCH_HQ`, `SHIMMER`, `PENDAR`) paling banyak dua per graf.
 - **Alat render** `engine_render` menerima `--graph <berkas>` untuk graf bercabang.
 
+## 14. Implementasi Tahap 4 (Library dan data)
+
+- **Data.** Room versi 4: `audio_assets` (satu baris per berkas, `fileName` unik), `effect_projects`, `pending_deletes`, `downloaded_models`. Berkas asli tidak pernah diubah; audio yang didekode ada di `cacheDir/pcm` (dibatasi 2 GB, dipangkas saat aplikasi dibuka) dan hasil Noise Reduction di `cacheDir/nr` (1 GB). Keduanya ikut dihapus bersama project terakhir yang memakai audionya.
+- **Pemutaran.** `PlaybackController` memegang fokus audio dan penerima headphone dicabut selama berbunyi. Saat layar ditinggalkan atau aplikasi ke belakang, `suspendOutput` menutup stream Oboe; `play` membukanya lagi. Jumlah fungsi JNI sekarang 36.
+- **Noise Reduction.** Satu render dalam satu waktu (`Mutex` di `NoiseReductionRenderer`). Project dibuka dengan audio asli dulu, lalu hasil Noise Reduction menggantikan sumbernya. Belum memakai foreground service: bila proses dimatikan saat aplikasi di belakang, olahannya diulang.
+- **Ekspor.** `ExportService` (`mediaProcessing`, `dataSync` di bawah API 35). Dokumen tujuan hanya dihapus saat gagal atau batal bila baru dibuat atau sudah mulai ditimpa.
+- **Batas 3 jam.** Perekam berhenti sendiri sebelum 3 jam, dan audio yang lebih panjang ditolak dengan pesan jelas.

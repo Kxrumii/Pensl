@@ -28,7 +28,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 | 1 | Mesin audio inti `:engine` (executor graf, Oboe, render offline, JNI) | Pratinjau dan ekspor identik, tanpa klik saat graf berubah | Lolos teknis dengan batas (satu perangkat, belum didengar, uji cabut headphone manual belum) |
 | 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Lolos teknis dengan batas (satu perangkat arm64, Noise Reduction belum diuji dengan model nyata) |
 | 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Lolos dengan catatan (dengar baru lewat speaker, shimmer Signalsmith di atas batas CPU) |
-| 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Belum |
+| 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, belum diuji di HP |
 | 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Belum |
 | 5 | Canvas node editor | Bisa dipakai satu tangan dan dengan TalkBack | Belum |
 | 6 | Brand, identitas visual, dan teks | Brand dipilih user, lolos kontras dan performa | Belum |
@@ -293,3 +293,38 @@ Render Pendar dibandingkan dengan acuan pada enam setelan: bagian yang sama panj
 - Batas dua node berat menghitung node, bukan instans. Diputuskan sebelum canvas (Tahap 5).
 - Minor Noise Reduction Tahap 2 dikerjakan di Tahap 4, sebelum Noise Reduction dipasang.
 - Modul `:spike` belum dihapus (permintaan user).
+
+## Status Tahap 4 (23 Desember 2026)
+
+Rencana: [[03-Execution/12-Rencana-Implementasi-Tahap-4-Library-dan-Data]]. Eksekusi native dengan dua review independen (sesudah Task 5 dan review akhir). Task 1 sampai 11 selesai; **Task 12 (uji di HP) belum dikerjakan**.
+
+**Yang jadi.** Fitur latihan dihapus. Room versi 4 dengan migrasi dari v1: hanya rekaman mentah yang dibawa (D-086). Layar Library (cari, ganti nama, duplikat, hapus), rekam, impor audio dan video, layar project dengan pilihan preset dan pembanding A/B (D-085), dan ekspor WAV 16-bit atau M4A di foreground service.
+
+**Temuan review akhir yang diperbaiki** (tidak ada Critical):
+
+- Suara tetap berjalan sesudah pindah ke layar lain, dan cabut headphone tidak menghentikannya.
+- Notifikasi mikrofon tertinggal sesudah perekam galat.
+- Rekaman lebih dari 3 jam tampak rusak. Sekarang pesannya jelas dan perekam berhenti sebelum batas itu.
+- Hapus project meninggalkan audio hasil dekode, dan cache-nya tanpa batas.
+- MossFormer2 bisa berjalan dobel.
+- Project dengan Noise Reduction tidak bisa dibuka sampai olahannya selesai.
+- Stream audio tetap terbuka di latar belakang.
+- Batal atau gagal ekspor bisa menghapus berkas lama yang dipilih untuk ditimpa.
+- Teks Penyimpanan masih menyebut layar Riwayat.
+
+**Sudah dijalankan:** tes JVM `:dsp`, `:app`, `:engine`, lint, build debug dan rilis, kompilasi tes instrumentasi, audit manifest, alignment 16 KB, dan kecocokan 36 simbol JNI.
+
+**Belum terverifikasi:**
+
+- Belum ada bagian Tahap 4 yang dijalankan di HP. Tes migrasi Room, dekoder `MediaCodec`, ekspor M4A, resampler, dan `suspendOutput` baru dikompilasi.
+- Update dari v1.0.0 di perangkat asli belum dicoba.
+- Pause saat layar ditinggalkan, pembatalan MossFormer2 per jendela, penghentian service mikrofon lewat perintah, dan pengecekan dokumen kosong tidak punya tes otomatis.
+- Tampilan belum pernah dilihat, dan TalkBack belum diuji.
+
+**Masih terbuka:**
+
+- Noise Reduction untuk pratinjau belum di foreground service.
+- Menyimpan WAV asli dari rekaman lebih dari 3 jam (Tahap 4b).
+- Temuan kecil yang ditunda dicatat di ledger pengerjaan.
+
+**Catatan rilis nanti harus menyebut:** berkas hasil Studio dihapus, catatan dan nilai per rekaman dari v1 tidak dibawa, dan HP 32-bit tidak didukung.
