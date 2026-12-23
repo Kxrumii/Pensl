@@ -88,7 +88,7 @@
     <string name="settings_storage_summary">Rekaman, model, dan pemulihan</string>
     <string name="settings_about_summary">Versi, lisensi, kebijakan privasi</string>
     <string name="settings_nr_default_title">Model bawaan</string>
-    <string name="settings_nr_default_desc">Dipakai saat memilih “Bersihkan otomatis” untuk memperbaiki rekaman. Kalau belum diunduh, model diunduh saat dibutuhkan.</string>
+    <string name="settings_nr_default_desc">Dipakai saat Noise Reduction dinyalakan di sebuah project. Model harus diunduh dulu.</string>
     <string name="settings_nr_manage">Kelola model</string>
     <string name="settings_storage_recordings_fmt">Rekaman: %1$s</string>
     <string name="settings_storage_cache_fmt">Cache pemrosesan: %1$s</string>

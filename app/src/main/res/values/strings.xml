@@ -88,7 +88,7 @@
     <string name="settings_storage_summary">Recordings, models, and recovery</string>
     <string name="settings_about_summary">Version, licenses, privacy policy</string>
     <string name="settings_nr_default_title">Default model</string>
-    <string name="settings_nr_default_desc">Used when you choose “Clean up automatically” to enhance a recording. If it is not downloaded yet, it is fetched when needed.</string>
+    <string name="settings_nr_default_desc">Used when Noise Reduction is turned on in a project. The model has to be downloaded first.</string>
     <string name="settings_nr_manage">Manage models</string>
     <string name="settings_storage_recordings_fmt">Recordings: %1$s</string>
     <string name="settings_storage_cache_fmt">Processing cache: %1$s</string>
