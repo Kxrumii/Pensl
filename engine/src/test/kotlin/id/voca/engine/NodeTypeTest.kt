@@ -173,7 +173,8 @@ class NodeTypeTest {
             )),
             NodeType.PENDAR to (35 to listOf(
                 p("drift", 0.45f, 0f, 1f), p("width", 0.7f, 0f, 1f), p("tail", 8f, 1f, 20f), p("bright", 0.7f, 0f, 1f),
-                p("blend", 0.5f, 0f, 1f), p("mix", 0.5f, 0f, 1f),
+                p("blend", 0.5f, 0f, 1f), p("mix", 0.5f, 0f, 1f), p("shimmer", 0.88f, 0f, 1f), p("direction", 0f, 0f, 2f),
+                p("interval", 2f, 0f, 2f), p("feed", 0.5f, 0f, 1f),
             )),
             NodeType.BITCRUSHER to (34 to listOf(
                 p("bits", 8f, 2f, 16f), p("rateHz", 12000f, 500f, 48000f), p("mix", 1f, 0f, 1f),

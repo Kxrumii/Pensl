@@ -31,9 +31,12 @@ Gerbang shimmer membaca masukan asli, bukan keluaran chorus.
 | `tail` | Ekor (1 sampai 20 s) | 2 |
 | `bright` | Terang | 2 |
 | `blend` | Imbang (0 chorus saja, 0,5 keduanya, 1 reverb saja) | 2 |
-| kilau, arah, jarak, feed | Kilau, Arah, Jarak | 3 |
+| `shimmer` | Kilau (bawaan 0,88) | 3 |
+| `direction` | Arah (naik, turun, keduanya) | 3 |
+| `interval` | Jarak (5, 7, atau 12 semitone) | 3 |
+| `feed` | Feed (reverb kembali ke chorus) | 3 |
 
-Urutan parameter di mesin: `drift`, `width`, `tail`, `bright`, `blend`, `mix`. `width` hanya berpengaruh ke chorus. `blend` semula direncanakan di modul 4, dimajukan ke modul 2 supaya chorus dan reverb bisa dites dan didengar terpisah.
+Urutan parameter di mesin: `drift`, `width`, `tail`, `bright`, `blend`, `mix`, `shimmer`, `direction`, `interval`, `feed`. `width` hanya berpengaruh ke chorus. `blend` semula direncanakan di modul 4, dimajukan ke modul 2 supaya chorus dan reverb bisa dites dan didengar terpisah.
 
 ## Urutan modul
 
@@ -63,6 +66,23 @@ Sesudah dengar pertama, reverb Pendar terasa lebih kasar dan ramai dari Purpl di
 | Chorus + reverb, nyanyian uji, terhadap masukan | +5,0 dB | +4,4 dB |
 
 Lolos tes host (285, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Belum diuji di HP. Versi sesudah perbaikan belum didengar.
+
+## Hasil modul 3
+
+Shimmer ada di `dsp/pendar_shimmer.h`: keluaran reverb digeser oleh dua suara granular per arah (jendela 95 ms, selisih setelan 1,0055 dan 0,9965 sehingga berdenyut sekitar 8 Hz), diredam di frekuensi tinggi, lalu dikembalikan ke masukan reverb. Gerbangnya membaca suara asli: terbuka sesudah nada ditahan 370 ms dan menutup dalam 200 ms. Feed mengalirkan reverb kembali ke chorus.
+
+| Ukuran (bawaan, feed 0) | Purpl | Pendar |
+|---|---|---|
+| Oktaf terhadap nada 440 Hz saat ditahan | sekitar -3 dB | sekitar -3 dB |
+| Oktaf kedua (1760 Hz) | -8 sampai -11 dB | -5 sampai -7 dB |
+| Nada 0,15 s | tanpa oktaf | tanpa oktaf |
+| Oktaf mulai terdengar | 0,4 sampai 0,6 s | 0,5 sampai 0,8 s |
+| RT60 500 Hz sampai 1 kHz dengan feed penuh | 9,6 s | 9,4 s |
+| Penuh, nyanyian uji, terhadap Purpl | | -0,2 dB |
+| Penuh, instrumen uji, terhadap Purpl | | +2,4 dB |
+| Penuh, nada panjang uji, terhadap Purpl | | -1,6 dB |
+
+Lolos tes host (291, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Belum diuji di HP dan belum didengar. Beban di laptop sekitar 1,7 kali shimmer HQ lama, terutama dari pembacaan enam titik di reverb; dioptimalkan dan diukur di HP pada modul 4.
 
 ## Yang belum diketahui
 

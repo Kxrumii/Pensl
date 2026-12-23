@@ -226,6 +226,13 @@ RT60 per pita pada setelan lain (Terang = `shine`):
 
 Level reverb terhadap masukan tidak dikompensasi: energi respons klik +2,7 dB pada decay 8 s dan -1,9 dB pada 2 s.
 
+Ukuran tambahan shimmer (nada 440 Hz, feed 0):
+
+- Oktaf 880 Hz baru muncul sekitar 400 ms sesudah nada mulai dan penuh sekitar 800 ms. Nada 0,15 s tidak memunculkan apa pun.
+- Oktaf di atasnya jauh lebih lemah: 1760 Hz -8 sampai -11 dB dan 3520 Hz -15 sampai -19 dB terhadap nada dasar.
+- Sebaran frekuensi 880 Hz sekitar 6 Hz (nada dasar 1,2 Hz), dengan denyut 2,6, 4,5, 7,9, dan 15,7 Hz.
+- Level oktaf sebanding dengan `bloom` (50% sekitar 3 sampai 5 dB di bawah 88%).
+
 **Shimmer** (`blend` 100%, `bloom` 88%, `feed` 0), nada 440 Hz:
 
 - Purpl: oktaf 880 Hz muncul dalam 1 s dan bertahan setara nada dasarnya (-5 sampai +2 dB), selama nada dan di ekor.

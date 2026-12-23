@@ -8,7 +8,8 @@ namespace engine {
 
 class GranularPitch {
 public:
-    GranularPitch();
+    // windowFrames = panjang butir; makin panjang, goyangan penggesernya makin lambat.
+    explicit GranularPitch(int windowFrames = 2880);  // 60 ms
 
     void prepare();
     void reset();
@@ -21,6 +22,7 @@ private:
     FracDelay lineL_, lineR_;
     SmoothedValue ratio_;
     double phase_ = 0.0;
+    int window_;
 };
 
 }  // namespace engine

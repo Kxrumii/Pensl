@@ -37,7 +37,7 @@ const std::map<std::string, Named>& catalog() {
         {"limiter", {engine::kLimiter, {"ceilingDb", "releaseMs"}}},
         {"saturation", {engine::kSaturation, {"driveDb", "toneHz", "outputDb", "mix", "type"}}},
         {"bitcrusher", {engine::kBitcrusher, {"bits", "rateHz", "mix"}}},
-        {"pendar", {engine::kPendar, {"drift", "width", "tail", "bright", "blend", "mix"}}},
+        {"pendar", {engine::kPendar, {"drift", "width", "tail", "bright", "blend", "mix", "shimmer", "direction", "interval", "feed"}}},
         {"tremolo", {engine::kTremolo, {"rateHz", "depth", "shape", "stereoPhase"}}},
         {"vibrato", {engine::kVibrato, {"rateHz", "depthCents"}}},
         {"filter", {engine::kFilter, {"mode", "cutoffHz", "q", "lfoRateHz", "lfoDepthOct"}}},

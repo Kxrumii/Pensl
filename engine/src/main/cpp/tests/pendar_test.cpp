@@ -1,4 +1,5 @@
-// Node Pendar (Tahap 3c): chorus tiga suara dan reverb. Parameter: drift, width, tail, bright, blend, mix.
+// Node Pendar (Tahap 3c): chorus tiga suara, reverb, shimmer, dan feed.
+// Parameter: drift, width, tail, bright, blend, mix, shimmer, direction, interval, feed.
 // Angka acuan reverb berasal dari pengukuran Purpl (tail 8 s, bright 0,7).
 #include <algorithm>
 #include <cmath>
@@ -36,12 +37,36 @@ std::vector<Tap> taps(const std::vector<float>& x, int start, float ambang) {
     return out;
 }
 
-// blend 0 = chorus saja, 1 = reverb saja.
+// blend 0 = chorus saja, 1 = reverb saja. Keduanya tanpa shimmer dan feed.
 std::vector<float> chorusOnly(float drift, float width, float mix = 1.0f) {
-    return {drift, width, 8.0f, 0.7f, 0.0f, mix};
+    return {drift, width, 8.0f, 0.7f, 0.0f, mix, 0.0f, 0.0f, 2.0f, 0.0f};
 }
 
-std::vector<float> reverbOnly(float tail, float bright) { return {0.45f, 0.7f, tail, bright, 1.0f, 1.0f}; }
+std::vector<float> reverbOnly(float tail, float bright) {
+    return {0.45f, 0.7f, tail, bright, 1.0f, 1.0f, 0.0f, 0.0f, 2.0f, 0.0f};
+}
+
+// Reverb dengan shimmer. direction 0 naik, 1 turun, 2 keduanya; interval 0 = 5, 1 = 7, 2 = 12 semitone.
+std::vector<float> glow(float shimmer, float direction = 0.0f, float interval = 2.0f, float feed = 0.0f) {
+    return {0.45f, 0.7f, 8.0f, 0.7f, 1.0f, 1.0f, shimmer, direction, interval, feed};
+}
+
+// Nada 440 Hz selama `held` detik (dengan fade 10 ms), lalu hening sampai `total` detik.
+Buf note(double held, double total) {
+    Buf in(static_cast<size_t>(total * kRate));
+    const size_t n = static_cast<size_t>(held * kRate);
+    for (size_t i = 0; i < n; ++i) {
+        const double edge = std::min({1.0, static_cast<double>(i) / 480.0, static_cast<double>(n - i) / 480.0});
+        in.l[i] = in.r[i] = static_cast<float>(0.25 * edge * std::sin(2.0 * kPi * 440.0 * static_cast<double>(i) / kRate));
+    }
+    return in;
+}
+
+// Energi pita di sekitar hz terhadap pita di sekitar 440 Hz, pada rentang waktu [from, to) detik.
+double partialDb(const std::vector<float>& x, double hz, double from, double to) {
+    const size_t a = static_cast<size_t>(from * kRate), b = static_cast<size_t>(to * kRate);
+    return bandShareDb(x, a, b, hz * 0.95, hz * 1.05) - bandShareDb(x, a, b, 418.0, 462.0);
+}
 
 // Klik pendek 8 sampel berbentuk Hann di awal buffer sepanjang `seconds`.
 Buf tick(double seconds) {
@@ -210,7 +235,7 @@ TEST(pendar_reverb_left_and_right_differ) {
 TEST(pendar_reverb_tail_is_modulated) {
     // Tanpa modulasi, reverb hanya mengubah level dan fase nada tunak. Goyang 0 supaya chorus diam.
     const Buf in = sine(8 * kRate, 3000.0, 0.25f);
-    const Buf out = run(kPendar, {0.0f, 0.0f, 8.0f, 0.7f, 1.0f, 1.0f}, in);
+    const Buf out = run(kPendar, {0.0f, 0.0f, 8.0f, 0.7f, 1.0f, 1.0f, 0.0f, 0.0f, 2.0f, 0.0f}, in);
     const size_t from = 5 * kRate, to = 7 * kRate;
     const double carrier = amplitudeAt(out.l, 3000.0, from, to) / std::sqrt(2.0);
     CHECK(carrier < 0.6 * rms(out.l, from, to));
@@ -220,7 +245,7 @@ TEST(pendar_blend_half_adds_chorus_and_reverb) {
     const Buf in = noise(kRate, 0.25f);
     const Buf chorus = run(kPendar, chorusOnly(0.45f, 0.7f), in);
     const Buf reverb = run(kPendar, reverbOnly(8.0f, 0.7f), in);
-    const Buf both = run(kPendar, {0.45f, 0.7f, 8.0f, 0.7f, 0.5f, 1.0f}, in);
+    const Buf both = run(kPendar, {0.45f, 0.7f, 8.0f, 0.7f, 0.5f, 1.0f, 0.0f, 0.0f, 2.0f, 0.0f}, in);
     double residual = 0;
     for (size_t i = 0; i < both.size(); ++i) {
         const float d = both.l[i] - chorus.l[i] - reverb.l[i];
@@ -232,7 +257,7 @@ TEST(pendar_blend_half_adds_chorus_and_reverb) {
 TEST(pendar_reverb_modulation_adds_no_noise) {
     // Modulasi jalur hanya boleh melebarkan nada sedikit. Desis jauh di atas nada membuat ekor terdengar kasar.
     const Buf in = sine(7 * kRate, 3000.0, 0.25f);
-    const Buf out = run(kPendar, {0.0f, 0.0f, 8.0f, 0.7f, 1.0f, 1.0f}, in);
+    const Buf out = run(kPendar, {0.0f, 0.0f, 8.0f, 0.7f, 1.0f, 1.0f, 0.0f, 0.0f, 2.0f, 0.0f}, in);
     const size_t n = 1 << 16, from = 5 * kRate;
     std::vector<float> windowed(n);
     for (size_t i = 0; i < n; ++i)
@@ -247,4 +272,65 @@ TEST(pendar_reverb_keeps_top_octave_at_full_bright) {
     const double early = bandShareDb(out.l, kRate, 3 * kRate / 2, 8000.0, 14000.0);
     const double late = bandShareDb(out.l, 3 * kRate, 7 * kRate / 2, 8000.0, 14000.0);
     CHECK(late - early > -5.0);
+}
+
+TEST(pendar_shimmer_adds_an_octave_to_a_held_note) {
+    const Buf out = run(kPendar, glow(0.88f), note(6.0, 6.0));
+    const double octave = partialDb(out.l, 880.0, 2.0, 6.0);
+    CHECK(octave > -8.0);  // Purpl: rata-rata sekitar -2 dB terhadap nada dasar
+    CHECK(octave < 3.0);
+    CHECK(partialDb(run(kPendar, glow(0.0f), note(6.0, 6.0)).l, 880.0, 2.0, 6.0) < -30.0);
+}
+
+TEST(pendar_shimmer_only_follows_held_notes) {
+    const Buf shortNote = run(kPendar, glow(0.88f), note(0.15, 3.0));
+    CHECK(partialDb(shortNote.l, 880.0, 0.5, 2.0) < -25.0);
+    const Buf longer = run(kPendar, glow(0.88f), note(1.2, 3.0));
+    CHECK(partialDb(longer.l, 880.0, 0.5, 2.0) > -18.0);
+    const Buf held = run(kPendar, glow(0.88f), note(3.0, 3.0));
+    CHECK(partialDb(held.l, 880.0, 0.05, 0.35) < -25.0);  // oktaf baru muncul sesudah nada ditahan
+}
+
+TEST(pendar_shimmer_does_not_pile_up_in_the_tail) {
+    const Buf out = run(kPendar, glow(0.88f), note(6.0, 13.0));
+    const double early = partialDb(out.l, 880.0, 7.0, 8.0);
+    const double late = partialDb(out.l, 880.0, 11.0, 12.0);
+    CHECK(early < 1.0);  // Purpl di ekor: sekitar -5 dB
+    CHECK(early > -14.0);
+    CHECK(late - early < 5.0);
+}
+
+TEST(pendar_shimmer_follows_direction_and_interval) {
+    const Buf down = run(kPendar, glow(0.88f, 1.0f), note(5.0, 5.0));
+    CHECK(partialDb(down.l, 220.0, 2.0, 5.0) > -12.0);
+    CHECK(partialDb(down.l, 880.0, 2.0, 5.0) < -25.0);
+    const Buf both = run(kPendar, glow(0.88f, 2.0f), note(5.0, 5.0));
+    CHECK(partialDb(both.l, 220.0, 2.0, 5.0) > -18.0);
+    CHECK(partialDb(both.l, 880.0, 2.0, 5.0) > -18.0);
+    const Buf fifth = run(kPendar, glow(0.88f, 0.0f, 1.0f), note(5.0, 5.0));
+    CHECK(partialDb(fifth.l, 659.3, 2.0, 5.0) > -12.0);
+    CHECK(partialDb(fifth.l, 880.0, 2.0, 5.0) < -20.0);
+}
+
+TEST(pendar_feed_lengthens_the_tail) {
+    const Buf in = tick(5.0);
+    const auto drop = [&](float feed) {
+        const Buf out = run(kPendar, glow(0.0f, 0.0f, 2.0f, feed), in);
+        return powerDb(energy(out.l, 1.0, 2.0) / energy(out.l, 3.0, 4.0));
+    };
+    const double difference = drop(0.0f) - drop(1.0f);  // Purpl: RT60 7,8 s menjadi 9,8 s
+    CHECK(difference > 1.5);
+    CHECK(difference < 5.0);
+}
+
+TEST(pendar_shimmer_and_feed_stay_stable) {
+    Buf in = noise(14 * kRate, 0.5f);
+    for (size_t i = 2 * kRate; i < in.size(); ++i) in.l[i] = in.r[i] = 0.0f;
+    for (const float tail : {1.0f, 4.0f, 8.0f, 20.0f}) {
+        for (const float direction : {0.0f, 1.0f, 2.0f}) {
+            const Buf out = run(kPendar, {1.0f, 1.0f, tail, 1.0f, 0.5f, 1.0f, 1.0f, direction, 2.0f, 1.0f}, in);
+            CHECK(peak(out.l, 0, out.size()) < 4.0f);
+            CHECK(energy(out.l, 12.0, 14.0) < 0.5 * energy(out.l, 3.0, 5.0));
+        }
+    }
 }
