@@ -5,7 +5,8 @@ import id.voca.audio.core.data.local.EffectProjectEntity
 import id.voca.audio.core.data.local.LibraryDao
 import id.voca.audio.core.data.local.ProjectWithAsset
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.yield
 
 /** DAO di memori untuk tes JVM. Fungsi gabungan (`@Transaction`) memakai implementasi asli dari [LibraryDao]. */
@@ -21,15 +22,22 @@ class FakeLibraryDao : LibraryDao {
     /** Nama berkas yang gagal dicatat, meniru penyimpanan penuh. */
     var failingFileName: String? = null
 
+    private val changes = MutableStateFlow(0)
+
     private fun withAsset(p: EffectProjectEntity) = ProjectWithAsset(p, assets.getValue(p.assetId))
 
-    override fun observeAll(): Flow<List<ProjectWithAsset>> = flowOf(projects.values.map(::withAsset))
+    /** Urutannya sama dengan query asli: yang terakhir diubah lebih dulu. */
+    override fun observeAll(): Flow<List<ProjectWithAsset>> = changes.map {
+        projects.values.sortedWith(compareByDescending<EffectProjectEntity> { it.updatedAt }.thenByDescending { it.id })
+            .map(::withAsset)
+    }
 
     override suspend fun get(id: Long): ProjectWithAsset? = projects[id]?.let(::withAsset)
 
     override suspend fun insert(project: EffectProjectEntity): Long {
         val id = nextProject++
         projects[id] = project.copy(id = id)
+        changes.value++
         return id
     }
 
@@ -43,10 +51,12 @@ class FakeLibraryDao : LibraryDao {
 
     override suspend fun update(project: EffectProjectEntity) {
         projects[project.id] = project
+        changes.value++
     }
 
     override suspend fun deleteById(id: Long) {
         projects.remove(id)
+        changes.value++
     }
 
     override suspend fun countByAsset(assetId: Long): Int = projects.values.count { it.assetId == assetId }

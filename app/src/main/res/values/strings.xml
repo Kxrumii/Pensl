@@ -119,4 +119,24 @@
     <string name="import_too_long">Audio longer than 3 hours can\'t be imported.</string>
     <string name="import_no_space">Not enough storage space to import this file.</string>
     <string name="import_failed">Import failed.</string>
+    <string name="library_search">Search</string>
+    <string name="library_search_clear">Clear search</string>
+    <string name="library_import">Import</string>
+    <string name="library_record">Record</string>
+    <string name="library_empty">No audio yet. Record something or import a file to start.</string>
+    <string name="library_no_match">Nothing matches your search.</string>
+    <string name="library_untitled_fmt">Recording %1$s</string>
+    <string name="library_copy_title_fmt">%1$s (copy)</string>
+    <string name="library_more_fmt">More actions for %1$s</string>
+    <string name="library_rename">Rename</string>
+    <string name="library_duplicate">Duplicate</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_rename_title">Rename</string>
+    <string name="library_rename_label">Name</string>
+    <string name="library_save">Save</string>
+    <string name="library_cancel">Cancel</string>
+    <string name="library_delete_title">Delete this item?</string>
+    <string name="library_delete_body_fmt">“%1$s” will be deleted. Its audio goes too, unless another item uses it. This cannot be undone.</string>
+    <string name="library_importing_fmt">Importing… %1$d%%</string>
+    <string name="library_dismiss">Dismiss</string>
 </resources>

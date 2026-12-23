@@ -119,4 +119,24 @@
     <string name="import_too_long">Audio lebih dari 3 jam tidak bisa diimpor.</string>
     <string name="import_no_space">Ruang penyimpanan tidak cukup untuk mengimpor berkas ini.</string>
     <string name="import_failed">Impor gagal.</string>
+    <string name="library_search">Cari</string>
+    <string name="library_search_clear">Hapus pencarian</string>
+    <string name="library_import">Impor</string>
+    <string name="library_record">Rekam</string>
+    <string name="library_empty">Belum ada audio. Rekam atau impor berkas untuk mulai.</string>
+    <string name="library_no_match">Tidak ada yang cocok dengan pencarian.</string>
+    <string name="library_untitled_fmt">Rekaman %1$s</string>
+    <string name="library_copy_title_fmt">%1$s (salinan)</string>
+    <string name="library_more_fmt">Aksi lain untuk %1$s</string>
+    <string name="library_rename">Ganti nama</string>
+    <string name="library_duplicate">Duplikat</string>
+    <string name="library_delete">Hapus</string>
+    <string name="library_rename_title">Ganti nama</string>
+    <string name="library_rename_label">Nama</string>
+    <string name="library_save">Simpan</string>
+    <string name="library_cancel">Batal</string>
+    <string name="library_delete_title">Hapus item ini?</string>
+    <string name="library_delete_body_fmt">“%1$s” akan dihapus. Audionya ikut terhapus, kecuali masih dipakai item lain. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="library_importing_fmt">Mengimpor… %1$d%%</string>
+    <string name="library_dismiss">Tutup pesan</string>
 </resources>

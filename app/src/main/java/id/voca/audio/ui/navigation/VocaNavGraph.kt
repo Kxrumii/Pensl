@@ -14,6 +14,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
@@ -23,7 +27,9 @@ import androidx.navigation.compose.rememberNavController
 import id.voca.audio.R
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.components.VocaTopBar
-import id.voca.audio.ui.home.HomeScreen
+import id.voca.audio.ui.common.projectTitle
+import id.voca.audio.ui.library.LibraryScreen
+import id.voca.audio.ui.library.LibraryViewModel
 import id.voca.audio.ui.models.ModelManagerScreen
 import id.voca.audio.ui.settings.AboutSettingsScreen
 import id.voca.audio.ui.settings.AppearanceSettingsScreen
@@ -42,7 +48,10 @@ private val FadeThroughIn: EnterTransition =
     fadeIn(tween(durationMillis = FadeInMillis, delayMillis = FadeOutMillis, easing = VocaMotion.Decelerate))
 
 object VocaRoutes {
-    const val HOME = "home"
+    const val LIBRARY = "library"
+    const val RECORD = "record"
+    const val PROJECT = "project/{id}"
+    fun project(id: Long) = "project/$id"
     const val MODELS = "models"
     const val SETTINGS = "settings"
     const val SETTINGS_APPEARANCE = "settings_appearance"
@@ -66,7 +75,7 @@ fun VocaNavGraph(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = VocaRoutes.HOME,
+            startDestination = VocaRoutes.LIBRARY,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -78,11 +87,33 @@ fun VocaNavGraph(
             popEnterTransition = { if (motionEnabled) FadeThroughIn else EnterTransition.None },
             popExitTransition = { if (motionEnabled) FadeThroughOut else ExitTransition.None },
         ) {
-            composable(route = VocaRoutes.HOME) {
-                HomeScreen(
-                    onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
+            composable(route = VocaRoutes.LIBRARY) {
+                val context = LocalContext.current.applicationContext
+                val library = viewModel<LibraryViewModel>(
+                    factory = viewModelFactory {
+                        initializer {
+                            LibraryViewModel(
+                                repository = container.projectRepository,
+                                titleOf = { projectTitle(context, it) },
+                                copyTitle = { context.getString(R.string.library_copy_title_fmt, it) },
+                            )
+                        }
+                    },
+                )
+                LibraryScreen(
+                    viewModel = library,
+                    onImport = { uri -> library.import { progress -> container.audioImporter.import(uri, progress) } },
+                    onOpenProject = { navController.navigate(VocaRoutes.project(it)) { launchSingleTop = true } },
+                    onRecord = { navController.navigate(VocaRoutes.RECORD) { launchSingleTop = true } },
                     onOpenSettings = { navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true } },
                 )
+            }
+            // Layar rekam dan project menyusul di Task 9.
+            composable(route = VocaRoutes.RECORD) {
+                VocaTopBar(title = stringResource(R.string.library_record), onBack = { navController.popBackStack() })
+            }
+            composable(route = VocaRoutes.PROJECT) {
+                VocaTopBar(title = stringResource(R.string.home_title), onBack = { navController.popBackStack() })
             }
             composable(route = VocaRoutes.SETTINGS) {
                 SettingsScreen(
