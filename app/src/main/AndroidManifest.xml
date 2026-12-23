@@ -54,11 +54,6 @@
             android:name=".core.audio.MicrophoneRecordingService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
-
-        <service
-            android:name=".core.audio.StudioProcessingService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProcessing|dataSync" />
     </application>
 
 </manifest>

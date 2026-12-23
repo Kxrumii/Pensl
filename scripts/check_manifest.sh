@@ -83,14 +83,6 @@ else
     echo "  GAGAL foregroundServiceType microphone tidak ditemukan"
     FAIL=$((FAIL + 1))
 fi
-# mediaProcessing (0x2000) | dataSync (0x1) untuk StudioProcessingService.
-if printf '%s\n' "$MANIFEST_TREE" | grep -q 'foregroundServiceType(0x01010599)=0x00002001'; then
-    echo "  OK    StudioProcessingService bertipe mediaProcessing|dataSync (0x2001)"
-else
-    echo "  GAGAL foregroundServiceType mediaProcessing|dataSync tidak ditemukan"
-    FAIL=$((FAIL + 1))
-fi
-
 if [[ "$FAIL" -ne 0 ]]; then
     echo ""
     echo "FAILED: $FAIL temuan. Bila perubahan disengaja, perbarui daftar di scripts/check_manifest.sh, Data Safety, dan privacy policy."

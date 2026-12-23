@@ -19,11 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.RecordingSessionController
-import id.voca.audio.core.audio.StudioProcessingCoordinator
-import id.voca.audio.core.audio.StudioProcessingState
 import id.voca.audio.core.data.repository.RecordingSessionRepository
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.ui.components.VocaOutlinedButton
@@ -41,7 +38,6 @@ import java.util.Locale
 @Composable
 fun StorageSettingsScreen(
     audioFileManager: AudioFileManager,
-    processingCoordinator: StudioProcessingCoordinator,
     sessionRepository: RecordingSessionRepository,
     recordingController: RecordingSessionController,
     onBack: () -> Unit,
@@ -60,8 +56,6 @@ fun StorageSettingsScreen(
             )
         }
     }
-    val processingState by processingCoordinator.state.collectAsStateWithLifecycle()
-    val processing = processingState is StudioProcessingState.Running
     val noneText = stringResource(R.string.models_cleanup_orphans_none)
     val cleanedFmt = stringResource(R.string.models_cleanup_orphans_result_fmt)
     val recoveredFmt = stringResource(R.string.models_cleanup_orphans_recovered_fmt)
@@ -96,7 +90,7 @@ fun StorageSettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             VocaOutlinedButton(
-                enabled = (usage?.third ?: 0L) > 0L && !processing,
+                enabled = (usage?.third ?: 0L) > 0L,
                 onClick = {
                     scope.launch {
                         val freed = withContext(Dispatchers.IO) { audioFileManager.deleteProcessingCache() }

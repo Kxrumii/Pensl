@@ -59,7 +59,7 @@ enum class ToolType {
     MONITORING,
 }
 
-/** Ukuran alat di grid halaman. Arti tiap ukuran ada di [id.voca.audio.core.canvas.CanvasGridLayout]. */
+/** Ukuran alat di grid halaman. */
 enum class ToolSize {
     S,
     M,
