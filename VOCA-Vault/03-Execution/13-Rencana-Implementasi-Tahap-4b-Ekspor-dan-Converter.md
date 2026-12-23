@@ -1,7 +1,7 @@
 ---
 title: Rencana Implementasi Tahap 4b, Ekspor Detail dan Converter
 tags: [voca, v2, rencana, tahap-4b]
-status: usulan
+status: disetujui
 ---
 
 # Tahap 4b: Ekspor Detail dan Converter Audio
