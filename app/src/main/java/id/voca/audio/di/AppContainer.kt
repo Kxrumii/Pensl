@@ -1,12 +1,18 @@
 package id.voca.audio.di
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import id.voca.audio.core.audio.AudioExporter
 import id.voca.audio.core.audio.MossFormerSpeechDenoiser
 import id.voca.audio.core.audio.RecordingSessionController
+import id.voca.audio.core.audio.importer.AudioImporter
+import id.voca.audio.core.audio.importer.ImportSource
+import id.voca.audio.core.audio.importer.MediaCodecDecoder
+import id.voca.audio.core.audio.importer.PcmCacheProvider
 import id.voca.audio.core.audio.SherpaSpeechDenoiser
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.DeviceCapabilityChecker
@@ -16,6 +22,7 @@ import id.voca.audio.core.data.local.VocaDatabase
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.settings.AppearanceRepository
 import id.voca.audio.core.settings.NoiseReductionPreferences
+import java.io.FileNotFoundException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +58,33 @@ class AppContainer(context: Context) {
 
     val projectRepository: ProjectRepository by lazy {
         ProjectRepository(database.libraryDao(), audioFileManager)
+    }
+
+    val pcmCacheProvider: PcmCacheProvider by lazy {
+        PcmCacheProvider(appContext.cacheDir, audioFileManager, MediaCodecDecoder())
+    }
+    val audioImporter: AudioImporter by lazy {
+        AudioImporter(
+            files = audioFileManager,
+            cache = pcmCacheProvider,
+            repository = projectRepository,
+            tempDir = appContext.cacheDir,
+            freeBytes = { appContext.filesDir.usableSpace },
+            resolve = ::importSourceOf,
+        )
+    }
+
+    private fun importSourceOf(uri: Uri): ImportSource {
+        val resolver = appContext.contentResolver
+        var name: String? = null
+        var size: Long? = null
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use {
+            if (it.moveToFirst()) {
+                name = it.getString(0)
+                size = if (it.isNull(1)) null else it.getLong(1)
+            }
+        }
+        return ImportSource(name, size) { resolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString()) }
     }
 
     val deviceCapabilityChecker: DeviceCapabilityChecker by lazy { DeviceCapabilityChecker() }

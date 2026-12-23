@@ -111,4 +111,12 @@
     <string name="effect_preset_glow">Pendar</string>
     <string name="effect_preset_room">Ruang</string>
     <string name="effect_preset_lofi">Lo-fi</string>
+
+    <!-- Impor audio -->
+    <string name="import_unreadable">Berkas tidak bisa dibaca. Mungkin rusak atau formatnya tidak didukung.</string>
+    <string name="import_no_audio">Berkas ini tidak punya trek audio.</string>
+    <string name="import_empty">Berkas ini tidak berisi audio.</string>
+    <string name="import_too_long">Audio lebih dari 3 jam tidak bisa diimpor.</string>
+    <string name="import_no_space">Ruang penyimpanan tidak cukup untuk mengimpor berkas ini.</string>
+    <string name="import_failed">Impor gagal.</string>
 </resources>

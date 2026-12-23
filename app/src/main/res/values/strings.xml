@@ -111,4 +111,12 @@
     <string name="effect_preset_glow">Glow</string>
     <string name="effect_preset_room">Room</string>
     <string name="effect_preset_lofi">Lo-fi</string>
+
+    <!-- Impor audio -->
+    <string name="import_unreadable">This file can\'t be read. It may be damaged or in an unsupported format.</string>
+    <string name="import_no_audio">This file has no audio track.</string>
+    <string name="import_empty">This file contains no audio.</string>
+    <string name="import_too_long">Audio longer than 3 hours can\'t be imported.</string>
+    <string name="import_no_space">Not enough storage space to import this file.</string>
+    <string name="import_failed">Import failed.</string>
 </resources>
