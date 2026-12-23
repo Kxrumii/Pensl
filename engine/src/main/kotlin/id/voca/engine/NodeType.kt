@@ -203,6 +203,32 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
         1,
     ),
 
+    PHASER(
+        29,
+        listOf(
+            ParamDef("rateHz", 0.5f, 0.05f, 8f),
+            ParamDef("depth", 0.7f, 0f, 1f),
+            ParamDef("feedback", 0.4f, 0f, 0.9f),
+            ParamDef("stages", 6f, 2f, 12f),
+            ParamDef("mix", 0.5f, 0f, 1f),
+            ParamDef("stereoPhase", 0.5f, 0f, 1f),
+        ),
+        1,
+    ),
+
+    FLANGER(
+        30,
+        listOf(
+            ParamDef("rateHz", 0.25f, 0.05f, 8f),
+            ParamDef("depthMs", 2f, 0f, 8f),
+            ParamDef("delayMs", 1f, 0.2f, 10f),
+            ParamDef("feedback", 0.5f, -0.9f, 0.9f),
+            ParamDef("mix", 0.5f, 0f, 1f),
+            ParamDef("stereoPhase", 0.5f, 0f, 1f),
+        ),
+        1,
+    ),
+
     /**
      * Noise Reduction offline: hanya boleh mengambil masukan dari SOURCE dan harus satu-satunya konsumen SOURCE.
      * Dirender di luar mesin (model sherpa-onnx/MossFormer di :app) lalu hasilnya dibaca graf lewat cache PCM.

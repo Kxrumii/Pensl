@@ -27,6 +27,8 @@ enum NodeType : int32_t {
     kPitch = 26,
     kPitchHq = 27,
     kShimmer = 28,
+    kPhaser = 29,
+    kFlanger = 30,
 };
 
 }  // namespace engine

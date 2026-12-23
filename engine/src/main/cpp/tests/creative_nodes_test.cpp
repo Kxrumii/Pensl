@@ -145,6 +145,64 @@ TEST(chorus_voice_change_has_no_click) {
     }
 }
 
+// Flanger: rateHz, depthMs, delayMs, feedback, mix, stereoPhase
+TEST(flanger_static_comb) {
+    for (const auto& [hz, wanted] : {std::pair<double, bool>{500.0, true}, {1000.0, false}}) {
+        const Buf in = sine(96000, hz, 0.3f);
+        const Buf out = run(kFlanger, {0.25f, 0.0f, 1.0f, 0.0f, 0.5f, 0.5f}, in);
+        const double gain = db(rms(out.l, 48000, 96000) / rms(in.l, 48000, 96000));
+        if (wanted) CHECK(gain <= -20.0);  // 1 ms = setengah periode 500 Hz
+        else CHECK(std::fabs(gain) <= 0.5);
+    }
+}
+
+// Phaser: rateHz, depth, feedback, stages, mix, stereoPhase
+TEST(phaser_makes_notches) {
+    double lowest = 100, highest = -100;
+    for (double hz = 100.0; hz <= 8000.0; hz *= 1.06) {
+        const Buf in = sine(48000, hz, 0.3f);
+        const Buf out = run(kPhaser, {0.5f, 0.0f, 0.4f, 6.0f, 0.5f, 0.5f}, in);
+        const double gain = db(rms(out.l, 24000, 48000) / rms(in.l, 24000, 48000));
+        lowest = std::min(lowest, gain);
+        highest = std::max(highest, gain);
+    }
+    CHECK(lowest < -12.0);
+    CHECK(highest > -1.0);
+}
+
+TEST(phaser_and_flanger_mix_zero_is_dry) {
+    const Buf in = noise(48000, 0.3f);
+    for (const Buf& out : {run(kFlanger, {1.0f, 4.0f, 2.0f, 0.7f, 0.0f, 0.5f}, in), run(kPhaser, {1.0f, 1.0f, 0.7f, 8.0f, 0.0f, 0.5f}, in)}) {
+        for (size_t i = 0; i < in.size(); i += 97) {
+            CHECK_NEAR(out.l[i], in.l[i], 1e-7);
+            CHECK_NEAR(out.r[i], in.r[i], 1e-7);
+        }
+    }
+}
+
+TEST(phaser_stage_change_has_no_click) {
+    const Buf in = sine(24000, 220, 0.3f);
+    const auto step = [](const std::vector<float>& x) {
+        float m = 0;
+        for (size_t i = 961; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+        return m;
+    };
+    float steady = 0;
+    for (const float stages : {2.0f, 4.0f, 10.0f, 12.0f})
+        steady = std::max(steady, step(run(kPhaser, {0.5f, 0.0f, 0.4f, stages, 1.0f, 0.5f}, in).l));
+    const float limit = 1.5f * steady;
+    auto node = make(kPhaser, {0.5f, 0.0f, 0.4f, 2.0f, 1.0f, 0.5f});
+    float previous = run(*node, in).l.back();
+    for (const float stages : {12.0f, 4.0f, 10.0f}) {
+        node->setParam(3, stages);
+        const Buf next = run(*node, in);
+        float largest = std::fabs(next.l[0] - previous);
+        for (size_t i = 1; i < 4800; ++i) largest = std::max(largest, std::fabs(next.l[i] - next.l[i - 1]));
+        previous = next.l.back();
+        CHECK(largest <= limit);
+    }
+}
+
 // Doubler: delayMs, detuneCents, mix, width
 TEST(doubler_places_two_delayed_copies_left_and_right) {
     Buf impulse(9600);

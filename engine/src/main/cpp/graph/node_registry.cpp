@@ -40,6 +40,8 @@ std::map<int, Entry> builtins() {
     t[kPitch] = {pitchInfo(), makePitch};
     t[kPitchHq] = {pitchHqInfo(), makePitchHq};
     t[kShimmer] = {shimmerInfo(), makeShimmer};
+    t[kPhaser] = {phaserInfo(), makePhaser};
+    t[kFlanger] = {flangerInfo(), makeFlanger};
     return t;
 }
 

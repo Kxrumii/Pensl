@@ -159,6 +159,12 @@ class NodeTypeTest {
                 p("algorithm", 0f, 0f, 1f), p("duck", 0f, 0f, 1f),
                 p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("interval", 2f, 0f, 2f), p("holdOnly", 0f, 0f, 1f), p("feed", 0f, 0f, 1f),
             )),
+            NodeType.PHASER to (29 to listOf(
+                p("rateHz", 0.5f, 0.05f, 8f), p("depth", 0.7f, 0f, 1f), p("feedback", 0.4f, 0f, 0.9f), p("stages", 6f, 2f, 12f), p("mix", 0.5f, 0f, 1f), p("stereoPhase", 0.5f, 0f, 1f),
+            )),
+            NodeType.FLANGER to (30 to listOf(
+                p("rateHz", 0.25f, 0.05f, 8f), p("depthMs", 2f, 0f, 8f), p("delayMs", 1f, 0.2f, 10f), p("feedback", 0.5f, -0.9f, 0.9f), p("mix", 0.5f, 0f, 1f), p("stereoPhase", 0.5f, 0f, 1f),
+            )),
         )
         for ((type, spec) in expected) {
             val (id, params) = spec

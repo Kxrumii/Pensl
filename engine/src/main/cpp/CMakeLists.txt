@@ -40,6 +40,8 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/reverb.cpp
     graph/nodes/pitch.cpp
     graph/nodes/shimmer.cpp
+    graph/nodes/phaser.cpp
+    graph/nodes/flanger.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp
