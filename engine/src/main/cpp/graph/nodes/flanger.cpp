@@ -28,6 +28,8 @@ namespace {
 
 constexpr float kFramesPerMs = static_cast<float>(kSampleRate) / 1000.0f;
 constexpr int kMaxFrames = 20 * kSampleRate / 1000;
+// Perubahan waktu tunda paling cepat 0,05 sampel per sampel, supaya nada tidak melonjak saat kenop digeser.
+constexpr float kSlew = 0.05f;
 
 class FlangerNode : public Node {
 public:
@@ -45,8 +47,8 @@ public:
         const size_t k = static_cast<size_t>(index);
         const float v = sanitizeParam(value, i.mins[k], i.maxs[k], i.defaults[k]);
         if (index == 0) rate_.setTarget(v);
-        if (index == 1) depth_.setTarget(v * kFramesPerMs);
-        if (index == 2) delay_.setTarget(v * kFramesPerMs);
+        if (index == 1) depthTarget_ = v * kFramesPerMs;
+        if (index == 2) delayTarget_ = v * kFramesPerMs;
         if (index == 3) feedback_.setTarget(v);
         if (index == 4) mix_.setTarget(v);
         if (index == 5) offset_.setTarget(0.5f * v);
@@ -73,8 +75,10 @@ public:
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
             const float rate = rate_.next();
-            const float depth = depth_.next();
-            const float delay = delay_.next();
+            depth_ += std::min(std::max(depthTarget_ - depth_, -kSlew), kSlew);
+            delay_ += std::min(std::max(delayTarget_ - delay_, -kSlew), kSlew);
+            const float depth = depth_;
+            const float delay = delay_;
             const float feedback = feedback_.next();
             const float mix = mix_.next();
             const float offset = offset_.next();
@@ -100,14 +104,15 @@ private:
 
     void resetParams() {
         rate_.reset(rate_.target());
-        depth_.reset(depth_.target());
-        delay_.reset(delay_.target());
+        depth_ = depthTarget_;
+        delay_ = delayTarget_;
         feedback_.reset(feedback_.target());
         mix_.reset(mix_.target());
         offset_.reset(offset_.target());
     }
 
-    SmoothedValue rate_, depth_, delay_, feedback_, mix_, offset_;
+    SmoothedValue rate_, feedback_, mix_, offset_;
+    float depthTarget_ = 0.0f, delayTarget_ = 0.0f, depth_ = 0.0f, delay_ = 0.0f;
     FracDelay lineL_, lineR_;
     double phase_ = 0.0;
 };

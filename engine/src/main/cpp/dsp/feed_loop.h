@@ -32,6 +32,13 @@ public:
         r = lineR_.read(kBaseFrames - swing);
     }
 
+    // Saat jalur balik mati: hanya mengisi garis tunda dan memajukan goyangan.
+    void write(float l, float r) {
+        lineL_.write(l);
+        lineR_.write(r);
+        lfo_.next();
+    }
+
 private:
     static constexpr float kBaseFrames = 960.0f;   // 20 ms
     static constexpr float kDepthFrames = 192.0f;  // ±4 ms

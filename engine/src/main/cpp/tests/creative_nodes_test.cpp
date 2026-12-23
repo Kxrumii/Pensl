@@ -1,5 +1,6 @@
 // Perilaku node efek kreatif (Tahap 3).
 #include <cmath>
+#include <tuple>
 #include <set>
 #include <cstdio>
 
@@ -296,6 +297,104 @@ TEST(saturation_type_change_has_no_click) {
         if (change < 4) node->setParam(4, types[change++]);
     }
     CHECK(step(out.l, 4800) <= 1.5f * steady);
+}
+
+// Lompatan antarsampel terbesar pada rentang [from, akhir).
+static float largestStep(const std::vector<float>& x, size_t from) {
+    float m = 0;
+    for (size_t i = from; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+    return m;
+}
+
+// Ganti satu parameter saat diputar, lalu kembalikan lompatan terbesar sesudahnya (termasuk di sambungan).
+static float stepAfterChange(int type, const std::vector<float>& params, int index, float value, const Buf& in) {
+    auto node = make(type, params);
+    const Buf first = run(*node, in);
+    node->setParam(index, value);
+    const Buf second = run(*node, in);
+    return std::max(largestStep(second.l, 1), std::fabs(second.l[0] - first.l.back()));
+}
+
+// Menurunkan decay tidak boleh membuat lonjakan: energi ekor lama masih beredar. Level tunak setelan baru boleh
+// berbeda (damping tidak dikompensasi), tetapi tidak boleh dilampaui.
+TEST(decay_down_does_not_swell) {
+    const Buf in = noise(4 * 48000, 0.2f);
+    const std::vector<std::pair<int, std::vector<float>>> cases = {
+        {kReverb, {0.3f, 12.0f, 0.5f, 0.0f, 1.0f, 1.0f}},
+        {kShimmer, {0.3f, 12.0f, 0.4f, 0.0f, 0.0f, 1.0f}},
+    };
+    for (const auto& [type, params] : cases) {
+        for (const int stepsOfDrag : {1, 30}) {
+            auto node = make(type, params);
+            const Buf first = run(*node, in);
+            const double before = rms(first.l, 3 * 48000, 4 * 48000);
+            double loudest = 0, last = 0;
+            float peakAfter = 0;
+            size_t offset = 0;
+            for (int window = 0; window < 400; ++window) {  // 4 detik dalam potongan 10 ms
+                if (window < stepsOfDrag) node->setParam(1, 12.0f - 11.0f * static_cast<float>(window + 1) / stepsOfDrag);
+                Buf part(480);
+                for (size_t i = 0; i < 480; ++i) {
+                    part.l[i] = in.l[(offset + i) % in.size()];
+                    part.r[i] = in.r[(offset + i) % in.size()];
+                }
+                offset += 480;
+                const Buf out = run(*node, part);
+                peakAfter = std::max(peakAfter, peak(out.l, 0, 480));
+                last += rms(out.l, 0, 480);
+                if (window % 10 == 9) {
+                    loudest = std::max(loudest, last / 10);
+                    last = 0;
+                }
+            }
+            std::vector<float> fresh = params;
+            fresh[1] = 1.0f;
+            const Buf steady = run(type, fresh, in);
+            CHECK(db(loudest / std::max(before, rms(steady.l, 3 * 48000, 4 * 48000))) <= 1.0);
+        }
+    }
+}
+
+// Mengembalikan band EQ ke 0 dB tidak boleh mengeluarkan sisa keadaan filter.
+TEST(eq_band_back_to_zero_has_no_click) {
+    const Buf low = sine(24000, 80.0, 0.25f);
+    const Buf mid = sine(24000, 220.0, 0.25f);
+    const std::vector<float> eq5Low = {100, 12, 300, 0, 1, 1000, 0, 1, 3500, 0, 1, 8000, 0};
+    const std::vector<float> eq5Peak = {100, 0, 220, 12, 1, 1000, 0, 1, 3500, 0, 1, 8000, 0};
+    CHECK(stepAfterChange(kEq5, eq5Low, 1, 0.0f, low) <= 1.2f * largestStep(run(kEq5, eq5Low, low).l, 4800));
+    CHECK(stepAfterChange(kEq5, eq5Peak, 3, 0.0f, mid) <= 1.2f * largestStep(run(kEq5, eq5Peak, mid).l, 4800));
+    const std::vector<float> eq3Low = {150, 12, 320, 0, 1.2f, 6000, 0};
+    CHECK(stepAfterChange(kEq3, eq3Low, 1, 0.0f, low) <= 1.2f * largestStep(run(kEq3, eq3Low, low).l, 4800));
+}
+
+// Mengubah laju atau waktu tunda tidak boleh membunyikan lonjakan nada.
+TEST(vibrato_rate_change_has_no_zip) {
+    for (const auto& [hz, from, to, depth] :
+         {std::tuple{220.0, 0.1f, 0.5f, 20.0f}, {220.0, 0.1f, 5.0f, 20.0f}, {1000.0, 1.0f, 2.0f, 50.0f}, {1000.0, 5.0f, 0.1f, 50.0f}}) {
+        const Buf in = sine(24000, hz, 0.25f);
+        const float steady = std::max(largestStep(run(kVibrato, {from, depth}, in).l, 4800),
+                                      largestStep(run(kVibrato, {to, depth}, in).l, 4800));
+        CHECK(stepAfterChange(kVibrato, {from, depth}, 0, to, in) <= 1.2f * steady);
+    }
+}
+
+TEST(flanger_delay_change_has_no_zip) {
+    const Buf in = sine(24000, 1000.0, 0.25f);
+    const float steady = largestStep(run(kFlanger, {0.25f, 0.0f, 10.0f, 0.0f, 1.0f, 0.5f}, in).l, 4800);
+    CHECK(stepAfterChange(kFlanger, {0.25f, 0.0f, 10.0f, 0.0f, 1.0f, 0.5f}, 2, 0.2f, in) <= 1.2f * steady);
+    CHECK(stepAfterChange(kFlanger, {0.25f, 0.0f, 0.2f, 0.0f, 1.0f, 0.5f}, 2, 10.0f, in) <= 1.2f * steady);
+}
+
+// Memilih fuzz tidak boleh membuat rekaman jauh lebih keras daripada jenis lembut.
+TEST(saturation_fuzz_level_matches_soft) {
+    for (const auto& [amp, allowed] : {std::pair{0.25f, 3.0}, {0.05f, 10.0}}) {
+        const Buf in = sine(48000, 440.0, amp);
+        const Buf soft = run(kSaturation, {6.0f, 12000.0f, 0.0f, 1.0f, 0.0f}, in);
+        const Buf fuzz = run(kSaturation, {6.0f, 12000.0f, 0.0f, 1.0f, 2.0f}, in);
+        const double change = db(rms(fuzz.l, 24000, 48000) / rms(soft.l, 24000, 48000));
+        CHECK(change <= allowed);
+        CHECK(change >= -6.0);
+    }
 }
 
 // Doubler: delayMs, detuneCents, mix, width

@@ -30,6 +30,9 @@ namespace {
 constexpr double kShelfQ = 0.7071067811865476;
 constexpr int kCoeffInterval = 32;
 
+// Gain tepat 0 dB membuat pembuat koefisien memakai bypass; sisa keadaan filter lalu keluar sebagai klik.
+double audible(float gainDb) { return gainDb == 0.0f ? 1e-9 : static_cast<double>(gainDb); }
+
 class Eq5Node : public Node {
 public:
     Eq5Node() {
@@ -96,12 +99,12 @@ public:
 private:
     void updateCoeffs() {
         BiquadCoeffs c[kBands];
-        c[0] = makeLowShelf(kSampleRate, current_[0], current_[1], kShelfQ);
+        c[0] = makeLowShelf(kSampleRate, current_[0], audible(current_[1]), kShelfQ);
         for (int b = 0; b < 3; ++b) {
             const float* p = current_ + 2 + 3 * b;
-            c[1 + b] = makePeaking(kSampleRate, p[0], p[1], p[2]);
+            c[1 + b] = makePeaking(kSampleRate, p[0], audible(p[1]), p[2]);
         }
-        c[4] = makeHighShelf(kSampleRate, current_[11], current_[12], kShelfQ);
+        c[4] = makeHighShelf(kSampleRate, current_[11], audible(current_[12]), kShelfQ);
         for (auto& channel : filters_)
             for (int b = 0; b < kBands; ++b) channel[b].set(c[b]);
     }

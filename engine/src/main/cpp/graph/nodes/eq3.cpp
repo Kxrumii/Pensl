@@ -29,6 +29,9 @@ namespace {
 constexpr double kShelfQ = 0.7071067811865476;  // Butterworth, sama dengan nilai bawaan EqBandConfig di :dsp
 constexpr int kCoeffInterval = 32;
 
+// Gain tepat 0 dB membuat pembuat koefisien memakai bypass; sisa keadaan filter lalu keluar sebagai klik.
+double audible(float gainDb) { return gainDb == 0.0f ? 1e-9 : static_cast<double>(gainDb); }
+
 class Eq3Node : public Node {
 public:
     Eq3Node() {
@@ -90,9 +93,9 @@ public:
 
 private:
     void updateCoeffs() {
-        const BiquadCoeffs lo = makeLowShelf(kSampleRate, current_[kLowFreq], current_[kLowGain], kShelfQ);
-        const BiquadCoeffs mid = makePeaking(kSampleRate, current_[kMidFreq], current_[kMidGain], current_[kMidQ]);
-        const BiquadCoeffs hi = makeHighShelf(kSampleRate, current_[kHighFreq], current_[kHighGain], kShelfQ);
+        const BiquadCoeffs lo = makeLowShelf(kSampleRate, current_[kLowFreq], audible(current_[kLowGain]), kShelfQ);
+        const BiquadCoeffs mid = makePeaking(kSampleRate, current_[kMidFreq], audible(current_[kMidGain]), current_[kMidQ]);
+        const BiquadCoeffs hi = makeHighShelf(kSampleRate, current_[kHighFreq], audible(current_[kHighGain]), kShelfQ);
         for (int c = 0; c < 2; ++c) {
             low_[c].set(lo);
             mid_[c].set(mid);

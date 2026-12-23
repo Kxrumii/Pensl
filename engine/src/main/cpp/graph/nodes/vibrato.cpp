@@ -4,7 +4,6 @@
 
 #include "../../core/constants.h"
 #include "../../core/param_util.h"
-#include "../../core/smoothed_value.h"
 #include "../../dsp/frac_delay.h"
 #include "../../dsp/lfo.h"
 #include "builtin_nodes.h"
@@ -30,13 +29,32 @@ namespace {
 constexpr float kMaxSwing = 0.02f * static_cast<float>(kSampleRate);
 constexpr int kMaxFrames = 2 * static_cast<int>(kMaxSwing) + 8;
 
+constexpr float kFadeStep = 1.0f / (0.04f * static_cast<float>(kSampleRate));
+
+// Satu ayunan dengan laju dan simpangan tetap.
+struct Sweep {
+    float rate = 0.0f, cents = 0.0f, swing = 0.0f;
+    double phase = 0.0;
+
+    void set(float newRate, float newCents) {
+        rate = newRate;
+        cents = newCents;
+        // Kemiringan tunda = simpangan rasio nada, jadi ayunan = (rasio - 1) * fs / (2 pi laju).
+        const float ratio = std::exp(cents * (0.69314718f / 1200.0f)) - 1.0f;
+        swing = std::min(ratio * static_cast<float>(kSampleRate) / (6.2831853f * rate), kMaxSwing);
+    }
+
+    float delay() const { return 2.0f + swing * (1.0f + fastSin(static_cast<float>(phase))); }
+
+    void advance() {
+        phase += static_cast<double>(rate) / kSampleRate;
+        if (phase >= 1.0) phase -= 1.0;
+    }
+};
+
 class VibratoNode : public Node {
 public:
-    VibratoNode() {
-        const NodeInfo& i = vibratoInfo();
-        for (int k = 0; k < 2; ++k) setParam(k, i.defaults[static_cast<size_t>(k)]);
-        resetParams();
-    }
+    VibratoNode() { reset(); }
 
     int paramCount() const override { return 2; }
 
@@ -45,8 +63,8 @@ public:
         const NodeInfo& i = vibratoInfo();
         const size_t k = static_cast<size_t>(index);
         const float v = sanitizeParam(value, i.mins[k], i.maxs[k], i.defaults[k]);
-        if (index == 0) rate_.setTarget(v);
-        if (index == 1) depth_.setTarget(v);
+        if (index == 0) rate_ = v;
+        if (index == 1) cents_ = v;
     }
 
     void prepare() override {
@@ -55,40 +73,53 @@ public:
     }
 
     void reset() override {
-        resetParams();
+        now_ = Sweep{};
+        now_.set(rate_, cents_);
+        fading_ = false;
+        fade_ = 0.0f;
         lineL_.reset();
         lineR_.reset();
-        phase_ = 0.0;
     }
 
     int tailFrames() const override { return kMaxFrames; }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
-            const float rate = rate_.next();
-            const float cents = depth_.next();
-            // Kemiringan tunda = simpangan rasio nada, jadi ayunan = (rasio - 1) * fs / (2 pi laju).
-            const float ratio = std::exp(cents * (0.69314718f / 1200.0f)) - 1.0f;
-            const float swing = std::min(ratio * static_cast<float>(kSampleRate) / (6.2831853f * rate), kMaxSwing);
+            // Mengubah simpangan langsung akan menggeser titik baca jauh dalam sekejap (lonjakan nada).
+            if (!fading_ && (rate_ != now_.rate || cents_ != now_.cents)) {
+                next_ = now_;
+                next_.set(rate_, cents_);
+                fading_ = true;
+                fade_ = 0.0f;
+            }
             lineL_.write(in[0].l[i]);
             lineR_.write(in[0].r[i]);
-            const float delay = 2.0f + swing * (1.0f + fastSin(static_cast<float>(phase_)));
-            phase_ += static_cast<double>(rate) / kSampleRate;
-            if (phase_ >= 1.0) phase_ -= 1.0;
-            out.l[i] = lineL_.readCubic(delay);
-            out.r[i] = lineR_.readCubic(delay);
+            const float delay = now_.delay();
+            float l = lineL_.readCubic(delay);
+            float r = lineR_.readCubic(delay);
+            now_.advance();
+            if (fading_) {
+                fade_ = std::min(1.0f, fade_ + kFadeStep);
+                const float other = next_.delay();
+                l += fade_ * (lineL_.readCubic(other) - l);
+                r += fade_ * (lineR_.readCubic(other) - r);
+                next_.advance();
+                if (fade_ >= 1.0f) {
+                    now_ = next_;
+                    fading_ = false;
+                }
+            }
+            out.l[i] = l;
+            out.r[i] = r;
         }
     }
 
 private:
-    void resetParams() {
-        rate_.reset(rate_.target());
-        depth_.reset(depth_.target());
-    }
-
-    SmoothedValue rate_, depth_;
+    float rate_ = 5.0f, cents_ = 20.0f;
+    Sweep now_, next_;
+    bool fading_ = false;
+    float fade_ = 0.0f;
     FracDelay lineL_, lineR_;
-    double phase_ = 0.0;
 };
 
 }  // namespace

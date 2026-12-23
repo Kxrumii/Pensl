@@ -114,13 +114,19 @@ private:
                 inL += tap.mix * (preL_.read(tap.to) - inL);
                 inR += tap.mix * (preR_.read(tap.to) - inR);
             }
-            const float feed = reverb_.feedGain(feed_.next());
+            const float amount = feed_.next();
+            const float feed = reverb_.feedGain(amount);
             reverb_.tick(inL + feed * returnL_, inR + feed * returnR_, wetL, wetR);
-            returnL_ = wetL;
-            returnR_ = wetR;
-            feedLoop_.tick(returnL_, returnR_);
-            returnL_ = std::tanh(returnL_);
-            returnR_ = std::tanh(returnR_);
+            if (amount > 0.0f) {
+                returnL_ = wetL;
+                returnR_ = wetR;
+                feedLoop_.tick(returnL_, returnR_);
+                returnL_ = std::tanh(returnL_);
+                returnR_ = std::tanh(returnR_);
+            } else {
+                feedLoop_.write(wetL, wetR);
+                returnL_ = returnR_ = 0.0f;
+            }
             const float lowCut = lowCut_.next();
             const float highCut = highCut_.next();
             band_.process(wetL, wetR, lowCut, highCut);

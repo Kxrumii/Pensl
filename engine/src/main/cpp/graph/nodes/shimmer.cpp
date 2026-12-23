@@ -137,14 +137,20 @@ public:
             const float dryR = in[0].r[i];
             const float feedback = feedback_.next();
             float wetL = 0.0f, wetR = 0.0f;
-            const float feed = reverb_.feedGain(feed_.next());
+            const float amount = feed_.next();
+            const float feed = reverb_.feedGain(amount);
             reverb_.tick(dryL + feedback * returnL_[pos_] + feed * feedL_, dryR + feedback * returnR_[pos_] + feed * feedR_,
                          wetL, wetR);
-            feedL_ = wetL;
-            feedR_ = wetR;
-            feedLoop_.tick(feedL_, feedR_);
-            feedL_ = std::tanh(feedL_);
-            feedR_ = std::tanh(feedR_);
+            if (amount > 0.0f) {
+                feedL_ = wetL;
+                feedR_ = wetR;
+                feedLoop_.tick(feedL_, feedR_);
+                feedL_ = std::tanh(feedL_);
+                feedR_ = std::tanh(feedR_);
+            } else {
+                feedLoop_.write(wetL, wetR);
+                feedL_ = feedR_ = 0.0f;
+            }
             // holdOnly: yang dikirim ke pitch hanya bagian yang ditahan.
             const float hold = holdOnly_.next();
             const float held = sustain_.tick(dryL, dryR);

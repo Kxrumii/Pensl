@@ -209,7 +209,17 @@ Rencana: [[03-Execution/10-Rencana-Implementasi-Tahap-3b-Efek-Dasar-dan-Shimmer]
 
 **Yang jadi.** Enam node baru (flanger, phaser, vibrato, EQ lima band, lebar stereo, bitcrusher), overdrive dan fuzz di saturasi, chorus sampai lima suara, level wet reverb dan shimmer yang setara masukan, tambahan shimmer (kecerahan, interval, nada ditahan, feed), render graf bercabang di host, dan susunan Kilau Senja.
 
-**Sudah diuji di host:** tes C++ 264 lulus (polos, ASan+UBSan, TSan), tes JVM `:engine`, lint `:app`, build rilis `:engine`, dan alignment 16 KB.
+**Sudah diuji di host:** tes C++ 269 lulus (polos, ASan+UBSan, TSan), tes JVM `:engine`, lint `:app`, build rilis `:engine`, dan alignment 16 KB.
+
+**Temuan review akhir yang diperbaiki** (masing-masing dengan tes yang gagal dulu):
+
+- Menurunkan decay reverb atau shimmer saat diputar membuat wet melonjak 4 sampai 7 dB.
+- EQ lima band dan EQ tiga band berbunyi klik saat band dikembalikan ke 0 dB.
+- Mengubah laju vibrato atau waktu flanger membunyikan lonjakan nada.
+- Fuzz sampai 21 dB lebih keras daripada jenis lembut. Sesudah disetarakan, suara pelan masih naik sekitar 10 dB karena sifat fuzz.
+- Jalur `feed` yang mati tetap dihitung. Di laptop beban reverb kembali sama dengan sebelum ada `feed`.
+
+Temuan kecil yang ditunda: ekor reverb ber-feed pada decay sangat pendek bisa terpotong, level wet belum mengompensasi damping, resonansi flanger dan phaser belum dibatasi, dan parser `--graph` mengabaikan salah tulis.
 
 **Susunan Kilau Senja terhadap klip Purpl** (dua klip, cara ukur sama dengan [[02-Architecture/09-Riset-Referensi-Sistem-Serupa]]):
 

@@ -1,5 +1,6 @@
 #include "fdn_reverb.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "../core/constants.h"
@@ -46,7 +47,8 @@ void FdnReverb::reset() {
     }
     modStep_ = 0;
     damp_.reset(damp_.target());
-    makeup_.reset(makeup_.target());
+    energy_ = energyTarget_;
+    updateLevels();
     lowpass_.fill(0.0f);
 }
 
@@ -61,8 +63,15 @@ void FdnReverb::set(float size, float decayS, float damping) {
     damp_.setTarget(0.7f * damping);
     // Energi ekor sebanding dengan 1 / (1 - g^2), g = gain satu putaran pada panjang jalur rata-rata.
     const float g = std::pow(10.0f, -3.0f * kMeanLength * scale / (decayS * static_cast<float>(kSampleRate)));
-    makeup_.setTarget(kMakeup * std::sqrt(1.0f - g * g));
-    loss_ = 1.0f - g;
+    energyTarget_ = 1.0 / (1.0 - static_cast<double>(g) * g);
+    // Energi turun 60 dB (faktor 1e-6) dalam decayS.
+    follow_ = 1.0 - std::pow(10.0, -6.0 / (static_cast<double>(decayS) * kSampleRate));
+}
+
+void FdnReverb::updateLevels() {
+    const double loss = 1.0 / energy_;  // 1 - g^2
+    makeup_ = kMakeup * static_cast<float>(std::sqrt(loss));
+    loss_ = 1.0f - static_cast<float>(std::sqrt(std::max(0.0, 1.0 - loss)));
 }
 
 // Modulasi dihitung tiap kModPeriod sampel lalu disambung lurus; LFO-nya jauh di bawah 1 Hz.

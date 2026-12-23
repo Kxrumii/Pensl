@@ -93,7 +93,8 @@ private:
     static float shape(float x, float soft, float overdrive, float fuzz, float& dc) {
         float uneven = 0.0f;
         if (overdrive != 0.0f) uneven += overdrive * (fastTanh(x + 0.5f) - fastTanh(0.5f));
-        if (fuzz != 0.0f) uneven += fuzz * std::min(std::max(8.0f * x, -0.8f), 1.0f);
+        // 0,3: kekerasan setara jenis lembut pada rekaman normal; suara pelan tetap naik karena sifat fuzz.
+        if (fuzz != 0.0f) uneven += fuzz * 0.3f * std::min(std::max(8.0f * x, -0.8f), 1.0f);
         // High-pass 10 Hz hanya untuk bentuk asimetris, supaya jenis lembut tetap persis seperti semula.
         dc += 0.0013081f * (uneven - dc);
         if (std::fabs(dc) < 1e-20f) dc = 0.0f;
