@@ -75,8 +75,20 @@ public:
     int tailFrames() const override { return kMaxFrames; }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
+        // Diputuskan sekali per blok: parameter hanya berubah di antara blok.
+        if (delay_.idle())
+            render<false>(in, out, frames);
+        else
+            render<true>(in, out, frames);
+    }
+
+private:
+    template <bool kFading>
+    void render(const StereoIn* in, StereoOut out, int frames) {
+        const float still = delay_.current();
         for (int i = 0; i < frames; ++i) {
-            const XfadeDelay::Tap base = delay_.next();
+            XfadeDelay::Tap base{still, still, 0.0f};
+            if constexpr (kFading) base = delay_.next();
             const float sweep = sweep_.next();
             const float mix = mix_.next();
             const float width = width_.next();
@@ -84,8 +96,8 @@ public:
             const float dryR = in[0].r[i];
             lineL_.write(dryL);
             lineR_.write(dryR);
-            const float v1 = voice(lineL_, base, sweep * fastSin(static_cast<float>(phaseL_)));
-            const float v2 = voice(lineR_, base, kSecondVoiceMs * kFramesPerMs + sweep * fastSin(static_cast<float>(phaseR_)));
+            const float v1 = voice<kFading>(lineL_, base, sweep * fastSin(static_cast<float>(phaseL_)));
+            const float v2 = voice<kFading>(lineR_, base, kSecondVoiceMs * kFramesPerMs + sweep * fastSin(static_cast<float>(phaseR_)));
             advance(phaseL_, kRateL);
             advance(phaseR_, kRateR);
             const float center = 0.5f * (v1 + v2);
@@ -96,10 +108,10 @@ public:
         }
     }
 
-private:
+    template <bool kFading>
     static float voice(const FracDelay& line, const XfadeDelay::Tap& base, float offset) {
         const float from = line.read(std::max(0.0f, base.from + offset));
-        if (base.mix <= 0.0f) return from;
+        if (!kFading || base.mix <= 0.0f) return from;
         return from + base.mix * (line.read(std::max(0.0f, base.to + offset)) - from);
     }
 

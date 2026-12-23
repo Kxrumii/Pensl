@@ -84,15 +84,27 @@ public:
     }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
+        // Diputuskan sekali per blok: parameter hanya berubah di antara blok.
+        if (preDelay_.idle())
+            render<false>(in, out, frames);
+        else
+            render<true>(in, out, frames);
+    }
+
+private:
+    template <bool kFading>
+    void render(const StereoIn* in, StereoOut out, int frames) {
+        const float still = preDelay_.current();
         for (int i = 0; i < frames; ++i) {
             const float dryL = in[0].l[i];
             const float dryR = in[0].r[i];
-            const XfadeDelay::Tap tap = preDelay_.next();
+            XfadeDelay::Tap tap{still, still, 0.0f};
+            if constexpr (kFading) tap = preDelay_.next();
             preL_.write(dryL);
             preR_.write(dryR);
             float wetL = 0.0f, wetR = 0.0f;
             float inL = preL_.read(tap.from), inR = preR_.read(tap.from);
-            if (tap.mix > 0.0f) {
+            if (kFading && tap.mix > 0.0f) {
                 inL += tap.mix * (preL_.read(tap.to) - inL);
                 inR += tap.mix * (preR_.read(tap.to) - inR);
             }
@@ -110,7 +122,6 @@ public:
         }
     }
 
-private:
     void resetParams() {
         preDelay_.reset(preDelay_.target());
         width_.reset(width_.target());

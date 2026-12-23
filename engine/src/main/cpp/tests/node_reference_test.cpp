@@ -58,3 +58,16 @@ TEST(delay_output_matches_reference) {
     check("delay", capture(kDelay, {300, 0.35f, 0.3f, 0, 20, 20000, 0}, 0, 120), 1707.8797465961916,
           {0.0162196215f,0.0188085083f,0.0932672098f,-0.0182064138f,0.0461849459f,0.16000241f,-0.0891495645f,0.0457356721f,0.0463432595f,-0.0433608107f,0.170594841f,0.0683146715f,0.0830169767f,-0.140072659f,0.10546913f,-0.0392912552f});
 }
+
+TEST(reverb_wet_band_switching_on_does_not_click) {
+    auto node = nodetest::make(kReverb, {0.5f, 2, 0.5f, 20, 1, 1.0f, 20, 20000, 0});
+    const auto first = nodetest::run(*node, nodetest::sine(24000, 220, 0.3f));
+    node->setParam(6, 400.0f);
+    node->setParam(7, 3000.0f);
+    const auto second = nodetest::run(*node, nodetest::sine(24000, 220, 0.3f));
+    float before = 0.0f, after = 0.0f;
+    for (size_t i = 12001; i < first.size(); ++i) before = std::max(before, std::fabs(first.l[i] - first.l[i - 1]));
+    after = std::fabs(second.l[0] - first.l[first.size() - 1]);
+    for (size_t i = 1; i < 2400; ++i) after = std::max(after, std::fabs(second.l[i] - second.l[i - 1]));
+    CHECK(after <= 1.5f * before);
+}

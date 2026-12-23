@@ -19,6 +19,9 @@ public:
     }
     void setTarget(float frames) { target_ = frames; }
     float target() const { return target_; }
+    // Tidak sedang dan tidak akan crossfade; nilainya tetap current() sampai setTarget berikutnya.
+    bool idle() const { return step_ == 0 && target_ == from_; }
+    float current() const { return from_; }
 
     Tap next() {
         if (step_ == 0) {

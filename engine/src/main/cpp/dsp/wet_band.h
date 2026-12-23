@@ -1,6 +1,7 @@
 // Pembatas rentang frekuensi sinyal wet: high-pass dan low-pass satu kutub per kanal.
-// State filter selalu berjalan; di dekat ujung rentang (20 Hz dan 20000 Hz) pengaruhnya dilebur ke nol,
-// sehingga mematikan filter tidak berbunyi klik dan tidak menyimpan suara lama.
+// Di dekat ujung rentang (20 Hz dan 20000 Hz) pengaruhnya dilebur ke nol, sehingga mematikan filter tidak
+// berbunyi klik. Pada rentang penuh filternya tidak dihitung; saat aktif lagi keadaannya diisi ulang supaya
+// suara lama tidak keluar.
 #pragma once
 
 #include <algorithm>
@@ -12,9 +13,22 @@ namespace engine {
 
 class WetBand {
 public:
-    void reset() { lowL_ = lowR_ = highL_ = highR_ = 0.0f; }
+    void reset() {
+        lowL_ = lowR_ = highL_ = highR_ = 0.0f;
+        idle_ = false;
+    }
 
     void process(float& l, float& r, float lowCutHz, float highCutHz) {
+        if (lowCutHz <= 20.0f && highCutHz >= 20000.0f) {
+            idle_ = true;
+            return;
+        }
+        if (idle_) {
+            idle_ = false;
+            lowL_ = lowR_ = 0.0f;
+            highL_ = l;
+            highR_ = r;
+        }
         if (lowCutHz != lowHz_) {
             lowHz_ = lowCutHz;
             lowCoefficient_ = coefficient(lowCutHz);
@@ -39,6 +53,7 @@ private:
         return state;
     }
 
+    bool idle_ = false;
     float lowHz_ = -1.0f, highHz_ = -1.0f;
     float lowCoefficient_ = 0.0f, highCoefficient_ = 0.0f;
     float lowL_ = 0.0f, lowR_ = 0.0f, highL_ = 0.0f, highR_ = 0.0f;
