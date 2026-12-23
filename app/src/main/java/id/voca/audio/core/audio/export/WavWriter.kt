@@ -104,7 +104,7 @@ object WavWriter {
     }
 
     /** Dua acak seragam dikurangkan menghasilkan dither segitiga selebar ±1 LSB. */
-    private fun quantize(sample: Float, scale: Int, dither: Boolean): Int {
+    internal fun quantize(sample: Float, scale: Int, dither: Boolean): Int {
         var value = sample.coerceIn(-2f, 2f).toDouble() * scale
         if (dither) value += (Random.nextFloat() - Random.nextFloat()).toDouble()
         return value.roundToLong().coerceIn(-scale.toLong(), scale - 1L).toInt()
