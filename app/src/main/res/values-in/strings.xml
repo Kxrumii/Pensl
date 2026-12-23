@@ -169,4 +169,25 @@
     <string name="project_model_missing_title">Model belum diunduh</string>
     <string name="project_model_missing_body">Noise Reduction butuh model. Unduh sekali, lalu nyalakan lagi saklarnya.</string>
     <string name="project_open_models">Buka daftar model</string>
+    <string name="export_action">Ekspor</string>
+    <string name="export_title">Ekspor audio</string>
+    <string name="export_format_wav">WAV 16-bit · tanpa kompresi, berkas besar</string>
+    <string name="export_format_m4a">M4A (AAC) · berkas kecil</string>
+    <string name="export_running_fmt">Mengekspor… %1$d%%</string>
+    <string name="export_done">Tersimpan di berkas yang dipilih.</string>
+    <string name="export_failed">Ekspor gagal. Tidak ada yang tersimpan.</string>
+    <string name="export_no_space">Ruang penyimpanan tidak cukup untuk mengekspor audio ini.</string>
+    <string name="export_model_missing">Model Noise Reduction belum diunduh. Unduh modelnya atau matikan Noise Reduction, lalu ekspor lagi.</string>
+    <string name="export_cancelled_timeout">Sistem menghentikan ekspor karena berjalan terlalu lama.</string>
+    <string name="export_busy">Ekspor lain masih berjalan.</string>
+    <string name="export_channel_name">Ekspor audio</string>
+    <string name="export_channel_desc">Progres selama audio diekspor</string>
+    <string name="export_notif_title">Mengekspor audio</string>
+    <string name="export_notif_text_fmt">%1$d%% selesai</string>
+    <string name="export_notif_done_title">Ekspor selesai</string>
+    <string name="export_notif_done_text">Berkas sudah tersimpan.</string>
+    <string name="export_notif_failed_title">Ekspor gagal</string>
+    <string name="export_notif_failed_text">Buka aplikasi untuk melihat sebabnya.</string>
+    <string name="export_notif_timeout_title">Ekspor dihentikan</string>
+    <string name="export_notif_timeout_text">Batas waktu dari sistem sudah habis.</string>
 </resources>

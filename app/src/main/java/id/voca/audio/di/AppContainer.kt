@@ -20,6 +20,11 @@ import id.voca.audio.core.audio.importer.ImportSource
 import id.voca.audio.core.audio.importer.MediaCodecDecoder
 import id.voca.audio.core.audio.importer.PcmCacheProvider
 import id.voca.audio.core.audio.SherpaSpeechDenoiser
+import id.voca.audio.core.audio.export.ExportCoordinator
+import id.voca.audio.core.audio.export.ExportPlanner
+import id.voca.audio.core.audio.export.ExportService
+import id.voca.engine.AutoLevel
+import id.voca.engine.OfflineExport
 import id.voca.audio.core.audio.model.AiModelManager
 import id.voca.audio.core.audio.model.DeviceCapabilityChecker
 import id.voca.audio.core.data.LegacyCleanup
@@ -120,7 +125,27 @@ class AppContainer(context: Context) {
         AppNoiseReduction(noiseReductionPreferences, audioFileManager, noiseReductionRenderer)
     }
 
-    val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }
+    private val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }
+    private val exportDir: File get() = File(appContext.cacheDir, "export")
+    val exportCoordinator: ExportCoordinator by lazy {
+        val planner = ExportPlanner(
+            repository = projectRepository,
+            preparePcm = pcmCacheProvider::ensure,
+            noiseReduction = noiseReduction,
+            autoLevel = { file, preset -> AutoLevel.compute(file, preset) },
+        )
+        ExportCoordinator(
+            scope = applicationScope,
+            plan = planner::plan,
+            render = { graph, source, out, onProgress -> OfflineExport.render(graph, source, out, onProgress) },
+            encodeM4a = audioExporter::encodeM4a,
+            target = audioExporter,
+            workDir = exportDir,
+            freeBytes = { appContext.cacheDir.usableSpace },
+            // Service hanya pelindung: bila gagal dimulai, ekspor tetap jalan selama aplikasi terbuka.
+            onStarted = { ExportService.start(appContext) },
+        )
+    }
     val recordingController: RecordingSessionController by lazy {
         RecordingSessionController(
             context = appContext,
@@ -131,7 +156,10 @@ class AppContainer(context: Context) {
     fun initializeAsync() {
         applicationScope.launch(Dispatchers.IO) {
             startupStep("model") { modelManager.syncWithDisk() }
-            startupStep("cache") { noiseReductionRenderer.pruneCache() }
+            startupStep("cache") {
+                noiseReductionRenderer.pruneCache()
+                exportDir.deleteRecursively() // sisa ekspor yang terputus
+            }
             // Pembersihan dulu, supaya berkas yang harus dihapus tidak dipulihkan sebagai rekaman.
             startupStep("pembersihan") {
                 LegacyCleanup(database.libraryDao(), audioFileManager, appContext.filesDir).run()

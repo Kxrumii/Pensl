@@ -30,6 +30,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import id.voca.audio.core.audio.export.ExportRequest
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -155,8 +157,16 @@ fun VocaNavGraph(
                 val project = viewModel<ProjectViewModel>(
                     factory = viewModelFactory { initializer { projectViewModel(context, container, projectId) } },
                 )
+                val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
                 ProjectScreen(
+                    projectId = projectId,
                     viewModel = project,
+                    export = export,
+                    onExport = { format, uri ->
+                        container.exportCoordinator.start(ExportRequest(projectId, format, uri.toString()))
+                    },
+                    onCancelExport = container.exportCoordinator::cancel,
+                    onExportSeen = container.exportCoordinator::acknowledge,
                     onBack = { navController.popBackStack() },
                     onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
                 )

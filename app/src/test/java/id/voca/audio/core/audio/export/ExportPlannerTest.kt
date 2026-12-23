@@ -1,0 +1,88 @@
+package id.voca.audio.core.audio.export
+
+import id.voca.audio.R
+import id.voca.audio.core.audio.NoiseReductionOutcome
+import id.voca.audio.core.audio.NoiseReductionPort
+import id.voca.audio.core.data.FakeLibraryDao
+import id.voca.audio.core.data.ProjectRepository
+import id.voca.audio.core.data.local.AssetOrigin
+import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.core.preset.EffectPresets
+import id.voca.audio.core.text.UiText
+import id.voca.engine.AutoLevelResult
+import id.voca.engine.NoiseReductionRequest
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class ExportPlannerTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private lateinit var repository: ProjectRepository
+    private var request: NoiseReductionRequest? = NoiseReductionRequest(0, 30f, 1f)
+    private val measured = mutableListOf<String>()
+
+    private val noise = object : NoiseReductionPort {
+        override suspend fun request() = this@ExportPlannerTest.request
+        override suspend fun render(source: File, request: NoiseReductionRequest, onProgress: (Float) -> Unit) =
+            NoiseReductionOutcome.Success(File("bersih"), 480_000, cacheHit = true)
+    }
+
+    @Before
+    fun setUp() {
+        repository = ProjectRepository(FakeLibraryDao(), AudioFileManager(tmp.newFolder("files"))) { 1_000L }
+    }
+
+    private fun planner() = ExportPlanner(
+        repository = repository,
+        preparePcm = { _, _ -> File("asli") },
+        noiseReduction = noise,
+        autoLevel = { file, _ ->
+            measured += file.name
+            AutoLevelResult(-20.0, 3.0, -50.0, 2.0)
+        },
+    )
+
+    private suspend fun project(preset: String, nr: Boolean): Long {
+        val id = repository.create(AssetOrigin.RECORDING, "a_raw.wav", 48_000, 1, 10_000, "Judul")
+        repository.setEffect(id, preset, nr)
+        return id
+    }
+
+    @Test
+    fun plan_follows_the_saved_preset() = runTest {
+        val plan = planner().plan(project("lofi", nr = false)) {}
+
+        assertEquals("asli", plan.source.name)
+        assertEquals(10_000L, plan.durationMs)
+        assertEquals(EffectPresets.graph(EffectPresets.byId("lofi"), null).nodes.size, plan.graph.nodes.size)
+        assertEquals(emptyList<String>(), measured)
+    }
+
+    @Test
+    fun noise_reduction_and_studio_levels_are_applied_in_that_order() = runTest {
+        val plan = planner().plan(project("podcast", nr = true)) {}
+
+        assertEquals("bersih", plan.source.name)
+        assertEquals(listOf("bersih"), measured)
+    }
+
+    @Test
+    fun missing_model_stops_the_export_with_a_reason() = runTest {
+        val id = project("asli", nr = true)
+        request = null
+
+        try {
+            planner().plan(id) {}
+            fail("harusnya gagal")
+        } catch (e: ExportException) {
+            assertEquals(UiText.of(R.string.export_model_missing), e.reason)
+        }
+    }
+}

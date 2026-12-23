@@ -1,5 +1,8 @@
 package id.voca.audio.ui.project
 
+import android.net.Uri
+import id.voca.audio.core.audio.export.ExportFormat
+import id.voca.audio.core.audio.export.ExportState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,7 +57,12 @@ import id.voca.audio.ui.components.VocaTopBar
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProjectScreen(
+    projectId: Long,
     viewModel: ProjectViewModel,
+    export: ExportState,
+    onExport: (ExportFormat, Uri) -> Unit,
+    onCancelExport: () -> Unit,
+    onExportSeen: () -> Unit,
     onBack: () -> Unit,
     onOpenModels: () -> Unit,
     modifier: Modifier = Modifier,
@@ -159,6 +167,16 @@ fun ProjectScreen(
                 }
                 Switch(checked = state.nrEnabled || cleaning, onCheckedChange = null, enabled = idle)
             }
+
+            ExportSection(
+                projectId = projectId,
+                fileName = state.title,
+                export = export,
+                enabled = idle,
+                onExport = onExport,
+                onCancel = onCancelExport,
+                onSeen = onExportSeen,
+            )
         }
     }
 

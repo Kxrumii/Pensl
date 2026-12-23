@@ -6,37 +6,53 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import android.provider.DocumentsContract
+import id.voca.audio.core.audio.export.ExportTarget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Exports processed 48 kHz mono PCM16 WAV files via SAF as either .wav or .m4a (AAC-LC).
+ * Encoder M4A (AAC-LC) dan penulisan ke dokumen pilihan pengguna lewat Storage Access Framework.
  */
-class AudioExporter(private val context: Context) {
+class AudioExporter(private val context: Context) : ExportTarget {
 
-    suspend fun exportWav(sourceWav: File, targetUri: Uri) = withContext(Dispatchers.IO) {
-        val outStream = context.contentResolver.openOutputStream(targetUri)
-            ?: error("Tidak bisa membuka output stream untuk URI export WAV.")
-        outStream.use { output ->
-            FileInputStream(sourceWav).use { input ->
-                input.copyTo(output)
+    override suspend fun write(file: File, uri: String) = withContext(Dispatchers.IO) {
+        val output = context.contentResolver.openOutputStream(Uri.parse(uri), "wt")
+            ?: throw IOException("Tidak bisa membuka dokumen tujuan")
+        output.use { out ->
+            FileInputStream(file).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    ensureActive()
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                }
             }
         }
     }
 
-    suspend fun exportM4a(sourceWav: File, targetUri: Uri) = withContext(Dispatchers.IO) {
+    override fun delete(uri: String) {
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(uri)) }
+    }
+
+    /** WAV PCM 16-bit (mono atau stereo) menjadi M4A di [out]. */
+    suspend fun encodeM4a(sourceWav: File, out: File) = withContext(Dispatchers.IO) {
         val wavStreamInfo = locatePcmData(sourceWav)
-        val tempM4a = File(context.cacheDir, "export_${System.currentTimeMillis()}.m4a")
+        val channels = wavStreamInfo.channels
+        val bytesPerFrame = channels * 2
 
         val format = MediaFormat.createAudioFormat(
             MediaFormat.MIMETYPE_AUDIO_AAC,
             wavStreamInfo.sampleRate,
-            1,
+            channels,
         ).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             setInteger(MediaFormat.KEY_BIT_RATE, 192_000)
@@ -51,12 +67,12 @@ class AudioExporter(private val context: Context) {
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
-            muxer = MediaMuxer(tempM4a.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
 
             val bufferInfo = MediaCodec.BufferInfo()
             var inputDone = false
             var outputDone = false
-            var totalSamplesFed = 0L
+            var totalFramesFed = 0L
             var lastMuxedPtsUs = -1L
             var remainingPcmBytes = wavStreamInfo.dataSizeBytes
             val readChunk = ByteArray(4096)
@@ -65,6 +81,7 @@ class AudioExporter(private val context: Context) {
                 raf.seek(wavStreamInfo.dataOffsetBytes)
 
                 while (!outputDone) {
+                    ensureActive()
                     if (!inputDone) {
                         val inIdx = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
                         if (inIdx >= 0) {
@@ -72,7 +89,7 @@ class AudioExporter(private val context: Context) {
                             inBuf.clear()
 
                             if (remainingPcmBytes <= 0L) {
-                                val ptsUs = (totalSamplesFed * 1_000_000L) / wavStreamInfo.sampleRate
+                                val ptsUs = (totalFramesFed * 1_000_000L) / wavStreamInfo.sampleRate
                                 codec.queueInputBuffer(
                                     inIdx,
                                     0,
@@ -83,12 +100,12 @@ class AudioExporter(private val context: Context) {
                                 inputDone = true
                             } else {
                                 val maxRead = minOf(inBuf.remaining().toLong(), readChunk.size.toLong(), remainingPcmBytes).toInt()
-                                val alignedRead = maxRead - (maxRead % 2)
+                                val alignedRead = maxRead - (maxRead % bytesPerFrame)
                                 if (alignedRead > 0) {
                                     raf.readFully(readChunk, 0, alignedRead)
                                     inBuf.put(readChunk, 0, alignedRead)
-                                    val ptsUs = (totalSamplesFed * 1_000_000L) / wavStreamInfo.sampleRate
-                                    totalSamplesFed += alignedRead / 2L
+                                    val ptsUs = (totalFramesFed * 1_000_000L) / wavStreamInfo.sampleRate
+                                    totalFramesFed += alignedRead / bytesPerFrame
                                     remainingPcmBytes -= alignedRead.toLong()
                                     codec.queueInputBuffer(inIdx, 0, alignedRead, ptsUs, 0)
                                 } else {
@@ -138,16 +155,8 @@ class AudioExporter(private val context: Context) {
             muxer.release()
             muxer = null
 
-            require(tempM4a.exists() && tempM4a.length() > 0L) {
+            require(out.exists() && out.length() > 0L) {
                 "File M4A hasil encoding kosong."
-            }
-
-            val outStream = context.contentResolver.openOutputStream(targetUri)
-                ?: error("Tidak bisa membuka output stream untuk URI export M4A.")
-            outStream.use { output ->
-                FileInputStream(tempM4a).use { input ->
-                    input.copyTo(output)
-                }
             }
         } finally {
             runCatching { codec.stop() }
@@ -156,12 +165,12 @@ class AudioExporter(private val context: Context) {
                 runCatching { muxer?.stop() }
             }
             runCatching { muxer?.release() }
-            tempM4a.delete()
         }
     }
 
     private data class WavPcmStreamInfo(
         val sampleRate: Int,
+        val channels: Int,
         val dataOffsetBytes: Long,
         val dataSizeBytes: Long,
     )
@@ -171,6 +180,7 @@ class AudioExporter(private val context: Context) {
             val header = ByteArray(12)
             raf.readFully(header)
             var sampleRate = 48_000
+            var channels = 1
             val chunkHeader = ByteArray(8)
             while (raf.filePointer + 8 <= raf.length()) {
                 raf.readFully(chunkHeader)
@@ -181,10 +191,12 @@ class AudioExporter(private val context: Context) {
                         val fmt = ByteArray(size.toInt())
                         raf.readFully(fmt)
                         sampleRate = ByteBuffer.wrap(fmt, 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
+                        channels = ByteBuffer.wrap(fmt, 2, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
                     }
                     "data" -> {
                         return WavPcmStreamInfo(
                             sampleRate = sampleRate,
+                            channels = channels,
                             dataOffsetBytes = raf.filePointer,
                             dataSizeBytes = size,
                         )

@@ -169,4 +169,25 @@
     <string name="project_model_missing_title">Model not downloaded</string>
     <string name="project_model_missing_body">Noise Reduction needs a model. Download it once, then turn the switch on again.</string>
     <string name="project_open_models">Open models</string>
+    <string name="export_action">Export</string>
+    <string name="export_title">Export audio</string>
+    <string name="export_format_wav">WAV 16-bit · lossless, large file</string>
+    <string name="export_format_m4a">M4A (AAC) · small file</string>
+    <string name="export_running_fmt">Exporting… %1$d%%</string>
+    <string name="export_done">Saved to the file you chose.</string>
+    <string name="export_failed">Export failed. Nothing was saved.</string>
+    <string name="export_no_space">Not enough free storage to export this audio.</string>
+    <string name="export_model_missing">The Noise Reduction model is not downloaded. Download it or turn Noise Reduction off, then export again.</string>
+    <string name="export_cancelled_timeout">The system stopped the export because it ran too long.</string>
+    <string name="export_busy">Another export is still running.</string>
+    <string name="export_channel_name">Audio export</string>
+    <string name="export_channel_desc">Progress while audio is being exported</string>
+    <string name="export_notif_title">Exporting audio</string>
+    <string name="export_notif_text_fmt">%1$d%% done</string>
+    <string name="export_notif_done_title">Export finished</string>
+    <string name="export_notif_done_text">The file has been saved.</string>
+    <string name="export_notif_failed_title">Export failed</string>
+    <string name="export_notif_failed_text">Open the app to see why.</string>
+    <string name="export_notif_timeout_title">Export stopped</string>
+    <string name="export_notif_timeout_text">The system time limit was reached.</string>
 </resources>
