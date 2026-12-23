@@ -156,6 +156,7 @@ Rencana: [[03-Execution/09-Rencana-Implementasi-Tahap-3-Efek-Kreatif]]. Dikerjak
 | Lint `:app` dan `:engine`, build rilis | lulus |
 | Alignment 16 KB pada AAR rilis `:engine` | 6 berkas `.so` semuanya `0x4000` |
 | Tes perangkat `:engine` di Infinix X6871 | 19 dari 19 lulus, **sebelum** perbaikan dari review akhir |
+| Tes perangkat yang sama, sesudah perbaikan review | 18 dari 19 lulus; gate beban graf kreatif gagal (lihat di bawah) |
 
 **Beban di HP** (Infinix X6871, buffer 2× burst, anggaran 5,33 ms per callback, satu perangkat, sebelum perbaikan review akhir):
 
@@ -169,6 +170,8 @@ Rencana: [[03-Execution/09-Rencana-Implementasi-Tahap-3-Efek-Kreatif]]. Dikerjak
 | Dua shimmer Signalsmith dua arah | 4,18 ms, puncak 10,1 ms | 78%, xrun 1 |
 
 Persentase ikut dipengaruhi clock CPU yang turun saat beban ringan. ADPF tetap mati karena pengukuran ulang tidak menunjukkan beda berarti (3,22 ke 3,12 ms).
+
+**Sesudah perbaikan review** (satu kali jalan, 23 Desember 2026): graf kreatif dengan shimmer granular rata-rata 2,84 ms atau 53% anggaran (sebelumnya 49%), xrun 0, di atas batas gate 50%. Graf yang sama dengan Signalsmith 3,49 ms (65%), dua shimmer Signalsmith dua arah 4,22 ms (79%, xrun 1), preset 9 node tetap 18%. Di laptop, waktu proses per node sebelum dan sesudah perbaikan berselisih sekitar 2% secara total, jadi kenaikan di HP belum bisa dipastikan berasal dari kode atau dari variasi clock CPU. Perlu pengukuran ulang; batas tes tidak diubah.
 
 **Penilaian dengar** (user, lewat speaker, belum lewat headphone): Signalsmith terdengar lebih rapi daripada granular. Kedua algoritma dipertahankan (D-080). File dengar dirender ulang sesudah perbaikan review dan belum didengar lagi.
 
