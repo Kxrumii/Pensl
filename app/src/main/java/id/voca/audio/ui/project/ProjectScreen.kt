@@ -1,7 +1,6 @@
 package id.voca.audio.ui.project
 
-import android.net.Uri
-import id.voca.audio.core.audio.export.ExportFormat
+import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.playback.PlaybackState
 import id.voca.audio.core.preset.EffectPresets
+import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.durationText
@@ -58,7 +58,8 @@ fun ProjectScreen(
     projectId: Long,
     viewModel: ProjectViewModel,
     export: ExportState,
-    onExport: (ExportFormat, Uri, String) -> Unit,
+    exportForm: ExportViewModel,
+    onExport: (ExportJob) -> Unit,
     onCancelExport: () -> Unit,
     onExportSeen: () -> Unit,
     onBack: () -> Unit,
@@ -164,10 +165,12 @@ fun ProjectScreen(
 
             ExportSection(
                 projectId = projectId,
-                fileName = state.title,
+                projectTitle = state.title,
+                presetName = stringResource(EffectPresets.byId(state.presetId).nameRes),
+                form = exportForm,
                 export = export,
                 enabled = idle,
-                onExport = { format, uri -> onExport(format, uri, state.title) },
+                onExport = onExport,
                 onCancel = onCancelExport,
                 onSeen = onExportSeen,
             )

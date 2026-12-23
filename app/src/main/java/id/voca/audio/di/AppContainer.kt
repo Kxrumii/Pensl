@@ -1,6 +1,8 @@
 package id.voca.audio.di
 
 import android.content.Context
+import kotlinx.coroutines.withContext
+import android.os.Build
 import id.voca.engine.AudioMaster
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -24,6 +26,10 @@ import id.voca.audio.core.audio.SherpaSpeechDenoiser
 import id.voca.audio.core.audio.export.ExportCoordinator
 import id.voca.audio.core.audio.export.ExportPlanner
 import id.voca.audio.core.audio.export.AudioEncoder
+import id.voca.audio.core.audio.export.ExportCodec
+import id.voca.audio.core.audio.export.ExportOptions
+import id.voca.audio.core.audio.export.hasEncoder
+import id.voca.audio.core.settings.ExportPreferences
 import id.voca.audio.core.audio.export.ExportPipeline
 import id.voca.audio.core.audio.export.ExportService
 import id.voca.engine.AutoLevel
@@ -127,6 +133,15 @@ class AppContainer(context: Context) {
     }
     val noiseReduction: NoiseReductionPort by lazy {
         AppNoiseReduction(noiseReductionPreferences, audioFileManager, noiseReductionRenderer)
+    }
+
+    val exportPreferences: ExportPreferences by lazy {
+        ExportPreferences(PreferenceDataStoreFactory.create { appContext.preferencesDataStoreFile("export") })
+    }
+
+    /** Format yang punya encoder di perangkat ini. */
+    suspend fun exportCodecs(): List<ExportCodec> = withContext(Dispatchers.Default) {
+        ExportOptions.codecs(Build.VERSION.SDK_INT, ::hasEncoder)
     }
 
     private val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }

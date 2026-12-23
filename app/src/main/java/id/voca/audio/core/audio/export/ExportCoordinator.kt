@@ -19,12 +19,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 
-/** Dipakai layar project sampai sheet ekspor lengkap menggantikannya. */
-enum class ExportFormat(val extension: String, val mimeType: String) {
-    WAV16("wav", "audio/wav"),
-    M4A("m4a", "audio/mp4"),
-}
-
 sealed interface ExportState {
     data object Idle : ExportState
 
