@@ -179,6 +179,7 @@
     <string name="export_no_space">Ruang penyimpanan tidak cukup untuk mengekspor audio ini.</string>
     <string name="export_model_missing">Model Noise Reduction belum diunduh. Unduh modelnya atau matikan Noise Reduction, lalu ekspor lagi.</string>
     <string name="export_cancelled_timeout">Sistem menghentikan ekspor karena berjalan terlalu lama.</string>
+    <string name="export_wav_too_large">Hasilnya terlalu besar untuk WAV (lebih dari 4 GB). Pilih format lain atau sample rate yang lebih rendah.</string>
     <string name="export_busy">Ekspor lain masih berjalan.</string>
     <string name="export_channel_name">Ekspor audio</string>
     <string name="export_channel_desc">Progres selama audio diekspor</string>
