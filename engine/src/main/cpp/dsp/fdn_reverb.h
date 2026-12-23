@@ -19,6 +19,9 @@ public:
     // size 0..1, decayS = RT60 dalam detik, damping 0..1. Aman dipanggil di thread audio.
     void set(float size, float decayS, float damping);
     void tick(float inL, float inR, float& outL, float& outR);
+    // Penguat supaya wet sekeras sumbernya di semua size dan decay. Dipanggil sekali per sampel; pasang
+    // sesudah titik ambil umpan balik.
+    float makeup() { return makeup_.next(); }
 
 private:
     static constexpr int kLines = 8;
@@ -30,7 +33,7 @@ private:
     std::array<FracDelay, kLines> lines_;
     std::array<std::array<FracDelay, kDiffusers>, 2> diffusers_;
     std::array<SmoothedValue, kLines> length_, gain_;
-    SmoothedValue damp_;
+    SmoothedValue damp_, makeup_;
     std::array<float, kLines> lowpass_{};
     std::array<double, kLines> phase_{};
     std::array<float, kLines> mod_{}, modSlope_{};

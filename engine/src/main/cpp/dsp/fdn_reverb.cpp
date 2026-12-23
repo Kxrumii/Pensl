@@ -17,6 +17,8 @@ constexpr int kSizeRampFrames = kSampleRate / 5;
 constexpr float kModFrames = 6.0f;
 constexpr float kInputGain = 0.3f;
 constexpr float kOutputGain = 0.35f;
+constexpr float kMakeup = 6.3f;
+constexpr float kMeanLength = 2128.0f;
 
 float flush(float v) { return std::fabs(v) < 1e-20f ? 0.0f : v; }
 
@@ -44,6 +46,7 @@ void FdnReverb::reset() {
     }
     modStep_ = 0;
     damp_.reset(damp_.target());
+    makeup_.reset(makeup_.target());
     lowpass_.fill(0.0f);
 }
 
@@ -56,6 +59,9 @@ void FdnReverb::set(float size, float decayS, float damping) {
         if (gain != gain_[i].target()) gain_[i].setTarget(gain);
     }
     damp_.setTarget(0.7f * damping);
+    // Energi ekor sebanding dengan 1 / (1 - g^2), g = gain satu putaran pada panjang jalur rata-rata.
+    const float g = std::pow(10.0f, -3.0f * kMeanLength * scale / (decayS * static_cast<float>(kSampleRate)));
+    makeup_.setTarget(kMakeup * std::sqrt(1.0f - g * g));
 }
 
 // Modulasi dihitung tiap kModPeriod sampel lalu disambung lurus; LFO-nya jauh di bawah 1 Hz.

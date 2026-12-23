@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -145,4 +146,51 @@ TEST(long_delay_export_ends_quietly) {
     }
     std::filesystem::remove(in);
     std::filesystem::remove(out);
+}
+
+namespace {
+
+double rmsOf(const nodetest::Buf& b, size_t from, size_t to) {
+    double sum = 0;
+    for (size_t i = from; i < to; ++i) sum += static_cast<double>(b.l[i]) * b.l[i] + static_cast<double>(b.r[i]) * b.r[i];
+    return std::sqrt(sum / (2.0 * static_cast<double>(to - from)));
+}
+
+void checkWetLevel(int type, const std::vector<float>& params) {
+    const auto in = nodetest::noise(192000, 0.25f);
+    const auto out = nodetest::run(type, params, in);
+    const double db = 20.0 * std::log10(rmsOf(out, 96000, 192000) / rmsOf(in, 96000, 192000));
+    std::printf("  level wet tipe %d: %.1f dB\n", type, db);
+    CHECK(std::fabs(db) <= 3.0);
+}
+
+}  // namespace
+
+TEST(reverb_wet_level_matches_input) {
+    checkWetLevel(engine::kReverb, {0.6f, 2.5f, 0.5f, 20, 1, 1, 20, 20000, 0});
+}
+
+TEST(shimmer_wet_level_matches_input) {
+    checkWetLevel(engine::kShimmer, {0.6f, 2.5f, 0.4f, 0.4f, 0, 1, 0, 0});
+}
+
+// Nada tunggal keras tepat di puncak resonansi tidak boleh membuat keluaran meledak.
+TEST(reverb_wet_stays_bounded_at_resonance) {
+    float worst = 0.0f;
+    for (int type : {static_cast<int>(engine::kReverb), static_cast<int>(engine::kShimmer)}) {
+        for (int hz = 100; hz <= 4000; hz += 100) {
+            const std::vector<float> params = type == engine::kReverb
+                ? std::vector<float>{0, 12, 0, 0, 1, 1, 20, 20000, 0}
+                : std::vector<float>{0, 12, 0, 1, 0, 1, 0, 0};
+            const auto out = nodetest::run(type, params, nodetest::sine(96000, hz, 1.0f));
+            for (size_t i = 0; i < out.size(); ++i) worst = std::max({worst, std::fabs(out.l[i]), std::fabs(out.r[i])});
+        }
+    }
+    std::printf("  puncak terburuk: %.2f\n", worst);
+    CHECK(worst <= 2.0f);
+}
+
+// Kekerasan wet tidak boleh ikut melonjak saat decay dipanjangkan.
+TEST(reverb_wet_level_is_steady_across_decay) {
+    for (const float decay : {0.5f, 2.5f, 8.0f, 12.0f}) checkWetLevel(engine::kReverb, {0.5f, decay, 0.3f, 20, 1, 1, 20, 20000, 0});
 }

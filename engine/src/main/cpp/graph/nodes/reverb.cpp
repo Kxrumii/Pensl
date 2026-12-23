@@ -7,6 +7,7 @@
 #include "../../core/smoothed_value.h"
 #include "../../dsp/duck.h"
 #include "../../dsp/fdn_reverb.h"
+#include "../../dsp/soft_limit.h"
 #include "../../dsp/frac_delay.h"
 #include "../../dsp/wet_band.h"
 #include "../../dsp/xfade_delay.h"
@@ -117,8 +118,9 @@ private:
             const float side = 0.5f * (wetL - wetR) * width;
             const float g = ducker_.gain(dryL, dryR, duck_.next());
             const float mix = mix_.next();
-            out.l[i] = dryL * (1.0f - mix) + (mid + side) * g * mix;
-            out.r[i] = dryR * (1.0f - mix) + (mid - side) * g * mix;
+            const float makeup = reverb_.makeup();
+            out.l[i] = dryL * (1.0f - mix) + softLimit((mid + side) * makeup) * g * mix;
+            out.r[i] = dryR * (1.0f - mix) + softLimit((mid - side) * makeup) * g * mix;
         }
     }
 
