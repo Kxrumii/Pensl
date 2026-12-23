@@ -44,6 +44,7 @@ set(ENGINE_CORE_SOURCES
     graph/nodes/flanger.cpp
     graph/nodes/vibrato.cpp
     graph/nodes/width.cpp
+    graph/nodes/bitcrusher.cpp
     io/chunked_file_source.cpp
     offline/offline_renderer.cpp
     offline/wav_float_sink.cpp

@@ -1,5 +1,6 @@
 // Perilaku node efek kreatif (Tahap 3).
 #include <cmath>
+#include <set>
 #include <cstdio>
 
 #include "node_test_util.h"
@@ -226,6 +227,31 @@ TEST(vibrato_slow_and_deep_stays_in_bounds) {
     const Buf out = run(kVibrato, {0.1f, 100.0f}, in);
     CHECK(peak(out.l, 0, out.size()) <= 0.32f);
     CHECK(rms(out.l, 48000, 96000) > 0.15);
+}
+
+// Bitcrusher: bits, rateHz, mix
+TEST(bitcrusher_bits_limits_levels) {
+    const Buf out = run(kBitcrusher, {4.0f, 48000.0f, 1.0f}, noise(48000, 0.9f));
+    CHECK(std::set<float>(out.l.begin(), out.l.end()).size() <= 17);
+    CHECK(std::set<float>(out.l.begin(), out.l.end()).size() > 8);
+}
+
+TEST(bitcrusher_rate_holds_samples) {
+    const Buf out = run(kBitcrusher, {16.0f, 6000.0f, 1.0f}, noise(8000, 0.5f));
+    int off = 0, changes = 0;
+    for (size_t i = 1; i < out.size(); ++i) {
+        if (out.l[i] == out.l[i - 1]) continue;
+        ++changes;
+        if (i % 8 != 0) ++off;
+    }
+    CHECK_EQ(off, 0);
+    CHECK(changes > 900);
+}
+
+TEST(bitcrusher_mix_zero_is_dry) {
+    const Buf in = noise(48000, 0.5f);
+    const Buf out = run(kBitcrusher, {2.0f, 500.0f, 0.0f}, in);
+    for (size_t i = 0; i < in.size(); i += 97) CHECK_NEAR(out.l[i], in.l[i], 1e-7);
 }
 
 // Doubler: delayMs, detuneCents, mix, width

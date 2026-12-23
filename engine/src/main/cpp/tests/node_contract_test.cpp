@@ -171,3 +171,5 @@ TEST(node_contract_flanger) { checkContract(kFlanger); }
 TEST(node_contract_vibrato) { checkContract(kVibrato); }
 
 TEST(node_contract_width) { checkContract(kWidth); }
+
+TEST(node_contract_bitcrusher) { checkContract(kBitcrusher); }

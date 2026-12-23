@@ -247,6 +247,16 @@ enum class NodeType(val id: Int, val params: List<ParamDef>, val maxInputs: Int,
         1,
     ),
 
+    BITCRUSHER(
+        34,
+        listOf(
+            ParamDef("bits", 8f, 2f, 16f),
+            ParamDef("rateHz", 12000f, 500f, 48000f),
+            ParamDef("mix", 1f, 0f, 1f),
+        ),
+        1,
+    ),
+
     /**
      * Noise Reduction offline: hanya boleh mengambil masukan dari SOURCE dan harus satu-satunya konsumen SOURCE.
      * Dirender di luar mesin (model sherpa-onnx/MossFormer di :app) lalu hasilnya dibaca graf lewat cache PCM.
