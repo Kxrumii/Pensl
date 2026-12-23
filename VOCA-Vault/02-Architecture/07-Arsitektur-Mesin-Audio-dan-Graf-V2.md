@@ -136,6 +136,6 @@ Hasil uji ada di [[03-Execution/06-Roadmap-V2]]; pemetaan tahap v1 ke node ada d
 - **Level wet** reverb dan shimmer dinormalkan terhadap decay, dengan pembatas lunak (puncak paling tinggi 1,98).
 - **Shimmer** ditambah rentang frekuensi wet, pilihan interval (5, 7, atau 12 semitone), `holdOnly` (kilau hanya pada nada yang ditahan), dan `feed` (ekor diumpankan kembali lewat delay termodulasi). `feed` juga ada di reverb. Penguatannya sebanding `1 - g` supaya ekor tetap meluruh.
 - **Chorus** sampai lima suara dengan rentang frekuensi wet; **saturasi** punya jenis lembut, overdrive asimetris, dan fuzz.
-- **Susunan "Kilau Senja"** (nama sementara) ada di `scripts/graf/kilau-senja.txt`: sumber ke chorus lalu shimmer, dicampur dengan jalur kering, ditutup limiter. Ini graf biasa, bukan node gabungan.
+- **Preset Pendar** (Tahap 3c) menggantikan susunan "Kilau Senja": sumber, node gabungan Pendar, limiter, keluaran. Ada di `CreativePresets.pendar()` dan `scripts/graf/pendar.txt`. Node berat (`PITCH_HQ`, `SHIMMER`, `PENDAR`) paling banyak dua per graf.
 - **Alat render** `engine_render` menerima `--graph <berkas>` untuk graf bercabang.
 

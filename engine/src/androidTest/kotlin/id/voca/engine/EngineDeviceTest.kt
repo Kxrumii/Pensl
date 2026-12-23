@@ -280,6 +280,7 @@ class EngineDeviceTest {
             "shimmer-granular-naik" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, 0f),
             "shimmer-signalsmith-naik" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, 1f),
             "shimmer-signalsmith-dua-arah" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 2f, 0.4f, 1f),
+            "pendar" to node(1, NodeType.PENDAR),
         )
         for ((name, n) in cases) {
             val (_, s) = measure(name, series(n), 5)
@@ -288,18 +289,6 @@ class EngineDeviceTest {
     }
 
     /** Graf bercabang berisi efek kreatif; [shimmerAlgorithm] 0 = granular, 1 = Signalsmith. */
-    private fun kilauSenja(shimmerAlgorithm: Float) = GraphSpec(
-        listOf(
-            node(0, NodeType.SOURCE),
-            node(1, NodeType.CHORUS, 0.4f, 6f, 1f, 0.7f, 4f),
-            node(2, NodeType.SHIMMER, 0.8f, 8f, 0f, 1f, 0f, 1f, shimmerAlgorithm, 0f, 20f, 20000f, 2f, 1f, 0.5f),
-            node(3, NodeType.MIX, 0.65f, 0.85f),
-            node(4, NodeType.OUTPUT),
-            node(6, NodeType.LIMITER),
-        ),
-        listOf(EdgeSpec(0, 1), EdgeSpec(1, 2), EdgeSpec(0, 3, 0), EdgeSpec(2, 3, 1), EdgeSpec(3, 6), EdgeSpec(6, 4)),
-    )
-
     private fun creativeGraph(shimmerAlgorithm: Float) = GraphSpec(
             listOf(
                 node(0, NodeType.SOURCE),
@@ -322,22 +311,21 @@ class EngineDeviceTest {
         )
 
     /**
-     * Gate Tahap 3b: susunan Kilau Senja (chorus empat suara ke shimmer, seperti scripts/graf/kilau-senja.txt)
-     * diputar 10 detik tanpa xrun sesudah detik pertama, dengan rata-rata callback di bawah 50% anggaran.
+     * Gate Tahap 3c: preset Pendar diputar 10 detik tanpa xrun sesudah detik pertama, dengan rata-rata callback di
+     * bawah 50% anggaran.
      */
     @Test
     fun creativeGraphRunsWithoutXruns() {
-        val (early, s) = measure("kilau-senja", kilauSenja(1f), 10)
+        val (early, s) = measure("preset-pendar", CreativePresets.pendar(), 10)
         val budget = s.framesPerBurst * 1_000_000.0 / s.sampleRate
         assertEquals("xruns bertambah setelah detik pertama", early.xruns, s.xruns)
         assertEquals("underrun bertambah setelah detik pertama", early.underrunFrames, s.underrunFrames)
         assertTrue("rata-rata ${s.avgMicros} us melewati 50% anggaran $budget us", s.avgMicros < 0.5 * budget)
     }
 
-    /** Susunan yang sama dengan shimmer granular, dan graf gate Tahap 3 sebagai pembanding. Hanya dicatat. */
+    /** Graf kreatif Tahap 3 dengan shimmer granular, sebagai pembanding antarsesi. Hanya dicatat. */
     @Test
-    fun kilauSenjaGranularCost() {
-        measure("kilau-senja-granular", kilauSenja(0f), 10)
+    fun creativeGraphGranularCost() {
         measure("graf-kreatif", creativeGraph(0f), 10)
     }
 
@@ -350,13 +338,20 @@ class EngineDeviceTest {
         measure("graf-kreatif-signalsmith", creativeGraph(1f), 10)
     }
 
-    /** Kasus terberat yang diizinkan validator: dua shimmer dua arah dengan Signalsmith. Hanya dicatat. */
+    /** Kasus berat yang diizinkan validator: dua shimmer Signalsmith, atau dua Pendar, semuanya dua arah. Hanya dicatat. */
     @Test
     fun creativeWorstCaseCost() {
         val shimmer = floatArrayOf(0.7f, 4f, 0.4f, 0.5f, 2f, 0.4f, 1f)
         measure(
             "dua-shimmer-signalsmith-dua-arah",
             series(node(1, NodeType.SHIMMER, *shimmer), node(2, NodeType.SHIMMER, *shimmer), node(3, NodeType.LIMITER)),
+            10,
+        )
+        // drift, width, tail, bright, blend, mix, shimmer, direction
+        val pendar = floatArrayOf(0.45f, 0.7f, 8f, 0.7f, 0.5f, 0.5f, 0.88f, 2f)
+        measure(
+            "dua-pendar-dua-arah",
+            series(node(1, NodeType.PENDAR, *pendar), node(2, NodeType.PENDAR, *pendar), node(3, NodeType.LIMITER)),
             10,
         )
     }

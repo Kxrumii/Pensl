@@ -20,8 +20,8 @@ enum class GraphError {
     /** SOURCE juga masuk ke node selain Noise Reduction (cabang kering dari sumber mentah belum didukung). */
     SOURCE_SHARED_WITH_NR,
 
-    /** Lebih dari [GraphValidator.MAX_HEAVY_PITCH_NODES] node PITCH_HQ dan SHIMMER (beban CPU). */
-    TOO_MANY_HQ_PITCH,
+    /** Lebih dari [GraphValidator.MAX_HEAVY_NODES] node PITCH_HQ, SHIMMER, dan PENDAR (beban CPU). */
+    TOO_MANY_HEAVY_NODES,
 }
 
 /**
@@ -32,8 +32,9 @@ enum class GraphError {
  * (tanpa duplikat, urutan temuan) supaya UI bisa menjelaskan semuanya sekaligus.
  */
 object GraphValidator {
-    /** Batas PITCH_HQ + SHIMMER per graf; keduanya node terberat (diukur di spike). */
-    const val MAX_HEAVY_PITCH_NODES = 2
+    /** Batas node berat per graf; ketiga jenis di bawah ini node terberat. */
+    const val MAX_HEAVY_NODES = 2
+    private val heavyTypes = setOf(NodeType.PITCH_HQ, NodeType.SHIMMER, NodeType.PENDAR)
 
     fun validate(spec: GraphSpec): List<GraphError> {
         val errors = LinkedHashSet<GraphError>()
@@ -44,8 +45,7 @@ object GraphValidator {
         for (n in spec.nodes) {
             if (n.params.size != n.type.params.size) errors += GraphError.BAD_PARAM_COUNT
         }
-        val heavy = spec.nodes.count { it.type == NodeType.PITCH_HQ || it.type == NodeType.SHIMMER }
-        if (heavy > MAX_HEAVY_PITCH_NODES) errors += GraphError.TOO_MANY_HQ_PITCH
+        if (spec.nodes.count { it.type in heavyTypes } > MAX_HEAVY_NODES) errors += GraphError.TOO_MANY_HEAVY_NODES
         if (spec.nodes.count { it.type == NodeType.SOURCE } != 1) errors += GraphError.NEED_ONE_SOURCE
         if (spec.nodes.count { it.type == NodeType.OUTPUT } != 1) errors += GraphError.NEED_ONE_OUTPUT
 

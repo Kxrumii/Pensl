@@ -59,7 +59,27 @@ public:
             c = at(whole + 1);
             e = at(whole + 2);
         }
-        return b + 0.5f * t * (c - a + t * (2.0f * a - 5.0f * b + 4.0f * c - e + t * (3.0f * (b - c) + e - a)));
+        return cubic(t, a, b, c, e);
+    }
+
+    // readCubic untuk dua garis berukuran sama yang selalu ditulis bersamaan (kiri dan kanan): indeks cukup
+    // dihitung sekali. Hasilnya sama persis dengan dua kali readCubic.
+    static void readCubicPair(const FracDelay& l, const FracDelay& r, float delayFrames, float& outL, float& outR) {
+        const float d = std::min(std::max(delayFrames, 1.0f), static_cast<float>(l.max_ - 2));
+        const int whole = static_cast<int>(d);
+        const float t = d - static_cast<float>(whole);
+        int i = l.write_ - whole;
+        if (i < 0) i += static_cast<int>(l.buf_.size());
+        // whole - 1 ada satu langkah di depan i, tiga sampel lain di belakangnya.
+        if (i >= 2 && i + 1 < static_cast<int>(l.buf_.size())) {
+            const float* p = l.buf_.data() + i;
+            const float* q = r.buf_.data() + i;
+            outL = cubic(t, p[1], p[0], p[-1], p[-2]);
+            outR = cubic(t, q[1], q[0], q[-1], q[-2]);
+        } else {
+            outL = l.readCubic(delayFrames);
+            outR = r.readCubic(delayFrames);
+        }
     }
 
     // Interpolasi Lagrange enam titik: redaman nada tinggi jauh lebih kecil daripada kubik. Untuk jalur reverb
@@ -70,13 +90,36 @@ public:
         const float t = d - static_cast<float>(whole);
         const float p2 = t + 2.0f, p1 = t + 1.0f, m1 = t - 1.0f, m2 = t - 2.0f, m3 = t - 3.0f;
         const float left = p2 * p1, right = m2 * m3;
-        return -p1 * t * m1 * right * at(whole - 2) / 120.0f +
-               p2 * t * m1 * right * at(whole - 1) / 24.0f - left * m1 * right * at(whole) / 12.0f +
-               left * t * right * at(whole + 1) / 12.0f - left * t * m1 * m3 * at(whole + 2) / 24.0f +
-               left * t * m1 * m2 * at(whole + 3) / 120.0f;
+        // Keenam sampel hampir selalu bersebelahan di buffer; cek lilitan per sampel hanya di ujungnya.
+        float y0, y1, y2, y3, y4, y5;
+        int i = write_ - whole;
+        if (i < 0) i += static_cast<int>(buf_.size());
+        if (i >= 3 && i + 2 < static_cast<int>(buf_.size())) {
+            const float* p = buf_.data() + i;
+            y0 = p[2];
+            y1 = p[1];
+            y2 = p[0];
+            y3 = p[-1];
+            y4 = p[-2];
+            y5 = p[-3];
+        } else {
+            y0 = at(whole - 2);
+            y1 = at(whole - 1);
+            y2 = at(whole);
+            y3 = at(whole + 1);
+            y4 = at(whole + 2);
+            y5 = at(whole + 3);
+        }
+        return -p1 * t * m1 * right * y0 / 120.0f + p2 * t * m1 * right * y1 / 24.0f -
+               left * m1 * right * y2 / 12.0f + left * t * right * y3 / 12.0f - left * t * m1 * m3 * y4 / 24.0f +
+               left * t * m1 * m2 * y5 / 120.0f;
     }
 
 private:
+    static float cubic(float t, float a, float b, float c, float e) {
+        return b + 0.5f * t * (c - a + t * (2.0f * a - 5.0f * b + 4.0f * c - e + t * (3.0f * (b - c) + e - a)));
+    }
+
     float at(int delay) const {
         int i = write_ - delay;
         if (i < 0) i += static_cast<int>(buf_.size());

@@ -101,11 +101,17 @@ class GraphValidatorTest {
     }
 
     @Test
-    fun validator_limits_heavy_pitch_nodes() {
+    fun validator_limits_heavy_nodes() {
         assertEquals(emptyList<GraphError>(), GraphValidator.validate(series(NodeType.PITCH_HQ, NodeType.SHIMMER)))
         assertEquals(
-            listOf(GraphError.TOO_MANY_HQ_PITCH),
+            listOf(GraphError.TOO_MANY_HEAVY_NODES),
             GraphValidator.validate(series(NodeType.PITCH_HQ, NodeType.SHIMMER, NodeType.PITCH_HQ)),
+        )
+        // Pendar (chorus, reverb, dan shimmer sekaligus) ikut dihitung.
+        assertEquals(emptyList<GraphError>(), GraphValidator.validate(series(NodeType.PENDAR, NodeType.PENDAR)))
+        assertEquals(
+            listOf(GraphError.TOO_MANY_HEAVY_NODES),
+            GraphValidator.validate(series(NodeType.PENDAR, NodeType.SHIMMER, NodeType.PITCH_HQ)),
         )
         // Pitch granular tidak ikut dihitung.
         assertEquals(

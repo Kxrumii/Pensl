@@ -1,0 +1,8 @@
+# Preset bawaan Pendar: sumber ke node Pendar, ditutup limiter. Sama dengan CreativePresets.pendar() di Kotlin.
+# Dipakai scripts/dengar.py dan engine_render --graph.
+node 1 pendar:direction=0
+node 4 output
+node 6 limiter
+edge 0 1
+edge 1 6
+edge 6 4

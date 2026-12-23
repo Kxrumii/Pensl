@@ -82,7 +82,21 @@ Shimmer ada di `dsp/pendar_shimmer.h`: keluaran reverb digeser oleh dua suara gr
 | Penuh, instrumen uji, terhadap Purpl | | +2,4 dB |
 | Penuh, nada panjang uji, terhadap Purpl | | -1,6 dB |
 
-Lolos tes host (291, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Belum diuji di HP dan belum didengar. Beban di laptop sekitar 1,7 kali shimmer HQ lama, terutama dari pembacaan enam titik di reverb; dioptimalkan dan diukur di HP pada modul 4.
+Lolos tes host (291, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Sudah didengar dan disetujui. Belum diuji di HP. Beban di laptop sekitar 1,7 kali shimmer HQ lama, dioptimalkan dan diukur di HP pada modul 4.
+
+## Hasil modul 4
+
+- Preset bawaan **Pendar** (sumber, Pendar, limiter, keluaran) ada di `CreativePresets.pendar()` dan `scripts/graf/pendar.txt`. Susunan Kilau Senja dihapus. Limiter dipertahankan untuk menahan puncak sinyal wet.
+- Pendar dihitung node berat bersama `PITCH_HQ` dan `SHIMMER`, paling banyak dua per graf (`TOO_MANY_HEAVY_NODES`).
+- Pembacaan garis tunda yang bersebelahan di buffer (enam titik di reverb, stereo di penggeser nada) dibaca tanpa cek lilitan per sampel. Keluaran identik bit demi bit pada enam setelan Pendar.
+
+| Render 76 s audio di laptop (preset + limiter) | Waktu |
+|---|---|
+| Susunan Kilau Senja lama | 958 ms |
+| Pendar sebelum optimasi | 1296 ms |
+| Pendar sesudah optimasi | 1193 ms |
+
+Beban di HP belum diukur. Angka laptop (x86) tidak bisa dipakai untuk menilai anggaran di arm64.
 
 ## Yang belum diketahui
 

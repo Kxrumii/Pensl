@@ -20,7 +20,7 @@ import tempfile
 AUDIO = {".wav", ".flac", ".mp3", ".ogg", ".oga", ".opus", ".m4a"}
 LEVELS = ("1-halus", "2-sedang", "3-ekstrem")
 TARGET_LUFS = -23.0
-SUSUNAN = pathlib.Path(__file__).resolve().parent / "graf" / "kilau-senja.txt"
+SUSUNAN = pathlib.Path(__file__).resolve().parent / "graf" / "pendar.txt"
 ARAH = (("naik", 0), ("turun", 1), ("dua-arah", 2))
 
 # efek -> (yang perlu didengarkan, setelan per tingkat)
@@ -144,7 +144,7 @@ def main():
              "Mulai dari `00-asli`, lalu bandingkan dengan setelan sedang tiap efek. Pakai IEM atau headphone.", "",
              "## Yang didengarkan", ""]
     lines += [f"- **{effect}**: {what}" for effect, (what, _) in EFFECTS.items()]
-    lines += ["- **10-susunan**: susunan harmoni dan kilau; kilau hanya muncul pada nada yang ditahan."]
+    lines += ["- **10-susunan**: preset Pendar; shimmer hanya muncul pada nada yang ditahan."]
     lines += ["", "## Setelan", "", "| Berkas | Setelan | Gain penyama (dB) | Puncak (dBFS) | Durasi (s) |",
               "|---|---|---|---|---|"]
     lines += [f"| {f} | `{s}` | {g:+.1f} | {t:.1f} | {d:.1f} |" for f, s, g, t, d in rows]
