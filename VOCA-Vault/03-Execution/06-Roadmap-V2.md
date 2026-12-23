@@ -289,7 +289,7 @@ Render Pendar dibandingkan dengan acuan pada enam setelan: bagian yang sama panj
 
 **Masih terbuka, di luar temuan ini:**
 
-- Perbaikan review akhir Tahap 3, 3b, dan 3c belum diuji ulang di HP.
+- Uji ulang di HP sesudah semua perbaikan: 20 tes perangkat lulus (angkanya di [[03-Execution/11-Rencana-Implementasi-Tahap-3c-Node-Pendar]]).
 - Batas dua node berat menghitung node, bukan instans. Diputuskan sebelum canvas (Tahap 5).
 - Minor Noise Reduction Tahap 2 dikerjakan di Tahap 4, sebelum Noise Reduction dipasang.
 - Modul `:spike` belum dihapus (permintaan user).

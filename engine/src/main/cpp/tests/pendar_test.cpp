@@ -346,7 +346,7 @@ TEST(pendar_shimmer_does_not_self_oscillate_on_room_noise) {
         loud.r[i] += s;
     }
     for (const float interval : {0.0f, 1.0f, 2.0f}) {
-        for (const float tail : {1.0f, 8.0f, 20.0f}) {
+        for (const float tail : {1.0f, 4.0f, 8.0f, 20.0f}) {
             const std::vector<float> params = {0.45f, 0.7f, tail, 0.7f, 0.5f, 0.5f, 1.0f, 2.0f, interval, 1.0f};
             const Buf after = run(kPendar, params, loud);
             const Buf only = run(kPendar, params, quiet);
@@ -354,6 +354,26 @@ TEST(pendar_shimmer_does_not_self_oscillate_on_room_noise) {
             CHECK(energy(only.l, 43.0, 45.0) < 1.6 * energy(only.l, 20.0, 22.0));
         }
     }
+}
+
+// Tail 4 detik adalah titik terkuat jalur feed, dan drift 0 membuat chorus diam sehingga resonansinya menumpuk di
+// frekuensi yang sama. Derau ruangan tidak boleh membengkak (batas +12 dB terhadap masukan).
+TEST(pendar_feed_loop_stays_bounded_at_four_seconds) {
+    const Buf quiet = noise(45 * kRate, 0.015f);
+    for (const float direction : {0.0f, 1.0f, 2.0f}) {
+        for (const float interval : {0.0f, 2.0f}) {
+            const Buf out = run(kPendar, {0.0f, 0.7f, 4.0f, 1.0f, 0.5f, 0.5f, 1.0f, direction, interval, 1.0f}, quiet);
+            CHECK(energy(out.l, 43.0, 45.0) < 16.0 * energy(quiet.l, 43.0, 45.0));
+        }
+    }
+}
+
+// Arah "keduanya" menambah oktaf bawah, bukan mengorbankan kilau oktaf atas.
+TEST(pendar_shimmer_both_directions_keeps_the_upper_octave) {
+    const Buf in = note(6.0, 6.0);
+    const double up = partialDb(run(kPendar, glow(0.88f, 0.0f), in).l, 880.0, 2.0, 6.0);
+    const double both = partialDb(run(kPendar, glow(0.88f, 2.0f), in).l, 880.0, 2.0, 6.0);
+    CHECK(both > up - 3.0);
 }
 
 // Penggeser nada untuk arah yang sedang tidak dipakai tidak boleh menyimpan suara lama.

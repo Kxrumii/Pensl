@@ -135,6 +135,21 @@ Suara arah "keduanya" berubah (shimmer lebih pelan) dan perlu didengar ulang. Ar
 
 Ditunda: satu sampel NaN atau Inf mematikan node sampai di-reset. Node Reverb, Shimmer, Delay, dan EQ lima band juga begitu, jadi ini batas lama mesin.
 
+## Sesudah didengar
+
+Arah "keduanya" hasil review terdengar lebih kecil shimmernya daripada sebelumnya. Pengukuran ulang untuk mengembalikan kerasnya juga menemukan dengung yang masih tersisa: di tail sekitar 4 detik dengan `drift` 0, derau ruangan membengkak sampai 24 dB, termasuk di arah naik. Tes sebelumnya hanya memakai tail 1, 8, dan 20 detik dengan `drift` bawaan, jadi lolos.
+
+| Temuan | Perbaikan |
+|---|---|
+| Jalur `feed` paling kuat di tail 4 detik, dan dengan chorus diam resonansinya menumpuk | Batas penguat `feed` terhadap tail diturunkan dari 2,0 menjadi 1,5. Hanya terasa di tail di bawah sekitar 5,3 detik |
+| Shimmer dua arah terlalu pelan | Yang menentukan dengung adalah hasil kali penguatan naik dan turun, jadi jalur naik dikembalikan dan jalur turun yang dikecilkan. Oktaf: naik 0,8, turun 0,1 (mengecil lagi di tail di atas 12 detik). Kuart dan kuint: naik 0,55, turun 0,08 |
+
+Arah "keduanya" di setelan bawaan sekarang dalam 1 dB dari versi sebelum review di semua pita (sebelumnya sampai 8 dB lebih pelan di atas 8 kHz). Konsekuensinya oktaf bawah di arah ini lebih pelan daripada sebelumnya.
+
+Sapuan di semua arah, interval, dan 14 panjang tail (dengan `drift`, `bright`, dan `feed` divariasikan) tidak menemukan level yang tumbuh lebih dari 2 dB. Kasus yang paling mepet dirender dua menit: naik-turun sekitar 2 dB tanpa arah. Preset bawaan (arah naik, tail 8 detik) identik dengan acuan.
+
+**Uji di HP** (Infinix X6871, 23 Desember 2026, satu kali jalan sesudah semua perbaikan review dan perbaikan di atas): 20 tes perangkat `:engine` lulus. Preset Pendar 10 detik rata-rata 2,65 ms atau 50% anggaran, puncak 4,82 ms, xrun 0, di bawah gate 70%. Graf kreatif Tahap 3 memakan 55% (Signalsmith) dan 61% (granular). Dua node berat terburuk (dua Pendar atau dua shimmer Signalsmith dua arah) memakan 80% dengan 1 xrun. Uji panjang 10 menit tidak diulang.
+
 ## Yang belum diketahui
 
 - Struktur reverb dan pitch shifter Purpl tidak bisa dipastikan dari keluarannya, jadi hasilnya mendekati, bukan sama persis.

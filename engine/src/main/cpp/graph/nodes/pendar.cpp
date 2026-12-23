@@ -67,7 +67,7 @@ public:
         if (index == 6) glow_.setTarget(v);
         if (index == 7) direction_ = static_cast<int>(std::lround(v));
         if (index == 8) interval_ = static_cast<int>(std::lround(v));
-        if (index == 7 || index == 8) shimmer_.set(direction_, interval_);
+        if (index == 2 || index == 7 || index == 8) shimmer_.set(direction_, interval_, tail_);
         if (index == 9) feed_.setTarget(v);
     }
 
@@ -101,7 +101,8 @@ public:
             // tumbuh sebanding dengan tail (feed), energi total sebanding dengan akarnya (shimmer).
             const float loop = std::sqrt(8.0f / tail_);
             // Feed: reverb sampel sebelumnya masuk lagi ke chorus.
-            const float feed = kFeedGain * std::min(8.0f / tail_, 2.0f) * feed_.next();
+            // Dibatasi 1,5: lebih dari itu, di sekitar tail 4 detik putarannya membengkak saat drift 0.
+            const float feed = kFeedGain * std::min(8.0f / tail_, 1.5f) * feed_.next();
             float wetL = 0.0f, wetR = 0.0f;
             chorus_.tick(dryL + std::tanh(feed * roomL_), dryR + std::tanh(feed * roomR_), drift_.next(), width_.next(),
                          wetL, wetR);

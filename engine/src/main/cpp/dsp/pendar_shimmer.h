@@ -3,6 +3,7 @@
 // khasnya (Riset 09).
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -31,7 +32,7 @@ public:
     }
 
     // direction 0 naik, 1 turun, 2 keduanya. interval 0 = 5, 1 = 7, 2 = 12 semitone.
-    void set(int direction, int interval) {
+    void set(int direction, int interval, float tailS) {
         const int semitones = interval == 0 ? 5 : (interval == 1 ? 7 : 12);
         const float ratio = std::pow(2.0f, static_cast<float>(semitones) / 12.0f);
         // Dua suara per arah yang sedikit beda setelan saling berdenyut sekitar 8 Hz pada oktaf 880 Hz.
@@ -40,10 +41,13 @@ public:
             down_[v].setRatio(kDetune[v] / ratio);
         }
         // Dua arah sekaligus membawa nada naik lalu turun kembali ke frekuensi asal, jadi putarannya bisa membesar
-        // sendiri. Penguatannya diturunkan sampai aman di semua tail; kuart dan kuint butuh lebih rendah.
-        const float both = interval == 2 ? kBothOctave : kBothInterval;
-        const float up = direction == 1 ? 0.0f : (direction == 2 ? kBothUp * both : 1.0f);
-        const float down = direction == 0 ? 0.0f : (direction == 2 ? kBothDown * both : kDownGain);
+        // sendiri. Yang menentukan hasil kali keduanya, jadi jalur turun yang dikecilkan dan kilau di atasnya tetap.
+        // Kuart dan kuint butuh lebih rendah. Di tail sangat panjang jalur turun oktaf dikecilkan lagi.
+        const bool octave = interval == 2;
+        const float bothUp = octave ? kBothUpOctave : kBothUpInterval;
+        const float bothDown = octave ? kBothDownOctave * std::min(1.0f, 12.0f / tailS) : kBothDownInterval;
+        const float up = direction == 1 ? 0.0f : (direction == 2 ? bothUp : 1.0f);
+        const float down = direction == 0 ? 0.0f : (direction == 2 ? bothDown : kDownGain);
         // Penggeser yang baru dipakai lagi dibersihkan dulu, supaya suara lama tidak ikut terputar.
         if (upGain_ == 0.0f && up > 0.0f)
             for (auto& s : up_) s.reset();
@@ -90,8 +94,9 @@ private:
     static constexpr float kOpen = 0.000208312f;   // 100 ms
     static constexpr float kClose = 0.000104161f;  // 200 ms
     // Nada yang turun tidak ikut teredam di jalur ini, jadi penguatannya lebih kecil.
-    static constexpr float kDownGain = 0.6f, kBothUp = 0.8f, kBothDown = 0.35f;
-    static constexpr float kBothOctave = 0.55f, kBothInterval = 0.38f;
+    static constexpr float kDownGain = 0.6f;
+    static constexpr float kBothUpOctave = 0.8f, kBothDownOctave = 0.1f;
+    static constexpr float kBothUpInterval = 0.55f, kBothDownInterval = 0.08f;
     static constexpr float kTone = 0.156f;  // satu kutub 1,3 kHz pada 48 kHz
     static constexpr float kAir = 0.4f;     // sisa frekuensi tinggi di atas titik itu
 
