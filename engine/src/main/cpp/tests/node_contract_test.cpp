@@ -178,3 +178,61 @@ TEST(node_contract_pendar) { checkContract(kPendar); }
 // Kelima band bisa ditumpuk di satu frekuensi (5 x +18 dB), jadi puncak besar memang wajar untuk EQ;
 // yang dijaga hanya keluarannya tetap finite dan di bawah penguatan teoretis.
 TEST(node_contract_eq5) { checkContract(kEq5, 0.25f * 31623.0f); }
+
+// Ekor pada setelan ekstrem: tiap parameter di batas bawah dan atasnya, satu per satu dan sekaligus. Sesudah
+// tailFrames (plus tenggang 20 ms untuk respons sesaat), keluaran harus sudah 60 dB di bawah level saat sumber
+// berbunyi. Ekor panjang (10 detik ke atas)
+// punya tesnya sendiri per node, jadi dilewati supaya tes ini tidak lama.
+TEST(node_tails_cover_extreme_settings) {
+    const int types[] = {kGain,    kPan,    kDelay,   kHpf,     kEq3,       kExpander, kDeEsser, kCompressor,
+                         kLimiter, kEq5,    kWidth,   kSaturation, kTremolo, kFilter,  kChorus,  kDoubler,
+                         kReverb,  kPitch,  kPitchHq, kShimmer, kPhaser,    kFlanger,  kVibrato, kBitcrusher,
+                         kPendar};
+    const size_t stop = kSampleRate, window = kSampleRate / 10, grace = kSampleRate / 50;
+    Buf source = noise(stop, 0.2f);
+    for (size_t i = 0; i < stop; ++i) {
+        const float s = 0.25f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 110.0 * static_cast<double>(i) / kSampleRate));
+        source.l[i] += s;
+        source.r[i] += s;
+    }
+    const auto level = [](const Buf& b, size_t from, size_t to) {
+        double e = 0;
+        for (size_t i = from; i < to; ++i)
+            e += static_cast<double>(b.l[i]) * b.l[i] + static_cast<double>(b.r[i]) * b.r[i];
+        return std::sqrt(e / static_cast<double>(2 * (to - from)));
+    };
+    for (const int type : types) {
+        const NodeInfo* info = nodeInfo(type);
+        std::vector<std::vector<float>> sets = {info->defaults, info->mins, info->maxs};
+        std::vector<std::string> names = {"bawaan", "semua min", "semua maks"};
+        for (size_t i = 0; i < info->defaults.size(); ++i) {
+            for (const bool top : {false, true}) {
+                sets.push_back(info->defaults);
+                sets.back()[i] = top ? info->maxs[i] : info->mins[i];
+                names.push_back("param " + std::to_string(i) + (top ? " maks" : " min"));
+            }
+        }
+        if (type == kReverb) {  // decay terpendek dengan feed penuh
+            sets.push_back(info->defaults);
+            sets.back()[1] = info->mins[1];
+            sets.back()[9] = info->maxs[9];
+            names.push_back("decay min, feed maks");
+        }
+        for (size_t k = 0; k < sets.size(); ++k) {
+            auto node = makeWith(type, sets[k]);
+            if (node->tailFrames() >= 10 * kSampleRate) continue;
+            const size_t end = stop + static_cast<size_t>(node->tailFrames() + node->latencyFrames());
+            Buf in(end + grace + window);
+            std::copy(source.l.begin(), source.l.end(), in.l.begin());
+            std::copy(source.r.begin(), source.r.end(), in.r.begin());
+            const Buf out = run(*node, in, kMaxBlock);
+            const double loud = level(out, stop / 2, stop);
+            const double after = level(out, end + grace, end + grace + window);
+            if (loud > 1e-6 && after > 1e-3 * loud)
+                ::testing::fail(__FILE__, __LINE__,
+                                "node " + std::to_string(type) + " " + names[k] + ": sisa ekor " +
+                                    std::to_string(20.0 * std::log10(after / loud)) + " dB, tail " +
+                                    std::to_string(node->tailFrames()));
+        }
+    }
+}

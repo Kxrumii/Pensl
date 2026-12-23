@@ -55,6 +55,11 @@ public:
         }
     }
 
+    int tailFrames() const override {
+        return decayFrames(makeHighPass(kSampleRate, cutoff_.target(), kQ1)) +
+               decayFrames(makeHighPass(kSampleRate, cutoff_.target(), kQ2));
+    }
+
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
             if (cutoff_.isRamping()) {

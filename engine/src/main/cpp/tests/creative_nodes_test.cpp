@@ -776,3 +776,55 @@ TEST(shimmer_hold_only_mutes_short_notes) {
     CHECK(shortGated < 0.25 * shortOpen);
     CHECK(heldGated >= 0.7 * heldOpen);
 }
+
+// Pindah dari low-pass ke band-pass tidak boleh sempat meloloskan high-pass.
+TEST(filter_mode_change_does_not_pass_through_high_pass) {
+    const Buf in = sine(19200, 8000.0, 0.5f);
+    auto node = make(kFilter, {0.0f, 500.0f, 0.707f, 0.5f, 0.0f});
+    Buf out(in.size());
+    for (size_t pos = 0; pos < in.size(); pos += 480) {
+        if (pos == 4800) node->setParam(0, 2.0f);
+        const StereoIn si{in.l.data() + pos, in.r.data() + pos};
+        node->process(&si, 1, StereoOut{out.l.data() + pos, out.r.data() + pos}, 480);
+    }
+    CHECK(peak(out.l, 4800, 5760) < 2.0f * peak(out.l, 9600, 19200));
+}
+
+// Umpan balik tinggi pada frekuensi resonansinya dibatasi lunak, sama seperti wet reverb (paling tinggi 1,98).
+TEST(flanger_and_phaser_resonance_is_bounded) {
+    const Buf in = sine(48000, 1000.0, 0.8f);
+    const Buf flanged = run(kFlanger, {0.05f, 0.0f, 1.0f, 0.9f, 1.0f, 0.0f}, in);
+    CHECK(peak(flanged.l, 0, flanged.size()) <= 2.0f);
+    for (const double hz : {200.0, 400.0, 700.0, 1000.0, 1500.0, 2500.0}) {
+        const Buf out = run(kPhaser, {0.05f, 0.0f, 0.9f, 12.0f, 1.0f, 0.0f}, sine(48000, hz, 0.8f));
+        CHECK(peak(out.l, 0, out.size()) <= 2.0f);
+    }
+    // Di bawah 1,0 pembatasnya tidak mengubah apa pun: flanger tetap linear pada level normal.
+    const Buf small = run(kFlanger, {0.05f, 0.0f, 1.0f, 0.9f, 1.0f, 0.0f}, sine(48000, 1000.0, 0.02f));
+    const Buf half = run(kFlanger, {0.05f, 0.0f, 1.0f, 0.9f, 1.0f, 0.0f}, sine(48000, 1000.0, 0.01f));
+    CHECK_NEAR(peak(small.l, 24000, 48000), 2.0f * peak(half.l, 24000, 48000), 1e-4);
+}
+
+// Vibrato menunda sinyal 2 sampel; dilaporkan sebagai latensi supaya cabang kering di graf ikut disejajarkan.
+TEST(vibrato_reports_its_fixed_delay_as_latency) {
+    auto node = make(kVibrato, {5.0f, 0.0f});
+    CHECK_EQ(node->latencyFrames(), 2);
+    const Buf in = noise(4800, 0.3f);
+    const Buf out = run(*node, in);
+    for (size_t i = 0; i + 2 < in.size(); ++i)
+        if (std::fabs(out.l[i + 2] - in.l[i]) > 1e-6f) {
+            CHECK_NEAR(out.l[i + 2], in.l[i], 1e-6);
+            break;
+        }
+}
+
+// Ekor yang meluruh tidak boleh jadi angka denormal di thread tanpa flush-to-zero.
+TEST(delay_tail_leaves_no_denormals) {
+    Buf in(3 * 48000);
+    in.l[0] = in.r[0] = 0.5f;
+    const Buf out = run(kDelay, {10.0f, 0.35f, 1.0f}, in);
+    int denormal = 0;
+    for (size_t i = 0; i < out.size(); ++i)
+        if (std::fpclassify(out.l[i]) == FP_SUBNORMAL || std::fpclassify(out.r[i]) == FP_SUBNORMAL) ++denormal;
+    CHECK_EQ(denormal, 0);
+}

@@ -67,6 +67,19 @@ public:
         }
     }
 
+    // Band 0 dB saling meniadakan (keluaran = masukan), jadi tidak berekor.
+    int tailFrames() const override {
+        int frames = 0;
+        if (value_[kLowGain].target() != 0.0f)
+            frames += decayFrames(makeLowShelf(kSampleRate, value_[kLowFreq].target(), value_[kLowGain].target(), kShelfQ));
+        if (value_[kMidGain].target() != 0.0f)
+            frames += decayFrames(makePeaking(kSampleRate, value_[kMidFreq].target(), value_[kMidGain].target(),
+                                              value_[kMidQ].target()));
+        if (value_[kHighGain].target() != 0.0f)
+            frames += decayFrames(makeHighShelf(kSampleRate, value_[kHighFreq].target(), value_[kHighGain].target(), kShelfQ));
+        return frames;
+    }
+
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
             bool ramping = false;

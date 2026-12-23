@@ -123,8 +123,9 @@ public:
                 writeL += pp * (0.5f * (dryL + dryR) + fb * wetR - writeL);
                 writeR += pp * (fb * wetL - writeR);
             }
-            bufL_[write_] = writeL;
-            bufR_[write_] = writeR;
+            // Ekor yang meluruh tidak boleh jadi denormal di thread tanpa flush-to-zero.
+            bufL_[write_] = std::fabs(writeL) < 1e-20f ? 0.0f : writeL;
+            bufR_[write_] = std::fabs(writeR) < 1e-20f ? 0.0f : writeR;
             write_ = (write_ + 1) % kBufferSize;
 
             const float duck = duck_.next();

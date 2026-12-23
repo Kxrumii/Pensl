@@ -23,6 +23,9 @@ BiquadCoeffs makePeaking(double fs, double freqHz, double gainDb, double q);
 BiquadCoeffs makeHighShelf(double fs, double freqHz, double gainDb, double q);
 BiquadCoeffs makeBandPass(double fs, double freqHz, double q);
 
+// Jumlah sampel sampai respons filter turun 80 dB, dari jari-jari pole terbesar. 0 untuk filter tanpa pole.
+int decayFrames(const BiquadCoeffs& c);
+
 class Biquad {
 public:
     // Mengganti koefisien tanpa menyentuh state: perubahan halus saat parameter digeser.

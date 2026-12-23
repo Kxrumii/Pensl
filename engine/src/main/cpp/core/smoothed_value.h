@@ -31,8 +31,9 @@ public:
     float next() {
         if (remaining_ > 0) {
             --remaining_;
-            // Sampel terakhir dipasang tepat ke target supaya tidak ada sisa pembulatan.
-            current_ = (remaining_ == 0) ? target_ : current_ + step_;
+            // Dihitung mundur dari target, bukan dijumlahkan terus: pembulatan tidak menumpuk pada ramp panjang,
+            // jadi sampel terakhir tidak melompat.
+            current_ = target_ - step_ * static_cast<float>(remaining_);
         }
         return current_;
     }

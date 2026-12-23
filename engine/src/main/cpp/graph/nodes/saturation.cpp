@@ -67,6 +67,11 @@ public:
         lpL_ = lpR_ = dcL_ = dcR_ = 0.0f;
     }
 
+    // Bentuk asimetris meninggalkan DC yang dibuang high-pass 10 Hz; 150 ms cukup sampai -80 dB.
+    int tailFrames() const override {
+        return overdrive_.target() + fuzz_.target() > 0.0f ? kSampleRate * 3 / 20 : 0;
+    }
+
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
         for (int i = 0; i < frames; ++i) {
             const float drive = drive_.next();

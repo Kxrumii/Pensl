@@ -201,7 +201,7 @@ Persentase ikut dipengaruhi clock CPU yang turun saat beban ringan. ADPF tetap m
 - Batas dua node berat masih meloloskan empat instans Signalsmith. Diputuskan lagi sebelum canvas (Tahap 5), kemungkinan dengan menghitung instans, bukan node.
 - Belum didengar lewat headphone. Uji jangka panjang dan suhu dengan graf kreatif belum ada.
 - Modul `:spike` belum dihapus (permintaan user).
-- Minor yang ditunda: perpindahan mode filter LP ke BP sempat melewati HP, akhir ramp `size` reverb melompat sampai dua sampel, ekor filter terlalu pendek pada Q dan cutoff rendah, resonansi reverb bisa sekitar +26 dB pada `size` 0 dengan decay 12, dan delay tidak membuang denormal di thread tanpa FTZ.
+- Minor yang ditunda: perpindahan mode filter LP ke BP sempat melewati HP, akhir ramp `size` reverb melompat sampai dua sampel, ekor filter terlalu pendek pada Q dan cutoff rendah, resonansi reverb bisa sekitar +26 dB pada `size` 0 dengan decay 12, dan delay tidak membuang denormal di thread tanpa FTZ. Sudah ditutup, lihat bagian Penutupan Tahap 3 di bawah.
 
 ## Status Tahap 3b (23 Desember 2026)
 
@@ -219,7 +219,7 @@ Rencana: [[03-Execution/10-Rencana-Implementasi-Tahap-3b-Efek-Dasar-dan-Shimmer]
 - Fuzz sampai 21 dB lebih keras daripada jenis lembut. Sesudah disetarakan, suara pelan masih naik sekitar 10 dB karena sifat fuzz.
 - Jalur `feed` yang mati tetap dihitung. Di laptop beban reverb kembali sama dengan sebelum ada `feed`.
 
-Temuan kecil yang ditunda: ekor reverb ber-feed pada decay sangat pendek bisa terpotong, level wet belum mengompensasi damping, resonansi flanger dan phaser belum dibatasi, dan parser `--graph` mengabaikan salah tulis.
+Temuan kecil yang ditunda: ekor reverb ber-feed pada decay sangat pendek bisa terpotong, level wet belum mengompensasi damping, resonansi flanger dan phaser belum dibatasi, dan parser `--graph` mengabaikan salah tulis. Sudah ditutup, lihat bagian Penutupan Tahap 3 di bawah.
 
 **Susunan Kilau Senja terhadap klip Purpl** (dua klip, cara ukur sama dengan [[02-Architecture/09-Riset-Referensi-Sistem-Serupa]]):
 
@@ -261,3 +261,35 @@ Selisih `cf44433` dan `c4bebb1` sekitar 5% dan masih di dalam variasi antarputar
 
 - File dengar (termasuk `10-susunan`) belum didengar.
 - Perbandingan dengar Purpl dan Kilau Senja (`~/Documents/voca-dengar/uji-purpl/banding/`) belum dilakukan. Preset belum diubah.
+
+## Penutupan Tahap 3 (23 Desember 2026)
+
+Semua temuan kecil yang ditunda dari review akhir Tahap 3 dan 3b dibereskan sebelum Tahap 4. Tiap perbaikan diawali tes yang gagal dulu. Hasil Tahap 3c (node Pendar) ada di [[03-Execution/11-Rencana-Implementasi-Tahap-3c-Node-Pendar]].
+
+**Diperbaiki:**
+
+- Pindah mode filter LP ke BP tidak lagi melewati HP. Tiap mode punya bobot ramp sendiri.
+- Ramp panjang (misalnya `size` reverb) tidak lagi melompat di sampel terakhir.
+- Ekor saat ekspor: tes baru menyapu tiap node di nilai bawaan, semua minimum, semua maksimum, dan tiap parameter di batasnya. Hasilnya HPF, EQ tiga band, saturasi overdrive dan fuzz, serta filter dengan Q rendah masih berbunyi sesudah ekornya habis (sisa -27 sampai -58 dB). Keempatnya sekarang melaporkan ekor yang cukup.
+- Flanger dan phaser pada feedback tinggi dibatasi lunak di jalur wet, jadi puncaknya tidak lebih dari 2,0.
+- Vibrato melaporkan latensi 2 sampel, jadi jalur sejajarnya ikut ditunda.
+- Delay membuang denormal di umpan balik.
+- Sampel NaN atau tak hingga dari sumber dinolkan di pintu masuk graf. Sumber yang wajar tetap identik bit demi bit.
+- `--graph` menolak sisa kata di baris `node` dan `edge`, juga slot yang bukan angka.
+
+**Dibiarkan, dengan alasan:**
+
+- Resonansi reverb dan shimmer sekitar +26 dB pada setelan ekstrem: jalur wet sudah dibatasi lunak, jadi keluarannya terbatas.
+- Ekor reverb ber-feed pada decay sangat pendek: kasus decay minimum dengan feed penuh lolos tes sapuan.
+- Level wet turun saat damping dinaikkan: energinya memang dibuang.
+- Ambang gate `holdOnly` sekitar -48 dBFS: memisahkan nada dari bunyi ruangan, dan setelan ini yang sudah disetujui di Pendar.
+- Tes vibrato lambat memakai sinus: batas puncak pada noise tidak bermakna.
+
+Render Pendar dibandingkan dengan acuan pada enam setelan: bagian yang sama panjang identik bit demi bit.
+
+**Masih terbuka, di luar temuan ini:**
+
+- Perbaikan review akhir Tahap 3, 3b, dan 3c belum diuji ulang di HP.
+- Batas dua node berat menghitung node, bukan instans. Diputuskan sebelum canvas (Tahap 5).
+- Minor Noise Reduction Tahap 2 dikerjakan di Tahap 4, sebelum Noise Reduction dipasang.
+- Modul `:spike` belum dihapus (permintaan user).

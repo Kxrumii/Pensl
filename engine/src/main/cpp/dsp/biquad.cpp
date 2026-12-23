@@ -110,4 +110,13 @@ BiquadCoeffs makeBandPass(double fs, double freqHz, double q) {
     return normalized(alpha, 0.0, -alpha, 1.0 + alpha, -2.0 * cosW0, 1.0 - alpha);
 }
 
+int decayFrames(const BiquadCoeffs& c) {
+    constexpr double kMaxFrames = 20.0 * 48000.0;
+    const double disc = c.a1 * c.a1 - 4.0 * c.a2;
+    const double radius = disc < 0.0 ? std::sqrt(c.a2) : 0.5 * (std::fabs(c.a1) + std::sqrt(disc));
+    if (!(radius > 1e-6)) return 0;
+    if (radius >= 1.0) return static_cast<int>(kMaxFrames);
+    return static_cast<int>(std::min(std::ceil(std::log(1e-4) / std::log(radius)), kMaxFrames));
+}
+
 }  // namespace engine

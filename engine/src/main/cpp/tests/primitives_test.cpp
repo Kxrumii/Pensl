@@ -136,3 +136,22 @@ TEST(spsc_can_push_reports_space) {
     CHECK(q.pop(out));
     CHECK(q.canPush());
 }
+
+// Ramp panjang pada nilai besar (mis. panjang jalur reverb dalam sampel) tidak boleh menumpuk pembulatan lalu
+// melompat di sampel terakhir.
+TEST(smoothed_long_ramp_has_no_jump_at_the_end) {
+    // Panjang jalur reverb pada size 0 ke size 1.
+    const float from = 429.9f, to = 4754.9f;
+    const float step = (to - from) / 9600.0f;
+    engine::SmoothedValue v;
+    v.reset(from);
+    v.setTarget(to, 9600);
+    float prev = from, worst = 0.0f;
+    for (int i = 0; i < 9600; ++i) {
+        const float now = v.next();
+        worst = std::fmax(worst, std::fabs((now - prev) - step));
+        prev = now;
+    }
+    CHECK(worst < 0.01f);
+    CHECK(prev == to);
+}

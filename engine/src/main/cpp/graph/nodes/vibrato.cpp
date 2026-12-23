@@ -81,6 +81,8 @@ public:
         lineR_.reset();
     }
 
+    // Titik tengah ayunan bergoyang, tapi tunda tetap 2 sampelnya dikompensasi graf.
+    int latencyFrames() const override { return 2; }
     int tailFrames() const override { return kMaxFrames; }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {

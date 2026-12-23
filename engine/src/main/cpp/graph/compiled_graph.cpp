@@ -1,6 +1,7 @@
 #include "compiled_graph.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #include "node_registry.h"
@@ -75,6 +76,7 @@ std::unique_ptr<CompiledGraph> CompiledGraph::compile(const GraphDesc& desc, Gra
 
     std::unique_ptr<CompiledGraph> g(new CompiledGraph());
     g->zero_.assign(kMaxBlock, 0.0f);
+    g->clean_.alloc();
     std::map<int32_t, int> cumLatency;  // per id langkah, dihitung berurutan
     for (const auto& n : desc.nodes) {
         g->idToStep_[n.id] = (n.type == kSource || n.type == kOutput) ? kEndpoint : kPruned;
@@ -175,7 +177,21 @@ void CompiledGraph::process(const float* srcL, const float* srcR, float* outL, f
     int done = 0;
     while (done < frames) {
         const int n = std::min(frames - done, kMaxBlock);
-        processChunk(srcL + done, srcR + done, outL + done, outR + done, n);
+        const float* l = srcL + done;
+        const float* r = srcR + done;
+        // NaN atau tak hingga dari berkas akan menetap di umpan balik dan filter, jadi dinolkan di pintu masuk.
+        // Data yang wajar tidak disalin, tetap identik bit demi bit.
+        bool finite = true;
+        for (int i = 0; i < n; ++i) finite = finite && std::isfinite(l[i]) && std::isfinite(r[i]);
+        if (!finite) {
+            for (int i = 0; i < n; ++i) {
+                clean_.l[i] = std::isfinite(l[i]) ? l[i] : 0.0f;
+                clean_.r[i] = std::isfinite(r[i]) ? r[i] : 0.0f;
+            }
+            l = clean_.l.data();
+            r = clean_.r.data();
+        }
+        processChunk(l, r, outL + done, outR + done, n);
         done += n;
     }
 }

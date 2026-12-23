@@ -7,6 +7,7 @@
 #include "../../core/smoothed_value.h"
 #include "../../dsp/frac_delay.h"
 #include "../../dsp/lfo.h"
+#include "../../dsp/soft_limit.h"
 #include "builtin_nodes.h"
 
 namespace engine {
@@ -94,8 +95,9 @@ public:
             lineR_.write(flush(dryR + feedback * wetR));
             phase_ += static_cast<double>(rate) / kSampleRate;
             if (phase_ >= 1.0) phase_ -= 1.0;
-            out.l[i] = dryL * (1.0f - mix) + wetL * mix;
-            out.r[i] = dryR * (1.0f - mix) + wetR * mix;
+            // Resonansi pada umpan balik tinggi bisa jauh di atas masukan, jadi wet dibatasi lunak di atas 1,0.
+            out.l[i] = dryL * (1.0f - mix) + softLimit(wetL) * mix;
+            out.r[i] = dryR * (1.0f - mix) + softLimit(wetR) * mix;
         }
     }
 

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -383,4 +384,20 @@ TEST(tail_frames_sums_serial_path_and_takes_longest_branch) {
     p.edges = {{0, 1, 0}, {0, 2, 0}, {1, 3, 0}, {2, 3, 1}, {3, 4, 0}};
     auto h = compileOk(p);
     CHECK_EQ(h->tailFrames(), 7680);  // cabang terpanjang, bukan jumlah paralel
+}
+
+// Sampel rusak dari berkas sumber (NaN atau tak hingga) tidak boleh mematikan node sampai di-reset.
+TEST(non_finite_source_samples_do_not_poison_the_graph) {
+    GraphDesc d;
+    d.nodes = {mk(0, kSource), mk(1, kReverb), mk(2, kOutput)};
+    d.edges = {{0, 1, 0}, {1, 2, 0}};
+    auto g = compileOk(d);
+    Stereo in = noise(48000, 5);
+    in.l[100] = std::numeric_limits<float>::quiet_NaN();
+    in.r[200] = std::numeric_limits<float>::infinity();
+    const Stereo out = run(*g, in, 256);
+    bool finite = true;
+    for (size_t i = 0; i < out.l.size(); ++i) finite = finite && std::isfinite(out.l[i]) && std::isfinite(out.r[i]);
+    CHECK(finite);
+    CHECK(std::fabs(out.l[40000]) + std::fabs(out.r[40000]) > 0.0f);
 }

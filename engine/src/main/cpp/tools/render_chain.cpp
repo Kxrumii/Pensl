@@ -169,6 +169,11 @@ bool renderGraphText(const std::string& inputPcm, const std::string& outputWav, 
                 error = "baris node tidak lengkap: " + line;
                 return false;
             }
+            std::string extra;
+            if (words >> extra) {
+                error = "ada sisa di baris node: " + line;
+                return false;
+            }
             engine::NodeDesc node;
             if (!parseNode(spec, id, node, error)) return false;
             graph.nodes.push_back(node);
@@ -178,7 +183,14 @@ bool renderGraphText(const std::string& inputPcm, const std::string& outputWav, 
                 error = "baris edge tidak lengkap: " + line;
                 return false;
             }
-            words >> slot;
+            std::string token, extra;
+            if (words >> token) {
+                std::istringstream number(token);
+                if (!(number >> slot) || !number.eof() || (words >> extra)) {
+                    error = "slot bukan angka atau ada sisa di baris edge: " + line;
+                    return false;
+                }
+            }
             graph.edges.push_back({from, to, slot});
         } else {
             error = "perintah tidak dikenal: " + command;

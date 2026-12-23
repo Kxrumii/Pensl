@@ -111,3 +111,17 @@ TEST(graph_file_unknown_node_is_rejected) {
     CHECK(!std::filesystem::exists(out));
     std::filesystem::remove(in);
 }
+
+TEST(graph_file_extra_words_are_rejected) {
+    const std::string in = makeInput();
+    const std::string out = tmp("sisa.wav");
+    std::string error;
+    CHECK(!tools::renderGraphText(in, out, "node 1 gain gainDb=3\nnode 2 output\nedge 0 1\nedge 1 2\n", error));
+    CHECK(!error.empty());
+    error.clear();
+    CHECK(!tools::renderGraphText(in, out, "node 1 output\nedge 0 1 x\n", error));
+    CHECK(!error.empty());
+    error.clear();
+    CHECK(!tools::renderGraphText(in, out, "node 1 output\nedge 0 1 0 0\n", error));
+    CHECK(!error.empty());
+}

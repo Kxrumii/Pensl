@@ -95,6 +95,7 @@ private:
     int latency_ = 0;
     std::atomic<int> tail_{0};
     std::vector<float> zero_;
+    Buf clean_;  // salinan sumber yang sampel tidak berhingganya sudah dinolkan
 };
 
 }  // namespace engine
