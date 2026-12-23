@@ -29,7 +29,7 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 | 2 | Port DSP v1 ke node dan Noise Reduction sebagai node offline | Paritas dengan versi Kotlin dalam toleransi | Lolos teknis dengan batas (satu perangkat arm64, Noise Reduction belum diuji dengan model nyata) |
 | 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Lolos dengan catatan (dengar baru lewat speaker, shimmer Signalsmith di atas batas CPU) |
 | 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, alur utama sudah diuji di HP; uji manual (dengar dan cabut headphone) dijadwalkan sesudah v2.0.0 beres |
-| 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Belum |
+| 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Kode selesai, bit-exact dan loudness lolos di HP; dengar di pemutar lain sesudah v2.0.0 beres |
 | 5 | Canvas node editor | Bisa dipakai satu tangan dan dengan TalkBack | Belum |
 | 6 | Brand, identitas visual, dan teks | Brand dipilih user, lolos kontras dan performa | Belum |
 | 7 | Hardening dan uji menyeluruh | Siap uji rilis | Belum |
@@ -378,6 +378,27 @@ Rencana: [[03-Execution/13-Rencana-Implementasi-Tahap-4b-Ekspor-dan-Converter]].
 - Ekspor bisa menulis format yang salah bila proses dimatikan sistem saat pemilih berkas terbuka.
 - Laporan converter bisa tertimpa ekspor berikutnya atau tidak pernah terlihat. Sekarang disimpan terpisah dan muncul di layar mana pun.
 - Dokumen lama bisa terhapus bila gagal dibuka untuk ditimpa.
+
+**Sudah diverifikasi di HP** (Infinix X6871, Android 16, build debug, 24 Desember 2026):
+
+- Tes instrumentasi aplikasi 15/15 dan mesin audio 22/22.
+- Converter batch 5 berkas (WAV, MP3, M4A, video MP4, MP3 rusak) ke MP3: 4 tersimpan, 1 gagal dengan alasan dan tetap di daftar.
+- Ekspor project 24-bit 96 kHz ke WAV 24-bit, FLAC, AAC, Opus, dan MP3 V2: semua terbaca `ffprobe` di laptop, rate 48 kHz, durasi sesuai, judul dan artis tertulis.
+- Loudness diukur dengan `ffmpeg ebur128`: WAV −23,0, AAC −14,0, Opus −16,0, MP3 V2 −16,0 LUFS.
+- MP3 CBR 128 (preset Podcast) jatuh di −16,4 sampai −16,5 LUFS dengan true peak −1,2 sampai −1,5 dBTP. LAME menurunkan level sekitar 0,45 dB pada CBR 128 (bawaan preset-nya, terulang dengan LAME di laptop). Masih dalam toleransi ±0,5 LU, jadi tidak dikompensasi.
+- WAV 16-bit ke FLAC identik sampel demi sampel. Simpan salinan asli identik byte demi byte dengan rekaman yang tersimpan.
+- Share dua berkas (M4A dan video) dari aplikasi Files: "Ubah format saja" mengonversi keduanya dengan nama bentrok diberi "(1)", "Olah dengan efek" membuat dua project. Share lintas profil (pribadi ke profil kerja) juga diterima.
+- Sepuluh berkas rekaman yang sudah ada tidak berubah.
+
+**Ditemukan di HP dan diperbaiki:** project baru dari Share atau impor tersembunyi di atas posisi scroll Library, sehingga impor terlihat gagal.
+
+**Belum terverifikasi.** Ikut daftar uji manual sesudah v2.0.0 beres:
+
+- Mendengarkan hasil tiap format di pemutar lain (VLC atau aplikasi musik bawaan).
+- Storage penuh, batal di tengah batch converter di HP, dan batch besar dengan layar mati.
+- Layar Lisensi LAME, TalkBack, dan skala font besar.
+
+**Catatan dari uji HP (belum diubah):** Share dari aplikasi Files di HP ini membuka aplikasi dalam jendela mengambang, bukan layar penuh.
 
 **Temuan kecil yang ditunda (bahan Tahap 7):**
 
