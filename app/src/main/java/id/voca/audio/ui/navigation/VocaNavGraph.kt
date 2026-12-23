@@ -9,8 +9,12 @@ import id.voca.audio.core.audio.playback.registerNoisyReceiver
 import id.voca.audio.core.audio.playback.SystemAudioFocus
 import id.voca.audio.core.audio.waveformDisplayLevels
 import id.voca.audio.core.audio.waveformPeaks
+import id.voca.audio.ui.convert.ConvertFile
 import id.voca.audio.ui.convert.ConvertScreen
 import id.voca.audio.ui.convert.ConvertViewModel
+import id.voca.audio.ui.convert.documentName
+import id.voca.audio.ui.share.ShareDialog
+import id.voca.audio.ui.share.ShareViewModel
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.project.ProjectScreen
 import id.voca.audio.ui.project.ProjectViewModel
@@ -32,6 +36,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,13 +46,16 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
+import androidx.core.net.toUri
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import id.voca.audio.R
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.common.projectTitle
+import id.voca.audio.ui.library.ImportRun
 import id.voca.audio.ui.library.LibraryScreen
 import id.voca.audio.ui.library.LibraryViewModel
 import id.voca.audio.ui.models.ModelManagerScreen
@@ -88,8 +96,27 @@ fun VocaNavGraph(
     container: AppContainer,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    share: ShareViewModel = viewModel(),
 ) {
     val motionEnabled by rememberMotionEnabled()
+    val shared by share.state.collectAsStateWithLifecycle()
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    // Selama merekam, pertanyaannya menunggu: pindah layar akan memutus layar rekam.
+    if (shared.asking.isNotEmpty() && route != null && route != VocaRoutes.RECORD) {
+        ShareDialog(
+            count = shared.asking.size,
+            onEffects = {
+                share.toLibrary()
+                navController.popBackStack(VocaRoutes.LIBRARY, inclusive = false)
+            },
+            onConvert = {
+                share.toConverter()
+                navController.navigate(VocaRoutes.CONVERT) { launchSingleTop = true }
+            },
+            onDismiss = share::dismiss,
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -122,6 +149,17 @@ fun VocaNavGraph(
                         }
                     },
                 )
+                // Impor lain yang masih jalan ditunggu dulu.
+                val importing = library.state.collectAsStateWithLifecycle().value.importProgress != null
+                LaunchedEffect(shared.forLibrary, importing) {
+                    if (shared.forLibrary.isNotEmpty() && !importing) {
+                        library.importAll(
+                            share.libraryTook().map<String, ImportRun> { uri ->
+                                { progress -> container.audioImporter.import(uri.toUri(), progress) }
+                            },
+                        )
+                    }
+                }
                 LibraryScreen(
                     viewModel = library,
                     onImport = { uri -> library.import { progress -> container.audioImporter.import(uri, progress) } },
@@ -186,6 +224,18 @@ fun VocaNavGraph(
                     },
                 )
                 val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
+                val context = LocalContext.current.applicationContext
+                LaunchedEffect(shared.forConverter) {
+                    val uris = shared.forConverter
+                    if (uris.isEmpty()) return@LaunchedEffect
+                    convert.add(
+                        uris.map {
+                            val uri = it.toUri()
+                            ConvertFile(it, context.documentName(uri) ?: uri.lastPathSegment.orEmpty())
+                        },
+                    )
+                    share.converterTook(uris)
+                }
                 ConvertScreen(
                     viewModel = convert,
                     form = viewModel<ExportViewModel>(

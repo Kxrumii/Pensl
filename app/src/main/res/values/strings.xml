@@ -251,4 +251,10 @@
     <string name="convert_failed_fmt">Failed: %1$d</string>
     <string name="convert_failure_fmt">%1$s: %2$s</string>
     <string name="convert_close">Close</string>
+    <string name="share_title">Files from another app</string>
+    <string name="share_body_fmt">Files received: %1$d. What should happen to them?</string>
+    <string name="share_effects">Process with effects</string>
+    <string name="share_convert">Only change format</string>
+    <string name="share_rejected">That file can\'t be opened.</string>
+    <string name="library_import_failed_fmt">%1$d of %2$d files could not be imported. %3$s</string>
 </resources>

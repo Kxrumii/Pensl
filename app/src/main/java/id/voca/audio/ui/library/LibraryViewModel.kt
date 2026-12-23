@@ -2,6 +2,7 @@ package id.voca.audio.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import id.voca.audio.R
 import id.voca.audio.core.audio.importer.ImportResult
 import id.voca.audio.core.data.ProjectItem
 import id.voca.audio.core.data.ProjectRepository
@@ -27,6 +28,9 @@ data class LibraryState(
     /** Diisi sesudah impor berhasil; layar membukanya lalu memanggil [LibraryViewModel.projectOpened]. */
     val openProjectId: Long? = null,
 )
+
+/** Satu impor yang belum dijalankan. */
+typealias ImportRun = suspend (onProgress: (Float) -> Unit) -> ImportResult
 
 class LibraryViewModel(
     private val repository: ProjectRepository,
@@ -82,19 +86,38 @@ class LibraryViewModel(
         viewModelScope.launch { repository.delete(item.id) }
     }
 
-    /** Menjalankan satu impor. Permintaan baru diabaikan selama yang lama belum selesai. */
-    fun import(run: suspend (onProgress: (Float) -> Unit) -> ImportResult) {
-        if (importJob?.isActive == true) return
+    fun import(run: ImportRun) = importAll(listOf(run))
+
+    /**
+     * Menjalankan impor satu per satu; yang gagal tidak menghentikan sisanya. Permintaan baru diabaikan selama
+     * yang lama belum selesai.
+     */
+    fun importAll(runs: List<ImportRun>) {
+        if (runs.isEmpty() || importJob?.isActive == true) return
         mutableState.update { it.copy(importProgress = 0f, message = null) }
         importJob = viewModelScope.launch {
             try {
-                val result = run { progress ->
-                    mutableState.update { if (it.importProgress == null) it else it.copy(importProgress = progress) }
+                val results = runs.mapIndexed { index, run ->
+                    fun report(progress: Float) {
+                        val total = (index + progress) / runs.size
+                        mutableState.update { if (it.importProgress == null) it else it.copy(importProgress = total) }
+                    }
+                    report(0f)
+                    run(::report)
                 }
+                val failures = results.filterIsInstance<ImportResult.Failure>()
                 mutableState.update {
-                    when (result) {
-                        is ImportResult.Success -> it.copy(openProjectId = result.projectId)
-                        is ImportResult.Failure -> it.copy(message = result.reason)
+                    if (runs.size == 1) {
+                        when (val result = results.single()) {
+                            is ImportResult.Success -> it.copy(openProjectId = result.projectId)
+                            is ImportResult.Failure -> it.copy(message = result.reason)
+                        }
+                    } else if (failures.isNotEmpty()) {
+                        val reason = failures.first().reason
+                        val message = UiText.of(R.string.library_import_failed_fmt, failures.size, runs.size, reason)
+                        it.copy(message = message)
+                    } else {
+                        it
                     }
                 }
             } finally {

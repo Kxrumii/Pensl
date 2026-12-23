@@ -1,6 +1,7 @@
 package id.voca.audio.ui.convert
 
 import androidx.lifecycle.ViewModel
+import id.voca.audio.core.audio.importer.SharedFiles
 import id.voca.audio.core.audio.export.AudioMetadata
 import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportSettings
@@ -111,7 +112,6 @@ class ConvertViewModel(
     }
 
     companion object {
-        /** Sama dengan batas berkas dari menu Bagikan; URI-nya ikut dikirim ke service dalam satu intent. */
-        const val MAX_FILES = 100
+        const val MAX_FILES = SharedFiles.MAX_FILES
     }
 }

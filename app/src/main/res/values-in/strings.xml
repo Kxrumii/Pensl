@@ -251,4 +251,10 @@
     <string name="convert_failed_fmt">Gagal: %1$d</string>
     <string name="convert_failure_fmt">%1$s: %2$s</string>
     <string name="convert_close">Tutup</string>
+    <string name="share_title">Berkas dari aplikasi lain</string>
+    <string name="share_body_fmt">Berkas diterima: %1$d. Mau diapakan?</string>
+    <string name="share_effects">Olah dengan efek</string>
+    <string name="share_convert">Ubah format saja</string>
+    <string name="share_rejected">Berkas itu tidak bisa dibuka.</string>
+    <string name="library_import_failed_fmt">%1$d dari %2$d berkas gagal diimpor. %3$s</string>
 </resources>

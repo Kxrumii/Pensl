@@ -203,4 +203,28 @@ class LibraryViewModelTest {
         vm.dismissMessage()
         assertNull(vm.state.value.message)
     }
+
+    @Test
+    fun importing_many_files_goes_on_after_one_fails() = libraryTest {
+        val vm = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        val ran = mutableListOf<Int>()
+        val reason = UiText.of(R.string.import_no_audio)
+
+        vm.importAll(
+            listOf(
+                { _ -> ran += 1; ImportResult.Success(1) },
+                { _ -> ran += 2; ImportResult.Failure(reason) },
+                { onProgress -> ran += 3; onProgress(0.5f); gate.await(); ImportResult.Success(3) },
+            ),
+        )
+        assertEquals(2.5f / 3f, vm.state.value.importProgress!!, 0.0001f)
+        gate.complete(Unit)
+
+        assertEquals(listOf(1, 2, 3), ran)
+        assertNull(vm.state.value.importProgress)
+        // Banyak berkas: tetap di daftar, tidak membuka salah satu project.
+        assertNull(vm.state.value.openProjectId)
+        assertEquals(UiText.of(R.string.library_import_failed_fmt, 1, 3, reason), vm.state.value.message)
+    }
 }
