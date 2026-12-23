@@ -215,6 +215,17 @@ Kanal kiri dan kanan berbeda fase. Pada `width` 0 keduanya sama persis.
 
 Menurut diagram resminya, masukan reverb Purpl adalah sinyal asli ditambah chorus. Di susunan kita masukannya hanya chorus.
 
+RT60 per pita pada setelan lain (Terang = `shine`):
+
+| Setelan | 125–250 | 500–1k | 1–2k | 2–4k | 4–8k | 8–16k |
+|---|---|---|---|---|---|---|
+| decay 8 s, shine 0% | 8,4 | 6,8 | 5,2 | 3,3 | 1,7 | 1,0 |
+| decay 8 s, shine 70% | 8,4 | 7,9 | 7,9 | 7,3 | 6,5 | 5,1 |
+| decay 8 s, shine 100% | 8,4 | 8,0 | 8,1 | 7,9 | 7,9 | 7,9 |
+| decay 2 s, shine 70% | 2,0 | 2,0 | 1,9 | 1,8 | 1,5 | 1,1 |
+
+Level reverb terhadap masukan tidak dikompensasi: energi respons klik +2,7 dB pada decay 8 s dan -1,9 dB pada 2 s.
+
 **Shimmer** (`blend` 100%, `bloom` 88%, `feed` 0), nada 440 Hz:
 
 - Purpl: oktaf 880 Hz muncul dalam 1 s dan bertahan setara nada dasarnya (-5 sampai +2 dB), selama nada dan di ekor.

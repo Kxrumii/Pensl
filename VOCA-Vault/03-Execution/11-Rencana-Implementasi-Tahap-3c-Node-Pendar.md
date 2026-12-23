@@ -28,9 +28,12 @@ Gerbang shimmer membaca masukan asli, bukan keluaran chorus.
 | `drift` | Goyang | 1 |
 | `width` | Lebar | 1 |
 | `mix` | Campur | 1 |
-| ekor, terang | Ekor, Terang | 2 |
+| `tail` | Ekor (1 sampai 20 s) | 2 |
+| `bright` | Terang | 2 |
+| `blend` | Imbang (0 chorus saja, 0,5 keduanya, 1 reverb saja) | 2 |
 | kilau, arah, jarak, feed | Kilau, Arah, Jarak | 3 |
-| imbang | Imbang | 4 |
+
+Urutan parameter di mesin: `drift`, `width`, `tail`, `bright`, `blend`, `mix`. `width` hanya berpengaruh ke chorus. `blend` semula direncanakan di modul 4, dimajukan ke modul 2 supaya chorus dan reverb bisa dites dan didengar terpisah.
 
 ## Urutan modul
 
@@ -39,7 +42,22 @@ Tiap modul diukur terhadap Purpl pada sinyal uji yang sama, lalu didengar dan di
 1. **Chorus.** Tiga suara per kanal dengan telat tengah 13,0, 15,8, dan 17,4 ms, laju 0,45, 0,40, dan 0,385 Hz, dan fase kanan berbeda dari kiri. Ayunan 0 sampai 5,5 ms mengikuti `drift` (1,7 ms pada 0,45). Suara ketiga lebih pelan. Wet dibatasi high-pass 120 Hz orde empat dan low-pass 7,5 kHz orde dua.
 2. **Reverb.** Bunyi pertama sekitar 7 ms lalu naik bertahap sampai 150 ms, RT60 frekuensi tinggi lebih pendek, masukan dari sinyal asli dan chorus, dengan modulasi.
 3. **Shimmer dan feed.** Level oktaf setara nada dasar dan stabil di ekor, gerbang pada nada yang ditahan sekitar 0,3 s, kilau tersebar di sekitar oktaf pas.
-4. **Imbang, preset, dan beban.** Preset Kilau Senja diganti menjadi Sumber, Pendar, Keluaran. Pendar dihitung sebagai node berat. Beban diukur di HP.
+4. **Preset dan beban.** Preset Kilau Senja diganti menjadi Sumber, Pendar, Keluaran. Pendar dihitung sebagai node berat. Beban diukur di HP.
+
+## Hasil modul 2
+
+Reverbnya `dsp/pendar_reverb.h`: HP satu kutub 100 Hz dan peredam kecil di 300 Hz, empat allpass, pantulan awal enam tap pada 7 sampai 101 ms, lalu FDN 8 jalur yang mulai terisi sesudah 100 ms. Modulasi jalur memakai interpolasi allpass supaya panjang ekor frekuensi tinggi tidak ikut teredam. Level tidak dikompensasi terhadap panjang ekor.
+
+| Ukuran (Ekor 8 s, Terang 0,7) | Purpl | Pendar |
+|---|---|---|
+| Bunyi pertama | 7,2 ms | 7,0 ms |
+| RT60 500 Hz sampai 4 kHz | 7,3 sampai 7,9 s | 7,2 sampai 8,0 s |
+| RT60 8 sampai 16 kHz | 5,1 s | 5,5 s |
+| Lebar garis ekor nada 3 kHz | 9 sampai 13 Hz | 8 sampai 14 Hz |
+| Chorus + reverb, instrumen uji, terhadap masukan | +4,0 dB | +5,0 dB |
+| Chorus + reverb, nyanyian uji, terhadap masukan | +5,0 dB | +5,0 dB |
+
+Lolos tes host (283, juga dengan sanitizer), tes unit Kotlin, build release `:engine`, dan lint. Belum diuji di HP dan belum didengar.
 
 ## Yang belum diketahui
 
