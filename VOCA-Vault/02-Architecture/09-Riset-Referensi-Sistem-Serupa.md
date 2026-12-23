@@ -96,7 +96,46 @@ Sudah diterapkan di [[03-Execution/07-Rencana-Implementasi-Tahap-1-Mesin-Inti]]:
 - **Ekor efek saat ganti graf.** Opsi: (a) terima keterbatasan di Tahap 1 dan dengarkan di Tahap 3; (b) pisahkan kepemilikan node dari graf terkompilasi supaya node yang id dan tipenya tidak berubah mempertahankan keadaannya. Opsi (b) rumit karena dua graf yang sedang crossfade tidak boleh memajukan node yang sama dua kali. Rekomendasi: (a) dulu, putuskan (b) setelah ada efek ber-ekor panjang yang bisa didengar.
 - **Kontrak thread miniaudio** dibaca langsung di `miniaudio.h` sebelum implementasi swap graf di Task 5 dianggap selesai.
 
-## Batas riset
+## Purpl: alur sinyal dari halaman resminya (23 Desember 2026)
+
+Sumber: [halaman Purpl](https://tinyantproductions.com/purpl), diagram dan keterangan kontrolnya. Klip demonya belum didengarkan dan isi DSP-nya tertutup. Purpl tetap rujukan prinsip saja: nama, gambar, dan tata letaknya tidak disalin.
+
+```mermaid
+flowchart LR
+  in([input]) --> mix
+  in --> s1((+))
+  in --> harmoni --> s1
+  s1 --> chorus
+  in --> s2((+))
+  chorus --> s2
+  s2 --> reverb
+  reverb --> pitch --> gate --> s2
+  reverb -- feed --> s1
+  chorus --> blend
+  reverb --> blend
+  blend --> ducking --> saturasi --> tone --> mix --> out([output])
+```
+
+Gate shimmer hanya terbuka pada nada yang ditahan, dikendalikan detektor dari input. Tiga mode besar mengubah arah shimmer, kecerahan, dan panjang ekor sekaligus.
+
+| Bagian | Di mesin sekarang |
+|---|---|
+| Chorus, reverb, doubler, blend, sinyal kering | Ada |
+| Ducking sinyal wet | Ada di reverb, delay, shimmer |
+| Saturasi hanya di wet | Bisa disusun: node saturasi di cabang wet |
+| Harmoni interval tetap | Bisa disusun: Pitch HQ lalu mix |
+| Rentang frekuensi wet | Ada di delay dan reverb, belum di chorus dan shimmer |
+| Interval shimmer +5, +7, +12 | Belum, shimmer tetap ±12 |
+| Shimmer hanya pada nada yang ditahan | Belum |
+| Umpan balik reverb ke chorus (feed) | Tidak bisa disusun karena graf tanpa siklus |
+| Sedikit kenop besar yang menggerakkan banyak parameter | Belum ada konsepnya |
+
+**Usulan, belum diputuskan:**
+
+1. Satu node gabungan (chorus, reverb, shimmer bergerbang, dan feed di dalamnya) dengan nama sendiri. Graf tetap tanpa siklus.
+2. Panel depan per preset: beberapa kenop makro, canvas dibuka bila ingin mengubah susunan.
+3. Node dasar tambahan: phaser, flanger, vibrato, EQ parametrik, lebar stereo, lalu bitcrusher dan jenis distorsi lain.
+
 
 - Sebagian besar halaman hanya terbaca lewat hasil pencarian atau ringkasan agen; situs rossbencina.com, timur.audio, dan dua halaman catatan Oboe di googlesource tidak bisa dibuka. Klaim dari sumber sekunder ditandai di atas.
 - Tidak ada pengukuran baru. Semua klaim tentang perilaku di Infinix tetap bergantung pada tes Task 10.

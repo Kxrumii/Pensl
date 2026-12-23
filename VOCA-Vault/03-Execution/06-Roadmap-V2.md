@@ -172,6 +172,14 @@ Persentase ikut dipengaruhi clock CPU yang turun saat beban ringan. ADPF tetap m
 
 **Penilaian dengar** (user, lewat speaker, belum lewat headphone): Signalsmith terdengar lebih rapi daripada granular. Kedua algoritma dipertahankan (D-080). File dengar dirender ulang sesudah perbaikan review dan belum didengar lagi.
 
+**Penilaian dengar kedua** (user, lewat IEM, sesudah perbaikan review):
+
+- Shimmer: beda kedua algoritma kecil, Signalsmith tetap lebih baik.
+- Pitch halus (15 cent, campuran 50%): versi Signalsmith terdengar seperti filter yang bergoyang, versi granular aman.
+- Pitch sedang dan ekstrem: Signalsmith rapi, granular tidak stabil, paling terasa di instrumen.
+
+**Pengukuran sebab** (host, nada sinus tetap 220 dan 880 Hz): Signalsmith tanpa suara asli goyang levelnya 0,3 sampai 1,0 dB, tetapi pada campuran 50% dengan geseran 15 cent naik ke 14 sampai 19 dB. Jadi goyangan di level halus berasal dari suara asli yang dijumlahkan dengan salinan yang sedikit bergeser dan sejajar waktunya, bukan dari algoritmanya. Granular sudah goyang 6 sampai 9 dB walau tanpa suara asli, sifat butir yang tidak disinkronkan. File pembanding ada di `~/Documents/voca-dengar/hasil/10-cek-pitch/` dan belum didengar.
+
 **Temuan review akhir yang diperbaiki** (masing-masing dengan tes yang gagal dulu):
 
 - Shimmer dua arah bisa membesar sendiri setelah sumber berhenti di sebagian nilai `size`. Gain per arah diturunkan dari 0,55 ke 0,33.
