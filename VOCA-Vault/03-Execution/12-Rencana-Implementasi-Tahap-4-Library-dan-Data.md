@@ -243,3 +243,37 @@ Semua langkah HP minta izin dulu.
 ## Gate Tahap 4
 
 Data v1 pindah dengan benar di HP (atau batas verifikasinya ditulis), fitur latihan hilang bersih, alur rekam atau impor sampai ekspor jalan di HP, dan tes serta lint hijau.
+
+## Keputusan selama eksekusi
+
+Keputusan di luar isi rencana, beserta biayanya bila salah.
+
+| Task | Keputusan | Bila salah |
+| --- | --- | --- |
+| 1 | `AudioAnalysis` tanpa `synchronized`, pesan galat sudah `thread_local` di JNI | Pesan galat bisa tertukar antarthread, hasil ukur tidak |
+| 1 | Perbaikan `IOException` Sherpa tanpa tes unit karena butuh model native | Penyimpanan penuh tampil sebagai galat model |
+| 4 | `StudioMemoryGuard` dipertahankan, masih dipakai adapter MossFormer | Satu berkas kecil tak terpakai |
+| 4 | Pemeriksaan tipe FGS dilepas sementara dari `check_manifest.sh` sampai service ekspor terpasang | Izin tanpa service sampai Task 10 |
+| 4 | `AudioExporter`, `KeepScreenOn`, `MicPermission`, dan sembilan ikon dipertahankan untuk Task 8 sampai 10 | Berkas tak terpakai |
+| 5 | `recoverOrphans` mengembalikan jumlah dipulihkan dan dihapus | Tidak ada |
+| 5 | Satu `LibraryDao` di `core/data/`, bukan DAO terpisah | Refactor penamaan |
+| 5 | `LegacyCleanup` juga menghapus sisa `_denoised` dan `_studio` v1 | Cache Noise Reduction v1 hilang, bisa dibuat ulang |
+| 5 | Hapus project mencatat `pending_deletes` dalam transaksi yang sama | Tidak ada |
+| 5 | Judul kosong diisi "judul project · Take N" saat migrasi | Judul bisa diganti pengguna |
+| 5 | Tombol pulihkan tidak dinonaktifkan selama berjalan, `Mutex` sudah menahan | Tidak ada |
+| 6 | Berkas impor asli disimpan sebagai `import_<id>.media` | Ekspor format asli harus menebak dari isi |
+| 6 | Pembatalan impor lewat `CancellationException`, tanpa `ImportResult.Cancelled` | Tambah satu cabang di UI |
+| 6 | Ruang kosong dicek dua tahap, sebelum salin dan sebelum dekode | Berkas tersalin lalu ditolak |
+| 7 | `EnginePort` hanya memuat posisi, meter ditambah saat canvas | Satu method tambahan |
+| 8 | Urutan Library mengikuti `updatedAt`, item naik saat presetnya diubah | Ganti `ORDER BY` |
+| 8 | `import()` menerima lambda supaya bisa dites di JVM, duplikat diberi "(salinan)" | Ganti tanda tangan atau teks |
+| 9 | A/B "Tanpa efek" hanya melewati graf, hasil Noise Reduction tetap dipakai | Tambah sumber kering di mesin |
+| 9, akhir | Noise Reduction pratinjau berjalan di layar project, tanpa foreground service | Proses yang dimatikan sistem membuat olahan diulang |
+| 9 | Cache Noise Reduction di `cacheDir/nr`, ikut layar Penyimpanan | Pindah folder |
+| 10 | `ExportRequest.target` bertipe `String`, ada `ExportPlanner` dan `checkCancelled` di `Pcm16Writer` | Tidak ada |
+| 10 | Notifikasi ekspor memakai channel id lama | Ganti id |
+| 11 | `:dsp` tetap dipakai `:app`, hanya Media3 yang dibuang | Tidak ada |
+| Akhir | Rekaman lebih dari 3 jam diberi pesan, perekam berhenti di 3 jam, simpan WAV asli ditunda ke 4b | Rekaman v1 lebih dari 3 jam tidak bisa dibuka sampai 4b, berkasnya tetap ada |
+| Akhir | Cache PCM dibatasi 2 GB, dibuang dari yang paling lama dibuat saat aplikasi dibuka | Project lama didekode ulang |
+| Akhir | Membatalkan Noise Reduction mematikan saklar, menutup layar tidak mengubah pilihan | Ganti satu kondisi |
+| Akhir | Kualitas suara, desain visual, TalkBack, baterai, dan memori belum dinilai | Ditemukan belakangan |
