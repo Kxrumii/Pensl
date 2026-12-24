@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -1054,7 +1055,7 @@ private fun DrawScope.drawEffectIcon(t: NodeType, center: Offset, r: Float, ink:
                 }
                 close()
             }
-            drawPath(star, ink)
+            drawPath(star, ink, style = Stroke(r * .16f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             line(.56f, -.72f, .99f, -.72f)
             line(.775f, -.935f, .775f, -.505f)
         }

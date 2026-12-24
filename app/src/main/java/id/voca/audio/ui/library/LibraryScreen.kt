@@ -60,7 +60,9 @@ import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.dateTimeText
 import id.voca.audio.ui.common.durationText
+import id.voca.audio.ui.components.PenslStickman
 import id.voca.audio.ui.components.RecordButton
+import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.VocaPanel
 import id.voca.audio.ui.export.CreateExportDocument
@@ -194,6 +196,10 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    PenslStickman(
+                        pose = StickmanPose.GROOVING,
+                        modifier = Modifier.size(144.dp),
+                    )
                     Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleLarge)
                     SketchDivider(modifier = Modifier.widthIn(max = 120.dp), color = MaterialTheme.colorScheme.outline, seed = 55)
                     Text(stringResource(R.string.editor_demo_hint), style = MaterialTheme.typography.bodyMedium)

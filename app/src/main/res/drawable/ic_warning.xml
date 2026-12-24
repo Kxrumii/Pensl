@@ -1,9 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Ikon peringatan segitiga bergaya sketsa -->
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M1,21h22L12,2 1,21zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z" />
+        android:pathData="M11.3,4.2 C11.7,3.5 12.3,3.5 12.7,4.2 L20.4,18.2 C20.8,19.0 20.4,19.7 19.5,19.7 L4.6,19.8 C3.6,19.8 3.2,19.0 3.7,18.2 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+    <path
+        android:pathData="M12.0,9.4 C11.9,11.1 12.1,12.5 12.0,13.9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.95" />
+    <path
+        android:pathData="M12.0,16.5 L12.0,16.7"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.3" />
 </vector>

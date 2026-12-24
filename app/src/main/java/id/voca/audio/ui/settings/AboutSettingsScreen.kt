@@ -1,10 +1,12 @@
 package id.voca.audio.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import id.voca.audio.BuildConfig
 import id.voca.audio.R
 import id.voca.audio.ui.components.NavRow
+import id.voca.audio.ui.components.PenslStickman
+import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.models.ModelLicensesDialog
 
@@ -47,65 +51,81 @@ fun AboutSettingsScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.settings_about), onBack = onBack)
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = stringResource(R.string.about_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.settings_version_fmt, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = 640.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = stringResource(R.string.about_tagline),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_version_fmt, BuildConfig.VERSION_NAME),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    SettingsDivider()
+                    NavRow(
+                        title = stringResource(R.string.settings_privacy_policy),
+                        summary = stringResource(R.string.settings_privacy_policy_desc),
+                        onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } },
+                    )
+                    SettingsDivider()
+                    NavRow(
+                        title = stringResource(R.string.models_license_cta),
+                        summary = stringResource(R.string.settings_model_licenses_desc),
+                        onClick = { showModelLicenses = true },
+                    )
+                    SettingsDivider()
+                    NavRow(
+                        title = stringResource(R.string.settings_font_licenses),
+                        summary = stringResource(R.string.settings_font_licenses_desc),
+                        onClick = { showFontLicenses = true },
+                    )
+                    SettingsDivider()
+                    NavRow(
+                        title = stringResource(R.string.settings_engine_licenses),
+                        summary = stringResource(R.string.settings_engine_licenses_desc),
+                        onClick = { showEngineLicenses = true },
+                    )
+                    SettingsDivider()
+                    NavRow(
+                        title = stringResource(R.string.settings_lame_license),
+                        summary = stringResource(R.string.settings_lame_license_desc),
+                        onClick = { showLameLicense = true },
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                PenslStickman(
+                    pose = StickmanPose.SITTING_DRAWING,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(end = 12.dp, bottom = 4.dp)
+                        .size(128.dp),
                 )
             }
-            SettingsDivider()
-            NavRow(
-                title = stringResource(R.string.settings_privacy_policy),
-                summary = stringResource(R.string.settings_privacy_policy_desc),
-                onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } },
-            )
-            SettingsDivider()
-            NavRow(
-                title = stringResource(R.string.models_license_cta),
-                summary = stringResource(R.string.settings_model_licenses_desc),
-                onClick = { showModelLicenses = true },
-            )
-            SettingsDivider()
-            NavRow(
-                title = stringResource(R.string.settings_font_licenses),
-                summary = stringResource(R.string.settings_font_licenses_desc),
-                onClick = { showFontLicenses = true },
-            )
-            SettingsDivider()
-            NavRow(
-                title = stringResource(R.string.settings_engine_licenses),
-                summary = stringResource(R.string.settings_engine_licenses_desc),
-                onClick = { showEngineLicenses = true },
-            )
-            SettingsDivider()
-            NavRow(
-                title = stringResource(R.string.settings_lame_license),
-                summary = stringResource(R.string.settings_lame_license_desc),
-                onClick = { showLameLicense = true },
-            )
         }
     }
 

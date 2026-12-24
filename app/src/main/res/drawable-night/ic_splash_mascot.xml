@@ -1,62 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash screen gelap: maskot Pensl dengan goresan kapur di papan tulis abu arang. -->
+<!-- Splash screen gelap: maskot Pensl tanpa wajah dengan goresan kapur berdebu di papan tulis abu arang. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="216"
     android:viewportHeight="216">
+    <!-- Aura debu kapur halus -->
     <path
-        android:pathData="M108,131 L108,155"
-        android:strokeColor="#F0EDE6"
+        android:pathData="M95,134 C86,140 80,149 78,158 M113,134 C122,139 128,147 132,157"
+        android:strokeAlpha="0.18"
+        android:strokeColor="#EFECE4"
         android:strokeLineCap="round"
-        android:strokeWidth="6.5" />
+        android:strokeWidth="9.0" />
     <path
-        android:pathData="M86,148 Q97,134 108,139 Q119,134 130,148"
-        android:strokeColor="#F0EDE6"
+        android:pathData="M102,75 C118,74 131,86 131,102 C132,118 120,130 105,130 C89,131 76,119 76,104 C75,88 87,76 102,75 Z"
+        android:strokeAlpha="0.18"
+        android:strokeColor="#EFECE4"
         android:strokeLineCap="round"
-        android:strokeWidth="6" />
+        android:strokeLineJoin="round"
+        android:strokeWidth="10.0" />
+    <!-- Lengan belakang & depan -->
     <path
-        android:fillColor="#25282B"
-        android:pathData="M80,103 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
-        android:strokeColor="#F0EDE6"
-        android:strokeWidth="6" />
-    <path
-        android:fillColor="#F0EDE6"
-        android:pathData="M94.5,101 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
-    <path
-        android:fillColor="#F0EDE6"
-        android:pathData="M114.5,101 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
-    <path
-        android:pathData="M101,112 Q108,119 115,112"
-        android:strokeColor="#F0EDE6"
+        android:pathData="M95,134 C86,140 80,149 78,158"
+        android:strokeColor="#EFECE4"
         android:strokeLineCap="round"
-        android:strokeWidth="4.2" />
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.6" />
     <path
-        android:pathData="M73,99 C73,71 89,58 108,58 C127,58 143,71 143,99"
-        android:strokeColor="#F0EDE6"
+        android:pathData="M113,134 C122,139 128,147 132,157"
+        android:strokeColor="#EFECE4"
         android:strokeLineCap="round"
-        android:strokeWidth="7" />
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.6" />
+    <!-- Badan organik ramping -->
+    <path
+        android:fillColor="#1D1F21"
+        android:pathData="M101,129 C93,134 91,148 93,159 C99,161 108,161 116,158 C118,147 115,134 107,129 Z"
+        android:strokeColor="#EFECE4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.8" />
+    <!-- Earcup belakang (kapur biru langit) -->
     <path
         android:fillColor="#8EC5E8"
-        android:pathData="M73,88 C78,88 81,91.5 81,96 L81,109 C81,113.5 78,117 73,117 C68,117 65,113.5 65,109 L65,96 C65,91.5 68,88 73,88 Z"
-        android:strokeColor="#F0EDE6"
-        android:strokeWidth="5" />
+        android:fillAlpha="0.45"
+        android:pathData="M128,87 C135,88 139,94 139,102 C139,110 135,115 129,115 C126,115 124,111 124,102 C124,93 126,87 128,87 Z"
+        android:strokeColor="#EFECE4"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.5" />
+    <!-- Kepala tanpa wajah -->
     <path
-        android:fillColor="#8EC5E8"
-        android:pathData="M143,88 C148,88 151,91.5 151,96 L151,109 C151,113.5 148,117 143,117 C138,117 135,113.5 135,109 L135,96 C135,91.5 138,88 143,88 Z"
-        android:strokeColor="#F0EDE6"
-        android:strokeWidth="5" />
+        android:fillColor="#1D1F21"
+        android:pathData="M102,75 C118,74 131,86 131,102 C132,118 120,130 105,130 C89,131 76,119 76,104 C75,88 87,76 102,75 Z"
+        android:strokeColor="#EFECE4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="5.0" />
+    <!-- Headband headphone chunky -->
     <path
-        android:fillColor="#F78C83"
-        android:pathData="M140.5,95.5 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+        android:pathData="M71,98 C69,69 85,56 104,57 C121,58 134,71 134,92"
+        android:strokeColor="#EFECE4"
+        android:strokeLineCap="round"
+        android:strokeWidth="10.5" />
     <path
-        android:pathData="M158,96 Q162,102.5 158,109"
+        android:pathData="M71,98 C69,69 85,56 104,57 C121,58 134,71 134,92"
+        android:strokeAlpha="0.7"
         android:strokeColor="#8EC5E8"
         android:strokeLineCap="round"
-        android:strokeWidth="4" />
+        android:strokeWidth="5.0" />
+    <!-- Earcup depan (kiri) -->
     <path
-        android:pathData="M164,90 Q170,102.5 164,115"
+        android:fillColor="#8EC5E8"
+        android:fillAlpha="0.48"
+        android:pathData="M71,86 C78,86 84,94 85,104 C86,114 81,122 74,122 C66,122 61,115 60,105 C59,95 64,86 71,86 Z"
+        android:strokeColor="#EFECE4"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.8" />
+    <path
+        android:pathData="M71,94 C75,94 78,99 78.5,104.5 C79,110 76,115 72.5,115 C68.5,115 66,110.5 65.5,105 C65,99.5 67.5,94 71,94 Z"
+        android:strokeAlpha="0.6"
+        android:strokeColor="#EFECE4"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="#F78C83"
+        android:pathData="M69.2,107.2 a3.0,3.0 0 1,0 6.0,0 a3.0,3.0 0 1,0 -6.0,0" />
+    <!-- Gelombang suara kapur -->
+    <path
+        android:pathData="M145,93 C149,99 149,105 145,111"
+        android:strokeColor="#8EC5E8"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.6" />
+    <path
+        android:pathData="M153,86 C159,96 159,108 153,118"
         android:strokeColor="#E8C574"
         android:strokeLineCap="round"
-        android:strokeWidth="3.5" />
+        android:strokeWidth="3.2" />
 </vector>

@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,6 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.core.settings.AppearanceRepository
+import id.voca.audio.ui.components.PenslStickman
+import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.theme.Appearance
 import id.voca.audio.ui.theme.ThemeMode
@@ -52,55 +57,71 @@ fun AppearanceSettingsScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.settings_appearance), onBack = onBack)
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_theme),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ThemeOption(
-                title = stringResource(R.string.settings_theme_system),
-                description = stringResource(R.string.settings_theme_system_desc),
-                selected = appearance.mode == ThemeMode.SYSTEM,
-                swatches = listOf(
-                    VocaPalettes.PaperPencil.background,
-                    VocaPalettes.Chalkboard.background,
-                    VocaPalettes.PaperPencil.secondary,
-                ),
-                onSelect = { scope.launch { repository.setMode(ThemeMode.SYSTEM) } },
-            )
-            ThemeOption(
-                title = stringResource(R.string.settings_theme_paper_pencil),
-                description = stringResource(R.string.settings_theme_paper_pencil_desc),
-                selected = appearance.mode == ThemeMode.LIGHT,
-                swatches = listOf(
-                    VocaPalettes.PaperPencil.background,
-                    VocaPalettes.PaperPencil.primary,
-                    VocaPalettes.PaperPencil.secondary,
-                    VocaPalettes.PaperPencil.record,
-                ),
-                onSelect = { scope.launch { repository.setMode(ThemeMode.LIGHT) } },
-            )
-            ThemeOption(
-                title = stringResource(R.string.settings_theme_chalkboard),
-                description = stringResource(R.string.settings_theme_chalkboard_desc),
-                selected = appearance.mode == ThemeMode.DARK,
-                swatches = listOf(
-                    VocaPalettes.Chalkboard.background,
-                    VocaPalettes.Chalkboard.primary,
-                    VocaPalettes.Chalkboard.secondary,
-                    VocaPalettes.Chalkboard.record,
-                ),
-                onSelect = { scope.launch { repository.setMode(ThemeMode.DARK) } },
-            )
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = 640.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_theme),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ThemeOption(
+                        title = stringResource(R.string.settings_theme_system),
+                        description = stringResource(R.string.settings_theme_system_desc),
+                        selected = appearance.mode == ThemeMode.SYSTEM,
+                        swatches = listOf(
+                            VocaPalettes.PaperPencil.background,
+                            VocaPalettes.Chalkboard.background,
+                            VocaPalettes.PaperPencil.secondary,
+                        ),
+                        onSelect = { scope.launch { repository.setMode(ThemeMode.SYSTEM) } },
+                    )
+                    ThemeOption(
+                        title = stringResource(R.string.settings_theme_paper_pencil),
+                        description = stringResource(R.string.settings_theme_paper_pencil_desc),
+                        selected = appearance.mode == ThemeMode.LIGHT,
+                        swatches = listOf(
+                            VocaPalettes.PaperPencil.background,
+                            VocaPalettes.PaperPencil.primary,
+                            VocaPalettes.PaperPencil.secondary,
+                            VocaPalettes.PaperPencil.record,
+                        ),
+                        onSelect = { scope.launch { repository.setMode(ThemeMode.LIGHT) } },
+                    )
+                    ThemeOption(
+                        title = stringResource(R.string.settings_theme_chalkboard),
+                        description = stringResource(R.string.settings_theme_chalkboard_desc),
+                        selected = appearance.mode == ThemeMode.DARK,
+                        swatches = listOf(
+                            VocaPalettes.Chalkboard.background,
+                            VocaPalettes.Chalkboard.primary,
+                            VocaPalettes.Chalkboard.secondary,
+                            VocaPalettes.Chalkboard.record,
+                        ),
+                        onSelect = { scope.launch { repository.setMode(ThemeMode.DARK) } },
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                PenslStickman(
+                    pose = StickmanPose.LEANING,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(end = 4.dp, bottom = 12.dp)
+                        .size(156.dp),
+                )
+            }
         }
     }
 }
