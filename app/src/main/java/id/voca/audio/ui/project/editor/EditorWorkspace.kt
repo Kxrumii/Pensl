@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
@@ -72,6 +75,7 @@ internal fun EditorWorkspace(
     BackHandler(node != null, onBack = close)
     fun add(edge: EdgeSpec?) {
         if (!active) return
+        if (edge != null && ProjectDocument.isLockedNrEdge(edge)) return
         val native = edge?.let(::mapEdge)
         cable = native?.let { intArrayOf(it.from, it.to, it.slot) }
         adding = true
@@ -90,19 +94,15 @@ internal fun EditorWorkspace(
         }
     }
     val disconnect: (EdgeSpec) -> Unit = { edge ->
-        if (active) {
-            if (edge.to == ProjectDocument.NR_NODE_ID) {
-                vm.setNoiseReduction(false)
-            } else {
-                val nativeEdge = mapEdge(edge)
-                if (nativeEdge != null) {
-                    vm.edit { it.copy(graph = graph.copy(edges = graph.edges - nativeEdge), edited = true) }
-                }
+        if (active && !ProjectDocument.isLockedNrEdge(edge)) {
+            val nativeEdge = mapEdge(edge)
+            if (nativeEdge != null) {
+                vm.edit { it.copy(graph = graph.copy(edges = graph.edges - nativeEdge), edited = true) }
             }
         }
     }
     Column(modifier) {
-        if (state.preview || state.unresolved || !doc.complete) Row(
+        if (state.preview || !doc.complete) Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -111,12 +111,6 @@ internal fun EditorWorkspace(
                 Text(stringResource(R.string.editor_preview), style = MaterialTheme.typography.titleSmall)
                 Button(onClick = vm::applyPreview, enabled = enabled) { Text(stringResource(R.string.editor_apply)) }
                 TextButton(onClick = vm::cancelPreview, enabled = enabled) { Text(stringResource(R.string.editor_cancel)) }
-            } else if (state.unresolved) {
-                if (doc.cleanup != null) TextButton(onClick = vm::retryModel, enabled = enabled) {
-                    Text(stringResource(R.string.models_action_retry) + " · " + doc.cleanup.model)
-                }
-                TextButton(onClick = { vm.setNoiseReduction(true) }, enabled = enabled) { Text(stringResource(R.string.editor_nr_use)) }
-                TextButton(onClick = { vm.setNoiseReduction(false) }, enabled = enabled) { Text(stringResource(R.string.editor_nr_off)) }
             } else if (!doc.complete) {
                 TextButton(onClick = vm::recover) { Text(stringResource(R.string.editor_restore)) }
             }
@@ -126,12 +120,13 @@ internal fun EditorWorkspace(
             else stringResource(if (state.stereo) R.string.editor_nr_mono else R.string.editor_nr_try, doc.cleanup.model),
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp)
         )
-        if (!doc.complete || state.unresolved) Text(
-            stringResource(if (state.unresolved) R.string.editor_nr_missing else R.string.editor_draft),
+        if (!doc.complete) Text(
+            stringResource(R.string.editor_draft),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(horizontal = 12.dp),
         )
-        val showFloatingControls = active && (wide || node == null)
+        val showAddButton = active && (wide || node == null)
+        val showFloatingPlayback = state.ready && (wide || node == null)
         val addButton: @Composable () -> Unit = {
             FloatingActionButton(
                 onClick = {
@@ -145,14 +140,14 @@ internal fun EditorWorkspace(
             }
         }
         val floatingCluster: @Composable BoxScope.() -> Unit = {
-            if (showFloatingControls) {
+            if (showFloatingPlayback || showAddButton) {
                 Row(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    floatingPlayback()
-                    addButton()
+                    if (showFloatingPlayback) floatingPlayback()
+                    if (showAddButton) addButton()
                 }
             }
         }
@@ -180,6 +175,7 @@ internal fun EditorWorkspace(
                         onDisconnect = disconnect,
                         onInsert = ::add,
                         modifier = Modifier.fillMaxSize(),
+                        wide = wide,
                         overlayTopEnd = floatingTopEnd,
                         overlayBottomEnd = floatingCluster,
                     )
@@ -301,25 +297,37 @@ private fun NrNodePanel(
                     )
                 }
             }
+            val strengthLabel = stringResource(R.string.nr_node_strength)
+            val strengthText = "${attenuation.roundToInt()} dB"
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.nr_node_strength), style = MaterialTheme.typography.labelLarge)
-                Text("${attenuation.roundToInt()} dB", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(strengthLabel, style = MaterialTheme.typography.labelLarge)
+                Text(strengthText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             Slider(
                 value = attenuation,
                 onValueChange = { attenuation = it },
                 valueRange = 0f..60f,
                 onValueChangeFinished = { vm.updateCleanup(attenuation = attenuation) },
+                modifier = Modifier.semantics {
+                    contentDescription = strengthLabel
+                    stateDescription = strengthText
+                },
             )
+            val wetLabel = stringResource(R.string.nr_node_wet)
+            val wetText = "${(wet * 100f).roundToInt()}%"
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.nr_node_wet), style = MaterialTheme.typography.labelLarge)
-                Text("${(wet * 100f).roundToInt()}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(wetLabel, style = MaterialTheme.typography.labelLarge)
+                Text(wetText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             Slider(
                 value = wet,
                 onValueChange = { wet = it },
                 valueRange = 0f..1f,
                 onValueChangeFinished = { vm.updateCleanup(wet = wet) },
+                modifier = Modifier.semantics {
+                    contentDescription = wetLabel
+                    stateDescription = wetText
+                },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(
@@ -328,10 +336,13 @@ private fun NrNodePanel(
                     label = { Text(stringResource(R.string.editor_bypass)) },
                 )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = {
-                    vm.setNoiseReduction(false)
-                    close()
-                }) {
+                TextButton(
+                    onClick = {
+                        vm.setNoiseReduction(false)
+                        close()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text(stringResource(R.string.editor_delete), color = MaterialTheme.colorScheme.error)
                 }
             }

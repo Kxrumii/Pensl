@@ -28,6 +28,15 @@ data class Cleanup(val model: String, val hash: String, val attenuation: Float, 
     }
 }
 
+/** Error khusus untuk versi format dokumen atau ID node yang sudah dipensiunkan/belum dikenal. */
+class UnsupportedDocumentException(val legacyPendar: Boolean, message: String) : IllegalArgumentException(message)
+
+sealed interface DocumentDecode {
+    data class Ok(val document: ProjectDocument) : DocumentDecode
+    data class Unsupported(val legacyPendar: Boolean) : DocumentDecode
+    data object Corrupt : DocumentDecode
+}
+
 /** NR berada di depan graf. Posisi kartu dan asal preset tidak memengaruhi kompilasi audio. */
 data class ProjectDocument(
     val preset: String,
@@ -163,11 +172,28 @@ data class ProjectDocument(
         const val NR_NODE_ID = -1
         private val measuredIds = setOf(StudioPresets.PRE_GAIN_ID, StudioPresets.EXPANDER_ID, StudioPresets.NORMALIZE_GAIN_ID)
 
+        /** Kabel Sumber → NR tersemat otomatis dan tidak boleh disisipi atau diputus diam-diam. */
+        fun isLockedNrEdge(edge: EdgeSpec): Boolean = edge.to == NR_NODE_ID
+
+        fun tryDecode(text: String): DocumentDecode = try {
+            DocumentDecode.Ok(decode(text))
+        } catch (e: UnsupportedDocumentException) {
+            DocumentDecode.Unsupported(legacyPendar = e.legacyPendar)
+        } catch (_: Exception) {
+            DocumentDecode.Corrupt
+        }
+
         fun decode(text: String): ProjectDocument {
             require(text.length <= 128_000)
             val lines = text.trimEnd().lines()
             val head = lines.first().split(' ')
-            require((head.size == 4 || head.size == 5) && head[0] == "V1")
+            if (head.firstOrNull() != "V1") {
+                throw UnsupportedDocumentException(
+                    legacyPendar = false,
+                    message = "Unsupported document version: ${head.firstOrNull()}",
+                )
+            }
+            require(head.size == 4 || head.size == 5)
             val nodes = mutableListOf<NodeSpec>()
             val edges = mutableListOf<EdgeSpec>()
             val positions = mutableMapOf<Int, Offset>()
@@ -177,7 +203,12 @@ data class ProjectDocument(
                 val f = line.split(' ')
                 when (f[0]) {
                     "N" -> {
-                        val type = requireNotNull(NodeType.fromId(f[2].toInt()))
+                        val rawType = f[2].toInt()
+                        val type = NodeType.fromId(rawType)
+                            ?: throw UnsupportedDocumentException(
+                                legacyPendar = rawType == 35,
+                                message = "Unknown node type: $rawType",
+                            )
                         val args = f.drop(4).associate { it.substringBefore('=') to it.substringAfter('=').toFloat() }
                         require(args.size == type.params.size && f.size == 4 + args.size)
                         nodes += NodeSpec(f[1].toInt(), type, f[3].toBooleanStrict(),

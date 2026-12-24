@@ -54,6 +54,9 @@ fun ProjectScreen(
         onDispose { if (activity?.isChangingConfigurations != true) viewModel.onStop() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.checkpoint() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (state.unresolved) viewModel.recheckUnresolvedModel()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) viewModel.onStop()
     }
@@ -189,8 +192,27 @@ fun ProjectScreen(
                 }
             }
             ExportProgressBanner(projectId, export, onCancelExport, onExportSeen)
+            if (doc != null && state.unresolved) {
+                UnresolvedNrBanner(
+                    modelName = doc.cleanup?.model,
+                    enabled = idle,
+                    onRetry = viewModel::retryModel,
+                    onOpenModels = onOpenModels,
+                    onUseDefault = { viewModel.setNoiseReduction(true) },
+                    onTurnOff = { viewModel.setNoiseReduction(false) },
+                )
+            }
 
             when {
+                state.unsupportedDocument -> UnsupportedDocumentView(
+                    state = state,
+                    playback = playback,
+                    onSeek = viewModel::seek,
+                    onTogglePlay = viewModel::togglePlay,
+                    onAdoptGlow = viewModel::adoptLatestPendar,
+                    onResetOriginal = viewModel::resetUnsupportedToOriginal,
+                    modifier = Modifier.weight(1f),
+                )
                 doc == null -> Spacer(Modifier.weight(1f))
                 isSimple -> SimpleProjectWorkspace(
                     doc = doc,
@@ -386,6 +408,115 @@ fun ProjectScreen(
                 TextButton(onClick = viewModel::dismissModelMissing) { Text(stringResource(R.string.library_cancel)) }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UnresolvedNrBanner(
+    modelName: String?,
+    enabled: Boolean,
+    onRetry: () -> Unit,
+    onOpenModels: () -> Unit,
+    onUseDefault: () -> Unit,
+    onTurnOff: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = if (!modelName.isNullOrBlank()) {
+                    stringResource(R.string.editor_nr_unresolved_fmt, modelName)
+                } else {
+                    stringResource(R.string.editor_nr_missing)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(onClick = onRetry, enabled = enabled) {
+                    Text(stringResource(R.string.models_action_retry))
+                }
+                TextButton(onClick = onOpenModels, enabled = enabled) {
+                    Text(stringResource(R.string.simple_nr_models))
+                }
+                TextButton(onClick = onUseDefault, enabled = enabled) {
+                    Text(stringResource(R.string.editor_nr_use))
+                }
+                TextButton(onClick = onTurnOff, enabled = enabled) {
+                    Text(stringResource(R.string.editor_nr_off))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnsupportedDocumentView(
+    state: ProjectState,
+    playback: State<PlaybackState>,
+    onSeek: (Float) -> Unit,
+    onTogglePlay: () -> Unit,
+    onAdoptGlow: () -> Unit,
+    onResetOriginal: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pb = playback.value
+    Column(
+        modifier = modifier.fillMaxWidth().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        OutlinedCard(modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.editor_unsupported_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.editor_unsupported_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledIconButton(
+                    onClick = onTogglePlay,
+                    enabled = state.ready,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        painterResource(if (pb.playing) R.drawable.ic_pause else R.drawable.ic_play),
+                        stringResource(if (pb.playing) R.string.project_pause else R.string.project_play),
+                    )
+                }
+                WaveformSeekBar(
+                    levels = state.waveform,
+                    playback = playback,
+                    onSeek = onSeek,
+                    modifier = Modifier.weight(1f).height(72.dp),
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                NumericText(durationText(pb.positionMs))
+                NumericText(durationText(pb.durationMs))
+            }
+        }
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.legacyPendarDocument) {
+                Button(onClick = onAdoptGlow, enabled = state.ready && state.busy == null, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.editor_unsupported_adopt_glow))
+                }
+            }
+            OutlinedButton(onClick = onResetOriginal, enabled = state.ready && state.busy == null, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.editor_unsupported_open_clean))
+            }
+        }
     }
 }
 

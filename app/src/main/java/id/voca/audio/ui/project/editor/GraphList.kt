@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
+import id.voca.audio.core.project.ProjectDocument
 import id.voca.engine.EdgeSpec
 import id.voca.engine.GraphSpec
 import id.voca.engine.NodeSpec
@@ -99,7 +100,7 @@ fun GraphList(
                             val connectDesc = stringResource(R.string.graph_connect_from, name)
                             TextButton(
                                 onClick = { source = node.id },
-                                modifier = Modifier.heightIn(min = 44.dp).semantics { contentDescription = connectDesc },
+                                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = connectDesc },
                             ) {
                                 Text(stringResource(R.string.graph_connect_short), style = MaterialTheme.typography.labelLarge)
                             }
@@ -124,7 +125,16 @@ fun GraphList(
                     for (edge in incoming[node.id].orEmpty().sortedBy { it.slot }) {
                         val from = names[edge.from] ?: continue
                         val route = graphRouteLabel(edge, from, name, byId.getValue(edge.to))
-                        GraphListRoute(route, { onInsert(edge) }, { onDisconnect(edge) })
+                        if (ProjectDocument.isLockedNrEdge(edge)) {
+                            Text(
+                                route,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 6.dp),
+                            )
+                        } else {
+                            GraphListRoute(route, { onInsert(edge) }, { onDisconnect(edge) })
+                        }
                     }
                 }
             }

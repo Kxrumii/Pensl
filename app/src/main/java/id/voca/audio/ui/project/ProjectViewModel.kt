@@ -65,6 +65,8 @@ data class ProjectState(
     val waveformData: WaveformData? = null,
     val error: UiText? = null,
     val modelMissing: Boolean = false,
+    val unsupportedDocument: Boolean = false,
+    val legacyPendarDocument: Boolean = false,
 )
 
 /**
@@ -85,6 +87,7 @@ class ProjectViewModel(
     private val initialPreset: String? = null,
     private val onModeChanged: (Boolean) -> Unit = {},
     private val processedLevels: suspend (File, GraphSpec) -> WaveformData? = { _, _ -> null },
+    private val waveformDebounceMs: Long = 400L,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ProjectState())
     val state: StateFlow<ProjectState> = mutableState.asStateFlow()
@@ -98,6 +101,7 @@ class ProjectViewModel(
     private val measured = mutableMapOf<Pair<String, StudioPresetId>, AutoLevelResult>()
     private var work: Job? = null
     private var waveformJob: Job? = null
+    private var waveformToken = 0L
     private var rawWaveform: WaveformData? = null
     private var cleanWaveform: WaveformData? = null
     private var processedWaveform: WaveformData? = null
@@ -126,13 +130,20 @@ class ProjectViewModel(
     }
 
     private fun save(doc: ProjectDocument) {
-        val encoded = if (doc.complete) doc.encode() else lastValid!!.encode() + SEPARATOR + doc.encode()
+        val audible = if (doc.complete) doc else checkNotNull(lastValid)
+        val encoded = if (doc.complete) doc.encode() else audible.encode() + SEPARATOR + doc.encode()
         viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             withContext(NonCancellable) {
                 saveLock.lock()
                 try {
-                    val ok = repository.saveDocument(projectId, revision, doc.preset, doc.activeCleanup != null,
-                        doc.cleanup?.model, encoded)
+                    val ok = repository.saveDocument(
+                        projectId,
+                        revision,
+                        audible.preset,
+                        audible.activeCleanup != null,
+                        audible.cleanup?.model,
+                        encoded,
+                    )
                     if (ok) revision++
                     mutableState.update { it.copy(unsaved = !ok) }
                 } catch (_: Exception) {
@@ -165,13 +176,16 @@ class ProjectViewModel(
 
     private fun installGraph(doc: ProjectDocument, switched: Boolean = false) {
         if (doc.complete) {
+            val previousGraph = lastValid?.graph
             if (playback.value.original) {
                 controller.setOriginal(false)
                 mutableState.update { it.copy(raw = false) }
             }
-            if (!switched && lastValid?.graph != doc.graph) controller.setGraph(doc.graph)
+            if (!switched && previousGraph != doc.graph) controller.setGraph(doc.graph)
             lastValid = doc
-            if (::source.isInitialized) scheduleProcessedWaveform(source, doc.graph)
+            if (::source.isInitialized && (switched || previousGraph != doc.graph || processedWaveform == null)) {
+                scheduleProcessedWaveform(source, doc.graph)
+            }
         }
     }
 
@@ -209,7 +223,10 @@ class ProjectViewModel(
         val next = doc.parameter(id, index, value)
         if (next.complete && !playback.value.original && controller.setParam(id, index, value)) {
             lastValid = next
-            if (next != doc) record(doc, next)
+            if (next != doc) {
+                record(doc, next)
+                if (::source.isInitialized) scheduleProcessedWaveform(source, next.graph)
+            }
         } else edit { next }
     }
 
@@ -313,12 +330,62 @@ class ProjectViewModel(
     fun userPreset(text: String) {
         if (!canChange() || state.value.unresolved) return
         launchWork {
-            val doc = ProjectDocument.decode(text)
+            val doc = try {
+                ProjectDocument.decode(text)
+            } catch (_: UnsupportedDocumentException) {
+                mutableState.update { it.copy(error = UiText.of(R.string.editor_unsupported_preset)) }
+                return@launchWork
+            }
             val target = sourceFor(doc.activeCleanup) ?: return@launchWork
             val studio = EffectPresets.byId(doc.preset)
             val resolved = if (studio.studio != null) doc.withLevels(graphFor(studio, target)) else doc
             val current = state.value.document!!
             choose(resolved.copy(listMode = current.listMode, simpleMode = current.simpleMode), target)
+        }
+    }
+
+    fun adoptLatestPendar() {
+        if (!state.value.unsupportedDocument || !canChange() || !::original.isInitialized) return
+        launchWork {
+            val preset = EffectPresets.byId("pendar")
+            val doc = ProjectDocument(preset.id, graphFor(preset, original), simpleMode = false)
+            install(doc, original)
+            lastValid = doc
+            mutableState.update { it.copy(unsupportedDocument = false, legacyPendarDocument = false, unresolved = false, error = null) }
+            show(doc)
+            save(doc)
+            drawWaveform(original)
+            scheduleProcessedWaveform(original, doc.graph)
+        }
+    }
+
+    fun resetUnsupportedToOriginal() {
+        if (!state.value.unsupportedDocument || !canChange() || !::original.isInitialized) return
+        launchWork {
+            val preset = EffectPresets.byId("asli")
+            val doc = ProjectDocument(preset.id, graphFor(preset, original), simpleMode = true)
+            install(doc, original)
+            lastValid = doc
+            mutableState.update { it.copy(unsupportedDocument = false, legacyPendarDocument = false, unresolved = false, error = null) }
+            show(doc)
+            save(doc)
+            drawWaveform(original)
+            scheduleProcessedWaveform(original, doc.graph)
+        }
+    }
+
+    fun recheckUnresolvedModel() {
+        if (!state.value.unresolved || !canChange()) return
+        val cleanup = lastValid?.activeCleanup ?: return
+        val request = cleanup.request() ?: return
+        launchWork {
+            if (noiseReduction.available(request)) {
+                val active = lastValid ?: return@launchWork
+                val target = sourceFor(cleanup) ?: return@launchWork
+                install(active, target)
+                mutableState.update { it.copy(unresolved = false, nrEnabled = true) }
+                drawWaveform(target)
+            }
         }
     }
 
@@ -355,7 +422,12 @@ class ProjectViewModel(
             val preset = EffectPresets.byId(previous.preset)
             val resolved = if (preset.studio != null) previous.withLevels(graphFor(preset, target)) else previous
             val next = resolved.copy(cleanup = updated)
-            install(next, target)
+            if (next.complete) {
+                install(next, target)
+            } else {
+                val audible = checkNotNull(lastValid).copy(cleanup = updated)
+                install(audible, target)
+            }
             record(previous, next)
             mutableState.update { it.copy(unresolved = false) }
             drawWaveform(target)
@@ -375,12 +447,13 @@ class ProjectViewModel(
             val preset = EffectPresets.byId(previous.preset)
             val resolved = if (preset.studio != null) previous.withLevels(graphFor(preset, target)) else previous
             val next = resolved.copy(cleanup = cleanup)
-            install(next, target)
+            if (next.complete) {
+                install(next, target)
+            } else {
+                val audible = checkNotNull(lastValid).copy(cleanup = cleanup)
+                install(audible, target)
+            }
             if (state.value.unresolved) {
-                if (!next.complete) {
-                    val restored = checkNotNull(lastValid).copy(cleanup = cleanup)
-                    install(restored, target)
-                }
                 show(next)
                 save(next)
             } else if (state.value.stereo && on) {
@@ -484,10 +557,38 @@ class ProjectViewModel(
             "canvas" -> false
             else -> false
         }
-        val active = parts?.first()?.let(ProjectDocument::decode)
-            ?: ProjectDocument(newPreset.id, graphFor(newPreset, original), cleanup = item.storedCleanup(), simpleMode = startSimple)
+        val active = if (parts != null) {
+            when (val decoded = ProjectDocument.tryDecode(parts.first())) {
+                is DocumentDecode.Ok -> decoded.document
+                is DocumentDecode.Unsupported -> {
+                    load(original, EffectPresets.graph(EffectPresets.byId("asli"), null))
+                    mutableState.update {
+                        it.copy(
+                            ready = true,
+                            document = null,
+                            stereo = item.asset.channelCount > 1,
+                            unsupportedDocument = true,
+                            legacyPendarDocument = decoded.legacyPendar,
+                            nrEnabled = false,
+                            unresolved = false,
+                        )
+                    }
+                    drawWaveform(original)
+                    return
+                }
+                DocumentDecode.Corrupt -> throw IllegalArgumentException("Corrupt project document")
+            }
+        } else {
+            ProjectDocument(newPreset.id, graphFor(newPreset, original), cleanup = item.storedCleanup(), simpleMode = startSimple)
+        }
         require(active.complete)
-        val draft = parts?.getOrNull(1)?.let(ProjectDocument::decode)
+        val draft = parts?.getOrNull(1)?.let {
+            when (val decoded = ProjectDocument.tryDecode(it)) {
+                is DocumentDecode.Ok -> decoded.document
+                else -> null
+            }
+        }
+        val wantsNr = if (parts == null) item.nrEnabled else active.activeCleanup != null
         lastValid = active
         load(original, active.graph)
         val saved = session?.get<Long>(POSITION) ?: 0L
@@ -496,9 +597,9 @@ class ProjectViewModel(
         show(draft ?: active)
         if (parts == null && (initialMode != null || initialPreset != null)) save(active)
         mutableState.update { it.copy(ready = true, stereo = item.asset.channelCount > 1, nrEnabled = false,
-            unresolved = item.nrEnabled) }
+            unresolved = wantsNr) }
         drawWaveform(original)
-        if (item.nrEnabled) {
+        if (wantsNr) {
             val cleanup = active.activeCleanup ?: return missingModel()
             val cleaned = sourceFor(cleanup) ?: return
             val applied = if (parts == null) active.copy(graph = graphFor(newPreset, cleaned)) else active
@@ -548,10 +649,11 @@ class ProjectViewModel(
 
     private fun scheduleProcessedWaveform(file: File, graph: GraphSpec) {
         waveformJob?.cancel()
+        val token = ++waveformToken
         waveformJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(400L)
-            val result = processedLevels(file, graph) ?: return@launch
-            if (lastValid?.graph == graph) {
+            if (waveformDebounceMs > 0L) kotlinx.coroutines.delay(waveformDebounceMs)
+            val result = processedLevels(file, graph)
+            if (token == waveformToken && ::source.isInitialized && source == file && lastValid?.graph == graph) {
                 processedWaveform = result
                 refreshDisplayedWaveform()
             }

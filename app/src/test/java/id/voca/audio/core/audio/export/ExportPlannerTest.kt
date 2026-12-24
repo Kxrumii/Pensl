@@ -87,4 +87,25 @@ class ExportPlannerTest {
             assertEquals(UiText.of(R.string.export_model_missing), e.reason)
         }
     }
+
+    @Test
+    fun legacy_pendar_document_reports_unsupported_format() = runTest {
+        val id = project("pendar", nr = false)
+        val legacy = """
+            V1 pendar false false
+            N 0 0 false
+            N 1 1 false
+            N 2 35 false mix=0.5
+            E 0 2 0
+            E 2 1 0
+        """.trimIndent()
+        repository.saveDocument(id, repository.get(id)!!.revision, "pendar", false, null, legacy)
+
+        try {
+            planner().plan(id) {}
+            fail("harusnya gagal")
+        } catch (e: ExportException) {
+            assertEquals(UiText.of(R.string.export_unsupported_document), e.reason)
+        }
+    }
 }

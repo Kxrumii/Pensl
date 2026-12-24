@@ -5,6 +5,7 @@ import id.voca.audio.R
 import id.voca.audio.core.audio.importer.SourceTooLongException
 import id.voca.audio.core.audio.NoiseReductionOutcome
 import id.voca.audio.core.audio.NoiseReductionPort
+import id.voca.audio.core.audio.WaveformData
 import id.voca.audio.core.audio.playback.AudioFocusPort
 import id.voca.audio.core.audio.playback.EnginePort
 import id.voca.audio.core.audio.playback.EnginePosition
@@ -99,12 +100,15 @@ class ProjectViewModelTest {
 
     private class FakeNoiseReduction : NoiseReductionPort {
         var request: NoiseReductionRequest? = NoiseReductionRequest(0, 30f, 1f)
+        var isAvailable: Boolean = true
         lateinit var output: File
         var failure: UiText? = null
         var gate: CompletableDeferred<Unit>? = null
         var renders = 0
 
         override suspend fun request() = request
+
+        override suspend fun available(request: NoiseReductionRequest) = isAvailable
 
         override suspend fun render(source: File, request: NoiseReductionRequest, onProgress: (Float) -> Unit): NoiseReductionOutcome {
             renders++
@@ -124,6 +128,8 @@ class ProjectViewModelTest {
         projectId: Long = id,
         session: androidx.lifecycle.SavedStateHandle? = null,
         register: Boolean = true,
+        processedLevels: suspend (File, GraphSpec) -> WaveformData? = { _, _ -> null },
+        waveformDebounceMs: Long = 400L,
     ) = ProjectViewModel(
         session = session,
         projectId = projectId,
@@ -144,6 +150,8 @@ class ProjectViewModelTest {
             listOf(if (it == cleaned) 0.5f else 1f)
         },
         titleOf = { it.title },
+        processedLevels = processedLevels,
+        waveformDebounceMs = waveformDebounceMs,
     ).also { if (register) viewModels.put("vm-${++vmSeq}", it) }
 
     private suspend fun project() = repository.get(id)!!
@@ -505,5 +513,97 @@ class ProjectViewModelTest {
 
         assertFalse(vm.state.value.ready)
         assertEquals(UiText.of(R.string.project_too_long), vm.state.value.error)
+    }
+
+    @Test
+    fun legacy_pendar_document_keeps_source_playable_and_allows_explicit_upgrade() = runTest {
+        val legacy = """
+            V1 pendar false false
+            N 0 0 false
+            N 1 1 false
+            N 2 35 false mix=0.5
+            E 0 2 0
+            E 2 1 0
+        """.trimIndent()
+        repository.saveDocument(id, 0, "pendar", false, null, legacy)
+
+        val vm = viewModel()
+
+        assertTrue(vm.state.value.ready)
+        assertTrue(vm.state.value.unsupportedDocument)
+        assertTrue(vm.state.value.legacyPendarDocument)
+        assertNull(vm.state.value.document)
+        assertEquals(legacy, project().document)
+        vm.togglePlay()
+        assertTrue(vm.playback.value.playing)
+        vm.pause()
+
+        vm.adoptLatestPendar()
+
+        assertFalse(vm.state.value.unsupportedDocument)
+        assertEquals("pendar", vm.state.value.document?.preset)
+        assertTrue(vm.state.value.document?.graph?.nodes?.any { it.type == NodeType.SHIMMER } == true)
+    }
+
+    @Test
+    fun unresolved_model_recovers_automatically_when_model_becomes_available() = runTest {
+        repository.saveDocument(id, 0, "asli", true, "GTCRN_SIMPLE", null)
+        noise.isAvailable = false
+
+        val vm = viewModel()
+
+        assertTrue(vm.state.value.unresolved)
+        noise.isAvailable = true
+        vm.recheckUnresolvedModel()
+
+        assertFalse(vm.state.value.unresolved)
+        assertTrue(vm.state.value.nrEnabled)
+    }
+
+    @Test
+    fun draft_nr_change_keeps_room_summary_aligned_with_audible_revision() = runTest {
+        val vm = viewModel()
+        vm.edit { it.copy(graph = it.graph.copy(edges = emptyList())) }
+        vm.setNoiseReduction(true)
+
+        assertTrue(project().nrEnabled)
+        assertEquals("GTCRN_SIMPLE", project().nrModel)
+
+        val reopened = viewModel()
+        assertTrue(reopened.state.value.nrEnabled)
+        assertFalse(reopened.state.value.unresolved)
+    }
+
+    @Test
+    fun finish_gesture_refreshes_waveform_tail_and_clears_stale_on_null() = runTest {
+        var calls = 0
+        var nextTotalMs = 23_000L
+        var returnNull = false
+        val vm = viewModel(
+            waveformDebounceMs = 0L,
+            processedLevels = { _, _ ->
+                calls++
+                if (returnNull) null else WaveformData(listOf(0.4f), 10_000L, nextTotalMs, processed = true)
+            },
+        )
+        vm.selectPreset("pendar")
+        val afterPreset = calls
+        assertEquals(23_000L, vm.state.value.waveformData?.totalDurationMs)
+
+        // Moving node coordinates alone must not trigger processed waveform rendering.
+        vm.edit { it.copy(positions = mapOf(0 to androidx.compose.ui.geometry.Offset(16f, 16f))) }
+        assertEquals(afterPreset, calls)
+
+        // finishGesture fast path must refresh duration/waveform.
+        val shimmer = vm.state.value.document!!.graph.nodes.single { it.type == NodeType.SHIMMER }
+        nextTotalMs = 10_500L
+        vm.finishGesture(shimmer.id, 3, 0.34f)
+        assertTrue(calls > afterPreset)
+        assertEquals(10_500L, vm.state.value.waveformData?.totalDurationMs)
+
+        // Returning null clears stale processed waveform back to clean/raw fallback.
+        returnNull = true
+        vm.finishGesture(shimmer.id, 3, 0.50f)
+        assertEquals(10_000L, vm.state.value.waveformData?.totalDurationMs)
     }
 }

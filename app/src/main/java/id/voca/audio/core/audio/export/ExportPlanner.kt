@@ -2,6 +2,7 @@ package id.voca.audio.core.audio.export
 
 import id.voca.audio.R
 import id.voca.audio.core.project.ProjectDocument
+import id.voca.audio.core.project.UnsupportedDocumentException
 import id.voca.audio.core.project.storedCleanup
 import id.voca.audio.core.audio.NoiseReductionOutcome
 import id.voca.audio.core.audio.NoiseReductionPort
@@ -31,7 +32,13 @@ class ExportPlanner(
     suspend fun plan(project: JobSource.Project, onProgress: (Float) -> Unit): RenderPlan {
         val item = repository.get(project.id) ?: throw ExportException(UiText.of(R.string.export_failed))
         val frozen = project.snapshot ?: item.document
-        val doc = frozen?.let { ProjectDocument.decode(it) }
+        val doc = frozen?.let {
+            try {
+                ProjectDocument.decode(it)
+            } catch (_: UnsupportedDocumentException) {
+                throw ExportException(UiText.of(R.string.export_unsupported_document))
+            }
+        }
         if (doc?.complete == false) throw ExportException(UiText.of(R.string.export_failed))
         var source = preparePcm(item.asset) { onProgress(it * DECODE_SHARE) }
         val wantsNr = if (doc == null) item.nrEnabled else doc.activeCleanup != null

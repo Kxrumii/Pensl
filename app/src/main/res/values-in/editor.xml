@@ -59,4 +59,11 @@
     <string name="editor_first_hint">Ketuk + untuk tambah efek, atau buka ⋮ → Preset.</string>
     <string name="editor_glow_tip">Geser kenop ke atas atau bawah, atau ketuk angkanya. Kilau menambah nada tinggi, Ruang mengatur panjang gema, dan Campuran mengatur porsi efek.</string>
     <string name="editor_interrupted">Ekspor terputus. Periksa apakah berkas tujuan sudah lengkap sebelum mengekspor ulang. Project tetap tersimpan.</string>
+    <string name="export_unsupported_document">Project ini memakai format efek yang tidak didukung. Buka project untuk memperbarui atau mereset graf sebelum ekspor.</string>
+    <string name="editor_unsupported_title">Format efek tidak bisa dibuka</string>
+    <string name="editor_unsupported_body">Berkas audio aslinya aman dan tetap bisa diputar di bawah. Pilih cara membuka project ini.</string>
+    <string name="editor_unsupported_adopt_glow">Pakai Pendar terbaru</string>
+    <string name="editor_unsupported_open_clean">Buka tanpa efek</string>
+    <string name="editor_unsupported_preset">Preset tersimpan ini memakai format efek yang tidak didukung.</string>
+    <string name="editor_nr_unresolved_fmt">Model %1$s belum terpasang. Coba lagi, buka Model, atau matikan Noise Reduction.</string>
 </resources>

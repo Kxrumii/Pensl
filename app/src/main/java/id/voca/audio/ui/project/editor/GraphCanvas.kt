@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.voca.audio.R
+import id.voca.audio.core.project.ProjectDocument
 import id.voca.engine.EdgeSpec
 import id.voca.engine.GraphError
 import id.voca.engine.GraphSpec
@@ -124,6 +125,7 @@ fun GraphCanvas(
     onDisconnect: (EdgeSpec) -> Unit,
     onInsert: (EdgeSpec) -> Unit,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
     overlayTopEnd: @Composable BoxScope.() -> Unit = {},
     overlayBottomEnd: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -184,6 +186,15 @@ fun GraphCanvas(
     }
     LaunchedEffect(graph.nodes) {
         if (armed != null && graph.nodes.none { it.id == armed }) armed = null
+    }
+    LaunchedEffect(selected) {
+        val targetId = selected ?: return@LaunchedEffect
+        val targetPos = layout[targetId] ?: return@LaunchedEffect
+        if (viewSize.width > 0f && viewSize.height > 0f && view.scale < 0.72f) {
+            val nextScale = view.scale.coerceAtLeast(0.85f)
+            val verticalBias = if (!wide) viewSize.height * 0.22f / nextScale else 0f
+            savedView = GraphViewport(targetPos + Offset(0f, verticalBias), nextScale)
+        }
     }
 
     val livePositions = move?.let { layout + it } ?: layout
@@ -486,7 +497,9 @@ fun GraphCanvas(
                                 lastTapTimeMs = nowMs
                                 lastTapPoint = lastPoint
                                 when {
-                                    edge != null && cableButton && armed == null -> menu = edge to lastPoint
+                                    edge != null && cableButton && armed == null -> {
+                                        if (!ProjectDocument.isLockedNrEdge(edge)) menu = edge to lastPoint
+                                    }
                                     port != null && port.slot == null -> {
                                         armed = port.node.takeUnless { it == armed }
                                         error = null
@@ -494,10 +507,16 @@ fun GraphCanvas(
                                     port != null && armed != null -> connect(requireNotNull(armed), port)
                                     port != null -> {
                                         val cable = currentGraph.edges.firstOrNull { it.to == port.node && it.slot == port.slot }
-                                        if (cable == null) error = R.string.graph_choose_output else menu = cable to lastPoint
+                                        if (cable == null) {
+                                            error = R.string.graph_choose_output
+                                        } else if (!ProjectDocument.isLockedNrEdge(cable)) {
+                                            menu = cable to lastPoint
+                                        }
                                     }
                                     node != null -> selectNode(node.spec.id)
-                                    edge != null -> menu = edge to lastPoint
+                                    edge != null -> {
+                                        if (!ProjectDocument.isLockedNrEdge(edge)) menu = edge to lastPoint
+                                    }
                                     else -> {
                                         armed = null
                                         error = null
@@ -522,7 +541,7 @@ fun GraphCanvas(
                 val color = if (emphasized) colors.secondary else colors.onSurfaceVariant
                 drawGraphCable(cable, view, viewSize, color, if (emphasized) 2.4f else 1.75f)
                 val midpoint = view.toScreen(cable.midpoint(), viewSize) * density
-                if (view.scale >= 0.53f) {
+                if (view.scale >= 0.53f && !ProjectDocument.isLockedNrEdge(edge)) {
                     drawCircle(colors.surfaceContainer, 8.5.dp.toPx(), midpoint)
                     drawCircle(color, 8.5.dp.toPx(), midpoint, style = Stroke(1.dp.toPx()))
                     val radius = 3.dp.toPx()
@@ -645,7 +664,7 @@ fun GraphCanvas(
                     actions += CustomAccessibilityAction(connectTo) { connect(from, port); true }
                 }
                 val edge = graph.edges.firstOrNull { it.to == node.spec.id && it.slot == slot }
-                if (edge != null) {
+                if (edge != null && !ProjectDocument.isLockedNrEdge(edge)) {
                     val route = stringResource(R.string.graph_route, names[edge.from].orEmpty(), destination)
                     val insert = "${stringResource(R.string.graph_insert)} · $route"
                     val remove = "${stringResource(R.string.graph_disconnect)} · $route"

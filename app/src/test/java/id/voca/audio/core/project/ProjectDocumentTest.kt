@@ -68,4 +68,24 @@ class ProjectDocumentTest {
         assertTrue(doc.graph.nodes.none { it.type == NodeType.NOISE_REDUCTION })
         assertEquals(2, doc.effectCount())
     }
+
+    @Test fun try_decode_distinguishes_legacy_pendar_future_version_and_corrupt() {
+        val legacyPendar = """
+            V1 pendar false false
+            N 0 0 false
+            N 1 1 false
+            N 2 35 false mix=0.5
+            E 0 2 0
+            E 2 1 0
+        """.trimIndent()
+        assertEquals(DocumentDecode.Unsupported(legacyPendar = true), ProjectDocument.tryDecode(legacyPendar))
+        assertThrows(UnsupportedDocumentException::class.java) { ProjectDocument.decode(legacyPendar) }
+
+        val futureVersion = "V9 asli false false"
+        assertEquals(DocumentDecode.Unsupported(legacyPendar = false), ProjectDocument.tryDecode(futureVersion))
+        assertEquals(DocumentDecode.Corrupt, ProjectDocument.tryDecode("V1 asli false false\nN broken"))
+
+        assertTrue(ProjectDocument.isLockedNrEdge(EdgeSpec(0, ProjectDocument.NR_NODE_ID, 0)))
+        assertFalse(ProjectDocument.isLockedNrEdge(EdgeSpec(ProjectDocument.NR_NODE_ID, 2, 0)))
+    }
 }

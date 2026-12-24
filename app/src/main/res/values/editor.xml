@@ -59,4 +59,11 @@
     <string name="editor_first_hint">Tap + to add effects, or open ⋮ → Presets.</string>
     <string name="editor_glow_tip">Drag a knob up or down, or tap its value. Glow adds overtones, Space extends the tail, and Blend mixes in the effect.</string>
     <string name="editor_interrupted">An export was interrupted. Check the destination for a partial file, then start the export again. Your project is still available.</string>
+    <string name="export_unsupported_document">This project uses an unsupported effect format. Open it to update or reset the graph before exporting.</string>
+    <string name="editor_unsupported_title">Effect format cannot be opened</string>
+    <string name="editor_unsupported_body">Your original audio file is safe and can still be played below. Choose how to open this project.</string>
+    <string name="editor_unsupported_adopt_glow">Switch to current Glow</string>
+    <string name="editor_unsupported_open_clean">Open without effects</string>
+    <string name="editor_unsupported_preset">This saved preset uses an unsupported effect format.</string>
+    <string name="editor_nr_unresolved_fmt">Model %1$s is not installed. Retry, open Models, or turn off Noise Reduction.</string>
 </resources>
