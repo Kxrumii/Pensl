@@ -21,7 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,6 +42,7 @@ fun AboutSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var showFontLicenses by remember { mutableStateOf(false) }
+    var showEngineLicenses by remember { mutableStateOf(false) }
     var showModelLicenses by remember { mutableStateOf(false) }
     var showLameLicense by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -102,6 +103,12 @@ fun AboutSettingsScreen(
             )
             SettingsDivider()
             NavRow(
+                title = stringResource(R.string.settings_engine_licenses),
+                summary = stringResource(R.string.settings_engine_licenses_desc),
+                onClick = { showEngineLicenses = true },
+            )
+            SettingsDivider()
+            NavRow(
                 title = stringResource(R.string.settings_lame_license),
                 summary = stringResource(R.string.settings_lame_license_desc),
                 onClick = { showLameLicense = true },
@@ -115,10 +122,28 @@ fun AboutSettingsScreen(
     if (showModelLicenses) {
         ModelLicensesDialog(onDismiss = { showModelLicenses = false })
     }
+    if (showEngineLicenses) {
+        val resources = LocalResources.current
+        val text = remember(resources) {
+            resources.openRawResource(R.raw.engine_licenses).bufferedReader().use { it.readText() }
+        }
+        AlertDialog(
+            onDismissRequest = { showEngineLicenses = false },
+            title = { Text(stringResource(R.string.settings_engine_licenses)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text = text, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showEngineLicenses = false }) { Text(stringResource(R.string.settings_close)) }
+            },
+        )
+    }
     if (showFontLicenses) {
-        val context = LocalContext.current
-        val text = remember {
-            context.resources.openRawResource(R.raw.font_licenses).bufferedReader().use { it.readText() }
+        val resources = LocalResources.current
+        val text = remember(resources) {
+            resources.openRawResource(R.raw.font_licenses).bufferedReader().use { it.readText() }
         }
         AlertDialog(
             onDismissRequest = { showFontLicenses = false },

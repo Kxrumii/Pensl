@@ -155,11 +155,6 @@
     <string name="project_waveform_desc">Playback position</string>
     <string name="project_play">Play</string>
     <string name="project_pause">Pause</string>
-    <string name="project_with_effects">With effects</string>
-    <string name="project_without_effects">Without effects</string>
-    <string name="project_presets">Preset</string>
-    <string name="project_noise_reduction">Noise Reduction</string>
-    <string name="project_noise_reduction_desc">Removes background noise before the effects. Runs on this device and can take a while.</string>
     <string name="project_preparing">Preparing audio…</string>
     <string name="project_analyzing">Measuring loudness…</string>
     <string name="project_cleaning">Reducing noise…</string>
@@ -235,7 +230,6 @@
     <string name="export_notif_timeout_text">The system time limit was reached.</string>
     <string name="recording_limit_reached">Recording stopped at the 3 hour limit.</string>
     <string name="project_too_long">Recordings longer than 3 hours cannot be processed yet. The file is still kept; use Save original copy in the Library to get it.</string>
-    <string name="convert_open">Convert</string>
     <string name="convert_title">Convert format</string>
     <string name="convert_intro">Pick audio or video files. No effects are applied, only the format changes.</string>
     <string name="convert_add">Add files</string>
@@ -243,7 +237,6 @@
     <string name="convert_folder_pick">Choose destination folder</string>
     <string name="convert_folder_fmt">Save to: %1$s</string>
     <string name="convert_folder_chosen">Folder selected</string>
-    <string name="convert_limit_fmt">Up to %1$d files at a time. The rest were not added.</string>
     <string name="convert_action">Convert</string>
     <string name="convert_running_fmt">File %1$d of %2$d: %3$d%%</string>
     <string name="convert_done_title">Conversion finished</string>
@@ -256,7 +249,6 @@
     <string name="share_body_fmt">Files received: %1$d. What should happen to them?</string>
     <string name="share_effects">Process with effects</string>
     <string name="share_convert">Only change format</string>
-    <string name="share_rejected">That file can\'t be opened.</string>
     <string name="library_import_failed_fmt">%1$d of %2$d files could not be imported. %3$s</string>
     <string name="library_save_original">Save original copy</string>
     <string name="library_saving_original">Saving a copy…</string>
@@ -275,8 +267,6 @@
     <string name="convert_step_folder">3. Destination folder</string>
     <string name="convert_files_count_fmt">%1$d files selected</string>
     <string name="convert_clear_all">Clear all</string>
-    <string name="mode_simple">Simple mode</string>
-    <string name="mode_canvas">Canvas mode</string>
     <string name="mode_switch_to_simple">Switch to simple mode</string>
     <string name="mode_switch_to_canvas">Switch to canvas mode</string>
     <string name="playback_loop_on">Loop on</string>

@@ -6,9 +6,7 @@
     <string name="editor_redo">Redo</string>
     <string name="editor_tidy">Arrange</string>
     <string name="editor_add">Add effect</string>
-    <string name="editor_presets">Presets</string>
     <string name="editor_save">Save preset</string>
-    <string name="editor_saved">My presets</string>
     <string name="editor_name">Preset name</string>
     <string name="editor_apply">Apply</string>
     <string name="editor_cancel">Cancel</string>
@@ -17,7 +15,6 @@
     <string name="editor_reset">Reset</string>
     <string name="editor_duplicate">Duplicate</string>
     <string name="editor_branch">Parallel branch</string>
-    <string name="editor_insert">Insert here</string>
     <string name="editor_loose">Unconnected node</string>
     <string name="editor_draft">Draft • Connect all nodes to export. Hearing the last valid graph.</string>
     <string name="editor_restore">Restore</string>
@@ -43,11 +40,9 @@
     <string name="editor_none">No effects</string>
     <string name="editor_delete_prompt">Delete %1$s?</string>
     <string name="editor_replace_prompt">Replace %1$s?</string>
-    <string name="editor_hint">Tap a card to edit • Choose a preset below</string>
     <string name="editor_parameter">Enter a value from %1$s to %2$s</string>
     <string name="editor_custom">Custom</string>
     <string name="editor_heavy">This combination may interrupt playback. Use one heavy effect or a lighter pitch mode.</string>
-    <string name="editor_tail_play">Playing effect tail</string>
     <string name="editor_demo">Create a sample project</string>
     <string name="editor_demo_name">After Rain</string>
     <string name="editor_demo_hint">Explore the canvas with an 8-second melody. No microphone needed.</string>
@@ -57,7 +52,6 @@
     <string name="editor_export_result">Exports the processed result with the effect tail, even while you listen to the original. Mastering settings apply during export.</string>
     <string name="editor_dither">Automatic dither for 16-bit output.</string>
     <string name="editor_first_hint">Tap + to add effects, or open ⋮ → Presets.</string>
-    <string name="editor_glow_tip">Drag a knob up or down, or tap its value. Glow adds overtones, Space extends the tail, and Blend mixes in the effect.</string>
     <string name="editor_interrupted">An export was interrupted. Check the destination for a partial file, then start the export again. Your project is still available.</string>
     <string name="export_unsupported_document">This project uses an unsupported effect format. Open it to update or reset the graph before exporting.</string>
     <string name="editor_unsupported_title">Effect format cannot be opened</string>

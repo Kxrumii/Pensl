@@ -21,7 +21,7 @@ import id.voca.audio.ui.theme.VocaTokens
  */
 @Composable
 fun PenslMascot(
-    modifier: Modifier = Modifier.size(96.dp),
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ink = scheme.onBackground

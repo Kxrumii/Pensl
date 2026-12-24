@@ -17,10 +17,12 @@ class PresetPlaybackTest {
     @Test
     fun measureBundledPresets() {
         val args = InstrumentationRegistry.getArguments()
-        val seconds = args.getString("presetSeconds")?.toIntOrNull() ?: return
+    val seconds = args.getString("presetSeconds")?.toIntOrNull()
+    assumeTrue("presetSeconds tidak diberikan; jalankan di HP fisik dengan -e presetSeconds 600", seconds != null)
+    val durationSeconds = requireNotNull(seconds)
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as VocaApplication
         assumeTrue(app.packageName.endsWith(".v2test"))
-        require(seconds in 5..600)
+        require(durationSeconds in 5..600)
         val container = app.container
         val repository = container.projectRepository
         val sample = sampleMelody("Playback test") { app.resources.openRawResource(R.raw.after_rain) }
@@ -48,7 +50,7 @@ class PresetPlaybackTest {
                     engine.play()
                     Thread.sleep(1000)
                     val early = engine.stats()
-                    var left = seconds - 1
+                    var left = durationSeconds - 1
                     while (left > 0) {
                         val step = minOf(left, 60)
                         Thread.sleep(step * 1000L)
@@ -60,7 +62,7 @@ class PresetPlaybackTest {
                     val share = end.avgMicros / (end.framesPerBurst * 1_000_000.0 / end.sampleRate)
                     val ok = end.callbacks > early.callbacks && end.xruns == early.xruns &&
                         end.underrunFrames == early.underrunFrames && share < .70
-                    Log.i(TAG, "$name seconds=$seconds ok=$ok share=$share xruns=${early.xruns}/${end.xruns} " +
+                    Log.i(TAG, "$name seconds=$durationSeconds ok=$ok share=$share xruns=${early.xruns}/${end.xruns} " +
                         "underruns=${early.underrunFrames}/${end.underrunFrames}")
                     if (!ok) failures += name
                 }

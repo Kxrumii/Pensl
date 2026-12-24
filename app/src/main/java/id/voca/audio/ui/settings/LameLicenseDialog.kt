@@ -9,7 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,10 +23,10 @@ private const val LAME_SOURCE_URL = "https://github.com/Kxrumii/VOCA/tree/v2/aud
 /** Pemberitahuan dan teks lisensi LGPL untuk encoder MP3. */
 @Composable
 fun LameLicenseDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val uriHandler = LocalUriHandler.current
-    val paragraphs = remember {
-        context.resources.openRawResource(R.raw.lame_license).bufferedReader().use { it.readText() }
+    val paragraphs = remember(resources) {
+        resources.openRawResource(R.raw.lame_license).bufferedReader().use { it.readText() }
             .split(Regex("""\n\s*\n"""))
     }
     AlertDialog(

@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <vector>
 
+#include "../graph/compiled_graph.h"
 #include "node_test_util.h"
 #include "test_harness.h"
 
@@ -72,4 +73,93 @@ TEST(shimmer_both_directions_stays_stable_on_room_noise_sweep) {
             CHECK(peak(out.l, 0, out.size()) < 2.0f);
         }
     }
+}
+
+namespace {
+GraphDesc buildPendarGraph(bool bypassChorus = false, bool bypassShimmer = false,
+                           float pitchMix = 0.0f, float satMix = 0.0f) {
+    GraphDesc g;
+    g.nodes.push_back({0, kSource, false, {}});
+    g.nodes.push_back({1, kPitch, false, {7.0f, 0.0f, pitchMix}});
+    g.nodes.push_back({2, kChorus, bypassChorus, {0.40f, 3.4f, 1.0f, 0.70f, 3.0f, 120.0f, 7500.0f}});
+    g.nodes.push_back({3, kMix, false, {1.0f, 1.0f, 1.0f, 1.0f}});
+    g.nodes.push_back({4, kShimmer, bypassShimmer,
+                       {0.8f, 8.0f, 0.3f, 0.88f, 0.0f, 1.0f, 0.0f, 0.0f, 100.0f, 18000.0f, 2.0f, 1.0f, 0.5f}});
+    g.nodes.push_back({5, kMix, false, {0.85f, 1.35f, 1.0f, 1.0f}});
+    g.nodes.push_back({6, kSaturation, false, {6.0f, 12000.0f, 0.0f, satMix, 0.0f}});
+    g.nodes.push_back({7, kEq3, false, {250.0f, 0.0f, 1000.0f, 0.0f, 0.8f, 4000.0f, 0.0f}});
+    g.nodes.push_back({8, kMix, false, {0.5f, 0.5f, 1.0f, 1.0f}});
+    g.nodes.push_back({9, kLimiter, false, {-1.0f, 50.0f}});
+    g.nodes.push_back({10, kOutput, false, {}});
+    g.edges = {
+        {0, 1, 0}, {1, 2, 0}, {0, 3, 0}, {2, 3, 1}, {3, 4, 0}, {2, 5, 0}, {4, 5, 1},
+        {5, 6, 0}, {6, 7, 0}, {0, 8, 0}, {7, 8, 1}, {8, 9, 0}, {9, 10, 0},
+    };
+    return g;
+}
+
+Buf renderGraph(const GraphDesc& desc, const Buf& in) {
+    GraphError err{};
+    auto graph = CompiledGraph::compile(desc, &err);
+    CHECK(graph != nullptr);
+    Buf out(in.size());
+    graph->process(in.l.data(), in.r.data(), out.l.data(), out.r.data(), static_cast<int>(in.size()));
+    return out;
+}
+
+double diffRms(const Buf& a, const Buf& b, size_t from, size_t to) {
+    double sum = 0.0;
+    for (size_t i = from; i < to; ++i) {
+        const double dl = a.l[i] - b.l[i];
+        const double dr = a.r[i] - b.r[i];
+        sum += 0.5 * (dl * dl + dr * dr);
+    }
+    return std::sqrt(sum / static_cast<double>(to - from));
+}
+}  // namespace
+
+TEST(pendar_preset_branch_contributions_and_mono_safety) {
+    const size_t activeFrames = 3 * 48000;
+    const size_t totalFrames = 6 * 48000;
+    Buf in(totalFrames);
+    for (size_t i = 0; i < activeFrames; ++i) {
+        const float s = 0.30f * static_cast<float>(std::sin(2.0 * M_PI * 440.0 * static_cast<double>(i) / 48000.0));
+        in.l[i] = in.r[i] = s;
+    }
+
+    const Buf base = renderGraph(buildPendarGraph(), in);
+    const Buf noChorus = renderGraph(buildPendarGraph(true, false), in);
+    const Buf noShimmer = renderGraph(buildPendarGraph(false, true), in);
+    const Buf withPitch = renderGraph(buildPendarGraph(false, false, 0.5f, 0.0f), in);
+    const Buf withSat = renderGraph(buildPendarGraph(false, false, 0.0f, 0.5f), in);
+
+    double lr = 0.0, ll = 0.0, rr = 0.0;
+    float maxAbs = 0.0f;
+    for (size_t i = 0; i < totalFrames; ++i) {
+        CHECK(std::isfinite(base.l[i]) && std::isfinite(base.r[i]));
+        maxAbs = std::max(maxAbs, std::max(std::fabs(base.l[i]), std::fabs(base.r[i])));
+        if (i >= 48000) {
+            lr += base.l[i] * base.r[i];
+            ll += base.l[i] * base.l[i];
+            rr += base.r[i] * base.r[i];
+        }
+    }
+    const double corr = lr / std::sqrt(ll * rr + 1e-30);
+    const double bodyRms = rms(base.l, 48000, activeFrames);
+    const double tailRms = rms(base.l, activeFrames + 24000, totalFrames);
+    const double noShimmerTailRms = rms(noShimmer.l, activeFrames + 24000, totalFrames);
+    const double chorusDiff = diffRms(base, noChorus, 48000, activeFrames);
+    const double pitchDiff = diffRms(base, withPitch, 48000, activeFrames);
+    const double satDiff = diffRms(base, withSat, 48000, activeFrames);
+
+    std::printf("    Pendar: peak=%.3f bodyRms=%.3f tailRms=%.4f corr=%+.3f | Δchorus=%.4f ΔshimmerTail=%.4f Δpitch=%.4f Δsat=%.4f\n",
+                maxAbs, bodyRms, tailRms, corr, chorusDiff, tailRms - noShimmerTailRms, pitchDiff, satDiff);
+
+    CHECK(maxAbs <= 1.0f);
+    CHECK(tailRms > 0.005);
+    CHECK(corr >= -0.15);
+    CHECK(chorusDiff > 0.01);
+    CHECK(tailRms > noShimmerTailRms + 0.005);
+    CHECK(pitchDiff > 0.01);
+    CHECK(satDiff > 0.01);
 }

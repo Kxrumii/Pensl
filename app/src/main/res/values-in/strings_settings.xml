@@ -3,10 +3,6 @@
     <string name="settings_title">Pengaturan</string>
     <string name="settings_open_desc">Pengaturan</string>
     <string name="settings_appearance">Tampilan</string>
-    <string name="settings_mode">Mode</string>
-    <string name="settings_mode_system">Sistem</string>
-    <string name="settings_mode_light">Terang</string>
-    <string name="settings_mode_dark">Gelap</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistem</string>
     <string name="settings_theme_system_desc">Kertas &amp; Pensil saat mode terang, Papan Tulis &amp; Kapur saat mode gelap.</string>
@@ -21,5 +17,7 @@
     <string name="settings_version_fmt">Versi %1$s</string>
     <string name="settings_font_licenses">Lisensi font</string>
     <string name="settings_font_licenses_desc">Newsreader dan Instrument Sans (SIL Open Font License 1.1).</string>
+    <string name="settings_engine_licenses">Lisensi mesin audio</string>
+    <string name="settings_engine_licenses_desc">Oboe (Apache 2.0), Signalsmith Stretch &amp; Linear (MIT).</string>
     <string name="settings_close">Tutup</string>
 </resources>

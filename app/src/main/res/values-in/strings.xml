@@ -155,11 +155,6 @@
     <string name="project_waveform_desc">Posisi putar</string>
     <string name="project_play">Putar</string>
     <string name="project_pause">Jeda</string>
-    <string name="project_with_effects">Dengan efek</string>
-    <string name="project_without_effects">Tanpa efek</string>
-    <string name="project_presets">Preset</string>
-    <string name="project_noise_reduction">Noise Reduction</string>
-    <string name="project_noise_reduction_desc">Membersihkan derau latar sebelum efek. Diproses di perangkat ini dan bisa agak lama.</string>
     <string name="project_preparing">Menyiapkan audio…</string>
     <string name="project_analyzing">Mengukur kenyaringan…</string>
     <string name="project_cleaning">Membersihkan derau…</string>
@@ -235,7 +230,6 @@
     <string name="export_notif_timeout_text">Batas waktu dari sistem sudah habis.</string>
     <string name="recording_limit_reached">Rekaman berhenti di batas 3 jam.</string>
     <string name="project_too_long">Rekaman lebih dari 3 jam belum bisa diolah. Berkasnya tetap tersimpan dan bisa diambil lewat Simpan salinan asli di Library.</string>
-    <string name="convert_open">Ubah format</string>
     <string name="convert_title">Ubah format</string>
     <string name="convert_intro">Pilih berkas audio atau video. Efek tidak dipakai, hanya formatnya yang diubah.</string>
     <string name="convert_add">Tambah berkas</string>
@@ -243,7 +237,6 @@
     <string name="convert_folder_pick">Pilih folder tujuan</string>
     <string name="convert_folder_fmt">Simpan ke: %1$s</string>
     <string name="convert_folder_chosen">Folder sudah dipilih</string>
-    <string name="convert_limit_fmt">Maksimal %1$d berkas sekali jalan. Sisanya tidak ditambahkan.</string>
     <string name="convert_action">Ubah format</string>
     <string name="convert_running_fmt">Berkas %1$d dari %2$d: %3$d%%</string>
     <string name="convert_done_title">Format selesai diubah</string>
@@ -256,7 +249,6 @@
     <string name="share_body_fmt">Berkas diterima: %1$d. Mau diapakan?</string>
     <string name="share_effects">Olah dengan efek</string>
     <string name="share_convert">Ubah format saja</string>
-    <string name="share_rejected">Berkas itu tidak bisa dibuka.</string>
     <string name="library_import_failed_fmt">%1$d dari %2$d berkas gagal diimpor. %3$s</string>
     <string name="library_save_original">Simpan salinan asli</string>
     <string name="library_saving_original">Menyimpan salinan…</string>
@@ -275,8 +267,6 @@
     <string name="convert_step_folder">3. Folder tujuan</string>
     <string name="convert_files_count_fmt">%1$d berkas dipilih</string>
     <string name="convert_clear_all">Hapus semua</string>
-    <string name="mode_simple">Mode ringkas</string>
-    <string name="mode_canvas">Mode canvas</string>
     <string name="mode_switch_to_simple">Pindah ke mode ringkas</string>
     <string name="mode_switch_to_canvas">Pindah ke mode canvas</string>
     <string name="playback_loop_on">Loop aktif</string>

@@ -6,9 +6,7 @@
     <string name="editor_redo">Ulang</string>
     <string name="editor_tidy">Rapikan</string>
     <string name="editor_add">Tambah efek</string>
-    <string name="editor_presets">Preset</string>
     <string name="editor_save">Simpan preset</string>
-    <string name="editor_saved">Preset saya</string>
     <string name="editor_name">Nama preset</string>
     <string name="editor_apply">Terapkan</string>
     <string name="editor_cancel">Batal</string>
@@ -17,7 +15,6 @@
     <string name="editor_reset">Setel ulang</string>
     <string name="editor_duplicate">Duplikat</string>
     <string name="editor_branch">Cabang paralel</string>
-    <string name="editor_insert">Sisipkan di sini</string>
     <string name="editor_loose">Node lepas</string>
     <string name="editor_draft">Draf • Sambungkan semua node untuk ekspor. Graf valid terakhir masih diputar.</string>
     <string name="editor_restore">Pulihkan</string>
@@ -43,11 +40,9 @@
     <string name="editor_none">Tanpa efek</string>
     <string name="editor_delete_prompt">Hapus %1$s?</string>
     <string name="editor_replace_prompt">Ganti %1$s?</string>
-    <string name="editor_hint">Ketuk kartu untuk mengatur • Coba preset di bawah</string>
     <string name="editor_parameter">Masukkan nilai dari %1$s sampai %2$s</string>
     <string name="editor_custom">Kustom</string>
     <string name="editor_heavy">Kombinasi ini bisa memutus audio. Gunakan satu efek berat atau mode pitch ringan.</string>
-    <string name="editor_tail_play">Memutar ekor efek</string>
     <string name="editor_demo">Buat project contoh</string>
     <string name="editor_demo_name">Sehabis Hujan</string>
     <string name="editor_demo_hint">Coba canvas dengan melodi 8 detik tanpa mikrofon.</string>
@@ -57,7 +52,6 @@
     <string name="editor_export_result">Ekspor selalu memakai Hasil beserta ekor efek, termasuk saat kamu mendengarkan Asli. Pengaturan mastering diterapkan saat ekspor.</string>
     <string name="editor_dither">Dither otomatis untuk keluaran 16-bit.</string>
     <string name="editor_first_hint">Ketuk + untuk tambah efek, atau buka ⋮ → Preset.</string>
-    <string name="editor_glow_tip">Geser kenop ke atas atau bawah, atau ketuk angkanya. Kilau menambah nada tinggi, Ruang mengatur panjang gema, dan Campuran mengatur porsi efek.</string>
     <string name="editor_interrupted">Ekspor terputus. Periksa apakah berkas tujuan sudah lengkap sebelum mengekspor ulang. Project tetap tersimpan.</string>
     <string name="export_unsupported_document">Project ini memakai format efek yang tidak didukung. Buka project untuk memperbarui atau mereset graf sebelum ekspor.</string>
     <string name="editor_unsupported_title">Format efek tidak bisa dibuka</string>
