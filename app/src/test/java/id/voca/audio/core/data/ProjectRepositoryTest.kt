@@ -4,6 +4,7 @@ import id.voca.audio.core.data.local.AssetOrigin
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.dsp.WavCodec
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +66,64 @@ class ProjectRepositoryTest {
     }
 
     @Test
+    fun document_save_rejects_stale_revision_and_keeps_concurrent_rename() = runTest {
+        val id = create(recording("a_raw.wav").name)
+        repository.rename(id, "Judul baru")
+
+        assertTrue(repository.saveDocument(id, 0L, "pendar", true, "GTCRN_SIMPLE", "document A"))
+        assertFalse(repository.saveDocument(id, 0L, "asli", false, null, "older edit"))
+
+        val reopened = ProjectRepository(dao, files).get(id)!!
+        assertEquals("Judul baru", reopened.title)
+        assertEquals("pendar", reopened.presetId)
+        assertTrue(reopened.nrEnabled)
+        assertEquals("GTCRN_SIMPLE", reopened.nrModel)
+        assertEquals("document A", reopened.document)
+        assertEquals(1L, reopened.revision)
+    }
+
+    @Test
+    fun duplicate_keeps_its_own_document_revision() = runTest {
+        val first = create(recording("a_raw.wav").name)
+        assertTrue(repository.saveDocument(first, 0L, "pendar", true, "GTCRN_SIMPLE", "document A"))
+        val duplicate = repository.duplicate(first)
+        val original = repository.get(first)!!
+        val copy = repository.get(duplicate)!!
+
+        assertEquals(original.asset, copy.asset)
+        assertEquals(original.document, copy.document)
+        assertEquals(original.nrModel, copy.nrModel)
+        assertEquals(0L, copy.revision)
+        assertTrue(repository.saveDocument(duplicate, 0L, "asli", false, null, "document B"))
+        assertEquals(original, repository.get(first))
+        assertEquals("document B", repository.get(duplicate)?.document)
+    }
+
+    @Test
+    fun renaming_and_copying_presets_keep_existing_names_and_documents() = runTest {
+        repository.savePreset("Vokal", "A")
+        repository.savePreset("Ruang", "B")
+        assertTrue(repository.organizePreset("Vokal", "Kamar", copy = true))
+        assertFalse(repository.organizePreset("Kamar", "Ruang", copy = false))
+        assertTrue(repository.organizePreset("Kamar", "Studio", copy = false))
+        val presets = repository.observePresets().first().associate { it.name to it.document }
+        assertEquals(mapOf("Vokal" to "A", "Ruang" to "B", "Studio" to "A"), presets)
+    }
+
+    @Test
+    fun user_presets_replace_by_name_and_can_be_deleted() = runTest {
+        repository.savePreset("Satu", "document A")
+        repository.savePreset("Dua", "document B")
+        repository.savePreset("Satu", "document C")
+
+        val presets = repository.observePresets().first().associate { it.name to it.document }
+        assertEquals(mapOf("Satu" to "document C", "Dua" to "document B"), presets)
+
+        repository.deletePreset("Satu")
+        assertEquals(listOf("Dua"), repository.observePresets().first().map { it.name })
+    }
+
+    @Test
     fun delete_keeps_shared_audio_until_last_project() = runTest {
         val file = recording("a_raw.wav")
         val first = create(file.name)
@@ -97,6 +156,29 @@ class ProjectRepositoryTest {
         assertEquals(0, again.recoveredCount)
         assertFalse(short.exists())
         assertEquals(listOf("lama_raw.wav", "terputus_raw.wav"), dao.assets.values.map { it.fileName })
+    }
+
+    @Test
+    fun recovery_discards_interrupted_import_but_keeps_a_committed_original() = runTest {
+        val abandonedId = "3f105392-4da2-43e3-b407-b67f42cef60f"
+        val committedId = "89f8b6d2-e902-4df1-bf3c-9cd573ae7e64"
+        fun record(id: String) = File(files.recordingsDir, "import_$id.media").apply { writeText("original") }
+        fun marker(id: String) = File(files.recordingsDir, ".import_$id.pending").apply { createNewFile() }
+        val abandoned = record(abandonedId)
+        val pending = marker(abandonedId)
+        val part = File(files.recordingsDir, ".import_$abandonedId.part").apply { writeText("partial") }
+        val committed = record(committedId)
+        val committedMarker = marker(committedId)
+        repository.create(AssetOrigin.IMPORT, committed.name, 48_000, 1, 2_000, "Import")
+
+        repository.recoverOrphans { emptySet() }
+        repository.recoverOrphans { emptySet() }
+
+        assertFalse(abandoned.exists())
+        assertFalse(pending.exists())
+        assertFalse(part.exists())
+        assertFalse(committedMarker.exists())
+        assertEquals("original", committed.readText())
     }
 
     @Test

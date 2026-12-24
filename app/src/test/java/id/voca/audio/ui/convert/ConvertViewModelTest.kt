@@ -1,5 +1,6 @@
 package id.voca.audio.ui.convert
 
+import androidx.lifecycle.SavedStateHandle
 import id.voca.audio.R
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportJob
@@ -20,7 +21,8 @@ class ConvertViewModelTest {
     private val started = mutableListOf<List<ExportJob>>()
     private var accept = true
 
-    private fun model() = ConvertViewModel(
+    private fun model(handle: SavedStateHandle = SavedStateHandle()) = ConvertViewModel(
+        savedState = handle,
         startExport = { jobs ->
             started += jobs
             accept
@@ -31,6 +33,53 @@ class ConvertViewModelTest {
     private fun file(id: Int, name: String) = ConvertFile("content://luar/$id", name)
 
     private val settings = ExportSettings(ExportCodec.MP3)
+
+    @Test
+    fun restored_metadata_requires_access_before_starting() {
+        val handle = SavedStateHandle()
+        val original = model(handle)
+        val source = file(1, "lagu.wav")
+        original.add(listOf(source))
+        original.setFolder("content://folder")
+
+        val restored = model(handle)
+        assertEquals(listOf(source), restored.state.value.files)
+        assertEquals("content://folder", restored.state.value.folder)
+        assertFalse(restored.state.value.canStart)
+
+        restored.checkRestoredAccess(setOf(source.uri), "content://folder")
+        assertTrue(restored.state.value.canStart)
+    }
+
+    @Test
+    fun restored_files_can_be_reselected_for_a_new_grant() {
+        val handle = SavedStateHandle()
+        val source = file(1, "lagu.wav")
+        model(handle).add(listOf(source))
+
+        val restored = model(handle)
+        restored.setFolder("content://folder")
+        assertEquals(setOf(source.uri), restored.state.value.filesNeedingAccess)
+        restored.add(listOf(source))
+
+        assertEquals(listOf(source), restored.state.value.files)
+        assertTrue(restored.state.value.canStart)
+    }
+
+    @Test
+    fun oversized_identifiers_are_rejected_and_names_are_bounded() {
+        val handle = SavedStateHandle()
+        val model = model(handle)
+        val largeUri = "content://luar/" + "x".repeat(100_000)
+        val safeUri = file(1, "x".repeat(100_000))
+        model.add(listOf(ConvertFile(largeUri, "besar.wav"), safeUri))
+        model.setFolder(largeUri)
+
+        assertEquals(1, model.state.value.rejectedFiles)
+        assertEquals(listOf(safeUri.uri), model(handle).state.value.files.map { it.uri })
+        assertTrue(model(handle).state.value.files.single().displayName.length <= 256)
+        assertNull(model(handle).state.value.folder)
+    }
 
     @Test
     fun files_are_added_once_and_can_be_removed() {

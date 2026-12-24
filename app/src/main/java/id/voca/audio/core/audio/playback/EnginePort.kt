@@ -24,6 +24,10 @@ interface EnginePort : AutoCloseable {
     /** Menutup stream keluaran; [play] membukanya lagi. */
     fun suspendOutput()
     fun seek(frame: Long)
+    fun setNodeBypass(id: Int, bypass: Boolean): Boolean = false
+    fun trySeek(frame: Long): Boolean { seek(frame); return true }
+    fun tryBypass(bypass: Boolean): Boolean { setGlobalBypass(bypass); return true }
+    fun setParam(id: Int, index: Int, value: Float): Boolean = false
     fun setGlobalBypass(bypass: Boolean)
     fun position(): EnginePosition
 }
@@ -39,9 +43,13 @@ class AudioEnginePort(private val engine: AudioEngine = AudioEngine()) : EngineP
     override fun suspendOutput() {
         engine.suspendOutput()
     }
+    override fun setNodeBypass(id: Int, bypass: Boolean) = engine.setNodeBypass(id, bypass)
+    override fun trySeek(frame: Long) = engine.seek(frame)
+    override fun tryBypass(bypass: Boolean) = engine.setGlobalBypass(bypass)
     override fun seek(frame: Long) {
         engine.seek(frame)
     }
+    override fun setParam(id: Int, index: Int, value: Float) = engine.setParam(id, index, value)
     override fun setGlobalBypass(bypass: Boolean) {
         engine.setGlobalBypass(bypass)
     }

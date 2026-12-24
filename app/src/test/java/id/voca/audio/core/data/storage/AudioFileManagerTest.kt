@@ -1,5 +1,6 @@
 package id.voca.audio.core.data.storage
 
+import id.voca.audio.core.audio.AudioLeases
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,11 +54,36 @@ class AudioFileManagerTest {
         listOf("nr/nr-1.fxpc", "pcm/a.wav.fxpc", "lain.bin").forEach { name ->
             java.io.File(cacheDir, name).apply { parentFile!!.mkdirs() }.writeBytes(ByteArray(100))
         }
+        val legacy = File(manager.recordingsDir, "a_denoised.f32").apply { writeBytes(ByteArray(100)) }
 
         org.junit.Assert.assertEquals(200L, manager.computeProcessingCacheBytes())
         org.junit.Assert.assertEquals(200L, manager.deleteProcessingCache())
         org.junit.Assert.assertEquals(0L, manager.computeProcessingCacheBytes())
         org.junit.Assert.assertTrue(java.io.File(cacheDir, "lain.bin").exists())
+        assertTrue(legacy.exists())
+    }
+
+    @Test
+    fun cache_clear_keeps_active_pcm_and_nr_until_their_source_is_released() {
+        val cacheDir = tempFolder.newFolder("cache")
+        val manager = AudioFileManager(tempFolder.newFolder("files"), cacheDir)
+        val source = manager.resolveRecordingFile("source_raw.wav")
+        val pcm = File(cacheDir, "pcm/${source.name}.fxpc").apply {
+            parentFile!!.mkdirs()
+            writeText("PCM")
+        }
+        val nr = File(cacheDir, "nr/nr-${pcm.name}-hash.fxpc").apply {
+            parentFile!!.mkdirs()
+            writeText("NR")
+        }
+        AudioLeases.acquire(source).use {
+            assertEquals(0L, manager.deleteProcessingCache())
+            assertTrue(pcm.exists())
+            assertTrue(nr.exists())
+        }
+        assertEquals(5L, manager.deleteProcessingCache())
+        assertFalse(pcm.exists())
+        assertFalse(nr.exists())
     }
 
     @Test

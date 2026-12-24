@@ -91,7 +91,6 @@ class AppContainer(context: Context) {
             files = audioFileManager,
             cache = pcmCacheProvider,
             repository = projectRepository,
-            tempDir = appContext.cacheDir,
             freeBytes = { appContext.filesDir.usableSpace },
             resolve = ::importSourceOf,
         )
@@ -147,7 +146,8 @@ class AppContainer(context: Context) {
 
     private val audioExporter: AudioExporter by lazy { AudioExporter(appContext) }
     val originals: Originals by lazy { Originals(audioFileManager::resolveRecordingFile, audioExporter) }
-    private val exportDir: File get() = File(appContext.cacheDir, "export")
+    private val exports = id.voca.audio.core.audio.export.ExportWorkspace(File(appContext.cacheDir, "export"))
+    internal val interruptedExport = kotlinx.coroutines.flow.MutableStateFlow(false)
     val exportCoordinator: ExportCoordinator by lazy {
         val planner = ExportPlanner(
             repository = projectRepository,
@@ -169,9 +169,15 @@ class AppContainer(context: Context) {
         )
         ExportCoordinator(
             scope = applicationScope,
-            produce = pipeline::produce,
+            produce = { job, dir, progress ->
+                val item = job.projectId?.let { projectRepository.get(it) }
+                val source = item?.let { audioFileManager.resolveRecordingFile(it.asset.fileName) }
+                source?.let { id.voca.audio.core.audio.AudioLeases.acquire(it) }.use {
+                    pipeline.produce(job, dir, progress)
+                }
+            },
             target = audioExporter,
-            workDir = exportDir,
+            workDir = exports.directory,
             freeBytes = freeBytes,
             // Service hanya pelindung: bila gagal dimulai, ekspor tetap jalan selama aplikasi terbuka.
             onStarted = { read, write -> ExportService.start(appContext, read, write) },
@@ -191,7 +197,9 @@ class AppContainer(context: Context) {
                 noiseReductionRenderer.pruneCache()
                 audioFileManager.deleteInterruptedCacheFiles(startedAt)
                 pcmCacheProvider.prune()
-                exportDir.deleteRecursively() // sisa ekspor yang terputus
+            }
+            startupStep("ekspor") {
+                interruptedExport.value = exports.recover()
             }
             // Pembersihan dulu, supaya berkas yang harus dihapus tidak dipulihkan sebagai rekaman.
             startupStep("pembersihan") {

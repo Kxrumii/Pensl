@@ -1,6 +1,8 @@
 package id.voca.audio.core.audio.export
 
 import id.voca.audio.R
+import id.voca.audio.core.project.ProjectDocument
+import id.voca.audio.core.project.storedCleanup
 import id.voca.audio.core.audio.NoiseReductionOutcome
 import id.voca.audio.core.audio.NoiseReductionPort
 import id.voca.audio.core.data.ProjectRepository
@@ -23,17 +25,25 @@ class ExportPlanner(
     private val noiseReduction: NoiseReductionPort,
     private val autoLevel: suspend (File, StudioPresetId) -> AutoLevelResult,
 ) {
-    suspend fun plan(projectId: Long, onProgress: (Float) -> Unit): RenderPlan {
-        val item = repository.get(projectId) ?: throw ExportException(UiText.of(R.string.export_failed))
+    suspend fun plan(projectId: Long, onProgress: (Float) -> Unit): RenderPlan =
+        plan(JobSource.Project(projectId), onProgress)
+
+    suspend fun plan(project: JobSource.Project, onProgress: (Float) -> Unit): RenderPlan {
+        val item = repository.get(project.id) ?: throw ExportException(UiText.of(R.string.export_failed))
+        val frozen = project.snapshot ?: item.document
+        val doc = frozen?.let { ProjectDocument.decode(it) }
+        if (doc?.complete == false) throw ExportException(UiText.of(R.string.export_failed))
         var source = preparePcm(item.asset) { onProgress(it * DECODE_SHARE) }
-        if (item.nrEnabled) {
-            val request = noiseReduction.request()
+        if (if (doc == null) item.nrEnabled else doc.cleanup != null) {
+            val request = (if (doc == null) item.storedCleanup() else doc.cleanup)?.request()
+                ?.takeIf { noiseReduction.available(it) }
                 ?: throw ExportException(UiText.of(R.string.export_model_missing))
             when (val outcome = noiseReduction.render(source, request) { onProgress(DECODE_SHARE + it * NR_SHARE) }) {
                 is NoiseReductionOutcome.Success -> source = outcome.cacheFile
                 is NoiseReductionOutcome.Failure -> throw ExportException(outcome.reason)
             }
         }
+        if (doc != null) return RenderPlan(source, doc.graph, item.asset.durationMs)
         val preset = EffectPresets.byId(item.presetId)
         val auto = preset.studio?.let { autoLevel(source, it) }
         onProgress(1f)

@@ -11,8 +11,9 @@ import androidx.room.RoomDatabase
         EffectProjectEntity::class,
         PendingDeleteEntity::class,
         DownloadedModelEntity::class,
+        UserPresetEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class VocaDatabase : RoomDatabase() {

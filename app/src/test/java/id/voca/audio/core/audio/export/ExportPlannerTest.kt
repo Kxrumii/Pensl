@@ -67,7 +67,9 @@ class ExportPlannerTest {
 
     @Test
     fun noise_reduction_and_studio_levels_are_applied_in_that_order() = runTest {
-        val plan = planner().plan(project("podcast", nr = true)) {}
+        val id = project("podcast", nr = false)
+        repository.saveDocument(id, repository.get(id)!!.revision, "podcast", true, "GTCRN_SIMPLE", null)
+        val plan = planner().plan(id) {}
 
         assertEquals("bersih", plan.source.name)
         assertEquals(listOf("bersih"), measured)

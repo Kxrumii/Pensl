@@ -4,7 +4,7 @@ import id.voca.audio.core.text.UiText
 
 sealed interface JobSource {
     /** Project di Library: dirender dengan grafnya. */
-    data class Project(val id: Long) : JobSource
+    data class Project(val id: Long, val snapshot: String? = null) : JobSource
 
     /** Berkas audio atau video dari luar: hanya diubah formatnya. */
     data class External(val uri: String, val displayName: String) : JobSource

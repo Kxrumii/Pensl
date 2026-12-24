@@ -7,6 +7,19 @@ class ShareViewModelTest {
     private val model = ShareViewModel()
 
     @Test
+    fun a_share_reports_invalid_files_and_overflow_without_counting_duplicates() {
+        val valid = List(101) { "content://a/$it" }
+        model.offer(listOf(valid.first()))
+        val result = model.offerFromIntent(
+            valid + valid.first() + listOf("file:///music.wav", "content://own/private"),
+            setOf("own"),
+        )
+
+        assertEquals(3, result)
+        assertEquals(valid.take(100), model.state.value.asking)
+    }
+
+    @Test
     fun a_share_waits_for_the_choice() {
         model.offer(listOf("content://a/1", "content://a/2"))
         model.offer(listOf("content://a/2", "content://a/3"))

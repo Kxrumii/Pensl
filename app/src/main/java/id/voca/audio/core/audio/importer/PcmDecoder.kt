@@ -18,6 +18,7 @@ interface PcmDecoder {
 interface DecodeStream : Closeable {
     val sampleRate: Int
     val channels: Int
+    val hasVideo: Boolean get() = false
 
     /** Menurut metadata berkas; 0 bila tidak diketahui. */
     val durationMs: Long

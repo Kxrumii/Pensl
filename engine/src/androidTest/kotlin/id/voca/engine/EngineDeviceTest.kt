@@ -272,7 +272,18 @@ class EngineDeviceTest {
         val engine = newEngine()
         engine.loadSource(src)
         assertTrue(engine.setLoop(0, frames.toLong()))
-        assertEquals(name, emptyList<GraphError>(), engine.setGraph(graph))
+        // Pengukuran panjang dengan sinyal uji tetap menggerakkan DSP pada level normal.
+        // Redam hanya keluaran menuju speaker, tanpa mengubah volume perangkat.
+        val quiet = InstrumentationRegistry.getArguments().getString("quietOutput") == "true"
+        val measuredGraph = if (quiet) {
+            val output = graph.nodes.single { it.type == NodeType.OUTPUT }
+            val id = graph.nodes.maxOf { it.id } + 1
+            GraphSpec(
+                graph.nodes + NodeSpec(id, NodeType.GAIN, params = floatArrayOf(-60f)),
+                graph.edges.map { if (it.to == output.id) it.copy(to = id) else it } + EdgeSpec(id, output.id),
+            )
+        } else graph
+        assertEquals(name, emptyList<GraphError>(), engine.setGraph(measuredGraph))
         engine.play(2)
         Thread.sleep(1_000)
         val early = engine.stats()

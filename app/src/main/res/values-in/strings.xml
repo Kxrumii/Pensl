@@ -43,6 +43,7 @@
     <string name="nr_failed_fmt">Noise Reduction gagal dijalankan (%1$s).</string>
     <string name="nr_length_mismatch">Noise Reduction menghasilkan audio dengan panjang berbeda, jadi hasilnya dibuang.</string>
     <string name="nr_model_unsupported_fmt">Model Noise Reduction (%1$d) tidak bisa dijalankan oleh mesin ini.</string>
+    <string name="nr_no_space">Ruang penyimpanan tidak cukup untuk membersihkan audio ini.</string>
 
     <!-- Model Noise Reduction -->
     <string name="model_gtcrn_level">Level 1 · Ultra Cepat</string>

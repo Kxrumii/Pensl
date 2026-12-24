@@ -13,7 +13,7 @@ fun ShareDialog(count: Int, onEffects: () -> Unit, onConvert: () -> Unit, onDism
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.share_title)) },
-        text = { Text(stringResource(R.string.share_body_fmt, count)) },
+        text = { Text(stringResource(R.string.share_body_fmt, count) + "\n" + stringResource(R.string.editor_share_note)) },
         confirmButton = { TextButton(onClick = onEffects) { Text(stringResource(R.string.share_effects)) } },
         dismissButton = { TextButton(onClick = onConvert) { Text(stringResource(R.string.share_convert)) } },
     )

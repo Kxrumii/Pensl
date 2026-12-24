@@ -115,10 +115,12 @@ class StudioPresetsTest {
         val graphs = mutableListOf<Pair<IntArray, FloatArray>>()
         val outputs = mutableListOf<File>()
         var destroyed = 0
+        var peakFiles = 0
 
         override fun create(ints: IntArray, floats: FloatArray, source: String, output: String, startFrame: Long, endFrame: Long): Long {
             graphs += ints to floats
             outputs += File(output).also { it.writeText("hasil render palsu") }
+            peakFiles = maxOf(peakFiles, outputs.count { it.exists() })
             return graphs.size.toLong()
         }
 
@@ -213,6 +215,19 @@ class StudioPresetsTest {
         assertEquals(0.0, z.preGainDb, 0.0)
         assertEquals(0.0, z.normalizeGainDb, 0.0)
         assertEquals(0, empty.graphs.size)
+    }
+
+    @Test
+    fun long_analyses_report_progress_and_only_keep_one_temporary_render() = runBlocking {
+        val backend = FakeRender()
+        val progress = mutableListOf<Float>()
+        val analysis = ScriptedAnalysis(res(-24.0), res(-24.0), res(-17.0))
+        AutoLevel.computeWith(backend, analysis, source, StudioPresetId.PODCAST_WARM, onProgress = { progress += it })
+        assertEquals(1, backend.peakFiles)
+        assertEquals(progress.sorted(), progress)
+        assertTrue(progress.any { it > 0f && it < 1f })
+        assertEquals(1f, progress.last())
+        assertEquals(emptyList<String>(), leftovers())
     }
 
     @Test

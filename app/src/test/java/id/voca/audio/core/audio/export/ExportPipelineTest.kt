@@ -42,6 +42,9 @@ class ExportPipelineTest {
     private var sourceDurationMs = 1_000L
     private var openError: DecodeException.Reason? = null
     private var free = Long.MAX_VALUE
+    private var spaceLostDuringRead = false
+    private var decodedFrames = 100
+    private var chunks = 3
 
     private fun TestScope.pipeline(): ExportPipeline {
         val path = EncodePath { source, out, _, _, dither, _, _ ->
@@ -87,9 +90,12 @@ class ExportPipelineTest {
         override val channels = 2
         override val durationMs = sourceDurationMs
         override val exact16 = sourceExact16
-        private var left = 3
+        private var left = chunks
 
-        override fun read(): FloatArray? = if (left-- > 0) FloatArray(200) { 0.5f } else null
+        override fun read(): FloatArray? {
+            if (spaceLostDuringRead) free = 0
+            return if (left-- > 0) FloatArray(decodedFrames * channels) { 0.5f } else null
+        }
 
         override fun close() {
             streamsClosed++
@@ -225,6 +231,39 @@ class ExportPipelineTest {
         }
 
         assertEquals(UiText.of(R.string.export_loudness_too_long), error.reason)
+    }
+
+    @Test
+    fun ongoing_conversion_stops_when_space_drops_during_an_unknown_length_stream() = runTest {
+        sourceDurationMs = 0
+        spaceLostDuringRead = true
+        val pipeline = pipeline()
+
+        val error = assertThrows(ExportException::class.java) {
+            kotlinx.coroutines.runBlocking { pipeline.run(external(ExportSettings(ExportCodec.WAV))) }
+        }
+
+        assertEquals(UiText.of(R.string.export_no_space), error.reason)
+        assertEquals(1, streamsClosed)
+        assertTrue(encoded.isEmpty())
+    }
+
+    @Test
+    fun duration_guard_counts_frames_when_duration_is_unavailable() = runTest {
+        sourceDurationMs = 0
+        sourceRate = 1
+        decodedFrames = 10_801
+        chunks = 1
+        val pipeline = pipeline()
+
+        val error = assertThrows(ExportException::class.java) {
+            kotlinx.coroutines.runBlocking {
+                pipeline.run(external(ExportSettings(ExportCodec.WAV, loudness = LoudnessTarget.STREAMING)))
+            }
+        }
+
+        assertEquals(UiText.of(R.string.export_loudness_too_long), error.reason)
+        assertTrue(mastered.isEmpty())
     }
 
     @Test

@@ -122,6 +122,26 @@ class NoiseReductionRendererTest {
     private fun success(o: NoiseReductionOutcome) = o as NoiseReductionOutcome.Success
 
     @Test
+    fun refuses_to_run_inference_without_space_for_the_mono_cache() = runBlocking {
+        writeSource(pattern(1000, 2), null)
+        val engine = FakeEngine()
+        val renderer = NoiseReductionRenderer(engine, cacheDir, freeBytes = { 1000L })
+        assertTrue(renderer.render(source, request) {} is NoiseReductionOutcome.Failure)
+        assertEquals(0, engine.calls)
+        assertTrue(leftovers().isEmpty())
+    }
+
+    @Test
+    fun opposite_stereo_channels_cancel_during_speech_cleanup() = runBlocking {
+        val channel = pattern(1000, 7)
+        writeSource(channel, FloatArray(channel.size) { -channel[it] })
+        val engine = FakeEngine()
+        success(renderer(engine).render(source, request) {})
+        assertEquals(1000, engine.received.size)
+        assertTrue(engine.received.all { it == 0f })
+    }
+
+    @Test
     fun cache_key_changes_with_model_identity() {
         writeSource(pattern(100, 1), null)
         val old = NoiseReductionRenderer(FakeEngine(), cacheDir) { "model-lama" }

@@ -2,10 +2,15 @@ package id.voca.audio.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -13,10 +18,7 @@ import id.voca.audio.R
 import id.voca.audio.ui.components.NavRow
 import id.voca.audio.ui.components.VocaTopBar
 
-/**
- * Pengaturan sebagai hub: empat baris yang masing-masing membuka satu sub-layar, sehingga
- * layar akar tetap ringkas dan tidak perlu di-scroll.
- */
+/** Pengaturan sebagai hub untuk membuka sub-layar pilihan. */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -28,7 +30,14 @@ fun SettingsScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.settings_title), onBack = onBack)
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
             NavRow(
                 title = stringResource(R.string.settings_appearance),
                 summary = stringResource(R.string.settings_appearance_summary),

@@ -43,6 +43,7 @@
     <string name="nr_failed_fmt">Noise Reduction failed to run (%1$s).</string>
     <string name="nr_length_mismatch">Noise Reduction returned audio of a different length, so the result was discarded.</string>
     <string name="nr_model_unsupported_fmt">This Noise Reduction model (%1$d) cannot be run by this engine.</string>
+    <string name="nr_no_space">Not enough storage space to clean this audio.</string>
 
     <!-- Noise Reduction models -->
     <string name="model_gtcrn_level">Level 1 · Ultra Fast</string>

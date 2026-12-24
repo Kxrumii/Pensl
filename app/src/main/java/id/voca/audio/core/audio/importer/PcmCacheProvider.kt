@@ -1,5 +1,6 @@
 package id.voca.audio.core.audio.importer
 
+import id.voca.audio.core.audio.AudioLeases
 import id.voca.audio.core.data.local.AudioAssetEntity
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.engine.PcmCacheReader
@@ -8,6 +9,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -25,6 +28,8 @@ class PcmCacheProvider(
     private val newConverter: (inRate: Int, channels: Int) -> RateConverter = ::nativeRateConverter,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    private val decoding = Mutex()
+
     fun cacheFileFor(fileName: String): File = File(File(cacheDir, "pcm"), "$fileName.fxpc")
 
     fun open(source: File): DecodeStream = decoder.open(source)
@@ -35,7 +40,7 @@ class PcmCacheProvider(
         var total = 0L
         caches.sortedByDescending { it.lastModified() }.forEachIndexed { index, file ->
             total += file.length()
-            if (index > 0 && total > maxBytes) file.delete()
+            if (index > 0 && total > maxBytes) AudioLeases.deleteIfIdle(file)
         }
     }
 
@@ -43,12 +48,19 @@ class PcmCacheProvider(
     suspend fun ensure(asset: AudioAssetEntity, onProgress: (Float) -> Unit): File = withContext(dispatcher) {
         // Ditolak sebelum didekode: mendekode berjam-jam hanya untuk gagal di akhir tidak ada gunanya.
         if (asset.durationMs > MAX_DURATION_MS) throw SourceTooLongException()
+        val source = files.resolveRecordingFile(asset.fileName)
         val cache = cacheFileFor(asset.fileName)
-        if (runCatching { PcmCacheReader(cache).close() }.isFailure) {
-            open(files.resolveRecordingFile(asset.fileName)).use { write(it, cache, onProgress) }
+        AudioLeases.acquire(source).use {
+            decoding.withLock {
+                if (runCatching { PcmCacheReader(cache).close() }.isFailure) {
+                    open(source).use { stream ->
+                        if (write(stream, cache, onProgress = onProgress) == 0L) throw IOException("audio kosong")
+                    }
+                }
+            }
+            onProgress(1f)
+            cache
         }
-        onProgress(1f)
-        cache
     }
 
     /**
@@ -57,12 +69,22 @@ class PcmCacheProvider(
      *
      * @throws SourceTooLongException bila hasilnya melebihi [MAX_DURATION_MS]
      */
-    suspend fun write(stream: DecodeStream, cache: File, onProgress: (Float) -> Unit): Long {
+    suspend fun write(
+        stream: DecodeStream,
+        cache: File,
+        checkSpace: (Long) -> Unit = {},
+        onProgress: (Float) -> Unit,
+    ): Long = AudioLeases.acquire(cache).use {
         val inChannels = stream.channels
         val outChannels = minOf(inChannels, 2)
         cache.parentFile?.mkdirs()
+        fun checkBytes(bytes: Long) {
+            checkSpace(bytes)
+            if (bytes > cacheDir.usableSpace) throw IOException("ruang cache PCM tidak cukup")
+        }
+        checkBytes(32L)
         val converter = if (stream.sampleRate == SAMPLE_RATE) null else newConverter(stream.sampleRate, outChannels)
-        return converter.use {
+        converter.use {
             PcmCacheWriter(cache, outChannels).use { writer ->
                 var written = 0L
                 var read = 0L
@@ -72,6 +94,7 @@ class PcmCacheProvider(
                     val frames = block.size / outChannels
                     written += frames
                     if (written > MAX_DURATION_MS * SAMPLE_RATE / 1_000L) throw SourceTooLongException()
+                    checkBytes(frames * outChannels * 4L)
                     val left = FloatArray(frames) { block[it * outChannels] }
                     val right = if (outChannels == 2) FloatArray(frames) { block[it * 2 + 1] } else null
                     writer.write(left, right, frames)
@@ -88,7 +111,7 @@ class PcmCacheProvider(
                 }
                 currentCoroutineContext().ensureActive()
                 converter?.let { emit(it.finish()) }
-                writer.finish()
+                if (written > 0L) writer.finish()
                 written
             }
         }

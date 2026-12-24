@@ -5,6 +5,7 @@ import id.voca.audio.core.data.local.AudioAssetEntity
 import id.voca.audio.core.data.local.EffectProjectEntity
 import id.voca.audio.core.data.local.LibraryDao
 import id.voca.audio.core.data.local.ProjectWithAsset
+import id.voca.audio.core.data.local.UserPresetEntity
 import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.dsp.WavHeader
@@ -20,6 +21,9 @@ data class ProjectItem(
     val presetId: String,
     val nrEnabled: Boolean,
     val asset: AudioAssetEntity,
+    val document: String? = null,
+    val nrModel: String? = null,
+    val revision: Long = 0L,
 )
 
 data class OrphanRecoveryResult(val recoveredCount: Int, val deletedCount: Int)
@@ -30,12 +34,21 @@ class ProjectRepository(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val recovery = Mutex()
+    private val legacyCleanup = LegacyCleanup(dao, files)
 
     fun observeAll(): Flow<List<ProjectItem>> = dao.observeAll().map { rows -> rows.map { it.toItem() } }
 
     suspend fun get(id: Long): ProjectItem? = dao.get(id)?.toItem()
 
+    fun holdSource(asset: AudioAssetEntity) =
+        id.voca.audio.core.audio.AudioLeases.acquire(files.resolveRecordingFile(asset.fileName))
+
     suspend fun hasAsset(fileName: String): Boolean = fileName in dao.assetFileNames()
+
+    suspend fun legacyCleanupInventory(): LegacyCleanupInventory = legacyCleanup.inventory()
+
+    suspend fun cleanLegacyFiles(reviewed: LegacyCleanupInventory): Boolean =
+        legacyCleanup.run(confirmed = true, reviewed = reviewed)
 
     /** Mencatat berkas [fileName] di folder rekaman sebagai project baru dengan preset asli. */
     suspend fun create(
@@ -65,17 +78,34 @@ class ProjectRepository(
         ),
     )
 
-    suspend fun rename(id: Long, title: String) = change(id) { it.copy(title = title) }
+    suspend fun rename(id: Long, title: String) = dao.rename(id, title, clock())
 
     suspend fun setEffect(id: Long, presetId: String, nrEnabled: Boolean) =
-        change(id) { it.copy(presetId = presetId, nrEnabled = nrEnabled) }
+        dao.setLegacyEffect(id, presetId, nrEnabled, clock())
+
+    suspend fun saveDocument(
+        id: Long,
+        expectedRevision: Long,
+        presetId: String,
+        nrEnabled: Boolean,
+        nrModel: String?,
+        document: String?,
+    ): Boolean = dao.saveDocument(id, expectedRevision, presetId, nrEnabled, nrModel, document, clock()) == 1
+
+    fun observePresets(): Flow<List<UserPresetEntity>> = dao.observePresets()
+
+    suspend fun savePreset(name: String, document: String) = dao.savePreset(UserPresetEntity(name, document))
+
+    suspend fun organizePreset(source: String, target: String, copy: Boolean): Boolean {
+        val name = target.trim()
+        if (name.length !in 1..60 || name == source) return false
+        return if (copy) dao.copyPreset(source, name) != -1L else dao.renamePreset(source, name) == 1
+    }
+
+    suspend fun deletePreset(name: String) = dao.deletePreset(name)
 
     /** Project baru yang memakai audio yang sama. Mengembalikan id-nya, atau 0 bila [id] tidak ada. */
-    suspend fun duplicate(id: Long): Long {
-        val source = dao.get(id)?.project ?: return 0L
-        val now = clock()
-        return dao.insert(source.copy(id = 0L, createdAt = now, updatedAt = now))
-    }
+    suspend fun duplicate(id: Long): Long = dao.duplicate(id, clock())
 
     suspend fun delete(id: Long) {
         val fileName = dao.deleteProject(id) ?: return
@@ -94,6 +124,7 @@ class ProjectRepository(
      * rekaman yang baru dimulai tidak dianggap berkas terputus.
      */
     suspend fun recoverOrphans(inUse: () -> Set<String>): OrphanRecoveryResult = recovery.withLock {
+        files.recoverInterruptedImports(::hasAsset)
         val known = dao.assetFileNames().toSet() + dao.pendingDeletes()
         val orphans = files.findOrphanRecordingFiles(known)
         val busy = inUse()
@@ -123,13 +154,16 @@ class ProjectRepository(
         OrphanRecoveryResult(recovered, deleted)
     }
 
-    private suspend fun change(id: Long, edit: (EffectProjectEntity) -> EffectProjectEntity) {
-        val project = dao.get(id)?.project ?: return
-        dao.update(edit(project).copy(updatedAt = clock()))
-    }
-
-    private fun ProjectWithAsset.toItem() =
-        ProjectItem(project.id, project.title, project.presetId, project.nrEnabled, asset)
+    private fun ProjectWithAsset.toItem() = ProjectItem(
+        id = project.id,
+        title = project.title,
+        presetId = project.presetId,
+        nrEnabled = project.nrEnabled,
+        asset = asset,
+        document = project.document,
+        nrModel = project.nrModel,
+        revision = project.revision,
+    )
 
     companion object {
         const val MIN_RECOVERABLE_DURATION_MS = 1_000L

@@ -65,8 +65,7 @@ interface ExportTarget {
 /**
  * Antrean ekspor, satu antrean dalam satu waktu. Tiap pekerjaan diolah jadi berkas di [workDir] lalu ditulis ke
  * tujuannya; yang gagal dicatat dan antrean lanjut. Bila gagal atau dibatalkan, berkas sementara dihapus.
- * Dokumen tujuan ikut dihapus hanya bila baru dibuat (masih kosong) atau sudah mulai ditimpa; berkas lama yang
- * belum disentuh dibiarkan.
+ * Pembersihan tujuan terbatas pada dokumen baru dari pemilih berkas atau dokumen yang dibuat di folder tujuan.
  */
 @OptIn(DelicateCoroutinesApi::class)
 class ExportCoordinator(
@@ -160,7 +159,10 @@ class ExportCoordinator(
         } catch (e: CancellationException) {
             // Dokumen kosong milik pekerjaan yang belum sempat jalan.
             for (i in entered until jobs.size) {
-                if (fresh[i]) target.delete((jobs[i].target as JobTarget.Document).uri)
+                if (fresh[i]) {
+                    val uri = (jobs[i].target as JobTarget.Document).uri
+                    if (target.isEmpty(uri)) target.delete(uri)
+                }
             }
             end(ExportState.Cancelled(byTimeout = timedOut, results = results.toList(), external = external))
             throw e
@@ -170,8 +172,9 @@ class ExportCoordinator(
     private suspend fun runOne(job: ExportJob, fresh: Boolean): JobResult {
         val dir = File(workDir, UUID.randomUUID().toString())
         var uri = (job.target as? JobTarget.Document)?.uri
-        var created = fresh
-        var writing = false
+        var emptyAtStart = fresh
+        var createdInFolder = false
+        var opened = false
         var done = false
         fun result(failure: UiText?) = JobResult(job.label, failure, job.projectId)
         return try {
@@ -181,13 +184,19 @@ class ExportCoordinator(
             context.ensureActive()
             // Berkas di folder baru dibuat sesudah hasilnya jadi, supaya kegagalan tidak meninggalkan berkas kosong.
             val destination = when (val to = job.target) {
-                is JobTarget.Document -> to.uri
+                is JobTarget.Document -> {
+                    if (emptyAtStart && !target.isEmpty(to.uri)) {
+                        emptyAtStart = false
+                        throw ExportException(UiText.of(R.string.export_failed))
+                    }
+                    to.uri
+                }
                 is JobTarget.Folder -> createIn(to, job.settings.codec.mimeType).also {
                     uri = it
-                    created = true
+                    createdInFolder = true
                 }
             }
-            target.write(file, destination) { writing = true }
+            target.write(file, destination) { opened = true }
             context.ensureActive()
             done = true
             result(null)
@@ -200,7 +209,9 @@ class ExportCoordinator(
             result(UiText.of(if (full) R.string.export_no_space else R.string.export_failed))
         } finally {
             dir.deleteRecursively()
-            if (!done && (created || writing)) uri?.let(target::delete)
+            if (!done && uri != null && (createdInFolder || (emptyAtStart && (opened || target.isEmpty(uri))))) {
+                target.delete(uri)
+            }
         }
     }
 

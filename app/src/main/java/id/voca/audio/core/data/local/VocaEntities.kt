@@ -1,5 +1,6 @@
 package id.voca.audio.core.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -46,6 +47,10 @@ data class EffectProjectEntity(
     val nrEnabled: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
+    val document: String? = null,
+    val nrModel: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val revision: Long = 0L,
 )
 
 /** Berkas rekaman yang harus dihapus. Baris dihapus sesudah berkasnya hilang, jadi aman bila proses mati. */
@@ -53,6 +58,15 @@ data class EffectProjectEntity(
 data class PendingDeleteEntity(
     @PrimaryKey
     val fileName: String,
+    @ColumnInfo(defaultValue = "0")
+    val requiresConfirmation: Boolean = false,
+)
+
+@Entity(tableName = "user_presets")
+data class UserPresetEntity(
+    @PrimaryKey
+    val name: String,
+    val document: String,
 )
 
 data class ProjectWithAsset(

@@ -41,7 +41,7 @@ class AiModelManagerTest {
     }
 
     @Test
-    fun syncWithDiskAndDeleteModelTrackFilePresence() = runTest {
+    fun syncRejectsCorruptModelWithoutDeletingIt() = runTest {
         val fileManager = AudioFileManager(tempFolder.newFolder("files"))
         val dao = FakeDownloadedModelDao()
         val manager = AiModelManager(
@@ -60,8 +60,8 @@ class AiModelManagerTest {
         val gtcrnState = states.first { it.spec.model == DenoiserModel.GTCRN_SIMPLE }
         val mf2State = states.first { it.spec.model == DenoiserModel.MF2_48K_INT8 }
 
-        assertEquals(ModelDownloadStatus.READY, gtcrnState.status)
-        assertEquals(4L, gtcrnState.actualSizeBytes)
+        assertEquals(ModelDownloadStatus.FAILED, gtcrnState.status)
+        assertTrue(gtcrnFile.exists())
         assertEquals(ModelDownloadStatus.NOT_DOWNLOADED, mf2State.status)
 
         assertTrue(manager.deleteModel(DenoiserModel.GTCRN_SIMPLE))
@@ -72,17 +72,12 @@ class AiModelManagerTest {
 
     @Test
     fun computeSha256MatchesStandardDigest() = runTest {
-        val fileManager = AudioFileManager(tempFolder.newFolder("files"))
-        val manager = AiModelManager(
-            context = ContextWrapper(null),
-            modelDao = FakeDownloadedModelDao(),
-            audioFileManager = fileManager,
-            deviceCapabilityChecker = DeviceCapabilityChecker(),
-            scope = TestScope(testScheduler),
-        )
         val sample = tempFolder.newFile("sample.bin").apply { writeText("voca-audio") }
         // sha256("voca-audio")
-        val actual = manager.computeSha256(sample)
+        val actual = computeSha256(sample)
+        assertTrue(verifySha256(sample, actual))
+        sample.writeText("voca-Audio")
+        assertFalse(verifySha256(sample, actual))
         assertEquals(64, actual.length)
         assertEquals("5e78720a07d03efbc5b9f4b2505ac3d7c8125c192056cd2f7f567bbac1ca6079", actual)
     }

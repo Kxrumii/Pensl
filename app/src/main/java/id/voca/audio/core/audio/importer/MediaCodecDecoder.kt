@@ -21,12 +21,16 @@ class MediaCodecDecoder : PcmDecoder {
             val tracks = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
             val track = tracks.indexOfFirst { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") }
             if (track < 0) throw DecodeException(DecodeException.Reason.NO_AUDIO)
+            val video = tracks.any { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/") }
             extractor.selectTrack(track)
             val format = tracks[track]
-            return if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_RAW) {
+            val stream = if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_RAW) {
                 RawStream(extractor, format)
             } else {
                 CodecStream(extractor, format).also { it.prime() }
+            }
+            return object : DecodeStream by stream {
+                override val hasVideo = video
             }
         } catch (e: DecodeException) {
             extractor.release()

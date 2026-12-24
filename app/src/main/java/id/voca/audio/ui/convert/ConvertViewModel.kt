@@ -1,5 +1,6 @@
 package id.voca.audio.ui.convert
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import id.voca.audio.core.audio.importer.SharedFiles
 import id.voca.audio.core.audio.export.AudioMetadata
@@ -13,7 +14,6 @@ import id.voca.audio.core.audio.export.JobTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 
 /** Berkas audio atau video dari luar yang akan diubah formatnya. */
@@ -27,8 +27,11 @@ data class ConvertState(
     val files: List<ConvertFile> = emptyList(),
     val folder: String? = null,
     val limitHit: Boolean = false,
+    val rejectedFiles: Int = 0,
+    val filesNeedingAccess: Set<String> = emptySet(),
+    val folderNeedsAccess: Boolean = false,
 ) {
-    val canStart: Boolean get() = files.isNotEmpty() && folder != null
+    val canStart: Boolean get() = files.isNotEmpty() && folder != null && filesNeedingAccess.isEmpty() && !folderNeedsAccess
 }
 
 data class ConvertReport(
@@ -61,28 +64,74 @@ fun convertReport(state: ExportState): ConvertReport? {
 class ConvertViewModel(
     private val startExport: (List<ExportJob>) -> Boolean,
     private val today: () -> LocalDate = LocalDate::now,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ConvertState())
+    private val mutableState = MutableStateFlow(restoreSelection())
     val state: StateFlow<ConvertState> = mutableState.asStateFlow()
 
     /** Berkas antrean yang sedang atau terakhir dijalankan, urutannya sama dengan hasilnya. */
     private var batch = emptyList<ConvertFile>()
 
-    fun add(files: List<ConvertFile>) = mutableState.update { current ->
-        val all = (current.files + files).distinctBy { it.uri }
-        current.copy(files = all.take(MAX_FILES), limitHit = all.size > MAX_FILES)
+    fun add(files: List<ConvertFile>) = updateSelection { current ->
+        val proposed = files.distinctBy { it.uri }
+        val accepted = proposed.filter { it.uri.length <= MAX_URI_LENGTH }
+        val all = (current.files + accepted).distinctBy { it.uri }
+        val selected = all.take(MAX_FILES)
+        current.copy(
+            files = selected.map { it.copy(displayName = it.displayName.take(MAX_NAME_LENGTH)) },
+            limitHit = all.size > MAX_FILES,
+            rejectedFiles = proposed.size - accepted.size + all.size - selected.size,
+            filesNeedingAccess = current.filesNeedingAccess - accepted.map { it.uri }.toSet(),
+        )
     }
 
-    fun remove(uri: String) = mutableState.update { current ->
-        current.copy(files = current.files.filterNot { it.uri == uri }, limitHit = false)
+    fun remove(uri: String) = updateSelection { current ->
+        current.copy(
+            files = current.files.filterNot { it.uri == uri },
+            limitHit = false,
+            rejectedFiles = 0,
+            filesNeedingAccess = current.filesNeedingAccess - uri,
+        )
     }
 
-    fun setFolder(uri: String) = mutableState.update { it.copy(folder = uri) }
+    fun setFolder(uri: String) = updateSelection {
+        val bounded = uri.takeIf { it.length <= MAX_URI_LENGTH }
+        it.copy(folder = bounded, folderNeedsAccess = bounded == null)
+    }
+
+    /** Izin dokumen bisa hilang walau URI dan nama masih ada di state. */
+    fun checkRestoredAccess(readableFiles: Set<String>, writableFolder: String?) = updateSelection {
+        it.copy(
+            filesNeedingAccess = it.filesNeedingAccess - readableFiles,
+            folderNeedsAccess = it.folderNeedsAccess && (writableFolder == null || writableFolder != it.folder),
+        )
+    }
+
+    private fun restoreSelection(): ConvertState {
+        val files = savedState.get<ArrayList<String>>(SAVED_FILES).orEmpty().chunked(2)
+            .filter { it.size == 2 && it[0].length <= MAX_URI_LENGTH }
+            .take(MAX_FILES)
+            .map { ConvertFile(it[0], it[1].take(MAX_NAME_LENGTH)) }
+        val folder = savedState.get<String>(SAVED_FOLDER)?.takeIf { it.length <= MAX_URI_LENGTH }
+        return ConvertState(
+            files = files,
+            folder = folder,
+            filesNeedingAccess = files.map { it.uri }.toSet(),
+            folderNeedsAccess = folder != null,
+        )
+    }
+
+    private fun updateSelection(update: (ConvertState) -> ConvertState) {
+        val selection = update(mutableState.value)
+        savedState[SAVED_FILES] = ArrayList(selection.files.flatMap { listOf(it.uri, it.displayName) })
+        savedState[SAVED_FOLDER] = selection.folder
+        mutableState.value = selection
+    }
 
     fun start(settings: ExportSettings, pattern: String, artist: String, album: String) {
         val current = state.value
+        if (!current.canStart) return
         val folder = current.folder ?: return
-        if (current.files.isEmpty()) return
         // Huruf besar kecil disamakan: penyimpanan bersama di Android tidak membedakannya.
         val taken = mutableSetOf<String>()
         val date = today()
@@ -106,12 +155,23 @@ class ConvertViewModel(
     fun finished(results: List<JobResult>) {
         val saved = batch.zip(results).filter { (_, result) -> result.failure == null }.map { it.first.uri }.toSet()
         batch = emptyList()
-        mutableState.update { current ->
-            current.copy(files = current.files.filterNot { it.uri in saved }, limitHit = false)
+        updateSelection { current ->
+            current.copy(
+                files = current.files.filterNot { it.uri in saved },
+                limitHit = false,
+                rejectedFiles = 0,
+                filesNeedingAccess = current.filesNeedingAccess - saved,
+            )
         }
     }
 
     companion object {
         const val MAX_FILES = SharedFiles.MAX_FILES
+
+        // Maksimal sekitar 256 KiB untuk URI dan nama di Bundle, termasuk 100 berkas.
+        internal const val MAX_URI_LENGTH = 1_024
+        private const val MAX_NAME_LENGTH = 256
+        private const val SAVED_FILES = "convertFiles"
+        private const val SAVED_FOLDER = "convertFolder"
     }
 }

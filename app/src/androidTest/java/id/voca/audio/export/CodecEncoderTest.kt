@@ -1,5 +1,7 @@
 package id.voca.audio.export
 
+import id.voca.audio.ForegroundTestRule
+import org.junit.Rule
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -26,6 +28,7 @@ import kotlin.math.sin
 /** Tiap codec diperiksa di perangkat: hasilnya terbaca dengan rate, channel, dan durasi yang benar. */
 @RunWith(AndroidJUnit4::class)
 class CodecEncoderTest {
+    @get:Rule val foreground = ForegroundTestRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -85,7 +88,7 @@ class CodecEncoderTest {
     @Test
     fun opus_is_readable() {
         assumeTrue(Build.VERSION.SDK_INT >= 29)
-        check(ExportCodec.OPUS)
+        repeat(3) { check(ExportCodec.OPUS) }
     }
 
     @Test

@@ -289,13 +289,34 @@ class ExportCoordinatorTest {
     }
 
     @Test
-    fun an_existing_file_that_was_half_overwritten_is_deleted() = runTest {
+    fun a_failed_write_does_not_delete_an_existing_document() = runTest {
         target.empty = false
         target.fail = true
+        val coordinator = coordinator()
 
-        start(coordinator(), job())
+        start(coordinator, job())
 
-        assertEquals(listOf("doc://a"), target.deleted)
+        assertEquals(failure(R.string.export_failed), coordinator.state.value)
+        assertTrue(target.deleted.isEmpty())
+        assertTrue(workDir.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun a_document_filled_while_rendering_is_left_intact() = runTest {
+        val oldContents = "dari aplikasi lain".encodeToByteArray()
+        render = { out ->
+            writeFloatWav(out, FloatArray(200))
+            target.written["doc://a"] = oldContents
+            target.empty = false
+            RenderOutcome.Success(100)
+        }
+        val coordinator = coordinator()
+
+        start(coordinator, job())
+
+        assertEquals(failure(R.string.export_failed), coordinator.state.value)
+        assertEquals(oldContents, target.written.getValue("doc://a"))
+        assertTrue(target.deleted.isEmpty())
     }
 
     @Test

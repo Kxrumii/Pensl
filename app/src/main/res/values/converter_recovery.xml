@@ -1,0 +1,9 @@
+<resources>
+    <string name="convert_access_lost">File access lost</string>
+    <string name="convert_source_reselect">Choose the marked files again to restore access, or remove them to continue.</string>
+    <string name="convert_folder_reselect">Choose the destination folder again to restore write access.</string>
+    <plurals name="share_rejected_count">
+        <item quantity="one">%d file was skipped.</item>
+        <item quantity="other">%d files were skipped.</item>
+    </plurals>
+</resources>

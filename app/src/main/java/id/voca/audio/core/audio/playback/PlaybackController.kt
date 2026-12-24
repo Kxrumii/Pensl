@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 data class PlaybackState(
@@ -30,30 +31,59 @@ data class PlaybackState(
  * sendiri.
  */
 class PlaybackController(
-    private val engine: EnginePort,
+    initial: EnginePort?,
     private val focus: AudioFocusPort,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val sourceFactory: (() -> EnginePort)? = null,
     private val watchNoisy: (onNoisy: () -> Unit) -> (() -> Unit) = { {} },
 ) : AutoCloseable {
     private val mutableState = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = mutableState.asStateFlow()
 
+    private var current = initial
+    private val engine: EnginePort get() = checkNotNull(current)
     private var totalFrames = 0L
     private var ended = false
     private var closed = false
     private var poll: Job? = null
     private var unwatchNoisy: (() -> Unit)? = null
 
-    fun load(cache: File, graph: GraphSpec) {
-        if (closed) return
-        pause()
-        totalFrames = PcmCacheReader(cache).use { it.frames }
-        engine.loadSource(cache)
-        engine.setGraph(graph)
-        ended = false
-        mutableState.value = PlaybackState(durationMs = millis(totalFrames), original = mutableState.value.original)
+    /** Pertahankan sesi lama selama sumber baru dibuka agar gagal atau batal tidak menghilangkan playback. */
+    suspend fun load(cache: File, graph: GraphSpec): PlaybackState {
+        check(!closed)
+        var prepared: EnginePort? = null
+        fun prepare(port: EnginePort): Long {
+            val frames = PcmCacheReader(cache).use { it.frames }
+            port.loadSource(cache)
+            port.setGraph(graph)
+            return frames
+        }
+        try {
+            val singleSession = mutableState.value
+            if (sourceFactory == null) pause()
+            val frames = if (sourceFactory != null) withContext(Dispatchers.IO) {
+                prepare(sourceFactory.invoke().also { prepared = it })
+            } else prepare(engine)
+            check(!closed)
+            val before = if (sourceFactory == null) singleSession else mutableState.value
+            pause()
+            if (prepared != null) {
+                current?.close()
+                current = prepared
+                prepared = null
+                if (before.original) engine.setGlobalBypass(true)
+            }
+            totalFrames = frames
+            ended = false
+            mutableState.value = PlaybackState(durationMs = millis(frames), original = before.original)
+            return before
+        } finally {
+            prepared?.close()
+        }
     }
+
+    fun setParam(id: Int, index: Int, value: Float) = !closed && engine.setParam(id, index, value)
 
     fun setGraph(graph: GraphSpec) {
         if (!closed) engine.setGraph(graph)
@@ -121,14 +151,14 @@ class PlaybackController(
     fun onStop() {
         if (closed) return
         pause()
-        engine.suspendOutput()
+        current?.suspendOutput()
     }
 
     override fun close() {
         if (closed) return
         pause()
         closed = true
-        engine.close()
+        current?.close()
     }
 
     private fun millis(frames: Long) = frames * 1_000L / SAMPLE_RATE

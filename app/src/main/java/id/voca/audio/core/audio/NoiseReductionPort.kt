@@ -7,11 +7,16 @@ import id.voca.dsp.SampleSource
 import id.voca.engine.NoiseReductionRequest
 import kotlinx.coroutines.flow.first
 import java.io.File
+import id.voca.audio.core.audio.model.verifySha256
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Noise Reduction dari sudut pandang layar project. */
 interface NoiseReductionPort {
     /** Permintaan untuk model pilihan pengguna, atau `null` bila model itu belum diunduh. */
     suspend fun request(): NoiseReductionRequest?
+
+    suspend fun available(request: NoiseReductionRequest): Boolean = request() != null
 
     suspend fun render(source: File, request: NoiseReductionRequest, onProgress: (Float) -> Unit): NoiseReductionOutcome
 }
@@ -21,11 +26,17 @@ class AppNoiseReduction(
     private val files: AudioFileManager,
     private val renderer: NoiseReductionRenderer,
 ) : NoiseReductionPort {
+    override suspend fun available(request: NoiseReductionRequest): Boolean {
+        val model = DenoiserModel.entries.getOrNull(request.modelIndex) ?: return false
+        return withContext(Dispatchers.IO) {
+            verifySha256(files.resolveModelFile(model.fileName), NoiseReductionModels.identityOf(request.modelIndex))
+        }
+    }
+
     override suspend fun request(): NoiseReductionRequest? {
         val model = preferences.defaultModel.first()
-        if (files.resolveModelFile(model.fileName).length() == 0L) return null
         val defaults = DenoiseOptions(model = model)
-        return NoiseReductionRequest(model.ordinal, defaults.attenuationLimitDb, defaults.wetMix)
+        return NoiseReductionRequest(model.ordinal, defaults.attenuationLimitDb, defaults.wetMix).takeIf { available(it) }
     }
 
     override suspend fun render(source: File, request: NoiseReductionRequest, onProgress: (Float) -> Unit) =

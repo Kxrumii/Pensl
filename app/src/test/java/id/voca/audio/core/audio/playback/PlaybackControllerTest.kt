@@ -38,7 +38,8 @@ class PlaybackControllerTest {
         var position = 0L
         var finished = false
         override fun loadSource(file: java.io.File) { calls += "load ${file.name}" }
-        override fun setGraph(spec: GraphSpec) { calls += "graph" }
+        var lastGraph: GraphSpec? = null
+        override fun setGraph(spec: GraphSpec) { calls += "graph"; lastGraph = spec }
         override fun play() { calls += "play" }
         override fun pause() { calls += "pause" }
         override fun suspendOutput() { calls += "suspend" }
@@ -46,6 +47,10 @@ class PlaybackControllerTest {
             calls += "seek $frame"
             position = frame
             finished = false
+        }
+        override fun setNodeBypass(id: Int, bypass: Boolean): Boolean {
+            calls += "node $id $bypass"
+            return true
         }
         override fun setGlobalBypass(bypass: Boolean) { calls += "bypass $bypass" }
         override fun position() = EnginePosition(position, finished)
@@ -59,6 +64,64 @@ class PlaybackControllerTest {
 
     private fun TestScope.controller() =
         PlaybackController(engine, focus, backgroundScope, StandardTestDispatcher(testScheduler))
+
+    @Test
+    fun failed_replacement_does_not_stop_playback_or_lose_the_old_source() = runTest {
+        var fail = false
+        val replacement = object : EnginePort by engine {
+            override fun loadSource(file: java.io.File) { if (fail) error("unreadable") }
+        }
+        val controller = PlaybackController(FakeEngine(), focus, backgroundScope,
+            StandardTestDispatcher(testScheduler), sourceFactory = { if (fail) replacement else engine })
+        controller.load(cache(), graph)
+        controller.play()
+        fail = true
+        assertTrue(runCatching { controller.load(cache(4), graph) }.isFailure)
+        assertTrue(controller.state.value.playing)
+        assertEquals(10000L, controller.state.value.durationMs)
+        controller.pause()
+    }
+
+    @Test
+    fun node_bypass_is_delivered_without_recompiling_the_graph() {
+        val port = PendingPlayback(engine)
+        val gain = id.voca.engine.NodeSpec(2, id.voca.engine.NodeType.GAIN)
+        port.setGraph(GraphSpec(listOf(gain), emptyList()))
+        port.play()
+        port.setGraph(GraphSpec(listOf(gain.copy(bypass = true)), emptyList()))
+        assertEquals(listOf("graph", "play", "node 2 true"), engine.calls)
+    }
+
+    @Test
+    fun dragging_while_paused_cannot_exhaust_the_native_queue() {
+        val port = PendingPlayback(engine)
+        port.loadSource(cache())
+        repeat(3000) {
+            port.seek(it.toLong())
+            port.setGlobalBypass(it % 2 != 0)
+            port.setGraph(graph)
+        }
+        engine.calls.clear()
+        port.play()
+        assertEquals(listOf("graph", "seek 2999", "bypass true", "play"), engine.calls)
+        port.seek(4100)
+        assertEquals(4100L, engine.position)
+    }
+
+    @Test
+    fun a_new_source_clears_deferred_seek_and_live_edits_are_folded_into_the_graph() {
+        val port = PendingPlayback(engine)
+        port.loadSource(cache())
+        port.seek(100)
+        port.loadSource(cache())
+        val gain = id.voca.engine.NodeSpec(2, id.voca.engine.NodeType.GAIN)
+        port.setGraph(GraphSpec(listOf(gain), emptyList()))
+        repeat(3000) { assertTrue(port.setParam(2, 0, it / 1000f)) }
+        port.play()
+        assertEquals(0L, engine.position)
+        assertEquals(2.999f, engine.lastGraph!!.nodes.single().params[0])
+        assertEquals(0f, gain.params[0])
+    }
 
     @Test
     fun play_requests_focus_and_is_refused_without_it() = runTest {

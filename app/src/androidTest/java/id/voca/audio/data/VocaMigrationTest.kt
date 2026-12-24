@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -204,25 +205,83 @@ class VocaMigrationTest {
     }
 
     @Test
-    fun migrate1To4_oldDatabaseOpensWithRoom() = runBlocking {
-        helper.createDatabase(dbName, 1).apply {
-            insertProject(this, 1, "Pidato", "Halo", 300, "PDF", "ref_a.pdf")
-            execSQL(
-                "INSERT INTO recording_sessions (id, projectId, mode, title, rawAudioFileName, sampleRateHz, " +
-                    "channelCount, recordedAudioDurationMs, analysisStatus, analysisVersion, generalNotes, startedAt, endedAt) " +
-                    "VALUES (10, 1, 'PRACTICE', '', 'voca_a_raw.wav', 48000, 1, 5000, 'COMPLETED', 1, '', 100, 200)",
-            )
-            close()
+    fun migrate1Through3To5_room_preserves_takes_and_known_models() = runBlocking {
+        for (version in 1..3) {
+            helper.createDatabase(dbName, version).use { db ->
+                db.execSQL(
+                    "INSERT INTO recording_sessions (id, mode, title, rawAudioFileName, studioAudioFileName, " +
+                        "sampleRateHz, channelCount, recordedAudioDurationMs, analysisStatus, analysisVersion, " +
+                        "generalNotes, startedAt, endedAt, appliedDenoiserModelId, appliedDspPreset) VALUES " +
+                        "(10, 'STUDIO_RECORD', '', 'a_raw.wav', 'a_processed.wav', 48000, 1, " +
+                        "5000, 'COMPLETED', 1, '', 100, 200, 'GTCRN_SIMPLE', 'PODCAST_WARM'), " +
+                        "(11, 'STUDIO_RECORD', 'Take lain', 'a_raw.wav', NULL, 48000, 1, " +
+                        "5000, 'COMPLETED', 1, '', 300, 400, 'UNKNOWN_EXAMPLE', 'NONE')",
+                )
+            }
+            withRoom { room ->
+                val dao = room.libraryDao()
+                val items = dao.observeAll().first().sortedBy { it.project.id }
+                assertEquals(listOf(10L, 11L), items.map { it.project.id })
+                assertEquals(listOf("", "Take lain"), items.map { it.project.title })
+                assertEquals(listOf("podcast", "asli"), items.map { it.project.presetId })
+                assertEquals(listOf(true, true), items.map { it.project.nrEnabled })
+                assertEquals(listOf("GTCRN_SIMPLE", null), items.map { it.project.nrModel })
+                assertEquals(listOf(0L, 0L), items.map { it.project.revision })
+                assertTrue(items.all { it.project.document == null && it.asset.fileName == "a_raw.wav" })
+                assertEquals(items[0].asset, items[1].asset)
+                assertEquals(setOf("a_processed.wav", "a_studio.wav"), dao.pendingDeletes().toSet())
+                assertTrue(dao.pendingDeletes(includeProtected = false).isEmpty())
+            }
         }
-        helper.runMigrationsAndValidate(dbName, 4, true, *VocaMigrations.ALL).close()
+    }
 
+    @Test
+    fun migrate4To5_keeps_nr_enabled_without_guessing_a_model() = runBlocking {
+        helper.createDatabase(dbName, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO audio_assets (id, origin, fileName, sampleRateHz, channelCount, durationMs, createdAt) " +
+                    "VALUES (10, 'RECORDING', 'a_raw.wav', 48000, 1, 5000, 100)",
+            )
+            db.execSQL(
+                "INSERT INTO effect_projects (id, assetId, title, presetId, nrEnabled, createdAt, updatedAt) " +
+                    "VALUES (10, 10, 'Studio lama', 'podcast', 1, 100, 200)",
+            )
+            db.execSQL("INSERT INTO pending_deletes (fileName) VALUES ('a_processed.wav')")
+        }
+        withRoom { room ->
+            val dao = room.libraryDao()
+            val item = dao.observeAll().first().single()
+            assertEquals("Studio lama", item.project.title)
+            assertEquals("a_raw.wav", item.asset.fileName)
+            assertEquals("podcast", item.project.presetId)
+            assertTrue(item.project.nrEnabled)
+            assertNull(item.project.nrModel)
+            assertNull(item.project.document)
+            assertEquals(0L, item.project.revision)
+            assertEquals(listOf("a_processed.wav"), dao.pendingDeletes())
+            assertTrue(dao.pendingDeletes(includeProtected = false).isEmpty())
+        }
+    }
+
+    @Test
+    fun migrateEmptyDatabasesTo5_matches_exported_schema() {
+        for (version in 1..4) {
+            helper.createDatabase(dbName, version).close()
+            helper.runMigrationsAndValidate(dbName, 5, true, *VocaMigrations.ALL).use { db ->
+                db.query("SELECT COUNT(*) FROM effect_projects").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
+        }
+    }
+
+    private suspend fun withRoom(block: suspend (VocaDatabase) -> Unit) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val room = Room.databaseBuilder(context, VocaDatabase::class.java, dbName)
             .addMigrations(*VocaMigrations.ALL).build()
         try {
-            val item = room.libraryDao().observeAll().first().single()
-            assertEquals("Pidato", item.project.title)
-            assertEquals("voca_a_raw.wav", item.asset.fileName)
+            block(room)
         } finally {
             room.close()
         }

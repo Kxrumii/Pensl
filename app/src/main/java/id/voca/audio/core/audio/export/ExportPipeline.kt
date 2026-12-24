@@ -20,7 +20,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * FLAC 16-bit keluar persis sama.
  */
 class ExportPipeline(
-    private val plan: suspend (Long, (Float) -> Unit) -> RenderPlan,
+    private val plan: suspend (JobSource.Project, (Float) -> Unit) -> RenderPlan,
     private val render: suspend (GraphSpec, File, File, (Float) -> Unit) -> RenderOutcome,
     /** Membuka berkas luar. @throws DecodeException */
     private val open: (uri: String) -> DecodeStream,
@@ -34,27 +34,29 @@ class ExportPipeline(
         val settings = ExportOptions.normalize(job.settings)
         val out = File(workDir, "hasil.${settings.codec.extension}")
         when (val source = job.source) {
-            is JobSource.Project -> fromProject(source.id, job, settings, workDir, out, onProgress)
+            is JobSource.Project -> fromProject(source, job, settings, workDir, out, onProgress)
             is JobSource.External -> fromFile(source.uri, job, settings, workDir, out, onProgress)
         }
         return out
     }
 
     private suspend fun fromProject(
-        projectId: Long,
+        project: JobSource.Project,
         job: ExportJob,
         settings: ExportSettings,
         workDir: File,
         out: File,
         onProgress: (Float) -> Unit,
     ) {
-        val planned = plan(projectId) { onProgress(it * PLAN_END) }
+        val planned = plan(project) { onProgress(it * PLAN_END) }
         requireSpace(planned.durationMs, settings, temporaries = if (settings.needsMaster) MASTER_COPIES else 1)
 
         val rendered = File(workDir, "render.wav")
         val renderEnd = if (settings.needsMaster) MASTERED_RENDER_END else RENDER_END
-        val outcome = render(planned.graph, planned.source, rendered) {
-            onProgress(PLAN_END + it * (renderEnd - PLAN_END))
+        val outcome = id.voca.audio.core.audio.AudioLeases.acquire(planned.source).use {
+            render(planned.graph, planned.source, rendered) {
+                onProgress(PLAN_END + it * (renderEnd - PLAN_END))
+            }
         }
         if (outcome !is RenderOutcome.Success) {
             if (outcome is RenderOutcome.Cancelled) throw CancellationException("render dibatalkan")
@@ -90,20 +92,28 @@ class ExportPipeline(
             // Menutup ujung rantai ikut menutup sumber di dalamnya, termasuk resampler native.
             var audio: PcmSource = decoded
             try {
-                requireSpace(stream.durationMs, settings, temporaries = if (settings.needsMaster) MASTER_COPIES else 0)
+                if (settings.needsMaster && stream.durationMs > MAX_MASTER_MS) throw tooLongForLoudness()
+                val rate = outputRate(settings, decoded.sampleRate)
+                val outputSettings = settings.copy(sampleRateHz = rate)
+                val outputChannels = if (settings.mono) 1 else decoded.channels
+                requireSpace(
+                    stream.durationMs, outputSettings,
+                    temporaries = if (settings.needsMaster) MASTER_COPIES else 0,
+                    outputChannels = outputChannels,
+                    temporaryChannels = decoded.channels,
+                )
                 if (!settings.needsMaster) {
-                    val rate = outputRate(settings, decoded.sampleRate)
                     val untouched = stream.exact16 && rate == decoded.sampleRate && stream.channels <= 2 &&
                         !(settings.mono && decoded.channels > 1)
-                    audio = decoded.prepared(settings.copy(sampleRateHz = rate))
+                    audio = decoded.prepared(outputSettings).guardedReads()
                     encoder.encode(audio, out, settings, job.metadata, dither = !untouched, onProgress = onProgress)
+                    requireReserve()
                     return
                 }
                 // Langkah master bekerja pada WAV float 48 kHz.
-                if (stream.durationMs > MAX_MASTER_MS) throw tooLongForLoudness()
                 val context = currentCoroutineContext()
                 val copy = File(workDir, "sumber.wav")
-                audio = decoded.resampled(ENGINE_RATE, resampler)
+                audio = decoded.guardedReads(limitDuration = true).resampled(ENGINE_RATE, resampler)
                 WavWriter.write(
                     audio, copy, BitDepth.FLOAT32,
                     dither = false,
@@ -111,17 +121,28 @@ class ExportPipeline(
                     onProgress = { onProgress(it * DECODE_END) },
                     checkCancelled = { context.ensureActive() },
                 )
-                val mastered = mastered(copy, settings, workDir, stream.durationMs) {
+                val durationMs = WavPcmSource(copy).use { it.totalFrames * 1_000 / it.sampleRate }
+                requireSpace(
+                    durationMs, outputSettings,
+                    temporaries = MASTER_COPIES - 1,
+                    outputChannels = outputChannels,
+                    temporaryChannels = decoded.channels,
+                )
+                var nextSpaceCheck = System.nanoTime()
+                val mastered = mastered(copy, settings, workDir, durationMs) {
+                    val now = System.nanoTime()
+                    if (now - nextSpaceCheck >= 0) {
+                        requireReserve()
+                        nextSpaceCheck = now + SPACE_CHECK_NS
+                    }
                     onProgress(DECODE_END + it * (MASTER_FILE_END - DECODE_END))
                 }
-                copy.delete()
-                // Tanpa permintaan rate, hasilnya kembali ke rate berkas asalnya.
-                val rate = outputRate(settings, decoded.sampleRate)
-                WavPcmSource(mastered).prepared(settings.copy(sampleRateHz = rate)).use { source ->
+                WavPcmSource(mastered).prepared(outputSettings).guardedReads().use { source ->
                     encoder.encode(source, out, settings, job.metadata, dither = true) {
                         onProgress(MASTER_FILE_END + it * (1f - MASTER_FILE_END))
                     }
                 }
+                requireReserve()
                 mastered.delete()
             } finally {
                 audio.close()
@@ -161,22 +182,54 @@ class ExportPipeline(
         else -> ENGINE_RATE
     }
 
-    /** [temporaries] = jumlah salinan float 48 kHz stereo yang ada bersamaan selain hasilnya. */
-    private fun requireSpace(durationMs: Long, settings: ExportSettings, temporaries: Int) {
+    /** [temporaries] adalah jumlah salinan float 48 kHz yang masih harus dibuat. */
+    private fun requireSpace(
+        durationMs: Long,
+        settings: ExportSettings,
+        temporaries: Int,
+        outputChannels: Int = if (settings.mono) 1 else 2,
+        temporaryChannels: Int = 2,
+    ) {
         val rate = if (settings.sampleRateHz == 0) ENGINE_RATE else settings.sampleRateHz
-        val channels = if (settings.mono) 1 else 2
         val outputBytesPerSecond = when (settings.codec) {
-            ExportCodec.WAV -> rate.toLong() * channels * when (settings.bitDepth) {
+            ExportCodec.WAV -> rate.toLong() * outputChannels * when (settings.bitDepth) {
                 BitDepth.PCM16 -> 2
                 BitDepth.PCM24 -> 3
                 BitDepth.FLOAT32 -> 4
             }
-            ExportCodec.FLAC -> rate.toLong() * channels * 2
+            ExportCodec.FLAC -> rate.toLong() * outputChannels * 2
             ExportCodec.AAC, ExportCodec.OPUS, ExportCodec.MP3 -> settings.bitrateKbps * 125L
         }
-        val needed = durationMs * (temporaries * FLOAT_BYTES_PER_SECOND + outputBytesPerSecond) / 1_000 + SPARE_BYTES
-        if (freeBytes() < needed) throw ExportException(UiText.of(R.string.export_no_space))
+        val temporaryBytesPerSecond = temporaries * ENGINE_RATE.toLong() * temporaryChannels * Float.SIZE_BYTES
+        val needed = durationMs.coerceAtLeast(0) / 1_000.0 * (temporaryBytesPerSecond + outputBytesPerSecond) + SPARE_BYTES
+        if (freeBytes() < needed) throw noSpace()
     }
+
+    private fun PcmSource.guardedReads(limitDuration: Boolean = false): PcmSource {
+        val source = this
+        return object : PcmSource by source {
+            private var totalRead = 0L
+            private var nextSpaceCheck = 0L
+            private val maxFrames = MAX_MASTER_MS * sampleRate / 1_000
+
+            override fun read(buffer: FloatArray): Int {
+                val frames = source.read(buffer)
+                totalRead += frames
+                if (limitDuration && totalRead > maxFrames) throw tooLongForLoudness()
+                if (frames == 0 || totalRead >= nextSpaceCheck) {
+                    requireReserve()
+                    nextSpaceCheck = totalRead + sampleRate
+                }
+                return frames
+            }
+        }
+    }
+
+    private fun requireReserve() {
+        if (freeBytes() < SPARE_BYTES) throw noSpace()
+    }
+
+    private fun noSpace() = ExportException(UiText.of(R.string.export_no_space))
 
     private fun tooLongForLoudness() = ExportException(UiText.of(R.string.export_loudness_too_long))
 
@@ -184,8 +237,8 @@ class ExportPipeline(
 
     private companion object {
         const val ENGINE_RATE = 48_000
-        const val FLOAT_BYTES_PER_SECOND = 48_000L * 8
         const val SPARE_BYTES = 50L shl 20
+        const val SPACE_CHECK_NS = 500_000_000L
 
         /** Masukan master, hasil putaran pertama, dan hasil putaran koreksi ada bersamaan. */
         const val MASTER_COPIES = 3

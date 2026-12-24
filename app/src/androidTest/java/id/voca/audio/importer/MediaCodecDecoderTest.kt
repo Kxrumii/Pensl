@@ -22,6 +22,7 @@ import kotlin.math.sin
 
 @RunWith(AndroidJUnit4::class)
 class MediaCodecDecoderTest {
+    @get:org.junit.Rule val foreground = id.voca.audio.ForegroundTestRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val dir = File(context.cacheDir, "decoder-test").apply { mkdirs() }
 

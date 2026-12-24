@@ -80,20 +80,21 @@ object NoiseReductionModels {
 class NoiseReductionRenderer(
     private val engine: SpeechDenoiseEngine,
     private val cacheDir: File,
+    private val freeBytes: () -> Long = { cacheDir.usableSpace },
     private val modelIdentity: (Int) -> String = NoiseReductionModels::identityOf,
 ) {
     /**
      * Membuang sisa berkas sementara dan cache paling lama dipakai sampai total di bawah [maxBytes].
-     * Dipanggil saat tidak ada render yang berjalan (awal aplikasi).
+     * Berkas yang sedang dipakai tetap tersedia sampai pekerjaannya selesai.
      */
     fun pruneCache(maxBytes: Long = 1L shl 30) {
         val mine = cacheDir.listFiles()?.filter { it.isFile && it.name.startsWith("nr-") } ?: return
         val (leftovers, caches) = mine.partition { it.name.endsWith(".tmp") }
-        leftovers.forEach { it.delete() }
+        leftovers.forEach { AudioLeases.deleteIfIdle(it) }
         var total = 0L
         for (file in caches.sortedByDescending { it.lastModified() }) {
             total += file.length()
-            if (total > maxBytes) file.delete()
+            if (total > maxBytes) AudioLeases.deleteIfIdle(file)
         }
     }
 
@@ -125,10 +126,16 @@ class NoiseReductionRenderer(
      * @throws CancellationException bila dibatalkan; tidak ada cache atau berkas sementara yang tersisa
      */
     suspend fun render(source: File, request: NoiseReductionRequest, onProgress: (Float) -> Unit): NoiseReductionOutcome =
-        rendering.withLock { renderLocked(source, request, onProgress) }
+        AudioLeases.acquire(source).use {
+            rendering.withLock {
+                val cache = cacheFileFor(source, request)
+                AudioLeases.acquire(cache).use { renderLocked(source, cache, request, onProgress) }
+            }
+        }
 
     private suspend fun renderLocked(
         source: File,
+        cache: File,
         request: NoiseReductionRequest,
         onProgress: (Float) -> Unit,
     ): NoiseReductionOutcome =
@@ -143,15 +150,17 @@ class NoiseReductionRenderer(
             }
             if (frames == 0L) return@withContext NoiseReductionOutcome.Failure(UiText.of(R.string.nr_source_empty))
 
-            val cache = cacheFileFor(source, request)
             if (isUsableCache(cache, source, frames)) {
                 cache.setLastModified(System.currentTimeMillis())  // dipakai lagi, jadi terakhir dibuang
                 progress.report(1f)
                 return@withContext NoiseReductionOutcome.Success(cache, frames, cacheHit = true)
             }
-            cache.delete()
             if (!cacheDir.isDirectory && !cacheDir.mkdirs() && !cacheDir.isDirectory) {
                 return@withContext NoiseReductionOutcome.Failure(UiText.of(R.string.nr_io_failed_fmt, cacheDir.path))
+            }
+            val neededBytes = 32L + frames * 4L
+            if (freeBytes() < neededBytes) {
+                return@withContext NoiseReductionOutcome.Failure(UiText.of(R.string.nr_no_space))
             }
 
             val writer = try {

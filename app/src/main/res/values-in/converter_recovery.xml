@@ -1,0 +1,8 @@
+<resources>
+    <string name="convert_access_lost">Akses berkas hilang</string>
+    <string name="convert_source_reselect">Pilih ulang berkas yang ditandai untuk memulihkan akses, atau keluarkan dari daftar untuk melanjutkan.</string>
+    <string name="convert_folder_reselect">Pilih ulang folder tujuan untuk memulihkan akses tulis.</string>
+    <plurals name="share_rejected_count">
+        <item quantity="other">%d berkas dilewati.</item>
+    </plurals>
+</resources>

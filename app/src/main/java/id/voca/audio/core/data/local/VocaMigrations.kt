@@ -6,8 +6,7 @@ import id.voca.audio.core.preset.EffectPresets
 import id.voca.engine.StudioPresetId
 
 /**
- * Migrasi skema Room. v1 ke v3 (aplikasi latihan) hanya menambah. v3 ke v4 membuang fitur latihan: yang
- * dibawa hanya rekaman mentah, sebagai audio dan project efek, serta status unduhan model.
+ * Migrasi skema Room. v3 ke v5 mempertahankan identitas model NR sebelum tabel latihan dihapus.
  */
 object VocaMigrations {
 
@@ -75,7 +74,21 @@ object VocaMigrations {
      * take-nya, karena tabel project dibuang. Preset Studio dan pemakaian Noise Reduction dicatat di project, lalu nama berkas hasil Studio masuk `pending_deletes` (dihapus oleh `LegacyCleanup`).
      * Nama turunan `_studio.wav` ikut didaftarkan untuk hasil yang tertulis tetapi belum sempat dicatat.
      */
-    val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    val MIGRATION_3_4: Migration = migrateLibrary(4)
+
+    /** Lewati v4 agar pilihan model NR masih tersedia ketika project dibentuk. */
+    val MIGRATION_3_5: Migration = migrateLibrary(5)
+
+    /** v4 hanya menyimpan status NR. Project aktif dengan model null perlu memilih model. */
+    val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            addEditorSchema(db)
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_3_5, MIGRATION_4_5)
+
+    private fun migrateLibrary(targetVersion: Int): Migration = object : Migration(3, targetVersion) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `audio_assets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -124,6 +137,17 @@ object VocaMigrations {
                     "FROM `recording_sessions` WHERE substr(`rawAudioFileName`, -8) = '_raw.wav'",
             )
 
+            if (targetVersion == 5) {
+                addEditorSchema(db)
+                db.execSQL(
+                    "UPDATE `effect_projects` SET `nrModel` = (" +
+                        "SELECT `appliedDenoiserModelId` FROM `recording_sessions` " +
+                        "WHERE `recording_sessions`.`id` = `effect_projects`.`id` " +
+                        "AND `appliedDenoiserModelId` IN ('GTCRN_SIMPLE', 'DPDFNET_BASELINE', " +
+                        "'DPDFNET2_48K', 'DPDFNET8_16K', 'MF2_48K_INT8'))",
+                )
+            }
+
             // Anak dulu, baru induk.
             listOf(
                 "timeline_markers", "page_tools", "project_pages", "recording_sessions", "practice_sessions",
@@ -132,7 +156,16 @@ object VocaMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    private fun addEditorSchema(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `effect_projects` ADD COLUMN `document` TEXT")
+        db.execSQL("ALTER TABLE `effect_projects` ADD COLUMN `nrModel` TEXT")
+        db.execSQL("ALTER TABLE `effect_projects` ADD COLUMN `revision` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `pending_deletes` ADD COLUMN `requiresConfirmation` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE `pending_deletes` SET `requiresConfirmation` = 1")
+        db.execSQL(
+            "CREATE TABLE `user_presets` (`name` TEXT NOT NULL, `document` TEXT NOT NULL, PRIMARY KEY(`name`))",
+        )
+    }
 
     private fun backfillDefaultPages(db: SupportSQLiteDatabase) {
         db.execSQL(

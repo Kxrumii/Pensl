@@ -24,14 +24,29 @@ class ShareViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(ShareState())
     val state: StateFlow<ShareState> = mutableState.asStateFlow()
 
-    fun offer(uris: List<String>) = mutableState.update { it.copy(asking = merge(it.asking, uris)) }
-
-    fun toLibrary() = mutableState.update {
-        it.copy(asking = emptyList(), forLibrary = merge(it.forLibrary, it.asking))
+    fun offer(uris: List<String>): Int {
+        val old = mutableState.getAndUpdate { it.copy(asking = merge(it.asking, uris)) }
+        return rejectedByLimit(old.asking, uris)
     }
 
-    fun toConverter() = mutableState.update {
-        it.copy(asking = emptyList(), forConverter = merge(it.forConverter, it.asking))
+    fun offerFromIntent(uris: List<String>, ownAuthorities: Set<String>): Int {
+        val unique = uris.distinct()
+        val accepted = SharedFiles.accept(unique, ownAuthorities)
+        return unique.size - accepted.size + offer(accepted)
+    }
+
+    fun toLibrary(): Int {
+        val old = mutableState.getAndUpdate {
+            it.copy(asking = emptyList(), forLibrary = merge(it.forLibrary, it.asking))
+        }
+        return rejectedByLimit(old.forLibrary, old.asking)
+    }
+
+    fun toConverter(): Int {
+        val old = mutableState.getAndUpdate {
+            it.copy(asking = emptyList(), forConverter = merge(it.forConverter, it.asking))
+        }
+        return rejectedByLimit(old.forConverter, old.asking)
     }
 
     fun dismiss() = mutableState.update { it.copy(asking = emptyList()) }
@@ -42,6 +57,9 @@ class ShareViewModel : ViewModel() {
     fun converterTook(uris: List<String>) = mutableState.update {
         it.copy(forConverter = it.forConverter - uris.toSet())
     }
+
+    private fun rejectedByLimit(old: List<String>, new: List<String>) =
+        ((old + new).distinct().size - SharedFiles.MAX_FILES).coerceAtLeast(0)
 
     private fun merge(old: List<String>, new: List<String>) = (old + new).distinct().take(SharedFiles.MAX_FILES)
 }
