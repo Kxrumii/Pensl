@@ -123,6 +123,10 @@ internal fun fitGraph(graph: GraphSpec, positions: Map<Int, Offset>, horizontal:
         minY = minOf(minY, center.y - card.height / 2)
         maxY = maxOf(maxY, center.y + card.height / 2)
     }
-    val zoom = minOf((size.width - 32f) / (maxX - minX), (size.height - 24f) / (maxY - minY))
-    return GraphViewport(Offset((minX + maxX) / 2, (minY + maxY) / 2), zoom.coerceIn(GraphViewport.MinScale, 1f))
+    val topPad = 12f
+    val bottomPad = 68f
+    val zoom = minOf((size.width - 32f) / (maxX - minX), (size.height - topPad - bottomPad) / (maxY - minY))
+    val clamped = zoom.coerceIn(GraphViewport.MinScale, 1f)
+    val yBias = (bottomPad - topPad) / (2f * clamped)
+    return GraphViewport(Offset((minX + maxX) / 2, (minY + maxY) / 2 + yBias), clamped)
 }

@@ -117,6 +117,9 @@ fun ProjectScreen(
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                             DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.ic_simple_mode), contentDescription = null, modifier = Modifier.size(18.dp))
+                                },
                                 text = { Text(stringResource(R.string.editor_menu_presets)) },
                                 onClick = {
                                     moreMenu = false

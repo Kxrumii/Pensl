@@ -267,7 +267,7 @@
     <string name="settings_lame_notice_fmt">Berkas MP3 ditulis dengan LAME %1$s (libmp3lame), dipakai di bawah GNU Library General Public License versi 2 atau lebih baru; teks lengkapnya ada di bawah. LAME dibangun tanpa perubahan sebagai pustaka terpisah, libmp3lame.so, jadi bisa diganti.\n\nKode sumber, konfigurasi, dan aturan build: %2$s\n\nUntuk memakai LAME yang diubah, ubah di sana lalu bangun ulang aplikasi dengan ./gradlew :app:assembleRelease. Proyek asli: https://lame.sourceforge.io</string>
     <string name="settings_lame_source">Buka kode sumber</string>
     <string name="home_converter_title">Converter audio</string>
-    <string name="home_converter_subtitle">Ubah format banyak berkas · WAV, FLAC, MP3, M4A, OGG</string>
+    <string name="home_converter_subtitle">Ubah format banyak berkas sekaligus</string>
     <string name="library_badge_nr">NR</string>
     <string name="library_badge_custom_fmt">Kustom · %1$d</string>
     <string name="convert_step_files">1. Pilih berkas</string>

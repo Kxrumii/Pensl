@@ -56,7 +56,7 @@
     <string name="editor_nr_try">Coba pembersih ucapan · %1$s</string>
     <string name="editor_export_result">Ekspor selalu memakai Hasil beserta ekor efek, termasuk saat kamu mendengarkan Asli. Pengaturan mastering diterapkan saat ekspor.</string>
     <string name="editor_dither">Dither otomatis untuk keluaran 16-bit.</string>
-    <string name="editor_first_hint">Tekan putar dan coba Pendar. Ketuk kartu Pendar untuk mengatur suaranya.</string>
+    <string name="editor_first_hint">Ketuk + untuk tambah efek, atau buka ⋮ → Preset.</string>
     <string name="editor_glow_tip">Geser kenop ke atas atau bawah, atau ketuk angkanya. Kilau menambah nada tinggi, Ruang mengatur panjang gema, dan Campuran mengatur porsi efek.</string>
     <string name="editor_interrupted">Ekspor terputus. Periksa apakah berkas tujuan sudah lengkap sebelum mengekspor ulang. Project tetap tersimpan.</string>
 </resources>

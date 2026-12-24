@@ -919,7 +919,7 @@ private fun DrawScope.drawGraphNode(
     val stroke = if (dashed && !lifted) Stroke(strokeWidth, pathEffect = DashedBorder) else Stroke(strokeWidth)
     drawRoundRect(edge, topLeft, Size(width, height), radius, style = stroke)
     val inset = (13f * view.scale).dp.toPx()
-    val badgeWidth = if (view.scale >= 0.48f) inset * 2.45f else 0f
+    val badgeWidth = if (view.scale >= 0.40f) inset * 2.45f else 0f
     if (badgeWidth > 0f) {
         drawEffectIcon(node.spec.type, Offset(topLeft.x + inset * 1.9f, center.y), inset * 0.78f, ink)
     }

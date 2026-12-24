@@ -56,7 +56,7 @@
     <string name="editor_nr_try">Try speech cleanup · %1$s</string>
     <string name="editor_export_result">Exports the processed result with the effect tail, even while you listen to the original. Mastering settings apply during export.</string>
     <string name="editor_dither">Automatic dither for 16-bit output.</string>
-    <string name="editor_first_hint">Press play and try Glow. Tap the Glow card to shape its sound.</string>
+    <string name="editor_first_hint">Tap + to add effects, or open ⋮ → Presets.</string>
     <string name="editor_glow_tip">Drag a knob up or down, or tap its value. Glow adds overtones, Space extends the tail, and Blend mixes in the effect.</string>
     <string name="editor_interrupted">An export was interrupted. Check the destination for a partial file, then start the export again. Your project is still available.</string>
 </resources>

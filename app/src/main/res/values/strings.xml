@@ -267,7 +267,7 @@
     <string name="settings_lame_notice_fmt">MP3 files are written with LAME %1$s (libmp3lame), used under the GNU Library General Public License, version 2 or later; the full text is below. LAME is built without changes as a separate library, libmp3lame.so, so it can be replaced.\n\nSource code, configuration, and build rules: %2$s\n\nTo use a modified LAME, edit it there and build the app again with ./gradlew :app:assembleRelease. Original project: https://lame.sourceforge.io</string>
     <string name="settings_lame_source">Open the source code</string>
     <string name="home_converter_title">Audio converter</string>
-    <string name="home_converter_subtitle">Batch export without effects · WAV, FLAC, MP3, M4A, OGG</string>
+    <string name="home_converter_subtitle">Batch export without effects</string>
     <string name="library_badge_nr">NR</string>
     <string name="library_badge_custom_fmt">Custom · %1$d</string>
     <string name="convert_step_files">1. Select files</string>
