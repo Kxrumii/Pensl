@@ -76,9 +76,12 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[03-Execution/14-Rencana-Induk-V2-Canvas-dan-Rilis]] — rencana induk V2.0 dari canvas hingga pembaruan listing `app.project.kel2`.
 - [[03-Execution/15-Desain-UX-Fase-2]] — desain UX 3 jalur, mode Ringkas/Canvas, interaksi node, dan waveform proses.
 - [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]] — rencana stabilisasi dan status verifikasi kandidat Pensl V2.0 menuju rilis.
+- [[03-Execution/17-Audit-dan-Rencana-Validasi-Pensl]] — audit lanjutan dan rencana validasi otomatis serta perangkat fisik Pensl V2.0.
 
 ### 04 — Quality
 - [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — tes otomatis, UAT dan edge case.
+- [[04-Quality/02-Validasi-Pensl-24-Des]] — hasil validasi emulator, ekspor beku, dan uji D-084 di perangkat fisik (24 Desember 2026).
+- [[04-Quality/03-Fase-1-Buffer-dan-Pitch-Pensl]] — hasil eksperimen buffer dan optimasi Pitch granular saat mix nol.
 
 ### 05 — Release
 - [[05-Release/01-Checklist-Rilis-Play-Store]] — kepatuhan teknis, izin, Data Safety, listing dan bukti rilis.
