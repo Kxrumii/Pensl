@@ -34,8 +34,9 @@ class ExportPlanner(
         val doc = frozen?.let { ProjectDocument.decode(it) }
         if (doc?.complete == false) throw ExportException(UiText.of(R.string.export_failed))
         var source = preparePcm(item.asset) { onProgress(it * DECODE_SHARE) }
-        if (if (doc == null) item.nrEnabled else doc.cleanup != null) {
-            val request = (if (doc == null) item.storedCleanup() else doc.cleanup)?.request()
+        val wantsNr = if (doc == null) item.nrEnabled else doc.activeCleanup != null
+        if (wantsNr) {
+            val request = (if (doc == null) item.storedCleanup() else doc.activeCleanup)?.request()
                 ?.takeIf { noiseReduction.available(it) }
                 ?: throw ExportException(UiText.of(R.string.export_model_missing))
             when (val outcome = noiseReduction.render(source, request) { onProgress(DECODE_SHARE + it * NR_SHARE) }) {

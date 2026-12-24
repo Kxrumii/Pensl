@@ -6,20 +6,24 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
+import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.core.project.ProjectDocument
 import id.voca.audio.ui.project.ProjectViewModel
 import id.voca.engine.*
+import kotlin.math.roundToInt
 
 @Composable
 internal fun EditorWorkspace(
@@ -28,18 +32,26 @@ internal fun EditorWorkspace(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val graph = doc.graph
+    val displayedGraph = remember(doc) { doc.displayGraph() }
+    val sourceId = remember(graph) { graph.nodes.single { it.type == NodeType.SOURCE }.id }
+    fun mapFrom(id: Int) = if (id == ProjectDocument.NR_NODE_ID) sourceId else id
+    fun mapEdge(edge: EdgeSpec): EdgeSpec? =
+        if (edge.to == ProjectDocument.NR_NODE_ID) null else edge.copy(from = mapFrom(edge.from))
+
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var cable by rememberSaveable { mutableStateOf<IntArray?>(null) }
     val insert = cable?.let { EdgeSpec(it[0], it[1], it[2]) }
     var myPresets by rememberSaveable { mutableStateOf(false) }
-    val node = graph.nodes.find { it.id == selected && it.type.maxInputs != 0 && it.type != NodeType.OUTPUT }
+    val node = displayedGraph.nodes.find { it.id == selected && it.type.maxInputs != 0 && it.type != NodeType.OUTPUT }
     val holder = rememberSaveableStateHolder()
     val source = stringResource(R.string.editor_source)
+    val nrTitle = stringResource(R.string.nr_node_title)
     val output = stringResource(R.string.editor_output)
     val label: (NodeType) -> String = { type ->
         when (type) {
-            NodeType.SOURCE -> if (state.nrEnabled) "$source · NR" else source
+            NodeType.SOURCE -> source
+            NodeType.NOISE_REDUCTION -> nrTitle
             NodeType.OUTPUT -> output
             else -> effectLabel(type)
         }
@@ -50,21 +62,35 @@ internal fun EditorWorkspace(
     BackHandler(node != null, onBack = close)
     fun add(edge: EdgeSpec?) {
         if (!active) return
-        cable = edge?.let { intArrayOf(it.from, it.to, it.slot) }
+        val native = edge?.let(::mapEdge)
+        cable = native?.let { intArrayOf(it.from, it.to, it.slot) }
         adding = true
     }
     val select: (Int) -> Unit = { id ->
         if (active) {
-            val end = graph.nodes.single { it.id == id }.type
-            if (end == NodeType.OUTPUT || end == NodeType.SOURCE) add(graph.edges.firstOrNull { it.from == id || it.to == id })
-            else selected = id
+            val end = displayedGraph.nodes.single { it.id == id }.type
+            if (end == NodeType.OUTPUT || end == NodeType.SOURCE) {
+                add(displayedGraph.edges.firstOrNull { (it.from == id || it.to == id) && it.to != ProjectDocument.NR_NODE_ID })
+            } else selected = id
         }
     }
     val connect: (Int, Int, Int) -> Unit = { from, to, slot ->
-        if (active) vm.edit { it.copy(graph = graph.copy(edges = graph.edges + EdgeSpec(from, to, slot)), edited = true) }
+        if (active && to != ProjectDocument.NR_NODE_ID) {
+            val nativeFrom = mapFrom(from)
+            vm.edit { it.copy(graph = graph.copy(edges = graph.edges + EdgeSpec(nativeFrom, to, slot)), edited = true) }
+        }
     }
     val disconnect: (EdgeSpec) -> Unit = { edge ->
-        if (active) vm.edit { it.copy(graph = graph.copy(edges = graph.edges - edge), edited = true) }
+        if (active) {
+            if (edge.to == ProjectDocument.NR_NODE_ID) {
+                vm.setNoiseReduction(false)
+            } else {
+                val nativeEdge = mapEdge(edge)
+                if (nativeEdge != null) {
+                    vm.edit { it.copy(graph = graph.copy(edges = graph.edges - nativeEdge), edited = true) }
+                }
+            }
+        }
     }
     val presetBar: @Composable () -> Unit = {
             FilterChip(myPresets, { myPresets = true }, label = { Text(stringResource(R.string.editor_saved)) },
@@ -119,20 +145,29 @@ internal fun EditorWorkspace(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 holder.SaveableStateProvider(doc.listMode) {
                     if (doc.listMode) {
-                        GraphList(graph, selected, label, select, connect, disconnect, ::add, Modifier.fillMaxSize())
-                    } else GraphCanvas(graph, doc.positions, selected, horizontal, label, select, { id, point ->
+                        GraphList(displayedGraph, selected, label, select, connect, disconnect, ::add, Modifier.fillMaxSize())
+                    } else GraphCanvas(displayedGraph, doc.positions, selected, horizontal, label, select, { id, point ->
                         if (active) vm.edit {
-                            it.copy(positions = autoGraphPositions(graph, horizontal) + doc.positions + (id to point))
+                            it.copy(positions = autoGraphPositions(displayedGraph, horizontal) + doc.positions + (id to point))
                         }
                     }, connect, disconnect, ::add, Modifier.fillMaxSize())
                 }
                 if (node != null && !wide && active) {
-                    EffectPanel(doc, node, vm, close,
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(if (short) 1f else .84f), compact = short)
+                    val panelModifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(if (short) 1f else .84f)
+                    if (node.id == ProjectDocument.NR_NODE_ID && doc.cleanup != null) {
+                        NrNodePanel(doc, vm, close, panelModifier)
+                    } else {
+                        EffectPanel(doc, node, vm, close, panelModifier, compact = short)
+                    }
                 }
             }
             if (node != null && wide && active) {
-                EffectPanel(doc, node, vm, close, Modifier.width(286.dp).fillMaxHeight(), compact = short)
+                val sideModifier = Modifier.width(286.dp).fillMaxHeight()
+                if (node.id == ProjectDocument.NR_NODE_ID && doc.cleanup != null) {
+                    NrNodePanel(doc, vm, close, sideModifier)
+                } else {
+                    EffectPanel(doc, node, vm, close, sideModifier, compact = short)
+                }
             }
         }
         if (!short && active && doc.complete && graph.nodes.size == 2 && !doc.listMode && doc.cleanup == null) {
@@ -157,6 +192,21 @@ internal fun EditorWorkspace(
                         Spacer(Modifier.height(2.dp))
                         FilterChip(loose, { loose = !loose; parallel = false }, label = { Text(stringResource(R.string.editor_loose)) })
                     }
+                    item {
+                        TextButton(
+                            enabled = doc.cleanup == null,
+                            onClick = {
+                                vm.setNoiseReduction(true)
+                                adding = false
+                                close()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_pin), contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(stringResource(R.string.nr_node_title))
+                        }
+                    }
                     items(NodeType.entries.filter { it.maxInputs > 0 && it != NodeType.OUTPUT && !it.kotlinOnly }
                         .sortedBy { effectLabel(it) }) { type ->
                         val heavy = type in heavyEffects && graph.nodes.any { !it.bypass && it.type in heavyEffects }
@@ -170,6 +220,86 @@ internal fun EditorWorkspace(
                     }
                 }
             }, confirmButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.editor_cancel)) } })
+    }
+}
+
+@Composable
+private fun NrNodePanel(
+    doc: ProjectDocument,
+    vm: ProjectViewModel,
+    close: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val nr = doc.cleanup ?: return
+    var attenuation by remember(nr.attenuation) { mutableFloatStateOf(nr.attenuation) }
+    var wet by remember(nr.wet) { mutableFloatStateOf(nr.wet) }
+    val modelIndex = DenoiserModel.entries.indexOfFirst { it.name == nr.model }.coerceAtLeast(0)
+
+    Surface(modifier, tonalElevation = 3.dp) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_pin),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(stringResource(R.string.nr_node_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = close) { Text(stringResource(R.string.editor_close)) }
+            }
+            Text(
+                stringResource(R.string.nr_node_pinned_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(stringResource(R.string.nr_node_model), style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DenoiserModel.entries.forEachIndexed { idx, model ->
+                    FilterChip(
+                        selected = idx == modelIndex,
+                        onClick = { vm.updateCleanup(modelIndex = idx) },
+                        label = { Text(model.name) },
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.nr_node_strength), style = MaterialTheme.typography.labelLarge)
+                Text("${attenuation.roundToInt()} dB", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Slider(
+                value = attenuation,
+                onValueChange = { attenuation = it },
+                valueRange = 0f..60f,
+                onValueChangeFinished = { vm.updateCleanup(attenuation = attenuation) },
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.nr_node_wet), style = MaterialTheme.typography.labelLarge)
+                Text("${(wet * 100f).roundToInt()}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Slider(
+                value = wet,
+                onValueChange = { wet = it },
+                valueRange = 0f..1f,
+                onValueChangeFinished = { vm.updateCleanup(wet = wet) },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = nr.bypass,
+                    onClick = { vm.updateCleanup(bypass = !nr.bypass) },
+                    label = { Text(stringResource(R.string.editor_bypass)) },
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = {
+                    vm.setNoiseReduction(false)
+                    close()
+                }) {
+                    Text(stringResource(R.string.editor_delete), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
     }
 }
 

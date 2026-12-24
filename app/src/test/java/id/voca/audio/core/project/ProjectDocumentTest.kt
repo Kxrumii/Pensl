@@ -33,4 +33,39 @@ class ProjectDocumentTest {
             assertEquals(raw.graph, doc.remove(2).graph)
         }
     }
+
+    @Test fun simple_mode_and_nr_bypass_round_trip_and_decode_legacy_format() {
+        val nr = Cleanup("GTCRN_SIMPLE", "hash123", 24f, 0.8f, bypass = true)
+        val doc = raw.copy(cleanup = nr, simpleMode = true, positions = mapOf(ProjectDocument.NR_NODE_ID to androidx.compose.ui.geometry.Offset(16f, 32f)))
+        assertEquals(doc, ProjectDocument.decode(doc.encode()))
+        assertNull(doc.activeCleanup)
+        assertEquals(1, doc.effectCount())
+
+        val legacy = """
+            V1 asli false false
+            R GTCRN_SIMPLE hash123 30.0 1.0
+            N 0 0 false
+            N 1 1 false
+            E 0 1 0
+        """.trimIndent()
+        val decoded = ProjectDocument.decode(legacy)
+        assertFalse(decoded.simpleMode)
+        assertFalse(decoded.cleanup!!.bypass)
+        assertNotNull(decoded.activeCleanup)
+    }
+
+    @Test fun display_graph_inserts_nr_node_directly_after_source_and_validates() {
+        val nr = Cleanup("GTCRN_SIMPLE", "hash123", 20f, 0.75f, bypass = false)
+        val doc = raw.insert(raw.graph.edges.single(), NodeType.GAIN).copy(cleanup = nr)
+        val displayed = doc.displayGraph()
+
+        assertTrue(GraphValidator.validate(displayed).isEmpty())
+        val nrNode = displayed.nodes.single { it.type == NodeType.NOISE_REDUCTION }
+        assertEquals(ProjectDocument.NR_NODE_ID, nrNode.id)
+        assertEquals(listOf(EdgeSpec(0, ProjectDocument.NR_NODE_ID, 0)), displayed.edges.filter { it.from == 0 })
+        assertTrue(displayed.edges.any { it.from == ProjectDocument.NR_NODE_ID && it.to == 2 })
+        // Native graph stays untouched for the C++ engine.
+        assertTrue(doc.graph.nodes.none { it.type == NodeType.NOISE_REDUCTION })
+        assertEquals(2, doc.effectCount())
+    }
 }

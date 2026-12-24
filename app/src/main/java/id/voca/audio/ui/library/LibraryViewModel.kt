@@ -35,6 +35,7 @@ data class LibraryState(
     val message: UiText? = null,
     /** Diisi sesudah impor berhasil; layar membukanya lalu memanggil [LibraryViewModel.projectOpened]. */
     val openProjectId: Long? = null,
+    val openIsSample: Boolean = false,
     /** Kabar baik singkat, misalnya salinan sudah tersimpan. */
     val notice: UiText? = null,
     val savingOriginals: Int = 0,
@@ -117,11 +118,13 @@ class LibraryViewModel(
 
     fun import(run: ImportRun) = importAll(listOf(run))
 
+    fun importSample(run: ImportRun) = importAll(listOf(run), fromSample = true)
+
     /**
      * Menjalankan impor satu per satu; yang gagal tidak menghentikan sisanya. Permintaan baru diabaikan selama
      * yang lama belum selesai.
      */
-    fun importAll(runs: List<ImportRun>) {
+    fun importAll(runs: List<ImportRun>, fromSample: Boolean = false) {
         if (runs.isEmpty() || importJob?.isActive == true) return
         mutableState.update { it.copy(importProgress = 0f, message = null) }
         importJob = viewModelScope.launch {
@@ -143,7 +146,7 @@ class LibraryViewModel(
                 mutableState.update {
                     if (runs.size == 1) {
                         when (val result = results.single()) {
-                            is ImportResult.Success -> it.copy(openProjectId = result.projectId)
+                            is ImportResult.Success -> it.copy(openProjectId = result.projectId, openIsSample = fromSample)
                             is ImportResult.Failure -> it.copy(message = result.reason)
                             else -> it
                         }
@@ -238,7 +241,7 @@ class LibraryViewModel(
         }
     }
 
-    fun projectOpened() = mutableState.update { it.copy(openProjectId = null) }
+    fun projectOpened() = mutableState.update { it.copy(openProjectId = null, openIsSample = false) }
 
     fun newestRevealed() = mutableState.update { it.copy(revealNewest = false) }
 

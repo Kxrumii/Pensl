@@ -13,7 +13,7 @@ fun ProjectItem.storedCleanup(): Cleanup? {
 }
 
 /** Nama model stabil untuk penyimpanan. Indeks hanya dipakai saat berkomunikasi dengan mesin. */
-data class Cleanup(val model: String, val hash: String, val attenuation: Float, val wet: Float) {
+data class Cleanup(val model: String, val hash: String, val attenuation: Float, val wet: Float, val bypass: Boolean = false) {
     fun request(): NoiseReductionRequest? {
         val index = DenoiserModel.entries.indexOfFirst { it.name == model }
         if (index < 0 || NoiseReductionModels.identityOf(index) != hash) return null
@@ -37,6 +37,7 @@ data class ProjectDocument(
     val edited: Boolean = false,
     val listMode: Boolean = false,
     val manualLevels: Set<Int> = emptySet(),
+    val simpleMode: Boolean = false,
 ) {
     init {
         require(graph.nodes.size in 2..64 && graph.edges.size <= 256)
@@ -45,8 +46,36 @@ data class ProjectDocument(
                 n.type.params.indices.all { i -> n.params[i] in n.type.params[i].min..n.type.params[i].max }
         })
         require(GraphValidator.validate(graph).isEmpty())
-        require(positions.all { (id, p) -> graph.nodes.any { it.id == id } && p.x.isFinite() && p.y.isFinite() })
+        require(positions.all { (id, p) -> (id == NR_NODE_ID || graph.nodes.any { it.id == id }) && p.x.isFinite() && p.y.isFinite() })
         require(cleanup == null || (cleanup.attenuation in 0f..60f && cleanup.wet in 0f..1f))
+    }
+
+    /** Cleanup yang benar-benar dijalankan (null bila NR dimatikan atau sedang di-bypass). */
+    val activeCleanup: Cleanup? get() = cleanup?.takeUnless { it.bypass }
+
+    /** Jumlah node efek termasuk node NR bila terpasang (tidak menghitung Sumber dan Keluaran). */
+    fun effectCount(): Int =
+        graph.nodes.count { it.type != NodeType.SOURCE && it.type != NodeType.OUTPUT } + if (cleanup != null) 1 else 0
+
+    /**
+     * Proyeksi graf untuk ditampilkan di Canvas dan Daftar: bila [cleanup] ada, menyisipkan node nyata
+     * `NOISE_REDUCTION` tepat setelah `SOURCE` tanpa mengubah [graph] native yang dikirim ke mesin audio.
+     */
+    fun displayGraph(): GraphSpec {
+        val nr = cleanup ?: return graph
+        val source = graph.nodes.single { it.type == NodeType.SOURCE }
+        val modelIndex = DenoiserModel.entries.indexOfFirst { it.name == nr.model }.coerceAtLeast(0)
+        val nrNode = NodeSpec(
+            id = NR_NODE_ID,
+            type = NodeType.NOISE_REDUCTION,
+            bypass = nr.bypass,
+            params = floatArrayOf(modelIndex.toFloat(), nr.attenuation, nr.wet),
+        )
+        val rewiring = graph.edges.map { edge -> if (edge.from == source.id) edge.copy(from = NR_NODE_ID) else edge }
+        return GraphSpec(
+            nodes = listOf(source, nrNode) + graph.nodes.filter { it.id != source.id },
+            edges = listOf(EdgeSpec(source.id, NR_NODE_ID, 0)) + rewiring,
+        )
     }
 
     /** Node lepas tetap terlihat di draf. Hanya graf dengan semua jalur tersambung boleh diekspor. */
@@ -117,9 +146,9 @@ data class ProjectDocument(
 
     // Rekaman teks berversi. Hanya ID internal, nama parameter mesin dan angka, tanpa string dari pengguna.
     fun encode() = buildString {
-        appendLine("V1 $preset $edited $listMode")
+        appendLine("V1 $preset $edited $listMode $simpleMode")
         manualLevels.sorted().forEach { appendLine("M $it") }
-        cleanup?.let { appendLine("R ${it.model} ${it.hash} ${it.attenuation} ${it.wet}") }
+        cleanup?.let { appendLine("R ${it.model} ${it.hash} ${it.attenuation} ${it.wet} ${it.bypass}") }
         for (n in graph.nodes) {
             append("N ${n.id} ${n.type.id} ${n.bypass}")
             n.type.params.forEachIndexed { i, p -> append(" ${p.name}=${n.params[i]}") }
@@ -130,13 +159,15 @@ data class ProjectDocument(
     }
 
     companion object {
+        /** ID sintetis node Noise Reduction saat diproyeksikan lewat [displayGraph]. */
+        const val NR_NODE_ID = -1
         private val measuredIds = setOf(StudioPresets.PRE_GAIN_ID, StudioPresets.EXPANDER_ID, StudioPresets.NORMALIZE_GAIN_ID)
 
         fun decode(text: String): ProjectDocument {
             require(text.length <= 128_000)
             val lines = text.trimEnd().lines()
             val head = lines.first().split(' ')
-            require(head.size == 4 && head[0] == "V1")
+            require((head.size == 4 || head.size == 5) && head[0] == "V1")
             val nodes = mutableListOf<NodeSpec>()
             val edges = mutableListOf<EdgeSpec>()
             val positions = mutableMapOf<Int, Offset>()
@@ -155,12 +186,16 @@ data class ProjectDocument(
                     "E" -> edges += EdgeSpec(f[1].toInt(), f[2].toInt(), f[3].toInt())
                     "P" -> positions[f[1].toInt()] = Offset(f[2].toFloat(), f[3].toFloat())
                     "M" -> manual += f[1].toInt().also { require(it in measuredIds) }
-                    "R" -> cleanup = Cleanup(f[1], f[2], f[3].toFloat(), f[4].toFloat())
+                    "R" -> {
+                        require(f.size == 5 || f.size == 6)
+                        cleanup = Cleanup(f[1], f[2], f[3].toFloat(), f[4].toFloat(), if (f.size == 6) f[5].toBooleanStrict() else false)
+                    }
                     else -> error("Format project tidak dikenal")
                 }
             }
+            val simple = if (head.size == 5) head[4].toBooleanStrict() else false
             return ProjectDocument(head[1], GraphSpec(nodes, edges), positions, cleanup,
-                head[2].toBooleanStrict(), head[3].toBooleanStrict(), manual)
+                head[2].toBooleanStrict(), head[3].toBooleanStrict(), manual, simple)
         }
     }
 }

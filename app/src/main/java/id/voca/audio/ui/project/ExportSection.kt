@@ -54,41 +54,27 @@ import java.time.LocalDate
 
 /** Tombol ekspor, lembar pilihannya, dan keadaan ekspor yang sedang atau baru saja berjalan untuk project ini. */
 @Composable
-fun ExportSection(
+fun ExportProgressBanner(
     projectId: Long,
-    projectTitle: String,
-    snapshot: String?,
-    presetName: String,
-    form: ExportViewModel,
     export: ExportState,
-    enabled: Boolean,
-    onExport: (ExportJob) -> Unit,
     onCancel: () -> Unit,
     onSeen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val state by form.state.collectAsStateWithLifecycle()
-    // Hanya dipakai untuk menawarkan izin notifikasi, supaya progres ekspor terlihat.
-    val permissions = rememberMicPermission()
-    val title = state.title ?: projectTitle
-    val fileName = FileNamePattern.apply(state.namePattern, title, presetName, LocalDate.now()) +
-        "." + state.settings.codec.extension
-    var pending by rememberSaveable(stateSaver = PendingExport.Saver) { mutableStateOf<PendingExport?>(null) }
-    val picker = rememberLauncherForActivityResult(CreateExportDocument()) { uri ->
-        val chosen = pending
-        pending = null
-        if (uri != null && chosen != null) onExport(chosen.job(projectId, uri.toString()))
-    }
     val running = export as? ExportState.Running
     val done = (export as? ExportState.Done)?.results?.singleOrNull { it.projectId == projectId }
-
     Column(modifier = modifier.fillMaxWidth()) {
         when {
-            running != null && running.projectId == projectId -> Row(verticalAlignment = Alignment.CenterVertically) {
+            running != null && running.projectId == projectId -> Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.export_running_fmt, (running.progress * 100).toInt()))
-                    LinearProgressIndicator({ running.progress }, Modifier.fillMaxWidth().padding(top = 8.dp))
+                    Text(
+                        stringResource(R.string.export_running_fmt, (running.progress * 100).toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    LinearProgressIndicator({ running.progress }, Modifier.fillMaxWidth().padding(top = 6.dp))
                 }
                 TextButton(onClick = onCancel, modifier = Modifier.padding(start = 8.dp)) {
                     Text(stringResource(R.string.library_cancel))
@@ -107,19 +93,32 @@ fun ExportSection(
                 text = stringResource(R.string.export_busy),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        VocaButton(
-            onClick = {
-                permissions.ensureNotifications()
-                choosing = true
-            },
-            enabled = enabled && running == null && state.ready,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
-        ) {
-            Text(stringResource(R.string.export_action))
-        }
+    }
+}
+
+@Composable
+internal fun rememberExportController(
+    projectId: Long,
+    projectTitle: String,
+    snapshot: String?,
+    presetName: String,
+    form: ExportViewModel,
+    onExport: (ExportJob) -> Unit,
+): () -> Unit {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val state by form.state.collectAsStateWithLifecycle()
+    val permissions = rememberMicPermission()
+    val title = state.title ?: projectTitle
+    val fileName = FileNamePattern.apply(state.namePattern, title, presetName, LocalDate.now()) +
+        "." + state.settings.codec.extension
+    var pending by rememberSaveable(stateSaver = PendingExport.Saver) { mutableStateOf<PendingExport?>(null) }
+    val picker = rememberLauncherForActivityResult(CreateExportDocument()) { uri ->
+        val chosen = pending
+        pending = null
+        if (uri != null && chosen != null) onExport(chosen.job(projectId, uri.toString()))
     }
 
     if (choosing) {
@@ -136,6 +135,41 @@ fun ExportSection(
                 picker.launch(NewDocument(fileName, state.settings.codec.mimeType))
             },
         )
+    }
+
+    return {
+        permissions.ensureNotifications()
+        choosing = true
+    }
+}
+
+@Composable
+fun ExportSection(
+    projectId: Long,
+    projectTitle: String,
+    snapshot: String?,
+    presetName: String,
+    form: ExportViewModel,
+    export: ExportState,
+    enabled: Boolean,
+    onExport: (ExportJob) -> Unit,
+    onCancel: () -> Unit,
+    onSeen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val openExport = rememberExportController(projectId, projectTitle, snapshot, presetName, form, onExport)
+    val state by form.state.collectAsStateWithLifecycle()
+    val running = export as? ExportState.Running
+    Column(modifier = modifier.fillMaxWidth()) {
+        ExportProgressBanner(projectId, export, onCancel, onSeen)
+        VocaButton(
+            onClick = openExport,
+            enabled = enabled && running == null && state.ready,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+        ) {
+            Text(stringResource(R.string.export_action))
+        }
     }
 }
 

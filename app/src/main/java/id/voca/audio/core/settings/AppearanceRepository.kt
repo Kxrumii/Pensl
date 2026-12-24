@@ -2,6 +2,7 @@ package id.voca.audio.core.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import id.voca.audio.ui.theme.Appearance
@@ -24,8 +25,16 @@ class AppearanceRepository(private val store: DataStore<Preferences>) {
         )
     }
 
+    val lastSimpleMode: Flow<Boolean> = store.data.map { prefs -> prefs[KEY_LAST_SIMPLE_MODE] ?: true }
+
     /** Dibaca sekali sebelum frame pertama supaya tema tidak berkedip. */
     suspend fun current(): Appearance = appearance.first()
+
+    suspend fun currentSimpleMode(): Boolean = lastSimpleMode.first()
+
+    suspend fun setLastSimpleMode(simple: Boolean) {
+        store.edit { it[KEY_LAST_SIMPLE_MODE] = simple }
+    }
 
     suspend fun setMode(mode: ThemeMode) {
         store.edit { it[KEY_MODE] = mode.name }
@@ -41,5 +50,6 @@ class AppearanceRepository(private val store: DataStore<Preferences>) {
     private companion object {
         val KEY_MODE = stringPreferencesKey("theme_mode")
         val KEY_STYLE = stringPreferencesKey("theme_style")
+        val KEY_LAST_SIMPLE_MODE = booleanPreferencesKey("last_simple_mode")
     }
 }

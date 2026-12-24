@@ -94,6 +94,15 @@ class ConvertViewModel(
         )
     }
 
+    fun clearFiles() = updateSelection { current ->
+        current.copy(
+            files = emptyList(),
+            limitHit = false,
+            rejectedFiles = 0,
+            filesNeedingAccess = emptySet(),
+        )
+    }
+
     fun setFolder(uri: String) = updateSelection {
         val bounded = uri.takeIf { it.length <= MAX_URI_LENGTH }
         it.copy(folder = bounded, folderNeedsAccess = bounded == null)

@@ -126,6 +126,25 @@ fun ConvertScreen(
         }
         item(key = "sources") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    SectionLabel(stringResource(R.string.convert_step_files))
+                    if (state.files.size > 1) {
+                        TextButton(onClick = viewModel::clearFiles) {
+                            Text(stringResource(R.string.convert_clear_all))
+                        }
+                    }
+                }
+                if (state.files.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.convert_files_count_fmt, state.files.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 if (state.rejectedFiles > 0) {
                     Text(
                         text = pluralStringResource(R.plurals.share_rejected_count, state.rejectedFiles, state.rejectedFiles),
@@ -137,28 +156,11 @@ fun ConvertScreen(
                 VocaOutlinedButton(onClick = { files.launch(SourceMimeTypes) }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.convert_add))
                 }
-                VocaOutlinedButton(onClick = { folder.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.convert_folder_pick))
-                }
                 if (state.filesNeedingAccess.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.convert_source_reselect),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                if (state.folderNeedsAccess) {
-                    Text(
-                        text = stringResource(R.string.convert_folder_reselect),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                } else if (state.folder != null) {
-                    Text(
-                        text = folderName?.let { stringResource(R.string.convert_folder_fmt, it) }
-                            ?: stringResource(R.string.convert_folder_chosen),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -177,6 +179,7 @@ fun ConvertScreen(
                 modifier = Modifier.padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                SectionLabel(stringResource(R.string.convert_step_format))
                 SectionLabel(stringResource(R.string.export_section_preset))
                 ExportPresetRow(format, form)
                 ExportSettingsForm(settings = format.settings, codecs = format.codecs, onChange = form::change) {
@@ -188,6 +191,24 @@ fun ConvertScreen(
                         form::setPattern,
                         R.string.export_name_pattern,
                         R.string.export_name_tokens,
+                    )
+                }
+                SectionLabel(stringResource(R.string.convert_step_folder))
+                VocaOutlinedButton(onClick = { folder.launch(null) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.convert_folder_pick))
+                }
+                if (state.folderNeedsAccess) {
+                    Text(
+                        text = stringResource(R.string.convert_folder_reselect),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else if (state.folder != null) {
+                    Text(
+                        text = folderName?.let { stringResource(R.string.convert_folder_fmt, it) }
+                            ?: stringResource(R.string.convert_folder_chosen),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

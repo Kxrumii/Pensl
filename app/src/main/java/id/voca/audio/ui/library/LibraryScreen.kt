@@ -3,17 +3,24 @@ package id.voca.audio.ui.library
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.OutlinedCard
+import id.voca.audio.core.preset.EffectPresets
+import id.voca.audio.core.project.ProjectDocument
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -70,6 +77,8 @@ fun LibraryScreen(
     onOpenConverter: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenImported: (Long) -> Unit = onOpenProject,
+    onOpenSample: (Long) -> Unit = onOpenProject,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -82,10 +91,11 @@ fun LibraryScreen(
         savingId = null
         if (uri != null && id != null) viewModel.saveOriginal(id, uri.toString())
     }
-    LaunchedEffect(state.openProjectId) {
-        state.openProjectId?.let {
+    LaunchedEffect(state.openProjectId, state.openIsSample) {
+        state.openProjectId?.let { id ->
+            val fromSample = state.openIsSample
             viewModel.projectOpened()
-            onOpenProject(it)
+            if (fromSample) onOpenSample(id) else onOpenImported(id)
         }
     }
     KeepScreenOn(enabled = state.importProgress != null || state.savingOriginals > 0)
@@ -105,14 +115,45 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onOpenConverter) { Text(stringResource(R.string.convert_open)) }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = stringResource(R.string.settings_open_desc),
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.settings_open_desc),
+                )
+            }
+        }
+    }
+    val converterCard: @Composable () -> Unit = {
+        OutlinedCard(
+            onClick = onOpenConverter,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_convert),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.home_converter_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.home_converter_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -147,7 +188,19 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("♫", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_canvas),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(34.dp),
+                        )
+                    }
                     Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.editor_demo_hint), style = MaterialTheme.typography.bodyMedium)
                     VocaOutlinedButton(onClick = onSample, enabled = state.importProgress == null) {
@@ -233,6 +286,8 @@ fun LibraryScreen(
                 enabled = progress == null,
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             ) {
+                Icon(painterResource(R.drawable.ic_folder_open), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.library_import))
             }
             RecordButton(
@@ -260,6 +315,7 @@ fun LibraryScreen(
                 ) {
                     header()
                     actions()
+                    converterCard()
                 }
                 Column(modifier = Modifier.weight(1.5f)) {
                     searchField()
@@ -269,6 +325,7 @@ fun LibraryScreen(
         } else {
             Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
                 header()
+                converterCard()
                 searchField()
                 Box(Modifier.weight(1f).fillMaxWidth()) { projectList() }
                 actions()
@@ -337,10 +394,25 @@ private fun ProjectRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            val parsed = remember(item.document) {
+                item.document?.substringBefore("--draft--\n")?.let { runCatching { ProjectDocument.decode(it) }.getOrNull() }
+            }
+            val tags = buildList {
+                if (item.nrEnabled) add(stringResource(R.string.library_badge_nr))
+                if (parsed?.edited == true) {
+                    add(stringResource(R.string.library_badge_custom_fmt, parsed.effectCount()))
+                } else if (item.presetId != "asli") {
+                    add(stringResource(EffectPresets.byId(item.presetId).nameRes))
+                }
+            }
+            val meta = (listOf(durationText(item.asset.durationMs), dateTimeText(item.asset.createdAt)) + tags)
+                .joinToString(" · ")
             Text(
-                text = "${durationText(item.asset.durationMs)} · ${dateTimeText(item.asset.createdAt)}",
+                text = meta,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Box {

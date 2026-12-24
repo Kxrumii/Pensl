@@ -4,11 +4,15 @@ import id.voca.audio.core.project.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.voca.audio.R
+import id.voca.audio.core.audio.DenoiserModel
+import id.voca.audio.core.audio.NoiseReductionModels
 import id.voca.audio.core.audio.NoiseReductionOutcome
 import id.voca.audio.core.audio.NoiseReductionPort
+import id.voca.audio.core.audio.WaveformData
 import id.voca.audio.core.audio.importer.SourceTooLongException
 import id.voca.audio.core.audio.playback.PlaybackController
 import id.voca.audio.core.audio.playback.PlaybackState
+import id.voca.engine.NoiseReductionRequest
 import id.voca.audio.core.data.ProjectItem
 import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.data.local.AudioAssetEntity
@@ -58,6 +62,7 @@ data class ProjectState(
     val nrEnabled: Boolean = false,
     val busy: ProjectBusy? = null,
     val waveform: List<Float> = emptyList(),
+    val waveformData: WaveformData? = null,
     val error: UiText? = null,
     val modelMissing: Boolean = false,
 )
@@ -76,6 +81,10 @@ class ProjectViewModel(
     private val levels: suspend (File) -> List<Float>,
     private val titleOf: (ProjectItem) -> String,
     private val session: androidx.lifecycle.SavedStateHandle? = null,
+    private val initialMode: String? = null,
+    private val initialPreset: String? = null,
+    private val onModeChanged: (Boolean) -> Unit = {},
+    private val processedLevels: suspend (File, GraphSpec) -> WaveformData? = { _, _ -> null },
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ProjectState())
     val state: StateFlow<ProjectState> = mutableState.asStateFlow()
@@ -88,6 +97,10 @@ class ProjectViewModel(
     private lateinit var source: File
     private val measured = mutableMapOf<Pair<String, StudioPresetId>, AutoLevelResult>()
     private var work: Job? = null
+    private var waveformJob: Job? = null
+    private var rawWaveform: WaveformData? = null
+    private var cleanWaveform: WaveformData? = null
+    private var processedWaveform: WaveformData? = null
 
     private var revision = 0L
     private var lastValid: ProjectDocument? = null
@@ -106,7 +119,7 @@ class ProjectViewModel(
     private fun show(doc: ProjectDocument) {
         displayed = Entry(doc, checkNotNull(lastValid))
         mutableState.update { it.copy(
-            document = doc, presetId = doc.preset, nrEnabled = doc.cleanup != null,
+            document = doc, presetId = doc.preset, nrEnabled = doc.activeCleanup != null,
             canUndo = past.isNotEmpty(), canRedo = future.isNotEmpty(), preview = audition != null,
             cleanupChanged = audition != null && audition?.cleanup != doc.cleanup,
         ) }
@@ -118,7 +131,7 @@ class ProjectViewModel(
             withContext(NonCancellable) {
                 saveLock.lock()
                 try {
-                    val ok = repository.saveDocument(projectId, revision, doc.preset, doc.cleanup != null,
+                    val ok = repository.saveDocument(projectId, revision, doc.preset, doc.activeCleanup != null,
                         doc.cleanup?.model, encoded)
                     if (ok) revision++
                     mutableState.update { it.copy(unsaved = !ok) }
@@ -158,6 +171,7 @@ class ProjectViewModel(
             }
             if (!switched && lastValid?.graph != doc.graph) controller.setGraph(doc.graph)
             lastValid = doc
+            if (::source.isInitialized) scheduleProcessedWaveform(source, doc.graph)
         }
     }
 
@@ -167,11 +181,12 @@ class ProjectViewModel(
         try {
             val next = change(previous)
             if (previous == next) return
-            if (state.value.raw && next.cleanup != null) {
+            if (state.value.raw && next.activeCleanup != null) {
                 launchWork {
-                    val target = sourceFor(next.cleanup) ?: return@launchWork
+                    val target = sourceFor(next.activeCleanup) ?: return@launchWork
                     install(next, target)
                     record(previous, next)
+                    drawWaveform(target)
                 }
             } else {
                 installGraph(next)
@@ -205,15 +220,28 @@ class ProjectViewModel(
         if (audition == null && !state.value.unresolved) save(next)
     }
 
+    fun setSimpleMode(simple: Boolean) {
+        val doc = state.value.document ?: return
+        if (doc.simpleMode == simple) return
+        val next = doc.copy(simpleMode = simple)
+        show(next)
+        onModeChanged(simple)
+        if (audition == null && !state.value.unresolved) save(next)
+    }
+
+    fun setLooping(enabled: Boolean) {
+        if (state.value.ready) controller.setLooping(enabled)
+    }
+
     private fun history(from: ArrayDeque<Entry>, to: ArrayDeque<Entry>) {
         if (!canChange() || audition != null || from.isEmpty()) return
         val previous = state.value.document ?: return
         val entry = from.last()
-        val next = entry.document.copy(listMode = previous.listMode)
+        val next = entry.document.copy(listMode = previous.listMode, simpleMode = previous.simpleMode)
         launchWork {
-            val target = sourceFor(entry.audible.cleanup) ?: return@launchWork
+            val target = sourceFor(entry.audible.activeCleanup) ?: return@launchWork
             val changed = target != source
-            install(entry.audible.copy(listMode = previous.listMode), target)
+            install(entry.audible.copy(listMode = previous.listMode, simpleMode = previous.simpleMode), target)
             from.removeLast()
             to.addLast(checkNotNull(displayed))
             show(next)
@@ -233,8 +261,8 @@ class ProjectViewModel(
         launchWork {
             mutableState.update { it.copy(error = null) }
             val cleanup = if (id == "asli") null else (audition ?: previous).cleanup
-            val target = sourceFor(cleanup) ?: return@launchWork
-            choose(ProjectDocument(id, graphFor(preset, target), cleanup = cleanup, listMode = previous.listMode), target)
+            val target = sourceFor(cleanup?.takeUnless { it.bypass }) ?: return@launchWork
+            choose(ProjectDocument(id, graphFor(preset, target), cleanup = cleanup, listMode = previous.listMode, simpleMode = previous.simpleMode), target)
         }
     }
 
@@ -260,7 +288,7 @@ class ProjectViewModel(
         val previous = audition ?: return
         if (!canChange()) return
         launchWork {
-            val target = sourceFor(previous.cleanup) ?: return@launchWork
+            val target = sourceFor(previous.activeCleanup) ?: return@launchWork
             install(previous, target)
             audition = null
             show(previous)
@@ -286,17 +314,18 @@ class ProjectViewModel(
         if (!canChange() || state.value.unresolved) return
         launchWork {
             val doc = ProjectDocument.decode(text)
-            val target = sourceFor(doc.cleanup) ?: return@launchWork
+            val target = sourceFor(doc.activeCleanup) ?: return@launchWork
             val studio = EffectPresets.byId(doc.preset)
             val resolved = if (studio.studio != null) doc.withLevels(graphFor(studio, target)) else doc
-            choose(resolved.copy(listMode = state.value.document!!.listMode), target)
+            val current = state.value.document!!
+            choose(resolved.copy(listMode = current.listMode, simpleMode = current.simpleMode), target)
         }
     }
 
     fun retryModel() {
         if (!canChange() || !state.value.unresolved) return
         val active = lastValid ?: return
-        val cleanup = active.cleanup ?: return missingModel()
+        val cleanup = active.activeCleanup ?: return missingModel()
         launchWork {
             val target = sourceFor(cleanup) ?: return@launchWork
             install(active, target)
@@ -305,8 +334,36 @@ class ProjectViewModel(
         }
     }
 
+    fun updateCleanup(attenuation: Float? = null, wet: Float? = null, bypass: Boolean? = null, modelIndex: Int? = null) {
+        if (!canChange() || audition != null) return
+        val previous = state.value.document ?: return
+        val old = previous.cleanup ?: return
+        val nextModelIndex = modelIndex?.coerceIn(0, DenoiserModel.entries.lastIndex)
+            ?: DenoiserModel.entries.indexOfFirst { it.name == old.model }.coerceAtLeast(0)
+        val nextModel = DenoiserModel.entries[nextModelIndex]
+        val updated = Cleanup(
+            model = nextModel.name,
+            hash = NoiseReductionModels.identityOf(nextModelIndex),
+            attenuation = (attenuation ?: old.attenuation).coerceIn(0f, 60f),
+            wet = (wet ?: old.wet).coerceIn(0f, 1f),
+            bypass = bypass ?: old.bypass,
+        )
+        if (updated == old) return
+        launchWork {
+            mutableState.update { it.copy(error = null) }
+            val target = sourceFor(updated.takeUnless { it.bypass }) ?: return@launchWork
+            val preset = EffectPresets.byId(previous.preset)
+            val resolved = if (preset.studio != null) previous.withLevels(graphFor(preset, target)) else previous
+            val next = resolved.copy(cleanup = updated)
+            install(next, target)
+            record(previous, next)
+            mutableState.update { it.copy(unresolved = false) }
+            drawWaveform(target)
+        }
+    }
+
     fun setNoiseReduction(on: Boolean) {
-        if (!canChange() || audition != null || (on == state.value.nrEnabled && !state.value.unresolved)) return
+        if (!canChange() || audition != null || (on == state.value.nrEnabled && !state.value.unresolved && (on || state.value.document?.cleanup == null))) return
         val previous = state.value.document ?: return
         launchWork {
             mutableState.update { it.copy(error = null) }
@@ -368,10 +425,11 @@ class ProjectViewModel(
         launchWork {
             val raw = bypass && !cleanOnly
             val doc = lastValid ?: return@launchWork
-            val target = if (raw) original else sourceFor(doc.cleanup) ?: return@launchWork
+            val target = if (raw) original else sourceFor(doc.activeCleanup) ?: return@launchWork
             if (target != source) load(target, doc.graph)
             controller.setOriginal(bypass)
             mutableState.update { it.copy(raw = raw) }
+            refreshDisplayedWaveform()
         }
     }
 
@@ -420,8 +478,14 @@ class ProjectViewModel(
         }
         revision = item.revision
         val parts = item.document?.split(SEPARATOR)
+        val newPreset = if (parts == null && initialPreset != null) EffectPresets.byId(initialPreset) else preset
+        val startSimple = when (initialMode) {
+            "simple" -> true
+            "canvas" -> false
+            else -> false
+        }
         val active = parts?.first()?.let(ProjectDocument::decode)
-            ?: ProjectDocument(preset.id, graphFor(preset, original), cleanup = item.storedCleanup())
+            ?: ProjectDocument(newPreset.id, graphFor(newPreset, original), cleanup = item.storedCleanup(), simpleMode = startSimple)
         require(active.complete)
         val draft = parts?.getOrNull(1)?.let(ProjectDocument::decode)
         lastValid = active
@@ -430,19 +494,21 @@ class ProjectViewModel(
         val duration = playback.value.durationMs
         if (saved in 1L until duration) controller.seek(saved.toFloat() / duration)
         show(draft ?: active)
+        if (parts == null && (initialMode != null || initialPreset != null)) save(active)
         mutableState.update { it.copy(ready = true, stereo = item.asset.channelCount > 1, nrEnabled = false,
             unresolved = item.nrEnabled) }
         drawWaveform(original)
         if (item.nrEnabled) {
-            val cleanup = active.cleanup ?: return missingModel()
+            val cleanup = active.activeCleanup ?: return missingModel()
             val cleaned = sourceFor(cleanup) ?: return
-            val applied = if (parts == null) active.copy(graph = graphFor(preset, cleaned)) else active
+            val applied = if (parts == null) active.copy(graph = graphFor(newPreset, cleaned)) else active
             load(cleaned, applied.graph)
             lastValid = applied
             show(draft ?: applied)
             mutableState.update { it.copy(unresolved = false) }
             drawWaveform(cleaned)
         }
+        scheduleProcessedWaveform(source, (lastValid ?: active).graph)
     }
 
     private fun missingModel() {
@@ -465,7 +531,31 @@ class ProjectViewModel(
 
     private suspend fun drawWaveform(file: File) {
         val waveform = levels(file)
-        mutableState.update { it.copy(waveform = waveform) }
+        val duration = playback.value.durationMs
+        val data = WaveformData(waveform, duration, duration, processed = false)
+        if (::original.isInitialized && file == original) rawWaveform = data else cleanWaveform = data
+        refreshDisplayedWaveform()
+    }
+
+    private fun refreshDisplayedWaveform() {
+        val chosen = when {
+            playback.value.original && state.value.raw -> rawWaveform
+            playback.value.original -> cleanWaveform ?: rawWaveform
+            else -> processedWaveform ?: cleanWaveform ?: rawWaveform
+        } ?: return
+        mutableState.update { it.copy(waveform = chosen.levels, waveformData = chosen) }
+    }
+
+    private fun scheduleProcessedWaveform(file: File, graph: GraphSpec) {
+        waveformJob?.cancel()
+        waveformJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(400L)
+            val result = processedLevels(file, graph) ?: return@launch
+            if (lastValid?.graph == graph) {
+                processedWaveform = result
+                refreshDisplayedWaveform()
+            }
+        }
     }
 
     private suspend fun graphFor(preset: EffectPreset, file: File): GraphSpec {
@@ -487,7 +577,7 @@ class ProjectViewModel(
 
     private suspend fun sourceFor(cleanup: Cleanup?): File? {
         if (cleanup == null) return original
-        if (source != original && lastValid?.cleanup == cleanup && source.exists()) return source
+        if (source != original && lastValid?.activeCleanup == cleanup && source.exists()) return source
         val request = cleanup.request()?.takeIf { noiseReduction.available(it) } ?: run {
             missingModel()
             return null

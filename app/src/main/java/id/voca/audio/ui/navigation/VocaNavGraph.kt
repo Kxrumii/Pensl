@@ -11,6 +11,10 @@ import id.voca.audio.core.audio.playback.registerNoisyReceiver
 import id.voca.audio.core.audio.playback.SystemAudioFocus
 import id.voca.audio.core.audio.waveformDisplayLevels
 import id.voca.audio.core.audio.waveformPeaks
+import id.voca.audio.core.audio.waveformProcessed
+import java.io.File
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import id.voca.audio.ui.convert.ConvertFile
 import id.voca.audio.ui.convert.ConvertReportDialog
 import id.voca.audio.ui.convert.ConvertScreen
@@ -89,8 +93,14 @@ private val FadeThroughIn: EnterTransition =
 object VocaRoutes {
     const val LIBRARY = "library"
     const val RECORD = "record"
-    const val PROJECT = "project/{id}"
-    fun project(id: Long) = "project/$id"
+    const val PROJECT = "project/{id}?mode={mode}&preset={preset}"
+    fun project(id: Long, mode: String? = null, preset: String? = null): String {
+        val params = buildList {
+            if (mode != null) add("mode=$mode")
+            if (preset != null) add("preset=$preset")
+        }
+        return if (params.isEmpty()) "project/$id" else "project/$id?${params.joinToString("&")}"
+    }
     const val CONVERT = "convert"
     const val MODELS = "models"
     const val SETTINGS = "settings"
@@ -186,10 +196,11 @@ fun VocaNavGraph(
                         )
                     }
                 }
+                val lastSimpleMode by container.appearanceRepository.lastSimpleMode.collectAsStateWithLifecycle(initialValue = true)
                 LibraryScreen(
                     viewModel = library,
                     onSample = {
-                        library.import { progress ->
+                        library.importSample { progress ->
                             val sample = withContext(Dispatchers.Default) {
                                 sampleMelody(context.getString(R.string.editor_demo_name)) { context.resources.openRawResource(R.raw.after_rain) }
                             }
@@ -198,6 +209,13 @@ fun VocaNavGraph(
                     },
                     onImport = { uri -> library.import { progress -> container.audioImporter.import(uri, progress) } },
                     onOpenProject = { navController.navigate(VocaRoutes.project(it)) { launchSingleTop = true } },
+                    onOpenImported = { id ->
+                        val mode = if (lastSimpleMode) "simple" else "canvas"
+                        navController.navigate(VocaRoutes.project(id, mode = mode)) { launchSingleTop = true }
+                    },
+                    onOpenSample = { id ->
+                        navController.navigate(VocaRoutes.project(id, mode = "canvas", preset = "pendar")) { launchSingleTop = true }
+                    },
                     onRecord = { navController.navigate(VocaRoutes.RECORD) { launchSingleTop = true } },
                     onOpenConverter = { navController.navigate(VocaRoutes.CONVERT) { launchSingleTop = true } },
                     onOpenSettings = { navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true } },
@@ -221,18 +239,34 @@ fun VocaNavGraph(
                     viewModel = record,
                     onBack = { navController.popBackStack() },
                     onSaved = { id ->
-                        navController.navigate(VocaRoutes.project(id)) { popUpTo(VocaRoutes.LIBRARY) }
+                        navController.navigate(VocaRoutes.project(id, mode = "simple")) { popUpTo(VocaRoutes.LIBRARY) }
                     },
                 )
             }
             composable(
                 route = VocaRoutes.PROJECT,
-                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                arguments = listOf(
+                    navArgument("id") { type = NavType.LongType },
+                    navArgument("mode") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("preset") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
             ) { entry ->
                 val projectId = entry.arguments?.getLong("id") ?: 0L
+                val initialMode = entry.arguments?.getString("mode")
+                val initialPreset = entry.arguments?.getString("preset")
                 val context = LocalContext.current.applicationContext
+                val scope = rememberCoroutineScope()
                 val project = viewModel<ProjectViewModel>(
-                    factory = viewModelFactory { initializer { projectViewModel(context, container, projectId, createSavedStateHandle()) } },
+                    factory = viewModelFactory {
+                        initializer {
+                            projectViewModel(
+                                context, container, projectId, createSavedStateHandle(),
+                                initialMode = initialMode,
+                                initialPreset = initialPreset,
+                                onModeChanged = { simple -> scope.launch { container.appearanceRepository.setLastSimpleMode(simple) } },
+                            )
+                        }
+                    },
                 )
                 val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
                 ProjectScreen(
@@ -338,7 +372,13 @@ fun VocaNavGraph(
 }
 
 private fun projectViewModel(
-    context: Context, container: AppContainer, projectId: Long, session: SavedStateHandle,
+    context: Context,
+    container: AppContainer,
+    projectId: Long,
+    session: SavedStateHandle,
+    initialMode: String? = null,
+    initialPreset: String? = null,
+    onModeChanged: (Boolean) -> Unit = {},
 ) = ProjectViewModel(
     session = session,
     projectId = projectId,
@@ -356,4 +396,12 @@ private fun projectViewModel(
     noiseReduction = container.noiseReduction,
     levels = { file -> withContext(Dispatchers.IO) { waveformDisplayLevels(waveformPeaks(file, WaveformBars)) } },
     titleOf = { projectTitle(context, it) },
+    initialMode = initialMode,
+    initialPreset = initialPreset,
+    onModeChanged = onModeChanged,
+    processedLevels = { file, graph ->
+        withContext(Dispatchers.Default) {
+            waveformProcessed(file, graph, File(context.cacheDir, "pcm"), bars = 360)
+        }
+    },
 )
