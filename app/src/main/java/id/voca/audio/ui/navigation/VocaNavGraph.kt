@@ -58,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.core.net.toUri
@@ -80,6 +81,7 @@ import id.voca.audio.ui.settings.SettingsScreen
 import id.voca.audio.ui.settings.StorageSettingsScreen
 import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.rememberMotionEnabled
+import id.voca.audio.ui.theme.sketchSurfaceBackground
 
 private const val FadeOutMillis = 90
 private const val FadeInMillis = 180
@@ -154,7 +156,9 @@ fun VocaNavGraph(
     }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().sketchSurfaceBackground(),
+        containerColor = Color.Transparent,
+        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { innerPadding ->
         NavHost(

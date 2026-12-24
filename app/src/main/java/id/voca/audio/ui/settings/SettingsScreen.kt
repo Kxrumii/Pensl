@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.ui.components.NavRow
 import id.voca.audio.ui.components.VocaTopBar
+import id.voca.audio.ui.theme.SketchDivider
 
 /** Pengaturan sebagai hub untuk membuka sub-layar pilihan. */
 @Composable
@@ -67,5 +68,5 @@ fun SettingsScreen(
 
 @Composable
 internal fun SettingsDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    SketchDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.2.dp, seed = 42)
 }

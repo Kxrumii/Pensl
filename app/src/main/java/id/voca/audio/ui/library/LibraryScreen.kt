@@ -60,10 +60,13 @@ import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.dateTimeText
 import id.voca.audio.ui.common.durationText
-import id.voca.audio.ui.components.PenslMascot
 import id.voca.audio.ui.components.RecordButton
 import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
 import id.voca.audio.ui.export.CreateExportDocument
+import id.voca.audio.ui.theme.SketchDivider
+import id.voca.audio.ui.theme.VocaTokens
+import id.voca.audio.ui.theme.sketchBorder
 
 private val ImportMimeTypes = arrayOf("audio/*", "video/*", "application/ogg")
 
@@ -125,19 +128,21 @@ fun LibraryScreen(
         }
     }
     val converterCard: @Composable () -> Unit = {
-        OutlinedCard(
+        VocaPanel(
             onClick = onOpenConverter,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            seed = 19,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_convert),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(22.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -189,8 +194,8 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    PenslMascot(modifier = Modifier.size(104.dp))
-                    Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleLarge)
+                    SketchDivider(modifier = Modifier.widthIn(max = 120.dp), color = MaterialTheme.colorScheme.outline, seed = 55)
                     Text(stringResource(R.string.editor_demo_hint), style = MaterialTheme.typography.bodyMedium)
                     VocaOutlinedButton(onClick = onSample, enabled = state.importProgress == null) {
                         Text(stringResource(R.string.editor_demo))
@@ -211,7 +216,7 @@ fun LibraryScreen(
                                 saver.launch(viewModel.originalDocument(item))
                             },
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SketchDivider(color = MaterialTheme.colorScheme.outlineVariant, seed = item.id.toInt())
                     }
                 }
             }

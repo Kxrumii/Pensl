@@ -34,6 +34,7 @@ import id.voca.audio.ui.theme.Appearance
 import id.voca.audio.ui.theme.ThemeMode
 import id.voca.audio.ui.theme.VocaPalettes
 import id.voca.audio.ui.theme.VocaTokens
+import id.voca.audio.ui.theme.sketchBorder
 import kotlinx.coroutines.launch
 
 /**
@@ -114,12 +115,23 @@ private fun ThemeOption(
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = VocaTokens.extras.panelShape
-    val borderColor = if (selected) scheme.secondary else scheme.outlineVariant
+    val borderColor = if (selected) scheme.secondary else scheme.outline
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selected) scheme.primaryContainer.copy(alpha = 0.35f) else scheme.surfaceContainerLow, shape)
-            .border(if (selected) 2.dp else 1.dp, borderColor, shape)
+            .background(
+                if (selected) scheme.primaryContainer.copy(alpha = 0.35f) else scheme.surfaceContainerLow.copy(alpha = 0.55f),
+                shape,
+            )
+            .sketchBorder(
+                color = borderColor,
+                dark = VocaTokens.extras.dark,
+                strokeWidth = if (selected) 1.8.dp else 1.25.dp,
+                cornerRadius = 8.dp,
+                seed = title.hashCode(),
+                hatched = selected,
+                hatchColor = scheme.secondary,
+            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,

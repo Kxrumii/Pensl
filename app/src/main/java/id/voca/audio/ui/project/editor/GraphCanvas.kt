@@ -79,6 +79,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.voca.audio.R
 import id.voca.audio.core.project.ProjectDocument
+import id.voca.audio.ui.theme.ArchitectsDaughter
+import id.voca.audio.ui.theme.VocaTokens
+import id.voca.audio.ui.theme.drawSketchCircle
+import id.voca.audio.ui.theme.drawSketchHatch
+import id.voca.audio.ui.theme.drawSketchRect
+import id.voca.audio.ui.theme.sketchBorder
+import id.voca.audio.ui.theme.sketchCableJitter
 import id.voca.engine.EdgeSpec
 import id.voca.engine.GraphError
 import id.voca.engine.GraphSpec
@@ -131,6 +138,7 @@ fun GraphCanvas(
 ) {
     val density = LocalDensity.current.density
     val haptic = LocalHapticFeedback.current
+    val dark = VocaTokens.extras.dark
     val colors = MaterialTheme.colorScheme
     val names = graphNodeNames(graph, label)
     val textMeasurer = rememberTextMeasurer(cacheSize = 128)
@@ -291,8 +299,7 @@ fun GraphCanvas(
     Box(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(colors.background)
-            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium)
+            .sketchBorder(colors.outline.copy(alpha = 0.65f), dark, strokeWidth = 1.25.dp, cornerRadius = 8.dp, seed = 91)
             .clipToBounds()
             .onSizeChanged { viewSize = Size(it.width / density, it.height / density) }
             .pointerInput(horizontal, density) {
@@ -539,19 +546,19 @@ fun GraphCanvas(
             for ((edge, cable) in scene.cables) {
                 val emphasized = selected == edge.from || selected == edge.to
                 val color = if (emphasized) colors.secondary else colors.onSurfaceVariant
-                drawGraphCable(cable, view, viewSize, color, if (emphasized) 2.4f else 1.75f)
+                drawGraphCable(cable, view, viewSize, color, if (emphasized) 2.5f else 1.85f, dark, edge.from * 17 + edge.to * 31 + edge.slot)
                 val midpoint = view.toScreen(cable.midpoint(), viewSize) * density
                 if (view.scale >= 0.53f && !ProjectDocument.isLockedNrEdge(edge)) {
                     drawCircle(colors.surfaceContainer, 8.5.dp.toPx(), midpoint)
-                    drawCircle(color, 8.5.dp.toPx(), midpoint, style = Stroke(1.dp.toPx()))
+                    drawSketchCircle(midpoint, 8.5.dp.toPx(), color, dark, 1.15.dp.toPx(), edge.from * 13 + edge.to)
                     val radius = 3.dp.toPx()
-                    drawLine(color, midpoint - Offset(radius, 0f), midpoint + Offset(radius, 0f), 1.dp.toPx())
-                    drawLine(color, midpoint - Offset(0f, radius), midpoint + Offset(0f, radius), 1.dp.toPx())
+                    drawLine(color, midpoint - Offset(radius, 0f), midpoint + Offset(radius, 0f), 1.2.dp.toPx(), StrokeCap.Round)
+                    drawLine(color, midpoint - Offset(0f, radius), midpoint + Offset(0f, radius), 1.2.dp.toPx(), StrokeCap.Round)
                 }
             }
             connection?.let { preview ->
                 scene.ports.firstOrNull { it.node == preview.from && it.slot == null }?.let { port ->
-                    drawGraphCable(Cable(listOf(cableCurve(port.position, preview.pointer, horizontal))), view, viewSize, colors.secondary, 2.5f)
+                    drawGraphCable(Cable(listOf(cableCurve(port.position, preview.pointer, horizontal))), view, viewSize, colors.secondary, 2.5f, dark, preview.from * 23)
                 }
             }
             for (node in scene.nodes) {
@@ -592,6 +599,7 @@ fun GraphCanvas(
                         else -> colors.outline
                     },
                     shadow = colors.scrim.copy(alpha = 0.16f),
+                    dark = dark,
                     selected = isSelected,
                     lifted = isLifted,
                     dashed = node.spec.bypass || isDisconnected,
@@ -610,7 +618,7 @@ fun GraphCanvas(
                     else -> colors.surface
                 }
                 drawCircle(portFill, radius, center)
-                drawCircle(if (source || valid) colors.secondary else colors.onSurfaceVariant, radius, center, style = Stroke(1.1.dp.toPx()))
+                drawSketchCircle(center, radius, if (source || valid) colors.secondary else colors.onSurfaceVariant, dark, 1.2.dp.toPx(), port.node * 19 + (port.slot ?: 9))
                 if (port.node in mixNodes && port.slot != null && view.scale >= 0.72f) {
                     val number = textMeasurer.measure(
                         (port.slot + 1).toString(),
@@ -889,16 +897,22 @@ private fun routeCable(
     )
 }
 
-private fun DrawScope.drawGraphCable(cable: Cable, view: GraphViewport, size: Size, ink: Color, width: Float) {
+private fun DrawScope.drawGraphCable(cable: Cable, view: GraphViewport, size: Size, ink: Color, width: Float, dark: Boolean, seed: Int) {
     val start = view.toScreen(cable.curves.first().start, size) * density
+    val wobble = 2.6.dp.toPx() * view.scale.coerceAtLeast(0.45f)
     val path = Path().apply {
         moveTo(start.x, start.y)
-        for (curve in cable.curves) {
-            val a = view.toScreen(curve.first, size) * density
-            val b = view.toScreen(curve.second, size) * density
+        cable.curves.forEachIndexed { idx, curve ->
+            val jx = sketchCableJitter(seed + idx * 7, wobble)
+            val jy = sketchCableJitter(seed + idx * 13 + 3, wobble)
+            val a = view.toScreen(curve.first, size) * density + Offset(jx, jy)
+            val b = view.toScreen(curve.second, size) * density - Offset(jx * 0.65f, jy * 0.65f)
             val end = view.toScreen(curve.end, size) * density
             cubicTo(a.x, a.y, b.x, b.y, end.x, end.y)
         }
+    }
+    if (dark) {
+        drawPath(path, ink.copy(alpha = 0.16f), style = Stroke((width * 2.1f).dp.toPx(), cap = StrokeCap.Round))
     }
     drawPath(path, ink, style = Stroke(width.dp.toPx(), cap = StrokeCap.Round))
 }
@@ -929,6 +943,7 @@ private fun DrawScope.drawGraphNode(
     ink: Color,
     edge: Color,
     shadow: Color,
+    dark: Boolean,
     selected: Boolean,
     lifted: Boolean,
     dashed: Boolean,
@@ -941,14 +956,26 @@ private fun DrawScope.drawGraphNode(
     if (topLeft.x > this.size.width || topLeft.y > this.size.height ||
         topLeft.x + width < 0f || topLeft.y + height < 0f
     ) return
-    val radius = CornerRadius(12.dp.toPx() * view.scale * liftScale)
+    val radiusPx = 10.dp.toPx() * view.scale * liftScale
+    val radius = CornerRadius(radiusPx)
     if (lifted) {
         drawRoundRect(shadow, topLeft + Offset(0f, 4.dp.toPx()), Size(width, height), radius)
     }
-    drawRoundRect(fill, topLeft, Size(width, height), radius)
-    val strokeWidth = (when { lifted -> 2.5.dp; selected -> 2.dp; else -> 1.2.dp }).toPx()
-    val stroke = if (dashed && !lifted) Stroke(strokeWidth, pathEffect = DashedBorder) else Stroke(strokeWidth)
-    drawRoundRect(edge, topLeft, Size(width, height), radius, style = stroke)
+    drawRoundRect(fill.copy(alpha = if (dark) 0.88f else 0.90f), topLeft, Size(width, height), radius)
+    if (selected || dashed) {
+        drawSketchHatch(topLeft, Size(width, height), edge, spacingPx = (9f * view.scale).coerceAtLeast(5f).dp.toPx(), alpha = if (dark) 0.10f else 0.065f)
+    }
+    val strokeWidth = (when { lifted -> 2.4.dp; selected -> 1.9.dp; else -> 1.35.dp }).toPx()
+    drawSketchRect(
+        topLeft = topLeft,
+        size = Size(width, height),
+        color = edge,
+        dark = dark,
+        strokeWidthPx = strokeWidth,
+        cornerRadiusPx = radiusPx,
+        seed = node.spec.id * 31 + 7,
+        dashed = dashed && !lifted,
+    )
     val inset = (13f * view.scale).dp.toPx()
     val badgeWidth = if (view.scale >= 0.40f) inset * 2.45f else 0f
     if (badgeWidth > 0f) {
@@ -957,8 +984,9 @@ private fun DrawScope.drawGraphNode(
     val textWidth = (width - inset * 4f - badgeWidth).roundToInt().coerceAtLeast(1)
     val style = TextStyle(
         color = ink,
-        fontSize = (15f * view.scale).coerceAtLeast(9f).sp,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = ArchitectsDaughter,
+        fontSize = (15f * view.scale).coerceAtLeast(9.5f).sp,
+        fontWeight = FontWeight.Normal,
     )
     val title = measurer.measure(name, style, maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = textWidth))
     val showStatus = status != null && view.scale >= 0.65f

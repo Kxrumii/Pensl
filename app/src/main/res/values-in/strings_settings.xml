@@ -16,7 +16,7 @@
     <string name="about_tagline">Rangkai suaramu, langsung di perangkat.</string>
     <string name="settings_version_fmt">Versi %1$s</string>
     <string name="settings_font_licenses">Lisensi font</string>
-    <string name="settings_font_licenses_desc">Newsreader dan Instrument Sans (SIL Open Font License 1.1).</string>
+    <string name="settings_font_licenses_desc">Architects Daughter dan Instrument Sans (SIL Open Font License 1.1).</string>
     <string name="settings_engine_licenses">Lisensi mesin audio</string>
     <string name="settings_engine_licenses_desc">Oboe (Apache 2.0), Signalsmith Stretch &amp; Linear (MIT).</string>
     <string name="settings_close">Tutup</string>

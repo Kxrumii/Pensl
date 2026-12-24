@@ -46,6 +46,7 @@ import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.NumericText
 import id.voca.audio.ui.components.VocaButton
 import id.voca.audio.ui.components.VocaOutlinedButton
+import id.voca.audio.ui.components.VocaPanel
 
 /**
  * Simple Mode: tampilan ringkas fokus pada waveform (bisa pinch-zoom), Loop, A/B,
@@ -168,9 +169,13 @@ internal fun SimpleProjectWorkspace(
         val nrDetail = doc.activeCleanup?.let {
             stringResource(R.string.simple_nr_active_fmt, it.model)
         } ?: stringResource(R.string.simple_nr_off)
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        VocaPanel(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            seed = 21,
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -198,9 +203,14 @@ internal fun SimpleProjectWorkspace(
         }
 
         if (state.preview) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            VocaPanel(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                seed = 31,
+                hatched = true,
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -220,9 +230,13 @@ internal fun SimpleProjectWorkspace(
         }
 
         if (doc.edited) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            VocaPanel(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                seed = 41,
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

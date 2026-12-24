@@ -22,11 +22,9 @@ private fun variable(res: Int, weight: Int, style: FontStyle = FontStyle.Normal)
         variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
     )
 
-private val Newsreader = FontFamily(
-    variable(R.font.newsreader, 500),
-    variable(R.font.newsreader, 600),
-    variable(R.font.newsreader_italic, 500, FontStyle.Italic),
-    variable(R.font.newsreader_italic, 600, FontStyle.Italic),
+/** Font tulisan tangan sketsa (SIL OFL 1.1, lisensi di `res/raw/font_licenses.txt`). */
+val ArchitectsDaughter = FontFamily(
+    Font(R.font.architects_daughter, FontWeight.Normal),
 )
 
 private val InstrumentSans = FontFamily(
@@ -35,23 +33,27 @@ private val InstrumentSans = FontFamily(
     variable(R.font.instrument_sans, 600),
 )
 
-/** Skala tipografi Pensl: Newsreader untuk judul berasa buku sketsa, Instrument Sans untuk UI. */
+/**
+ * Skala tipografi Pensl (Opsi B — Ekspresif):
+ * - `Architects Daughter` untuk judul, nama project, nama bagian, chip preset, label node, dan tombol utama.
+ * - `Instrument Sans` (tabular) untuk teks isi, deskripsi, error, angka durasi/dB/Hz, dan kontrol kecil.
+ */
 fun vocaTypography(): Typography {
     val base = Typography()
     return base.copy(
-        displayLarge = base.displayLarge.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
-        displayMedium = base.displayMedium.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
-        displaySmall = base.displaySmall.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
-        headlineLarge = base.headlineLarge.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = (-0.015).em),
-        headlineMedium = base.headlineMedium.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.01).em),
-        headlineSmall = base.headlineSmall.copy(fontFamily = Newsreader, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 30.sp),
-        titleLarge = base.titleLarge.copy(fontFamily = Newsreader, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
-        titleMedium = base.titleMedium.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
-        titleSmall = base.titleSmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.SemiBold),
+        displayLarge = base.displayLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, letterSpacing = 0.01.em),
+        displayMedium = base.displayMedium.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, letterSpacing = 0.01.em),
+        displaySmall = base.displaySmall.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, letterSpacing = 0.01.em),
+        headlineLarge = base.headlineLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = 0.01.em),
+        headlineMedium = base.headlineMedium.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 29.sp, lineHeight = 35.sp, letterSpacing = 0.01.em),
+        headlineSmall = base.headlineSmall.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 24.sp, lineHeight = 30.sp),
+        titleLarge = base.titleLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 26.sp),
+        titleMedium = base.titleMedium.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = 0.01.em),
+        titleSmall = base.titleSmall.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.01.em),
         bodyLarge = base.bodyLarge.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
         bodyMedium = base.bodyMedium.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
         bodySmall = base.bodySmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
-        labelLarge = base.labelLarge.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.SemiBold),
+        labelLarge = base.labelLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 14.sp, letterSpacing = 0.01.em),
         labelMedium = base.labelMedium.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium),
         labelSmall = base.labelSmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium, letterSpacing = 0.04.em),
     )

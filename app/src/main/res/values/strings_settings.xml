@@ -16,7 +16,7 @@
     <string name="about_tagline">Sketch your sound, offline.</string>
     <string name="settings_version_fmt">Version %1$s</string>
     <string name="settings_font_licenses">Font licenses</string>
-    <string name="settings_font_licenses_desc">Newsreader and Instrument Sans (SIL Open Font License 1.1).</string>
+    <string name="settings_font_licenses_desc">Architects Daughter and Instrument Sans (SIL Open Font License 1.1).</string>
     <string name="settings_engine_licenses">Audio engine licenses</string>
     <string name="settings_engine_licenses_desc">Oboe (Apache 2.0), Signalsmith Stretch &amp; Linear (MIT).</string>
     <string name="settings_close">Close</string>
