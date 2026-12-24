@@ -2,8 +2,8 @@
 title: "Status Proyek VOCA"
 type: project-status
 status: needs-review
-updated: 2026-12-21
-tags: [voca, project-status]
+updated: 2026-12-24
+tags: [voca, pensl, project-status]
 ---
 
 # Status Proyek VOCA
@@ -40,6 +40,18 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 | Backlog 1.0.1 | Dibuat | #101 (picker ekspor), #102 (Timer di semua halaman), #103 (Baseline Profile dan ukur build rilis), #104 (perbaikan tipe foreground service Studio: `mediaProcessing` terpotong `ServiceCompat`), #105 (landscape, v1.1). Tidak ada yang menghalangi Production |
 
 PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, disusul perbaikan hasil uji HP (#84, #86, #88, #90) pada 19 Desember. Perbaikan lanjutan (#96, #98, #100) masuk pada 20 Desember, disusul build bertanda tangan dan uji Internal testing. Yang tersisa bukan kode fitur, tetapi formulir Play Console, aset listing, dan pengajuan ke Production. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
+
+## Status branch `v2/audio-editor` (Pensl V2.0 — 24 Desember 2026)
+
+Pengembangan V2.0 dengan identitas **Pensl** (D-089 sampai D-092) berjalan di branch `v2/audio-editor` dan belum di-merge ke `main`. Rincian ada di [[03-Execution/06-Roadmap-V2]], [[03-Execution/14-Rencana-Induk-V2-Canvas-dan-Rilis]], [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]], dan [[06-Project-Management/02-Decision-Log]].
+
+| Area V2.0 | Status (kandidat `053c75b`) | Catatan |
+|---|---|---|
+| Preset Pendar & mesin DAG | Selesai secara kode (`9615398`, `9426e8f`) | Graf DAG 11 node (D-089); tes kontribusi cabang & mono safety lulus; ASan+UBSan & TSan lulus pada `9426e8f` (tidak ada perubahan di `engine/` sesudahnya) |
+| UX 3 jalur & stabilisasi | Selesai secara kode (`4aacd06`–`c525c36`, `b27b996`) | Simple Mode, Canvas Mode, Converter batch, NR sebagai node pertama setelah Sumber (D-090), serta perbaikan audit `A1`–`A5` & `B1`–`B5` |
+| Identitas visual **Pensl** | Selesai & dicek di emulator (`f2bd305`, `3ab51fb`, `053c75b`) | Tema Kertas & Pensil (terang) & Papan Tulis & Kapur abu arang (gelap), font `Architects Daughter` + `Instrument Sans`, seluruh ikon UI sketsa, maskot stickman tanpa wajah terpadu (`PenslStickman`) di margin tanpa card, dan ikon launcher/splash tanpa wajah (D-091) |
+| Verifikasi build rilis lokal | Lulus pada `053c75b` | 468/468 tes JVM, `lintDebug` 0 error / 29 warning, `assembleRelease` (75 MB) & `engine-release.aar` (1,9 MB), `check_manifest.sh`, `check_sherpa_16kb.sh`, `check_engine_16kb.sh` (`8/8` AAR & `22/22` APK `0x4000`), dan 17/19 tes instrumentasi `Pixel_10a` lulus (2 dilewati lewat `assumeTrue`) |
+| Gerbang sebelum rilis Play (akun kampus, D-092) | Belum | `PresetPlaybackTest -e presetSeconds 600` (D-084) × 7 preset di HP fisik, evaluasi dengar A/B Pendar & NR nyata, `EditorJourneyTest` dengan `-PisolatedTest` pada kandidat terbaru, uji update V1→V2 di HP, serta aset listing & AAB bertanda tangan |
 
 ## Asumsi yang tidak boleh dianggap fakta
 

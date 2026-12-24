@@ -8,12 +8,14 @@ tags: [voca, v2, roadmap, canvas, ux, audio, rilis]
 
 # Rencana induk V2.0 dari canvas hingga pembaruan VOCA
 
-> [!important] Status
+> [!important] Status (disinkronkan 24 Desember 2026 — kandidat `053c75b`)
 > Rencana ini menjadi acuan awal kerangka checkpoint 24 Desember 2026. Beberapa rincian lama (Pendar sebagai satu node / `PendarMacro`, pembukaan langsung canvas sesudah rekam tanpa layar ringkas, serta tema lama Studio/Paper) telah digantikan oleh keputusan **D-089 sampai D-092** di [[06-Project-Management/02-Decision-Log]]:
-> - **D-089:** Preset Pendar memakai Opsi A (multi-node di atas graf DAG, menyertakan alur ala Purpl termasuk harmoni/pitch, saturasi wet, dan tone), dan node `PENDAR` (ID 35) dipensiunkan sesudah DSP-nya dipindahkan ke `CHORUS`/`SHIMMER`.
-> - **D-090:** Pengalaman 3 jalur di atas 1 mesin — sesudah rekam masuk layar ringkas "Rapikan Suara" dengan tombol "Buka di Canvas", dan Noise Reduction tampil sebagai node nyata pertama setelah Sumber di canvas.
-> - **D-091:** Nama tampilan diganti menjadi **Pensl** sejak v2.0.0, tema diganti total menjadi **Kertas & Pensil** (terang, kertas hangat + grafit + aksen pensil lembut) dan **Papan Tulis & Kapur** (gelap, papan tulis abu arang + kapur + aksen kapur lembut), serta maskot orisinal stickman ber-headphone (ikon aplikasi, splash, empty state Beranda, header Tentang).
-> - **D-092:** v2.0.0 tetap dirilis lewat `app.project.kel2` (akun Play Console kampus); pemisahan ke repo turunan dan akun pribadi menyusul sesudah v2.0.0.
+> - **D-089 (IMPLEMENTED):** Preset Pendar memakai Opsi A (graf DAG 11 node yang menampakkan alur ala Purpl termasuk harmoni/pitch, saturasi wet, dan tone), dan node `PENDAR` (ID 35) dipensiunkan sesudah DSP-nya dipindahkan ke `CHORUS`/`SHIMMER`.
+> - **D-090 (IMPLEMENTED):** Pengalaman 3 jalur di atas 1 mesin — sesudah rekam masuk layar ringkas Simple Mode dengan tombol buka di Canvas, dan Noise Reduction tampil sebagai node nyata pertama setelah Sumber di canvas.
+> - **D-091 (IMPLEMENTED):** Nama tampilan diganti menjadi **Pensl** sejak v2.0.0, tema diganti total menjadi **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur** abu arang (gelap) dengan gaya **Opsi B (ekspresif)** (`SketchStyle.kt`), font **Architects Daughter** (SIL OFL 1.1) + **Instrument Sans** tabular, seluruh ikon UI bergaya sketsa, dan maskot stickman tanpa wajah terpadu (`PenslStickman`) yang menyatu di margin (`GROOVING` di empty state Beranda, `LEANING` di Tampilan, `SITTING_DRAWING` di Tentang) plus ikon launcher/splash tanpa wajah.
+> - **D-092 (ACCEPTED):** v2.0.0 tetap dirilis lewat `app.project.kel2` (akun Play Console kampus); pemisahan ke repo turunan dan akun pribadi menyusul sesudah v2.0.0.
+>
+> Status stabilisasi dan bukti uji kandidat `053c75b` ada di [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]] dan [[03-Execution/06-Roadmap-V2]].
 
 **Tujuan** — Dari satu layar, pengguna baru bisa mendengar dan menyimpan suara yang disukai. Pengguna berpengalaman bisa membuka setiap efek, menyusun cabang, lalu memakai racikannya pada rekaman lain.
 

@@ -30,10 +30,10 @@ Kembali ke [[README|Beranda VOCA]]. Spesifikasi: [[01-Product/06-Spesifikasi-V2-
 | 3 | Efek kreatif (chorus, doubler, delay, saturasi, filter, reverb, pitch, shimmer) | Lolos dengar dan beban CPU wajar | Lolos dengan catatan (dengar baru lewat speaker, shimmer Signalsmith di atas batas CPU) |
 | 4 | Hapus fitur latihan, Room v3, Library, ekspor dasar, preset | Migrasi v1 ke v3 aman, data latihan hilang bersih | Kode selesai, alur utama sudah diuji di HP; uji manual (dengar dan cabut headphone) dijadwalkan sesudah v2.0.0 beres |
 | 4b | Ekspor detail dan converter audio | Tiap format terbaca di pemutar lain, lolos uji bit-exact dan loudness | Kode selesai, bit-exact dan loudness lolos di HP; dengar di pemutar lain sesudah v2.0.0 beres |
-| 5 | Canvas node editor | Bisa dipakai satu tangan dan dengan TalkBack | Belum |
-| 6 | Brand, identitas visual, dan teks | Brand dipilih user, lolos kontras dan performa | Belum |
-| 7 | Hardening dan uji menyeluruh | Siap uji rilis | Belum |
-| R | Keputusan listing Play | Update `app.project.kel2` atau aplikasi baru diputuskan (D-075) | Belum |
+| 5 | Canvas node editor & UX 3 jalur | Bisa dipakai satu tangan dan dengan TalkBack | Implementasi selesai dan diverifikasi di emulator (`2f5f952`–`c525c36`, `b27b996`); uji kegunaan langsung & TalkBack di HP fisik masih menunggu |
+| 6 | Brand Pensl, identitas visual, maskot, dan teks | Brand dipilih user, lolos kontras dan performa | Selesai secara kode dan visual di emulator (`f2bd305`, `3ab51fb`, `053c75b`): Kertas & Pensil, Papan Tulis & Kapur, Architects Daughter, ikon sketsa lengkap, dan maskot stickman tanpa wajah terpadu |
+| 7 | Hardening dan uji menyeluruh | Siap uji rilis | Stabilisasi `A1`–`A5`/`B1`–`B5`, lisensi mesin audio, build release, audit manifest/16 KB, dan tes otomatis lulus pada `053c75b`; uji D-084 600s × 7 preset, dengar A/B Pendar, dan uji update V1→V2 di HP fisik belum dijalankan |
+| R | Keputusan listing Play | Update `app.project.kel2` atau aplikasi baru diputuskan (D-075) | Diputuskan (D-092): v2.0.0 tetap rilis di `app.project.kel2` (akun kampus); pemisahan repo & akun pribadi pasca-v2.0.0 |
 | 8 | Pindah ke repo baru dan rilis 2.0, termasuk video promosi | Tayang di Production | Belum |
 
 Urutan tahap 4 dan 4b boleh bergeser terhadap 3 dan 5 bila ada ketergantungan baru, tapi gate tiap tahap tetap berlaku.
@@ -415,11 +415,37 @@ Rencana: [[03-Execution/13-Rencana-Implementasi-Tahap-4b-Ekspor-dan-Converter]].
 
 Kerangka awal paket 4c dan 5a–5e (Room v5, `ProjectDocument`, `GraphCanvas`, `GraphList`, `EffectPanel`, `PendarMacro`, sampel `After Rain`, `AudioLeases`, serta progres `AutoLevel` dan cek ruang `NoiseReductionRenderer`) sudah dirapikan dan di-commit sebagai checkpoint di `v2/audio-editor`.
 
-Keputusan terbaru tercatat di [[06-Project-Management/02-Decision-Log]] (D-089 sampai D-092). Urutan pengerjaan berikutnya:
+Keputusan terbaru tercatat di [[06-Project-Management/02-Decision-Log]] (D-089 sampai D-092), audit di [[06-Project-Management/04-Audit-Pensl-V2-24-Des]], dan rencana stabilisasi di [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]].
 
-1. **Fase 1 — Revisi Pendar (Opsi A):** pindahkan DSP dari `pendar_chorus.h`, `pendar_reverb.h`, dan `pendar_shimmer.h` ke node `CHORUS` dan `SHIMMER` umum, jadikan preset Pendar sebagai graf multi-node bercabang yang menampakkan alur ala Purpl (termasuk harmoni/pitch, saturasi wet, dan tone), perbaiki korelasi stereo negatif serta oktaf bawah mode dua arah, lalu pensiunkan node `PENDAR` (ID 35) dan `PendarMacro`.
-2. **Fase 2 — Redesign UX 3 jalur + NR sebagai node:** layar ringkas "Rapikan Suara" sesudah rekam dengan tombol "Buka di Canvas", Noise Reduction tampil sebagai node nyata pertama setelah Sumber di canvas, perampingan tata letak portrait/landscape, perbaikan `EffectPanel`, dan penyederhanaan tampilan Daftar.
-3. **Fase 3 — Identitas Kertas & Pensil / Papan Tulis & Kapur + Brand:** mengganti total tema Studio/Paper, menambahkan maskot stickman memakai headphone (logo, empty state, video promosi), dan menetapkan nama baru aplikasi untuk v2.0.0.
-4. **Fase 4 — Hardening & Uji Terpadu:** pembersihan `:spike`, evaluasi `:dsp` dan `FileProvider`, kelengkapan lisensi (Oboe, Signalsmith, LAME), perbaikan temuan minor Tahap 4/4b, uji upgrade V1 ke V2, dan uji HP.
-5. **Fase 5 — Rilis v2.0.0 di `app.project.kel2`:** pembaruan listing dan dokumentasi publik, video promosi satu adegan, dan rilis di akun Play Console kampus (D-092). Pemisahan repo turunan dan akun pribadi dikerjakan sesudah v2.0.0 selesai.
+## Status Fase 1–4 (kandidat `053c75b`, 24 Desember 2026)
+
+Seluruh fase implementasi utama di branch `v2/audio-editor` sudah selesai secara kode dan ter-commit lokal (13 commit di depan `origin/v2/audio-editor`, belum di-push):
+
+- **Fase 1 (`9615398`) — Revisi Pendar Opsi A (D-089):** preset Pendar dibangun sebagai graf DAG multi-node (11 node) dengan DSP Chorus/Shimmer yang ditingkatkan.
+- **Fase 2 (`4aacd06`–`c525c36`) — UX 3 jalur (D-090):** Beranda terpadu, Simple Mode dan Canvas Mode, NR sebagai node nyata pertama setelah Sumber, loop & ekor playback, waveform proses, drag dual-mode, edge auto-pan, `AddNodeSheet` berkategori, `EffectPanel` expandable, dan `GraphList` ringan.
+- **Fase 3 (`f2bd305`, `3ab51fb`, `053c75b`) — Identitas Pensl (D-091):** tema Kertas & Pensil (terang) dan Papan Tulis & Kapur abu arang (gelap), `SketchStyle.kt` Opsi B, font `Architects Daughter` (SIL OFL 1.1) + `Instrument Sans` tabular, seluruh ikon UI bergaya sketsa (termasuk ikon bintang `Shimmer`), maskot stickman tanpa wajah terpadu (`PenslStickman`: `GROOVING`, `LEANING`, `SITTING_DRAWING`) menyatu di margin tanpa bingkai/card, serta ikon launcher/splash tanpa wajah.
+- **Fase 4 (`b27b996`, `9426e8f`) — Stabilisasi & hardening:** perbaikan `A1`–`A5` dan `B1`–`B5` (penanganan dokumen lama ID 35 tanpa kehilangan data, pemulihan NR bersama di 3 mode, sinkronisasi kolom Room ke revisi valid, kunci edge `Source → NR`, sinkronisasi `processedWaveform`, layout landscape 2 kolom, auto-focus zoom rendah, decoupling floating player, semantics TalkBack, dan penulisan ulang `EditorJourneyTest`), tes cabang Pendar di C++, serta lisensi `Oboe`/`Signalsmith` di `AboutSettingsScreen`.
+
+**Hasil verifikasi aktual pada kandidat `053c75b`:**
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Build Gradle lengkap (`:dsp:test`, `:engine:testDebugUnitTest`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `:app:assembleRelease`, `:engine:assembleRelease`) | `BUILD SUCCESSFUL` (59 detik, 0 error) |
+| Tes JVM | `:app` 333/333, `:engine` 66/66, `:dsp` 69/69 (total 468/468 lulus, 0 gagal, 0 dilewati) |
+| Lint `:app` (`lintDebug` + `lintVitalRelease`) | 0 error, 29 warning (turun dari baseline 53) |
+| Audit manifest (`scripts/check_manifest.sh`) | Lulus (10 izin sesuai daftar, 2 komponen `exported=true`, FGS `0x80` dan `0x2001`) |
+| Alignment 16 KB (`check_sherpa_16kb.sh`, `check_engine_16kb.sh`) | `zipalign -c -P 16 4` PASS; `engine-release.aar` 8/8 `.so` `0x4000`; `app-release-unsigned.apk` 22/22 `.so` `0x4000` |
+| Artefak rilis lokal | `app-release-unsigned.apk` 75 MB, `engine-release.aar` 1,9 MB |
+| Tes instrumentasi `Pixel_10a` (paket standar `app.project.kel2`) | 17/19 lulus (`VocaMigrationTest` 7/7, `CodecEncoderTest` 6/6, `MediaCodecDecoderTest` 3/3, `ExampleInstrumentedTest` 1/1); 2 dilewati lewat `assumeTrue` (`EditorJourneyTest` memerlukan `-PisolatedTest`, `PresetPlaybackTest` memerlukan `-e presetSeconds`) |
+| C++ ASan+UBSan & TSan (tidak ada perubahan di `engine/` antara `9426e8f` dan `053c75b`) | 100% lulus pada `9426e8f` (ASan+UBSan 342,84 s; TSan 477,39 s) |
+| Verifikasi visual `Pixel_10a` terang & gelap | Layar Library kosong, Appearance (transisi pensil ↔ kapur), About (`SITTING_DRAWING` utuh di atas fold), Simple, Canvas, `AddNodeSheet`, menu `More options`, `ExportSheet`, dan ikon launcher app drawer sudah diperiksa |
+
+**Belum terverifikasi (butuh HP fisik & persiapan rilis):**
+
+- `PresetPlaybackTest -e presetSeconds 600` (D-084) untuk seluruh 7 preset di perangkat fisik.
+- `EditorJourneyTest` dengan paket `-PisolatedTest` pada `053c75b` (terakhir lulus `OK (1 test)` pada `b27b996` / `9426e8f`).
+- Evaluasi dengar A/B preset Pendar (setelan netral saat ini vs variasi harmoni/saturasi ringan) dan kualitas NR pada rekaman nyata.
+- Uji update V1 (`versionCode = 1`) → V2 (`versionCode = 2`) di HP fisik berisi data lama.
+- Uji manual cabut headphone, rotasi saat putar, storage penuh, Share lintas aplikasi, TalkBack menyeluruh, serta aset/listing Play Store **Pensl** (akun kampus, D-092).
+- Push branch `v2/audio-editor` ke remote dan pembuatan AAB bertanda tangan (`bundleRelease`).
 

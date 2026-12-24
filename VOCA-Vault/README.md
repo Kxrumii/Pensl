@@ -2,8 +2,8 @@
 title: "VOCA — Project Knowledge Vault"
 type: project-home
 status: active
-updated: 2026-12-18
-tags: [voca, android, kotlin, project-vault]
+updated: 2026-12-24
+tags: [voca, pensl, android, kotlin, project-vault]
 ---
 
 # VOCA — Ruang Latihan Vokal
@@ -18,8 +18,8 @@ tags: [voca, android, kotlin, project-vault]
 - **Repo:** `Kxrumii/VOCA` dengan riwayat bersih. Nomor issue GitHub adalah satu-satunya acuan backlog (D-035).
 - **Workflow:** satu issue = satu branch = satu PR langsung ke `main`, Squash and Merge setelah review dan CI (D-017).
 
-> [!note] V2.0 sedang dikerjakan
-> Arah V2.0 (pengolah efek audio dengan node editor, brand baru) dikerjakan di branch `v2/audio-editor` dan belum masuk `main`. Dokumen v1 di vault ini tetap menggambarkan VOCA 1.0.0. Lihat D-070 sampai D-076 di Decision Log.
+> [!note] Pensl V2.0 sedang dikerjakan
+> Arah V2.0 (pengolah efek audio dengan node editor, identitas baru **Pensl**, tema Kertas & Pensil / Papan Tulis & Kapur, dan maskot stickman tanpa wajah) dikerjakan di branch `v2/audio-editor` dan belum masuk `main`. Dokumen v1 di vault ini tetap menggambarkan VOCA 1.0.0. Lihat D-070 sampai D-092 di [[06-Project-Management/02-Decision-Log|Decision Log]] dan status terbaru di [[00-Home/01-Status-Proyek]].
 
 ## Ringkasan proyek
 
@@ -72,7 +72,10 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[03-Execution/08-Rencana-Implementasi-Tahap-2-Port-DSP-dan-Noise-Reduction]] — rencana implementasi Tahap 2: port DSP v1 ke node dan Noise Reduction offline (selesai, hasil di Roadmap).
 - [[03-Execution/09-Rencana-Implementasi-Tahap-3-Efek-Kreatif]] — rencana implementasi Tahap 3: efek kreatif (selesai, hasil di Roadmap).
 - [[03-Execution/10-Rencana-Implementasi-Tahap-3b-Efek-Dasar-dan-Shimmer]] — rencana implementasi Tahap 3b: efek dasar tambahan, shimmer, dan susunan bergaya Purpl (kode selesai dan lolos uji HP, menunggu dengar).
-- [[03-Execution/11-Rencana-Implementasi-Tahap-3c-Node-Pendar]] — desain node Pendar (chorus + shimmer reverb), dibangun per modul (keempat modul selesai, gate beban di HP lolos).
+- [[03-Execution/11-Rencana-Implementasi-Tahap-3c-Node-Pendar]] — desain node Pendar (chorus + shimmer reverb), dibangun per modul (keempat modul selesai, gate beban di HP lolos; digantikan arsitektur multi-node oleh D-089).
+- [[03-Execution/14-Rencana-Induk-V2-Canvas-dan-Rilis]] — rencana induk V2.0 dari canvas hingga pembaruan listing `app.project.kel2`.
+- [[03-Execution/15-Desain-UX-Fase-2]] — desain UX 3 jalur, mode Ringkas/Canvas, interaksi node, dan waveform proses.
+- [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]] — rencana stabilisasi dan status verifikasi kandidat Pensl V2.0 menuju rilis.
 
 ### 04 — Quality
 - [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — tes otomatis, UAT dan edge case.
@@ -84,6 +87,7 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[06-Project-Management/01-Audit-Statis-18-Des]] — audit statis kode dan rencana.
 - [[06-Project-Management/02-Decision-Log]] — keputusan, termasuk yang digantikan.
 - [[06-Project-Management/03-Risk-Register]] — risiko dan mitigasi.
+- [[06-Project-Management/04-Audit-Pensl-V2-24-Des]] — audit menyeluruh dan langkah reproduksi Pensl V2.0 (24 Desember 2026).
 
 ### 07 — Eksplorasi (ide, belum keputusan)
 - [[07-Eksplorasi/01-Ide-Rekam-dan-Olah-Audio-Efek-Canvas-Node-dan-Tema-Pensil]] — ide jangka panjang: efek audio, canvas node, tema pensil, video promosi.
