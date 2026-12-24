@@ -224,3 +224,10 @@ Shimmer ditunda sampai pitch shifter yang baik tersedia. Perubahan posisi produk
 - Fakta tentang VoCat berasal dari halaman Play Store pada tanggal yang sama; fitur "pensil" tidak tertulis di deskripsi, dan penilaian gayanya berdasarkan tampilan ikon dan screenshot.
 - Daftar kompetitor, syarat video promosi Play, lisensi font dan pustaka DSP belum diperiksa.
 - Estimasi biaya dan urutan adalah pendapat, belum diukur di HP.
+
+## 12. Ide pasca-2.0 untuk graf node
+
+Dicatat pada 24 Desember 2026 saat menetapkan Opsi A (preset multi-node di atas DAG) untuk Pendar (D-089):
+
+- **Opsi B — Siklus / kabel feedback antar-node:** menarik agar alur umpan balik seperti `Reverb → Pitch → Gate → Reverb` atau `Reverb → Chorus` bisa dirakit bebas sebagai kabel di canvas. Tantangan utamanya adalah menjaga kesamaan hasil pratinjau dan ekspor (latensi satu blok vs biaya pemrosesan per sampel) serta pengaman energi supaya umpan balik tidak berosilasi liar.
+- **Opsi C — Node Group / Macro Subgraph (seperti Blender Node Group):** membungkus sekelompok node menjadi satu kartu ringkas dengan kenop makro yang bisa dibuka-tutup untuk melihat dan mengedit isi graf di dalamnya. Menarik untuk merapikan graf kompleks di layar HP setelah pengalaman graf dasar 2.0 matang.

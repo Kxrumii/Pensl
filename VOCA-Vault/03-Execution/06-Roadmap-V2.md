@@ -2,7 +2,7 @@
 title: "Roadmap V2.0 dan gate"
 type: roadmap
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [voca, v2, roadmap, gate]
 ---
 
@@ -410,4 +410,16 @@ Rencana: [[03-Execution/13-Rencana-Implementasi-Tahap-4b-Ekspor-dan-Converter]].
 - Salinan asli ditulis tanpa foreground service, jadi proses yang dimatikan sistem meninggalkan berkas terpotong.
 
 **Sebelum rilis (Tahap 8):** tambahkan baris hak cipta LAME di layar lisensi, ganti tautan sumbernya ke tag atau commit di repo baru, dan tampilkan lisensi Oboe serta Signalsmith.
+
+## Checkpoint 24 Desember 2026 dan urutan revisi menuju v2.0.0
+
+Kerangka awal paket 4c dan 5a–5e (Room v5, `ProjectDocument`, `GraphCanvas`, `GraphList`, `EffectPanel`, `PendarMacro`, sampel `After Rain`, `AudioLeases`, serta progres `AutoLevel` dan cek ruang `NoiseReductionRenderer`) sudah dirapikan dan di-commit sebagai checkpoint di `v2/audio-editor`.
+
+Keputusan terbaru tercatat di [[06-Project-Management/02-Decision-Log]] (D-089 sampai D-092). Urutan pengerjaan berikutnya:
+
+1. **Fase 1 — Revisi Pendar (Opsi A):** pindahkan DSP dari `pendar_chorus.h`, `pendar_reverb.h`, dan `pendar_shimmer.h` ke node `CHORUS` dan `SHIMMER` umum, jadikan preset Pendar sebagai graf multi-node bercabang yang menampakkan alur ala Purpl (termasuk harmoni/pitch, saturasi wet, dan tone), perbaiki korelasi stereo negatif serta oktaf bawah mode dua arah, lalu pensiunkan node `PENDAR` (ID 35) dan `PendarMacro`.
+2. **Fase 2 — Redesign UX 3 jalur + NR sebagai node:** layar ringkas "Rapikan Suara" sesudah rekam dengan tombol "Buka di Canvas", Noise Reduction tampil sebagai node nyata pertama setelah Sumber di canvas, perampingan tata letak portrait/landscape, perbaikan `EffectPanel`, dan penyederhanaan tampilan Daftar.
+3. **Fase 3 — Identitas Kertas & Pensil / Papan Tulis & Kapur + Brand:** mengganti total tema Studio/Paper, menambahkan maskot stickman memakai headphone (logo, empty state, video promosi), dan menetapkan nama baru aplikasi untuk v2.0.0.
+4. **Fase 4 — Hardening & Uji Terpadu:** pembersihan `:spike`, evaluasi `:dsp` dan `FileProvider`, kelengkapan lisensi (Oboe, Signalsmith, LAME), perbaikan temuan minor Tahap 4/4b, uji upgrade V1 ke V2, dan uji HP.
+5. **Fase 5 — Rilis v2.0.0 di `app.project.kel2`:** pembaruan listing dan dokumentasi publik, video promosi satu adegan, dan rilis di akun Play Console kampus (D-092). Pemisahan repo turunan dan akun pribadi dikerjakan sesudah v2.0.0 selesai.
 
