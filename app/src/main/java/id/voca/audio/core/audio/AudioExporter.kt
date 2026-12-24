@@ -1,8 +1,8 @@
 package id.voca.audio.core.audio
 
 import android.content.Context
-import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import id.voca.audio.core.audio.export.ExportTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -17,7 +17,7 @@ import java.io.IOException
 class AudioExporter(private val context: Context) : ExportTarget {
 
     override suspend fun write(file: File, uri: String, onOpened: () -> Unit) = withContext(Dispatchers.IO) {
-        val output = context.contentResolver.openOutputStream(Uri.parse(uri), "wt")
+        val output = context.contentResolver.openOutputStream(uri.toUri(), "wt")
             ?: throw IOException("Tidak bisa membuka dokumen tujuan")
         onOpened()
         output.use { out ->
@@ -34,7 +34,7 @@ class AudioExporter(private val context: Context) : ExportTarget {
     }
 
     override fun create(treeUri: String, fileName: String, mimeType: String): String {
-        val tree = Uri.parse(treeUri)
+        val tree = treeUri.toUri()
         val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         return DocumentsContract.createDocument(context.contentResolver, folder, mimeType, fileName)?.toString()
             ?: throw IOException("Tidak bisa membuat berkas di folder tujuan")
@@ -42,10 +42,10 @@ class AudioExporter(private val context: Context) : ExportTarget {
 
     /** Ukuran yang tidak diketahui dianggap tidak kosong, supaya berkas lama tidak terhapus. */
     override fun isEmpty(uri: String): Boolean = runCatching {
-        context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize == 0L } ?: false
+        context.contentResolver.openFileDescriptor(uri.toUri(), "r")?.use { it.statSize == 0L } ?: false
     }.getOrDefault(false)
 
     override fun delete(uri: String) {
-        runCatching { DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(uri)) }
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri.toUri()) }
     }
 }

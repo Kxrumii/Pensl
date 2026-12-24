@@ -7,6 +7,7 @@ import id.voca.engine.AudioMaster
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import id.voca.audio.core.audio.AppNoiseReduction
@@ -160,7 +161,7 @@ class AppContainer(context: Context) {
         val pipeline = ExportPipeline(
             plan = planner::plan,
             render = { graph, source, out, onProgress -> OfflineExport.render(graph, source, out, onProgress) },
-            open = { uri -> decoder.open { it.setDataSource(appContext, Uri.parse(uri), null) } },
+            open = { uri -> decoder.open { it.setDataSource(appContext, uri.toUri(), null) } },
             encoder = AudioEncoder(),
             master = { input, output, mono, targetLufs, ceilingDbtp, onProgress ->
                 AudioMaster.process(input, output, mono, targetLufs, ceilingDbtp, onProgress)

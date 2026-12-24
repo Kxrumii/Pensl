@@ -16,15 +16,12 @@ class AudioFileManager(internal val rootFilesDir: File, private val cacheDir: Fi
 
     val recordingsDir: File = File(rootFilesDir, DIR_RECORDINGS).apply { mkdirs() }
     val modelsDir: File = File(rootFilesDir, DIR_MODELS).apply { mkdirs() }
-    val exportsDir: File = File(rootFilesDir, DIR_EXPORTS).apply { mkdirs() }
 
     fun createNewRawRecordingFileName(): String = "voca_${UUID.randomUUID()}_raw.wav"
 
     fun resolveRecordingFile(fileName: String): File = resolveInsideDirectory(recordingsDir, fileName)
 
     fun resolveModelFile(fileName: String): File = resolveInsideDirectory(modelsDir, fileName)
-
-    fun resolveExportFile(fileName: String): File = resolveInsideDirectory(exportsDir, fileName)
 
     fun deleteRecordingFileSafely(fileName: String?): Boolean {
         if (fileName.isNullOrBlank()) return false
@@ -168,7 +165,6 @@ class AudioFileManager(internal val rootFilesDir: File, private val cacheDir: Fi
     companion object {
         const val DIR_RECORDINGS = "recordings"
         const val DIR_MODELS = "models"
-        const val DIR_EXPORTS = "exports"
 
         private val IMPORT_MARKER = Regex("""\.import_([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.pending""")
     }

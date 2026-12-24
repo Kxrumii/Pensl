@@ -258,57 +258,6 @@ class AudioCaptureEngine(
         activeTarget?.delete()
     }
 
-    /**
-     * Captures a short 48 kHz mono buffer in memory (without creating a WAV file)
-     * for optional 1-2 second room noise floor calibration.
-     */
-    @SuppressLint("MissingPermission")
-    suspend fun captureRoomSample(durationMs: Long = 2000L): FloatArray = withContext(Dispatchers.IO) {
-        require(!_state.value.isRecording) { "Hentikan rekaman sebelum mengukur noise ruangan." }
-        val (audioRecord, _) = createAudioRecord()
-            ?: error("Gagal inisialisasi AudioRecord untuk kalibrasi ruangan.")
-
-        val warmupSamples = (SAMPLE_RATE * 300) / 1000
-        val targetSamples = ((SAMPLE_RATE * durationMs) / 1000L).toInt().coerceAtLeast(SAMPLE_RATE / 2)
-        val out = FloatArray(targetSamples)
-        val chunk = ShortArray(2048)
-        var discarded = 0
-        var filled = 0
-
-        try {
-            audioRecord.startRecording()
-            while (isActive && discarded < warmupSamples) {
-                val toDiscard = minOf(chunk.size, warmupSamples - discarded)
-                val read = audioRecord.read(chunk, 0, toDiscard)
-                if (read > 0) {
-                    discarded += read
-                } else if (read < 0) {
-                    throw IllegalStateException("AudioRecord.read error code: $read")
-                }
-            }
-            while (isActive && filled < targetSamples) {
-                val toRead = minOf(chunk.size, targetSamples - filled)
-                val read = audioRecord.read(chunk, 0, toRead)
-                if (read > 0) {
-                    for (i in 0 until read) {
-                        out[filled++] = chunk[i] / 32768.0f
-                    }
-                } else if (read < 0) {
-                    throw IllegalStateException("AudioRecord.read error code: $read")
-                }
-            }
-        } finally {
-            runCatching {
-                if (audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    audioRecord.stop()
-                }
-            }
-            audioRecord.release()
-        }
-
-        if (filled == targetSamples) out else out.copyOf(filled)
-    }
-
     @SuppressLint("MissingPermission")
     private fun createAudioRecord(): Pair<AudioRecord, String>? {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager

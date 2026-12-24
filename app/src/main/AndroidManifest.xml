@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- values-in/ adalah kode lama Android yang dipetakan ke BCP-47 "id" pada Android 13+. -->
     <application
         android:name=".VocaApplication"
         android:allowBackup="false"
@@ -25,6 +26,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.VOCA"
+        tools:ignore="UnusedTranslation"
         tools:targetApi="33">
         <activity
             android:name=".MainActivity"
@@ -49,16 +51,6 @@
                 <data android:mimeType="application/ogg" />
             </intent-filter>
         </activity>
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
 
         <service
             android:name=".core.audio.MicrophoneRecordingService"

@@ -1,4 +1,4 @@
-# Pustaka pihak ketiga (spike)
+# Pustaka pihak ketiga
 
 Disalin apa adanya (header-only, lisensi MIT) dan dipakai node pitch HQ serta shimmer di `:engine` (D-077).
 
