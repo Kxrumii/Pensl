@@ -260,8 +260,8 @@ private fun LiveSketchWaveform(
                 val step = 5.dp.toPx()
                 val barW = 2.6.dp.toPx()
                 val maxHalf = size.height * 0.42f
-                for (i in samples.indices) {
-                    val distanceFromHead = (samples.size - 1 - i) * step
+                for (i in samples.lastIndex downTo 0) {
+                    val distanceFromHead = (samples.lastIndex - i) * step
                     val x = headX - distanceFromHead
                     if (x < -barW) break
                     val amp = samples[i].coerceIn(0f, 1f)
