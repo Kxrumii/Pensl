@@ -29,6 +29,9 @@ import kotlin.math.roundToInt
 internal fun EditorWorkspace(
     doc: ProjectDocument, vm: ProjectViewModel, enabled: Boolean,
     wide: Boolean, horizontal: Boolean, short: Boolean, modifier: Modifier,
+    openPresetsRequest: Int = 0,
+    onPresetsOpened: () -> Unit = {},
+    floatingPlayback: @Composable () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val graph = doc.graph
@@ -43,6 +46,12 @@ internal fun EditorWorkspace(
     var cable by rememberSaveable { mutableStateOf<IntArray?>(null) }
     val insert = cable?.let { EdgeSpec(it[0], it[1], it[2]) }
     var myPresets by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openPresetsRequest) {
+        if (openPresetsRequest > 0) {
+            myPresets = true
+            onPresetsOpened()
+        }
+    }
     val node = displayedGraph.nodes.find { it.id == selected && it.type.maxInputs != 0 && it.type != NodeType.OUTPUT }
     val holder = rememberSaveableStateHolder()
     val source = stringResource(R.string.editor_source)
@@ -69,9 +78,8 @@ internal fun EditorWorkspace(
     val select: (Int) -> Unit = { id ->
         if (active) {
             val end = displayedGraph.nodes.single { it.id == id }.type
-            if (end == NodeType.OUTPUT || end == NodeType.SOURCE) {
-                add(displayedGraph.edges.firstOrNull { (it.from == id || it.to == id) && it.to != ProjectDocument.NR_NODE_ID })
-            } else selected = id
+            if (end == NodeType.OUTPUT || end == NodeType.SOURCE) close()
+            else selected = id
         }
     }
     val connect: (Int, Int, Int) -> Unit = { from, to, slot ->
@@ -92,22 +100,14 @@ internal fun EditorWorkspace(
             }
         }
     }
-    val presetBar: @Composable () -> Unit = {
-            FilterChip(myPresets, { myPresets = true }, label = { Text(stringResource(R.string.editor_saved)) },
-                enabled = active && doc.complete)
-            EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }.forEach { p ->
-                FilterChip(doc.preset == p.id && !doc.edited, {
-                    close()
-                    vm.selectPreset(p.id)
-                }, label = { Text(stringResource(if (p.id == "asli") R.string.editor_none else p.nameRes)) },
-                    enabled = enabled && !state.unresolved && doc.complete)
-            }
-    }
     Column(modifier) {
-        if (!short || node == null || !active) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (state.preview || state.unresolved || !doc.complete) Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (state.preview) {
-                Text(stringResource(R.string.editor_preview))
+                Text(stringResource(R.string.editor_preview), style = MaterialTheme.typography.titleSmall)
                 Button(onClick = vm::applyPreview, enabled = enabled) { Text(stringResource(R.string.editor_apply)) }
                 TextButton(onClick = vm::cancelPreview, enabled = enabled) { Text(stringResource(R.string.editor_cancel)) }
             } else if (state.unresolved) {
@@ -116,19 +116,8 @@ internal fun EditorWorkspace(
                 }
                 TextButton(onClick = { vm.setNoiseReduction(true) }, enabled = enabled) { Text(stringResource(R.string.editor_nr_use)) }
                 TextButton(onClick = { vm.setNoiseReduction(false) }, enabled = enabled) { Text(stringResource(R.string.editor_nr_off)) }
-            } else {
-                for (list in listOf(false, true)) FilterChip(doc.listMode == list, { vm.setListMode(list) },
-                    label = { Text(stringResource(if (list) R.string.editor_list else R.string.editor_canvas)) }, enabled = active)
-                FilledTonalButton(onClick = { add(graph.edges.firstOrNull { e ->
-                    graph.nodes.any { it.id == e.to && it.type == NodeType.OUTPUT }
-                }) }, enabled = active, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    Text("+ " + stringResource(R.string.editor_add))
-                }
-                if (short && doc.complete) presetBar()
-                TextButton(onClick = { vm.edit { it.copy(positions = emptyMap()) } }, enabled = active) {
-                    Text(stringResource(R.string.editor_tidy))
-                }
-                if (!doc.complete) TextButton(onClick = vm::recover) { Text(stringResource(R.string.editor_restore)) }
+            } else if (!doc.complete) {
+                TextButton(onClick = vm::recover) { Text(stringResource(R.string.editor_restore)) }
             }
         }
         if (state.cleanupChanged) Text(
@@ -141,16 +130,57 @@ internal fun EditorWorkspace(
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(horizontal = 12.dp),
         )
+        val showFloatingControls = active && (wide || node == null)
+        val addButton: @Composable () -> Unit = {
+            FloatingActionButton(
+                onClick = {
+                    add(graph.edges.firstOrNull { e ->
+                        graph.nodes.any { it.id == e.to && it.type == NodeType.OUTPUT }
+                    })
+                },
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.editor_add))
+            }
+        }
+        val floatingCluster: @Composable BoxScope.() -> Unit = {
+            if (showFloatingControls) {
+                Row(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    floatingPlayback()
+                    addButton()
+                }
+            }
+        }
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 holder.SaveableStateProvider(doc.listMode) {
                     if (doc.listMode) {
-                        GraphList(displayedGraph, selected, label, select, connect, disconnect, ::add, Modifier.fillMaxSize())
-                    } else GraphCanvas(displayedGraph, doc.positions, selected, horizontal, label, select, { id, point ->
-                        if (active) vm.edit {
-                            it.copy(positions = autoGraphPositions(displayedGraph, horizontal) + doc.positions + (id to point))
+                        Box(Modifier.fillMaxSize()) {
+                            GraphList(displayedGraph, selected, label, select, connect, disconnect, ::add, Modifier.fillMaxSize())
+                            floatingCluster()
                         }
-                    }, connect, disconnect, ::add, Modifier.fillMaxSize())
+                    } else GraphCanvas(
+                        graph = displayedGraph,
+                        positions = doc.positions,
+                        selected = selected,
+                        horizontal = horizontal,
+                        label = label,
+                        onSelect = select,
+                        onMove = { id, point ->
+                            if (active) vm.edit {
+                                it.copy(positions = autoGraphPositions(displayedGraph, horizontal) + doc.positions + (id to point))
+                            }
+                        },
+                        onConnect = connect,
+                        onDisconnect = disconnect,
+                        onInsert = ::add,
+                        modifier = Modifier.fillMaxSize(),
+                        overlayBottomEnd = floatingCluster,
+                    )
                 }
                 if (node != null && !wide && active) {
                     val panelModifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(if (short) 1f else .84f)
@@ -172,14 +202,10 @@ internal fun EditorWorkspace(
         }
         if (!short && active && doc.complete && graph.nodes.size == 2 && !doc.listMode && doc.cleanup == null) {
             Text(stringResource(R.string.editor_first_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
-        }
-        if (!short) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            presetBar()
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
-    if (myPresets) PresetDialog(vm) { myPresets = false; close() }
+    if (myPresets) PresetDialog(doc, vm, enabled && !state.unresolved && doc.complete) { myPresets = false; close() }
     if (adding) {
         var parallel by rememberSaveable { mutableStateOf(false) }
         var loose by rememberSaveable { mutableStateOf(false) }
@@ -303,8 +329,9 @@ private fun NrNodePanel(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PresetDialog(vm: ProjectViewModel, close: () -> Unit) {
+private fun PresetDialog(doc: ProjectDocument, vm: ProjectViewModel, canChooseBuiltin: Boolean, close: () -> Unit) {
     val presets by vm.presets.collectAsStateWithLifecycle(emptyList())
     var name by rememberSaveable { mutableStateOf("") }
     var remove by rememberSaveable { mutableStateOf<String?>(null) }
@@ -312,9 +339,27 @@ private fun PresetDialog(vm: ProjectViewModel, close: () -> Unit) {
     var copy by rememberSaveable { mutableStateOf(false) }
     var target by rememberSaveable { mutableStateOf("") }
     var replace by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.editor_saved)) }, text = {
-        LazyColumn {
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.editor_menu_presets)) }, text = {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
+                Text(stringResource(R.string.editor_preset_builtin), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }.forEach { p ->
+                        FilterChip(
+                            selected = doc.preset == p.id && !doc.edited,
+                            onClick = {
+                                vm.selectPreset(p.id)
+                                close()
+                            },
+                            enabled = canChooseBuiltin,
+                            label = { Text(stringResource(if (p.id == "asli") R.string.editor_none else p.nameRes)) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.editor_preset_saved_section), style = MaterialTheme.typography.labelLarge)
                 OutlinedTextField(name, { if (it.length <= 60) name = it }, singleLine = true,
                     label = { Text(stringResource(R.string.editor_name)) })
             }

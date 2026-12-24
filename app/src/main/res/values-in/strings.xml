@@ -295,4 +295,10 @@
     <string name="nr_node_model">Model</string>
     <string name="nr_node_strength">Kekuatan</string>
     <string name="nr_node_wet">Campuran</string>
+    <string name="editor_menu_more">Menu lainnya</string>
+    <string name="editor_menu_presets">Preset</string>
+    <string name="editor_player_collapse">Ciutkan pemutar</string>
+    <string name="editor_player_expand">Tampilkan pemutar</string>
+    <string name="editor_preset_builtin">Preset bawaan</string>
+    <string name="editor_preset_saved_section">Preset tersimpan</string>
 </resources>

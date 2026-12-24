@@ -1,8 +1,10 @@
 package id.voca.audio.ui.project.editor
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -10,21 +12,17 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,12 +45,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -82,6 +85,7 @@ import id.voca.engine.NodeSpec
 import id.voca.engine.NodeType
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 
 private data class Port(val node: Int, val slot: Int?, val position: Offset)
 private data class ConnectionPreview(val from: Int, val pointer: Offset)
@@ -99,6 +103,8 @@ private data class Cable(val curves: List<CableCurve>) {
 }
 
 private val AutoFitViewport = GraphViewport(Offset.Zero, 0f)
+private val NoEdgePan = EdgePanVelocity(Offset.Zero, 0f, 0f, 0f, 0f)
+private val DashedBorder = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
 
 private val ViewportSaver = listSaver<GraphViewport, Float>(
     save = { listOf(it.center.x, it.center.y, it.scale) },
@@ -118,8 +124,10 @@ fun GraphCanvas(
     onDisconnect: (EdgeSpec) -> Unit,
     onInsert: (EdgeSpec) -> Unit,
     modifier: Modifier = Modifier,
+    overlayBottomEnd: @Composable BoxScope.() -> Unit = {},
 ) {
     val density = LocalDensity.current.density
+    val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     val names = graphNodeNames(graph, label)
     val textMeasurer = rememberTextMeasurer(cacheSize = 128)
@@ -132,7 +140,11 @@ fun GraphCanvas(
     var previousSize by remember { mutableStateOf(Size.Zero) }
     var previousDirection by rememberSaveable { mutableStateOf(horizontal) }
     var move by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
+    var liftedNodeId by remember { mutableStateOf<Int?>(null) }
     var connection by remember { mutableStateOf<ConnectionPreview?>(null) }
+    var dragPointerDp by remember { mutableStateOf<Offset?>(null) }
+    var dragGrabOffsetWorld by remember { mutableStateOf(Offset.Zero) }
+    var activeAutoPan by remember { mutableStateOf(NoEdgePan) }
     var armed by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf<Pair<EdgeSpec, Offset>?>(null) }
@@ -177,11 +189,59 @@ fun GraphCanvas(
     val scene = remember(graph, horizontal, livePositions) { createScene(graph, livePositions, horizontal) }
     val currentScene by rememberUpdatedState(scene)
     val currentView by rememberUpdatedState(view)
+    val currentViewSize by rememberUpdatedState(viewSize)
     val currentGraph by rememberUpdatedState(graph)
     val selectNode by rememberUpdatedState(onSelect)
     val moveNode by rememberUpdatedState(onMove)
     val connectNodes by rememberUpdatedState(onConnect)
+    val currentDragPointer by rememberUpdatedState(dragPointerDp)
+    val currentGrabOffset by rememberUpdatedState(dragGrabOffsetWorld)
+    val currentLiftedId by rememberUpdatedState(liftedNodeId)
+    val currentConnection by rememberUpdatedState(connection)
     val disconnect = menu?.takeIf { it.first in graph.edges }
+
+    // Edge auto-pan saat menyeret node maupun kabel mendekati tepi layar.
+    val isDraggingNodeOrWire = liftedNodeId != null || connection != null
+    LaunchedEffect(isDraggingNodeOrWire) {
+        if (!isDraggingNodeOrWire) {
+            activeAutoPan = NoEdgePan
+            return@LaunchedEffect
+        }
+        var lastFrameNs = 0L
+        var edgeEnterNs = 0L
+        try {
+            while (true) {
+                val frameNs = withFrameNanos { it }
+                val dt = if (lastFrameNs == 0L) 0f else ((frameNs - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                lastFrameNs = frameNs
+                val ptr = currentDragPointer ?: continue
+                val sizeNow = currentViewSize
+                val pan = computeEdgeAutoPan(ptr, sizeNow)
+                if (!pan.active) {
+                    edgeEnterNs = 0L
+                    activeAutoPan = NoEdgePan
+                    continue
+                }
+                if (edgeEnterNs == 0L) edgeEnterNs = frameNs
+                val elapsedMs = (frameNs - edgeEnterNs) / 1_000_000L
+                activeAutoPan = pan
+                if (elapsedMs < AUTO_PAN_GRACE_MS || dt <= 0f) continue
+                val viewNow = currentView
+                val nextView = viewNow.copy(center = viewNow.center + pan.velocityDpPerSec * (dt / viewNow.scale))
+                savedView = nextView
+                val world = nextView.toWorld(ptr, sizeNow)
+                val lifted = currentLiftedId
+                val wire = currentConnection
+                if (lifted != null) {
+                    move = lifted to snapGraphPosition(world + currentGrabOffset)
+                } else if (wire != null) {
+                    connection = ConnectionPreview(wire.from, world)
+                }
+            }
+        } finally {
+            activeAutoPan = NoEdgePan
+        }
+    }
 
     fun connect(from: Int, port: Port) {
         val slot = port.slot ?: return
@@ -195,45 +255,144 @@ fun GraphCanvas(
         }
     }
 
-    val drawingArea: @Composable (Modifier) -> Unit = { area ->
-        val shape = MaterialTheme.shapes.medium
-        Box(
-            area
-                .clip(shape)
-                .background(colors.surfaceContainerLow)
-                .border(1.dp, colors.outlineVariant, shape)
-                .clipToBounds()
-                .onSizeChanged { viewSize = Size(it.width / density, it.height / density) }
-                .pointerInput(horizontal, density) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        val start = down.position / density
-                        val initialView = currentView
-                        val initialScene = currentScene
-                        val startWorld = initialView.toWorld(start, viewSize)
-                        val originPort = initialScene.hitPort(startWorld, initialView.scale, prioritizeInput = armed != null)
-                        val handle = if (originPort == null) initialScene.nodes.lastOrNull {
-                            val anchor = it.center + Offset(it.card.width / 2f - 21f, 0f)
-                            (anchor - startWorld).getDistance() <= 23f
-                        } else null
-                        var previous = start
-                        var gestureView = initialView
-                        var dragging = false
-                        var transforming = false
+    val bypassed = stringResource(R.string.graph_bypassed)
+    val detached = stringResource(R.string.graph_disconnected)
+    val active = connection?.from ?: armed
+    val occupiedSlots = remember(graph.edges) { graph.edges.map { it.to to it.slot }.toSet() }
+    val feedingNodes = remember(graph.edges) { graph.edges.map { it.from }.toSet() }
+    val mixNodes = remember(graph.nodes) {
+        graph.nodes.filter { it.type == NodeType.MIX }.map { it.id }.toSet()
+    }
+    val attached = remember(graph.edges) { graph.edges.flatMap { listOf(it.from, it.to) }.toSet() }
+    val validInputs = remember(graph, active) {
+        if (active == null) emptySet() else scene.ports.mapNotNull { port ->
+            val slot = port.slot
+            if (slot != null && graphConnectionProblem(graph, active, port.node, slot) == null) port.node to slot else null
+        }.toSet()
+    }
+    val zoomIn = { savedView = view.transform(viewSize.center, Offset.Zero, 1.25f, viewSize) }
+    val zoomOut = { savedView = view.transform(viewSize.center, Offset.Zero, 1f / 1.25f, viewSize) }
+    val fit = { savedView = AutoFitViewport }
+    val focus = selected?.let { layout[it] }
+    val percentage = stringResource(R.string.graph_zoom_percent, (view.scale * 100f).roundToInt())
 
-                        try {
+    Box(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surfaceContainerLow)
+            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium)
+            .clipToBounds()
+            .onSizeChanged { viewSize = Size(it.width / density, it.height / density) }
+            .pointerInput(horizontal, density) {
+                var lastTapTimeMs = 0L
+                var lastTapPoint = Offset.Zero
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val start = down.position / density
+                    val downTimeMs = SystemClock.uptimeMillis()
+                    val initialView = currentView
+                    val initialScene = currentScene
+                    val startWorld = initialView.toWorld(start, currentViewSize)
+                    val originPort = initialScene.hitPort(startWorld, initialView.scale, prioritizeInput = armed != null)
+                    val handle = if (originPort == null) {
+                        initialScene.nodes.lastOrNull {
+                            hitNodeHandleScreen(it.center, it.card, initialView, currentViewSize, start)
+                        }
+                    } else null
+                    val bodyHit = if (originPort == null && handle == null) {
+                        initialScene.nodes
+                            .mapNotNull { node ->
+                                hitNodeBodyScreen(node.center, node.card, initialView, currentViewSize, start)?.let { node to it }
+                            }
+                            .minByOrNull { it.second }?.first
+                    } else null
+
+                    var previous = start
+                    var gestureView = initialView
+                    var dragging = false
+                    var transforming = false
+                    var draggedNode: CanvasNode? = null
+                    var lastPoint = start
+
+                    try {
+                        // Bila jari mendarat di badan node (bukan handle/port), tunggu HOLD_TO_DRAG_MS sebelum
+                        // mengaktifkan drag node; geser cepat sebelum batas waktu tetap menggeser canvas (pan).
+                        var releasedDuringHold = false
+                        var startPanFromHold = false
+                        if (bodyHit != null) {
+                            while (true) {
+                                val remaining = HOLD_TO_DRAG_MS - (SystemClock.uptimeMillis() - downTimeMs)
+                                if (remaining <= 0L) {
+                                    draggedNode = bodyHit
+                                    liftedNodeId = bodyHit.spec.id
+                                    dragGrabOffsetWorld = bodyHit.center - currentView.toWorld(lastPoint, currentViewSize)
+                                    dragPointerDp = lastPoint
+                                    move = bodyHit.spec.id to bodyHit.center
+                                    savedView = currentView
+                                    dragging = true
+                                    error = null
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    break
+                                }
+                                val event = withTimeoutOrNull(remaining) { awaitPointerEvent() }
+                                if (event == null) {
+                                    draggedNode = bodyHit
+                                    liftedNodeId = bodyHit.spec.id
+                                    dragGrabOffsetWorld = bodyHit.center - currentView.toWorld(lastPoint, currentViewSize)
+                                    dragPointerDp = lastPoint
+                                    move = bodyHit.spec.id to bodyHit.center
+                                    savedView = currentView
+                                    dragging = true
+                                    error = null
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    break
+                                }
+                                if (event.changes.count { it.pressed } > 1) {
+                                    transforming = true
+                                    event.changes.forEach { it.consume() }
+                                    break
+                                }
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: run {
+                                    releasedDuringHold = true
+                                    break
+                                }
+                                val point = change.position / density
+                                lastPoint = point
+                                if (!change.pressed) {
+                                    releasedDuringHold = true
+                                    change.consume()
+                                    break
+                                }
+                                if ((point - start).getDistance() * density >= viewConfiguration.touchSlop) {
+                                    startPanFromHold = true
+                                    dragging = true
+                                    error = null
+                                    gestureView = gestureView.transform(previous, point - previous, 1f, currentViewSize)
+                                    savedView = gestureView
+                                    previous = point
+                                    change.consume()
+                                    break
+                                }
+                            }
+                        }
+
+                        if (!releasedDuringHold) {
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 val point = change.position / density
+                                lastPoint = point
                                 if (event.changes.count { it.pressed } > 1) {
                                     transforming = true
                                     move = null
+                                    draggedNode = null
+                                    liftedNodeId = null
+                                    dragPointerDp = null
                                     connection = null
-                                    val focus = event.calculateCentroid(useCurrent = false) / density
-                                    if (focus.x.isFinite() && focus.y.isFinite()) {
+                                    val focusPoint = event.calculateCentroid(useCurrent = false) / density
+                                    if (focusPoint.x.isFinite() && focusPoint.y.isFinite()) {
                                         gestureView = gestureView.transform(
-                                            focus, event.calculatePan() / density, event.calculateZoom(), viewSize,
+                                            focusPoint, event.calculatePan() / density, event.calculateZoom(), currentViewSize,
                                         )
                                         savedView = gestureView
                                     }
@@ -241,19 +400,31 @@ fun GraphCanvas(
                                 } else if (!transforming && change.pressed) {
                                     if (!dragging && (point - start).getDistance() * density >= viewConfiguration.touchSlop) {
                                         dragging = true
-                                        if (handle != null) savedView = gestureView
                                         error = null
+                                        if (handle != null) {
+                                            draggedNode = handle
+                                            liftedNodeId = handle.spec.id
+                                            dragGrabOffsetWorld = handle.center - currentView.toWorld(start, currentViewSize)
+                                            dragPointerDp = point
+                                            savedView = currentView
+                                        }
                                     }
                                     if (dragging) {
+                                        val activeNode = draggedNode
                                         when {
                                             originPort != null && originPort.slot == null -> {
-                                                connection = ConnectionPreview(originPort.node, gestureView.toWorld(point, viewSize))
+                                                dragPointerDp = point
+                                                connection = ConnectionPreview(originPort.node, currentView.toWorld(point, currentViewSize))
                                             }
-                                            handle != null -> {
-                                                move = handle.spec.id to snapGraphPosition(handle.center + (point - start) / initialView.scale)
+                                            activeNode != null && !startPanFromHold -> {
+                                                dragPointerDp = point
+                                                move = activeNode.spec.id to snapGraphPosition(
+                                                    currentView.toWorld(point, currentViewSize) + dragGrabOffsetWorld,
+                                                )
                                             }
                                             else -> {
-                                                gestureView = gestureView.transform(previous, point - previous, 1f, viewSize)
+                                                val base = currentView
+                                                gestureView = base.transform(previous, point - previous, 1f, currentViewSize)
                                                 savedView = gestureView
                                             }
                                         }
@@ -263,11 +434,14 @@ fun GraphCanvas(
                                 }
                                 if (!change.pressed) {
                                     if (!transforming) {
-                                        val world = gestureView.toWorld(point, viewSize)
+                                        val activeNode = draggedNode
+                                        val world = currentView.toWorld(point, currentViewSize)
                                         if (dragging) {
-                                            move?.takeIf { it.second != handle?.center }?.let { (id, center) -> moveNode(id, center) }
+                                            move?.takeIf { activeNode != null && it.second != activeNode.center }?.let { (id, center) ->
+                                                moveNode(id, center)
+                                            }
                                             connection?.let { preview ->
-                                                val port = currentScene.hitPort(world, gestureView.scale, inputOnly = true)
+                                                val port = currentScene.hitPort(world, currentView.scale, inputOnly = true)
                                                 if (port == null) {
                                                     error = R.string.graph_connection_port
                                                 } else {
@@ -275,272 +449,292 @@ fun GraphCanvas(
                                                 }
                                             }
                                         } else {
-                                            val port = initialScene.hitPort(world, gestureView.scale, prioritizeInput = armed != null)
-                                            val node = initialScene.nodes.lastOrNull { it.contains(world) }
-                                            val edge = initialScene.hitCable(world, gestureView.scale)
-                                            val midpoint = initialScene.cables[edge]?.midpoint()
-                                            val cableButton = midpoint != null && (world - midpoint).getDistance() * gestureView.scale <= 10f
-                                            when {
-                                                edge != null && cableButton && armed == null -> menu = edge to point
-                                                port != null && port.slot == null -> {
-                                                    armed = port.node.takeUnless { it == armed }
-                                                    error = null
-                                                }
-                                                port != null && armed != null -> connect(requireNotNull(armed), port)
-                                                port != null -> {
-                                                    val cable = currentGraph.edges.firstOrNull { it.to == port.node && it.slot == port.slot }
-                                                    if (cable == null) error = R.string.graph_choose_output else menu = cable to point
-                                                }
-                                                node != null -> selectNode(node.spec.id)
-                                                edge != null -> menu = edge to point
-                                                else -> {
-                                                    armed = null
-                                                    error = null
-                                                }
-                                            }
+                                            releasedDuringHold = true
                                         }
                                         change.consume()
                                     }
                                     break
                                 }
                             }
-                        } finally {
-                            move = null
-                            connection = null
                         }
-                    }
-                },
-        ) {
-            val bypassed = stringResource(R.string.graph_bypassed)
-            val detached = stringResource(R.string.graph_disconnected)
-            val active = connection?.from ?: armed
-            val occupiedSlots = remember(graph.edges) { graph.edges.map { it.to to it.slot }.toSet() }
-            val feedingNodes = remember(graph.edges) { graph.edges.map { it.from }.toSet() }
-            val mixNodes = remember(graph.nodes) {
-                graph.nodes.filter { it.type == NodeType.MIX }.map { it.id }.toSet()
-            }
-            val attached = remember(graph.edges) { graph.edges.flatMap { listOf(it.from, it.to) }.toSet() }
-            val validInputs = remember(graph, active) {
-                if (active == null) emptySet() else scene.ports.mapNotNull { port ->
-                    val slot = port.slot
-                    if (slot != null && graphConnectionProblem(graph, active, port.node, slot) == null) port.node to slot else null
-                }.toSet()
-            }
-            Canvas(Modifier.fillMaxSize()) {
-                drawGraphGrid(view, viewSize, colors.outline.copy(alpha = 0.27f))
-                for ((edge, cable) in scene.cables) {
-                    val emphasized = selected == edge.from || selected == edge.to
-                    val color = if (emphasized) colors.primary else colors.onSurfaceVariant
-                    drawGraphCable(cable, view, viewSize, color, if (emphasized) 2.4f else 1.75f)
-                    val midpoint = view.toScreen(cable.midpoint(), viewSize) * density
-                    if (view.scale >= 0.53f) {
-                        drawCircle(colors.surfaceContainer, 8.5.dp.toPx(), midpoint)
-                        drawCircle(color, 8.5.dp.toPx(), midpoint, style = Stroke(1.dp.toPx()))
-                        val radius = 3.dp.toPx()
-                        drawLine(color, midpoint - Offset(radius, 0f), midpoint + Offset(radius, 0f), 1.dp.toPx())
-                        drawLine(color, midpoint - Offset(0f, radius), midpoint + Offset(0f, radius), 1.dp.toPx())
-                    }
-                }
-                connection?.let { preview ->
-                    scene.ports.firstOrNull { it.node == preview.from && it.slot == null }?.let { port ->
-                        drawGraphCable(Cable(listOf(cableCurve(port.position, preview.pointer, horizontal))), view, viewSize, colors.primary, 2.5f)
-                    }
-                }
-                for (node in scene.nodes) {
-                    val status = when {
-                        node.spec.bypass -> bypassed
-                        node.spec.id !in attached -> detached
-                        else -> null
-                    }
-                    val isSelected = selected == node.spec.id
-                    val fill = when {
-                        isSelected || node.spec.type == NodeType.SHIMMER -> colors.primaryContainer
-                        node.spec.type == NodeType.SOURCE || node.spec.type == NodeType.OUTPUT -> colors.secondaryContainer
-                        else -> colors.surface
-                    }
-                    val ink = when (fill) {
-                        colors.primaryContainer -> colors.onPrimaryContainer
-                        colors.secondaryContainer -> colors.onSecondaryContainer
-                        else -> colors.onSurface
-                    }
-                    drawGraphNode(
-                        node, view, viewSize, names.getValue(node.spec.id), status, textMeasurer,
-                        fill, ink, if (isSelected) colors.primary else colors.outline, isSelected,
-                    )
-                }
-                for (port in scene.ports) {
-                    val valid = port.node to port.slot in validInputs
-                    val connected = if (port.slot == null) port.node in feedingNodes else port.node to port.slot in occupiedSlots
-                    val source = port.node == active && port.slot == null
-                    val center = view.toScreen(port.position, viewSize) * density
-                    val radius = (5.5f * view.scale).coerceAtLeast(3.5f).dp.toPx()
-                    if (valid || source) drawCircle(colors.primary.copy(alpha = 0.22f), radius * 1.9f, center)
-                    drawCircle(if (connected || source || valid) colors.primary else colors.surface, radius, center)
-                    drawCircle(if (source || valid) colors.primary else colors.onSurfaceVariant, radius, center, style = Stroke(1.1.dp.toPx()))
-                    if (port.node in mixNodes && port.slot != null && view.scale >= 0.72f) {
-                        val number = textMeasurer.measure(
-                            (port.slot + 1).toString(),
-                            TextStyle(color = colors.onSurfaceVariant, fontSize = (9f * view.scale).sp),
-                        )
-                        val numberPoint = if (horizontal) {
-                            center + Offset(radius + 4.dp.toPx(), -number.size.height / 2f)
-                        } else {
-                            center + Offset(-number.size.width / 2f, radius + 1.dp.toPx())
-                        }
-                        drawText(number, topLeft = numberPoint)
-                    }
-                }
-            }
-            for ((index, node) in scene.nodes.withIndex()) {
-                val center = view.toScreen(node.center, viewSize)
-                if (center.x !in 0f..viewSize.width || center.y !in 0f..viewSize.height) continue
-                val name = names.getValue(node.spec.id)
-                val width = (node.card.width * view.scale).coerceAtLeast(48f)
-                val height = (node.card.height * view.scale).coerceAtLeast(48f)
-                val connectFrom = stringResource(R.string.graph_connect_from, name)
-                val actions = buildList {
-                    if (node.spec.type != NodeType.OUTPUT) add(CustomAccessibilityAction(connectFrom) {
-                        armed = node.spec.id
-                        error = null
-                        true
-                    })
-                }.toMutableList()
-                for (port in scene.ports.filter { it.node == node.spec.id && it.slot != null }) {
-                    val slot = requireNotNull(port.slot)
-                    val destination = graphInputLabel(node.spec, name, slot)
-                    val from = armed
-                    if (from != null && port.node to slot in validInputs) {
-                        val connectTo = stringResource(R.string.graph_connect_to, destination)
-                        actions += CustomAccessibilityAction(connectTo) { connect(from, port); true }
-                    }
-                    val edge = graph.edges.firstOrNull { it.to == node.spec.id && it.slot == slot }
-                    if (edge != null) {
-                        val route = stringResource(R.string.graph_route, names[edge.from].orEmpty(), destination)
-                        val insert = "${stringResource(R.string.graph_insert)} · $route"
-                        val remove = "${stringResource(R.string.graph_disconnect)} · $route"
-                        actions += CustomAccessibilityAction(insert) { onInsert(edge); true }
-                        actions += CustomAccessibilityAction(remove) { onDisconnect(edge); true }
-                    }
-                }
-                val description = when {
-                    node.spec.bypass -> "$name · $bypassed"
-                    node.spec.id !in attached -> "$name · $detached"
-                    else -> name
-                }
-                Box(
-                    Modifier
-                        .offset { IntOffset(((center.x - width / 2f) * density).roundToInt(), ((center.y - height / 2f) * density).roundToInt()) }
-                        .size(width.dp, height.dp)
-                        .semantics {
-                            traversalIndex = index.toFloat()
-                            this.selected = selected == node.spec.id
-                            role = Role.Button
-                            contentDescription = description
-                            customActions = actions
-                            onClick {
-                                onSelect(node.spec.id)
-                                true
+
+                        if (releasedDuringHold && !transforming && !dragging) {
+                            val nowMs = SystemClock.uptimeMillis()
+                            val isDoubleTap = nowMs - lastTapTimeMs <= DOUBLE_TAP_TIMEOUT_MS &&
+                                (lastPoint - lastTapPoint).getDistance() <= DOUBLE_TAP_SLOP_DP
+                            val world = currentView.toWorld(lastPoint, currentViewSize)
+                            val port = initialScene.hitPort(world, initialView.scale, prioritizeInput = armed != null)
+                            val node = initialScene.nodes
+                                .mapNotNull { candidate ->
+                                    hitNodeBodyScreen(candidate.center, candidate.card, initialView, currentViewSize, lastPoint)
+                                        ?.let { candidate to it }
+                                }
+                                .minByOrNull { it.second }?.first
+                            val edge = initialScene.hitCable(world, initialView.scale)
+                            val midpoint = initialScene.cables[edge]?.midpoint()
+                            val cableButton = midpoint != null && (world - midpoint).getDistance() * initialView.scale <= 10f
+
+                            if (isDoubleTap && port == null && !cableButton) {
+                                lastTapTimeMs = 0L
+                                if (node != null) {
+                                    savedView = GraphViewport(node.center, currentView.scale.coerceAtLeast(1f))
+                                } else {
+                                    savedView = AutoFitViewport
+                                }
+                            } else {
+                                lastTapTimeMs = nowMs
+                                lastTapPoint = lastPoint
+                                when {
+                                    edge != null && cableButton && armed == null -> menu = edge to lastPoint
+                                    port != null && port.slot == null -> {
+                                        armed = port.node.takeUnless { it == armed }
+                                        error = null
+                                    }
+                                    port != null && armed != null -> connect(requireNotNull(armed), port)
+                                    port != null -> {
+                                        val cable = currentGraph.edges.firstOrNull { it.to == port.node && it.slot == port.slot }
+                                        if (cable == null) error = R.string.graph_choose_output else menu = cable to lastPoint
+                                    }
+                                    node != null -> selectNode(node.spec.id)
+                                    edge != null -> menu = edge to lastPoint
+                                    else -> {
+                                        armed = null
+                                        error = null
+                                    }
+                                }
                             }
-                        },
+                        }
+                    } finally {
+                        move = null
+                        liftedNodeId = null
+                        dragPointerDp = null
+                        connection = null
+                        activeAutoPan = NoEdgePan
+                    }
+                }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawGraphGrid(view, viewSize, colors.outline.copy(alpha = 0.27f))
+            for ((edge, cable) in scene.cables) {
+                val emphasized = selected == edge.from || selected == edge.to
+                val color = if (emphasized) colors.primary else colors.onSurfaceVariant
+                drawGraphCable(cable, view, viewSize, color, if (emphasized) 2.4f else 1.75f)
+                val midpoint = view.toScreen(cable.midpoint(), viewSize) * density
+                if (view.scale >= 0.53f) {
+                    drawCircle(colors.surfaceContainer, 8.5.dp.toPx(), midpoint)
+                    drawCircle(color, 8.5.dp.toPx(), midpoint, style = Stroke(1.dp.toPx()))
+                    val radius = 3.dp.toPx()
+                    drawLine(color, midpoint - Offset(radius, 0f), midpoint + Offset(radius, 0f), 1.dp.toPx())
+                    drawLine(color, midpoint - Offset(0f, radius), midpoint + Offset(0f, radius), 1.dp.toPx())
+                }
+            }
+            connection?.let { preview ->
+                scene.ports.firstOrNull { it.node == preview.from && it.slot == null }?.let { port ->
+                    drawGraphCable(Cable(listOf(cableCurve(port.position, preview.pointer, horizontal))), view, viewSize, colors.primary, 2.5f)
+                }
+            }
+            for (node in scene.nodes) {
+                val status = when {
+                    node.spec.bypass -> bypassed
+                    node.spec.id !in attached -> detached
+                    else -> null
+                }
+                val isSelected = selected == node.spec.id
+                val isLifted = liftedNodeId == node.spec.id
+                val isDisconnected = node.spec.id !in attached
+                val baseFill = when {
+                    isSelected || node.spec.type == NodeType.SHIMMER -> colors.primaryContainer
+                    node.spec.type == NodeType.SOURCE || node.spec.type == NodeType.OUTPUT -> colors.secondaryContainer
+                    node.spec.type == NodeType.NOISE_REDUCTION -> colors.tertiaryContainer
+                    else -> colors.surface
+                }
+                val fill = if (node.spec.bypass) baseFill.copy(alpha = 0.48f) else baseFill
+                val ink = when {
+                    node.spec.bypass -> colors.onSurfaceVariant.copy(alpha = 0.72f)
+                    isSelected || node.spec.type == NodeType.SHIMMER -> colors.onPrimaryContainer
+                    node.spec.type == NodeType.SOURCE || node.spec.type == NodeType.OUTPUT -> colors.onSecondaryContainer
+                    node.spec.type == NodeType.NOISE_REDUCTION -> colors.onTertiaryContainer
+                    else -> colors.onSurface
+                }
+                drawGraphNode(
+                    node = node,
+                    view = view,
+                    size = viewSize,
+                    name = names.getValue(node.spec.id),
+                    status = status,
+                    measurer = textMeasurer,
+                    fill = fill,
+                    ink = ink,
+                    edge = if (isSelected || isLifted) colors.primary else colors.outline,
+                    shadow = colors.scrim.copy(alpha = 0.16f),
+                    selected = isSelected,
+                    lifted = isLifted,
+                    dashed = node.spec.bypass || isDisconnected,
                 )
             }
-            disconnect?.let { (edge, point) ->
-                Box(Modifier.offset { IntOffset((point.x * density).roundToInt(), (point.y * density).roundToInt()) }) {
-                    GraphRouteMenu(
-                        expanded = true,
-                        onDismiss = { menu = null },
-                        onInsert = { onInsert(edge) },
-                        onDisconnect = { onDisconnect(edge) },
+            for (port in scene.ports) {
+                val valid = port.node to port.slot in validInputs
+                val connected = if (port.slot == null) port.node in feedingNodes else port.node to port.slot in occupiedSlots
+                val source = port.node == active && port.slot == null
+                val center = view.toScreen(port.position, viewSize) * density
+                val radius = (5.5f * view.scale).coerceAtLeast(3.5f).dp.toPx()
+                if (valid || source) drawCircle(colors.primary.copy(alpha = 0.22f), radius * 1.9f, center)
+                drawCircle(if (connected || source || valid) colors.primary else colors.surface, radius, center)
+                drawCircle(if (source || valid) colors.primary else colors.onSurfaceVariant, radius, center, style = Stroke(1.1.dp.toPx()))
+                if (port.node in mixNodes && port.slot != null && view.scale >= 0.72f) {
+                    val number = textMeasurer.measure(
+                        (port.slot + 1).toString(),
+                        TextStyle(color = colors.onSurfaceVariant, fontSize = (9f * view.scale).sp),
                     )
+                    val numberPoint = if (horizontal) {
+                        center + Offset(radius + 4.dp.toPx(), -number.size.height / 2f)
+                    } else {
+                        center + Offset(-number.size.width / 2f, radius + 1.dp.toPx())
+                    }
+                    drawText(number, topLeft = numberPoint)
                 }
             }
+            // Isyarat visual tipis saat edge auto-pan aktif.
+            val edgeBand = 6.dp.toPx()
+            val edgeTint = colors.primary
+            if (activeAutoPan.left > 0f) {
+                drawRect(edgeTint.copy(alpha = 0.25f * activeAutoPan.left), Offset.Zero, Size(edgeBand, size.height))
+            }
+            if (activeAutoPan.right > 0f) {
+                drawRect(edgeTint.copy(alpha = 0.25f * activeAutoPan.right), Offset(size.width - edgeBand, 0f), Size(edgeBand, size.height))
+            }
+            if (activeAutoPan.top > 0f) {
+                drawRect(edgeTint.copy(alpha = 0.25f * activeAutoPan.top), Offset.Zero, Size(size.width, edgeBand))
+            }
+            if (activeAutoPan.bottom > 0f) {
+                drawRect(edgeTint.copy(alpha = 0.25f * activeAutoPan.bottom), Offset(0f, size.height - edgeBand), Size(size.width, edgeBand))
+            }
         }
-    }
 
-    val connectionStatus: @Composable () -> Unit = {
+        for ((index, node) in scene.nodes.withIndex()) {
+            val center = view.toScreen(node.center, viewSize)
+            if (center.x !in 0f..viewSize.width || center.y !in 0f..viewSize.height) continue
+            val name = names.getValue(node.spec.id)
+            val width = (node.card.width * view.scale).coerceAtLeast(MIN_NODE_HIT_DP)
+            val height = (node.card.height * view.scale).coerceAtLeast(MIN_NODE_HIT_DP)
+            val connectFrom = stringResource(R.string.graph_connect_from, name)
+            val actions = buildList {
+                if (node.spec.type != NodeType.OUTPUT) add(CustomAccessibilityAction(connectFrom) {
+                    armed = node.spec.id
+                    error = null
+                    true
+                })
+            }.toMutableList()
+            for (port in scene.ports.filter { it.node == node.spec.id && it.slot != null }) {
+                val slot = requireNotNull(port.slot)
+                val destination = graphInputLabel(node.spec, name, slot)
+                val from = armed
+                if (from != null && port.node to slot in validInputs) {
+                    val connectTo = stringResource(R.string.graph_connect_to, destination)
+                    actions += CustomAccessibilityAction(connectTo) { connect(from, port); true }
+                }
+                val edge = graph.edges.firstOrNull { it.to == node.spec.id && it.slot == slot }
+                if (edge != null) {
+                    val route = stringResource(R.string.graph_route, names[edge.from].orEmpty(), destination)
+                    val insert = "${stringResource(R.string.graph_insert)} · $route"
+                    val remove = "${stringResource(R.string.graph_disconnect)} · $route"
+                    actions += CustomAccessibilityAction(insert) { onInsert(edge); true }
+                    actions += CustomAccessibilityAction(remove) { onDisconnect(edge); true }
+                }
+            }
+            val description = when {
+                node.spec.bypass -> "$name · $bypassed"
+                node.spec.id !in attached -> "$name · $detached"
+                else -> name
+            }
+            Box(
+                Modifier
+                    .offset { IntOffset(((center.x - width / 2f) * density).roundToInt(), ((center.y - height / 2f) * density).roundToInt()) }
+                    .size(width.dp, height.dp)
+                    .semantics {
+                        traversalIndex = index.toFloat()
+                        this.selected = selected == node.spec.id
+                        role = Role.Button
+                        contentDescription = description
+                        customActions = actions
+                        onClick {
+                            onSelect(node.spec.id)
+                            true
+                        }
+                    },
+            )
+        }
+
+        // Status sambung / pesan error mengambang di tengah atas supaya tinggi canvas tidak melompat.
         val pending = armed?.let { names[it] }
         if (pending != null || error != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Surface(
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 12.dp, end = 12.dp),
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 3.dp,
+                color = colors.surfaceContainerHigh.copy(alpha = 0.94f),
             ) {
-                val message = error?.let { stringResource(it) } ?: stringResource(R.string.graph_select_input, pending.orEmpty())
+                Row(
+                    Modifier.padding(start = 12.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val message = error?.let { stringResource(it) } ?: stringResource(R.string.graph_select_input, pending.orEmpty())
+                    Text(
+                        message,
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (error == null) colors.onSurfaceVariant else colors.error,
+                    )
+                    TextButton(onClick = { armed = null; error = null }) {
+                        Text(stringResource(R.string.graph_cancel_connection))
+                    }
+                }
+            }
+        }
+
+        // HUD Zoom Pill ringkas semi-transparan di kiri bawah.
+        Surface(
+            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+            shape = RoundedCornerShape(20.dp),
+            tonalElevation = 3.dp,
+            color = colors.surfaceContainerHigh.copy(alpha = 0.90f),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ZoomButton("−", stringResource(R.string.graph_zoom_out), zoomOut)
                 Text(
-                    message,
-                    Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                    percentage,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = fit)
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (error == null) colors.onSurfaceVariant else colors.error,
+                    color = colors.onSurface,
                 )
-                TextButton(onClick = { armed = null; error = null }) {
-                    Text(stringResource(R.string.graph_cancel_connection))
+                ZoomButton("+", stringResource(R.string.graph_zoom_in), zoomIn)
+                val fitDesc = stringResource(R.string.graph_fit)
+                IconButton(onClick = fit, modifier = Modifier.size(36.dp)) {
+                    Icon(painterResource(R.drawable.ic_fit_screen), contentDescription = fitDesc, modifier = Modifier.size(18.dp))
                 }
-            }
-        }
-    }
-    val zoomIn = { savedView = view.transform(viewSize.center, Offset.Zero, 1.25f, viewSize) }
-    val zoomOut = { savedView = view.transform(viewSize.center, Offset.Zero, 1f / 1.25f, viewSize) }
-    val fit = { savedView = AutoFitViewport }
-    val focus = selected?.let { layout[it] }
-    val percentage = stringResource(R.string.graph_zoom_percent, (view.scale * 100f).roundToInt())
-
-    BoxWithConstraints(modifier) {
-        val sideControls = maxHeight < 190.dp && maxWidth >= 340.dp
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (sideControls) {
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    drawingArea(Modifier.weight(1f).fillMaxHeight())
-                    Column(
-                        Modifier.width(50.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        FitGraphButton(fit)
-                        ZoomButton("+", stringResource(R.string.graph_zoom_in), zoomIn)
-                        Text(percentage, style = MaterialTheme.typography.labelMedium)
-                        ZoomButton("−", stringResource(R.string.graph_zoom_out), zoomOut)
-                        if (focus != null) {
-                            ZoomButton("⊙", stringResource(R.string.graph_focus)) {
-                                savedView = GraphViewport(focus, view.scale.coerceAtLeast(0.85f))
-                            }
-                        }
-                    }
-                }
-                connectionStatus()
-            } else {
-                drawingArea(Modifier.weight(1f).fillMaxWidth())
-                connectionStatus()
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ZoomButton("−", stringResource(R.string.graph_zoom_out), zoomOut)
-                    Text(percentage, style = MaterialTheme.typography.labelMedium)
-                    ZoomButton("+", stringResource(R.string.graph_zoom_in), zoomIn)
-                    TextButton(onClick = fit, modifier = Modifier.heightIn(min = 48.dp).weight(1f)) {
-                        Text(stringResource(R.string.graph_fit), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (focus != null) {
-                        ZoomButton("⊙", stringResource(R.string.graph_focus)) {
-                            savedView = GraphViewport(focus, view.scale.coerceAtLeast(0.85f))
-                        }
+                if (focus != null) {
+                    ZoomButton("⊙", stringResource(R.string.graph_focus)) {
+                        savedView = GraphViewport(focus, view.scale.coerceAtLeast(0.85f))
                     }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun FitGraphButton(onClick: () -> Unit) {
-    val label = stringResource(R.string.graph_fit)
-    val ink = MaterialTheme.colorScheme.onSurface
-    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
-        Canvas(Modifier.size(20.dp)) {
-            val inset = 2.dp.toPx()
-            val segment = 5.dp.toPx()
-            for (horizontal in listOf(-1f, 1f)) {
-                for (vertical in listOf(-1f, 1f)) {
-                    val corner = center + Offset(horizontal * (size.width / 2f - inset), vertical * (size.height / 2f - inset))
-                    drawLine(ink, corner, corner - Offset(horizontal * segment, 0f), 1.6.dp.toPx(), StrokeCap.Round)
-                    drawLine(ink, corner, corner - Offset(0f, vertical * segment), 1.6.dp.toPx(), StrokeCap.Round)
-                }
+        overlayBottomEnd()
+
+        disconnect?.let { (edge, point) ->
+            Box(Modifier.offset { IntOffset((point.x * density).roundToInt(), (point.y * density).roundToInt()) }) {
+                GraphRouteMenu(
+                    expanded = true,
+                    onDismiss = { menu = null },
+                    onInsert = { onInsert(edge) },
+                    onDisconnect = { onDisconnect(edge) },
+                )
             }
         }
     }
@@ -548,8 +742,11 @@ private fun FitGraphButton(onClick: () -> Unit) {
 
 @Composable
 private fun ZoomButton(glyph: String, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = description }) {
-        Text(glyph, style = MaterialTheme.typography.titleLarge)
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(36.dp).semantics { contentDescription = description },
+    ) {
+        Text(glyph, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -674,6 +871,7 @@ private fun DrawScope.drawGraphCable(cable: Cable, view: GraphViewport, size: Si
     }
     drawPath(path, ink, style = Stroke(width.dp.toPx(), cap = StrokeCap.Round))
 }
+
 private fun DrawScope.drawGraphGrid(view: GraphViewport, size: Size, ink: Color) {
     val spacing = GraphGrid * view.scale * density
     if (spacing < 7.dp.toPx()) return
@@ -699,22 +897,31 @@ private fun DrawScope.drawGraphNode(
     fill: Color,
     ink: Color,
     edge: Color,
+    shadow: Color,
     selected: Boolean,
+    lifted: Boolean,
+    dashed: Boolean,
 ) {
     val center = view.toScreen(node.center, size) * density
-    val width = node.card.width * view.scale * density
-    val height = node.card.height * view.scale * density
+    val liftScale = if (lifted) 1.035f else 1f
+    val width = node.card.width * view.scale * density * liftScale
+    val height = node.card.height * view.scale * density * liftScale
     val topLeft = center - Offset(width / 2f, height / 2f)
     if (topLeft.x > this.size.width || topLeft.y > this.size.height ||
         topLeft.x + width < 0f || topLeft.y + height < 0f
     ) return
-    val radius = CornerRadius(12.dp.toPx() * view.scale)
+    val radius = CornerRadius(12.dp.toPx() * view.scale * liftScale)
+    if (lifted) {
+        drawRoundRect(shadow, topLeft + Offset(0f, 4.dp.toPx()), Size(width, height), radius)
+    }
     drawRoundRect(fill, topLeft, Size(width, height), radius)
-    drawRoundRect(edge, topLeft, Size(width, height), radius, style = Stroke((if (selected) 2.dp else 1.dp).toPx()))
+    val strokeWidth = (when { lifted -> 2.5.dp; selected -> 2.dp; else -> 1.dp }).toPx()
+    val stroke = if (dashed && !lifted) Stroke(strokeWidth, pathEffect = DashedBorder) else Stroke(strokeWidth)
+    drawRoundRect(edge, topLeft, Size(width, height), radius, style = stroke)
     val inset = (13f * view.scale).dp.toPx()
-    val badgeWidth = if (view.scale >= .68f) inset * 2.45f else 0f
+    val badgeWidth = if (view.scale >= 0.48f) inset * 2.45f else 0f
     if (badgeWidth > 0f) {
-        drawEffectIcon(node.spec.type, Offset(topLeft.x + inset * 1.9f, center.y), inset * .78f, ink)
+        drawEffectIcon(node.spec.type, Offset(topLeft.x + inset * 1.9f, center.y), inset * 0.78f, ink)
     }
     val textWidth = (width - inset * 4f - badgeWidth).roundToInt().coerceAtLeast(1)
     val style = TextStyle(
@@ -737,7 +944,22 @@ private fun DrawScope.drawGraphNode(
         drawText(title, topLeft = start)
         if (showSmall) drawText(checkNotNull(small), topLeft = start + Offset(0f, title.size.height.toFloat()))
     }
-    if (view.scale >= 0.53f) {
+    // Ikon gembok kecil pada kartu NR sebagai tanda visual posisi tetap tepat setelah Sumber.
+    if (node.spec.type == NodeType.NOISE_REDUCTION && view.scale >= 0.45f) {
+        val lockSize = (9f * view.scale).coerceAtLeast(5.5f).dp.toPx()
+        val lx = topLeft.x + width - lockSize * 1.45f
+        val ly = topLeft.y + lockSize * 0.75f
+        drawRoundRect(
+            ink, Offset(lx, ly + lockSize * 0.35f), Size(lockSize, lockSize * 0.75f),
+            CornerRadius(lockSize * 0.16f), style = Stroke(1.dp.toPx()),
+        )
+        drawArc(
+            ink, 180f, 180f, false,
+            Offset(lx + lockSize * 0.18f, ly), Size(lockSize * 0.64f, lockSize * 0.7f),
+            style = Stroke(1.dp.toPx()),
+        )
+    }
+    if (view.scale >= HANDLE_MIN_SCALE) {
         val handle = Offset(topLeft.x + width - 21.dp.toPx() * view.scale, center.y)
         for (i in -1..1) {
             val y = handle.y + i * (4.dp.toPx() * view.scale)
@@ -753,6 +975,15 @@ private fun DrawScope.drawEffectIcon(t: NodeType, center: Offset, r: Float, ink:
     fun line(x: Float, y: Float, xx: Float, yy: Float) =
         drawLine(ink, at(x, y), at(xx, yy), r * .16f, StrokeCap.Round)
     when (t) {
+        NodeType.NOISE_REDUCTION -> {
+            // Garis gelombang tenang yang meredam derau + titik kilau kecil.
+            line(-.85f, .25f, -.45f, .25f)
+            line(-.45f, .25f, -.25f, -.45f)
+            line(-.25f, -.45f, .0f, .55f)
+            line(.0f, .55f, .22f, -.1f)
+            line(.22f, -.1f, .85f, -.1f)
+            drawCircle(ink, r * .14f, at(.62f, -.62f))
+        }
         NodeType.SHIMMER -> {
             val star = Path().apply {
                 moveTo(center.x, center.y - r)
@@ -775,7 +1006,7 @@ private fun DrawScope.drawEffectIcon(t: NodeType, center: Offset, r: Float, ink:
                 line(-.56f, .3f * y, .02f, .8f * y)
             }
             line(.02f, -.8f, .02f, .8f)
-            drawArc(ink, -43f, 86f, false, at(-.61f, -.69f), Size(1.38f*r, 1.38f*r), style = Stroke(r * .15f))
+            drawArc(ink, -43f, 86f, false, at(-.61f, -.69f), Size(1.38f * r, 1.38f * r), style = Stroke(r * .15f))
         }
         NodeType.MIX, NodeType.EQ3, NodeType.EQ5, NodeType.FILTER, NodeType.HPF -> {
             for (i in -1..1) {

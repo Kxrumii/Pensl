@@ -295,4 +295,10 @@
     <string name="nr_node_model">Model</string>
     <string name="nr_node_strength">Strength</string>
     <string name="nr_node_wet">Mix</string>
+    <string name="editor_menu_more">More options</string>
+    <string name="editor_menu_presets">Presets</string>
+    <string name="editor_player_collapse">Collapse player</string>
+    <string name="editor_player_expand">Expand player</string>
+    <string name="editor_preset_builtin">Built-in presets</string>
+    <string name="editor_preset_saved_section">Saved presets</string>
 </resources>

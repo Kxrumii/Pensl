@@ -1,34 +1,36 @@
 package id.voca.audio.ui.project
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.contentDescription
-import id.voca.audio.ui.project.editor.EditorWorkspace
-import id.voca.audio.core.audio.export.ExportJob
-import id.voca.audio.core.audio.export.ExportState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
+import id.voca.audio.core.audio.export.ExportJob
+import id.voca.audio.core.audio.export.ExportState
+import id.voca.audio.core.audio.playback.PlaybackState
 import id.voca.audio.core.preset.EffectPresets
-import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.export.ExportViewModel
+import id.voca.audio.ui.project.editor.EditorWorkspace
 
 @Composable
 fun ProjectScreen(
@@ -61,6 +63,9 @@ fun ProjectScreen(
     val idle = state.ready && state.busy == null
     val doc = state.document
     var stereoWarning by rememberSaveable { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
+    var openPresetsRequest by remember { mutableIntStateOf(0) }
+    var playerCollapsed by rememberSaveable { mutableStateOf(false) }
     val snapshot = remember(doc) { doc?.takeIf { it.complete }?.encode() }
     val presetName = stringResource(if (doc?.edited == true) R.string.editor_custom else EffectPresets.byId(state.presetId).nameRes)
     val running = export as? ExportState.Running
@@ -72,7 +77,6 @@ fun ProjectScreen(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val horizontal = maxWidth > maxHeight
         val short = maxHeight < 480.dp
-        val waveHeight = if (maxHeight > 740.dp) 68.dp else 48.dp
         val wide = maxWidth >= 640.dp
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,6 +109,48 @@ fun ProjectScreen(
                 }
                 IconButton(onClick = openExport, enabled = exportEnabled) {
                     Icon(painterResource(R.drawable.ic_export), stringResource(R.string.export_action))
+                }
+                if (doc != null && !isSimple) {
+                    Box {
+                        IconButton(onClick = { moreMenu = true }, enabled = idle) {
+                            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.editor_menu_more))
+                        }
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.editor_menu_presets)) },
+                                onClick = {
+                                    moreMenu = false
+                                    openPresetsRequest++
+                                },
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        painterResource(if (doc.listMode) R.drawable.ic_canvas else R.drawable.ic_list_mode),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                                text = { Text(stringResource(if (doc.listMode) R.string.editor_canvas else R.string.editor_list)) },
+                                onClick = {
+                                    moreMenu = false
+                                    viewModel.setListMode(!doc.listMode)
+                                },
+                            )
+                            if (!doc.listMode) {
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(painterResource(R.drawable.ic_tidy), contentDescription = null, modifier = Modifier.size(18.dp))
+                                    },
+                                    text = { Text(stringResource(R.string.editor_tidy)) },
+                                    onClick = {
+                                        moreMenu = false
+                                        viewModel.edit { it.copy(positions = emptyMap()) }
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -149,53 +195,114 @@ fun ProjectScreen(
                     modifier = Modifier.weight(1f),
                 )
                 else -> {
-                    if (!short) WaveformSeekBar(
-                        state.waveform, playback, viewModel::seek,
-                        tailStartFraction = tailStart,
-                        modifier = Modifier.padding(horizontal = 16.dp).height(waveHeight),
+                    EditorWorkspace(
+                        doc = doc,
+                        vm = viewModel,
+                        enabled = idle,
+                        wide = wide,
+                        horizontal = horizontal,
+                        short = short,
+                        modifier = Modifier.weight(1f),
+                        openPresetsRequest = openPresetsRequest,
+                        onPresetsOpened = { openPresetsRequest = 0 },
+                        floatingPlayback = {
+                            if (playerCollapsed) {
+                                FloatingPlayPill(
+                                    playback = playback,
+                                    enabled = state.ready,
+                                    onTogglePlay = viewModel::togglePlay,
+                                    onExpand = { playerCollapsed = false },
+                                )
+                            }
+                        },
                     )
-                    EditorWorkspace(doc, viewModel, idle, wide, horizontal, short, Modifier.weight(1f))
-                    HorizontalDivider()
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val playing = playback.value.playing
-                        FilledIconButton(onClick = viewModel::togglePlay, enabled = state.ready, modifier = Modifier.size(48.dp)) {
-                            Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                                stringResource(if (playing) R.string.project_pause else R.string.project_play))
+                    if (!playerCollapsed) {
+                        HorizontalDivider()
+                        val pb = playback.value
+                        val abLabel = when {
+                            pb.original && state.raw -> R.string.editor_original
+                            pb.original -> R.string.editor_clean
+                            else -> R.string.editor_result
                         }
-                        IconToggleButton(
-                            checked = playback.value.looping,
-                            onCheckedChange = viewModel::setLooping,
-                            enabled = state.ready,
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_loop),
-                                stringResource(if (playback.value.looping) R.string.playback_loop_on else R.string.playback_loop_off),
-                                tint = if (playback.value.looping) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        fun cycleAb() {
+                            when {
+                                !pb.original -> viewModel.setOriginal(true)
+                                state.raw && state.nrEnabled -> viewModel.compare(true, true)
+                                else -> viewModel.setOriginal(false)
+                            }
                         }
                         Row(
-                            Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            FilterChip(playback.value.original && state.raw, { viewModel.setOriginal(true) },
-                                label = { Text(stringResource(R.string.editor_original)) }, enabled = idle)
-                            if (state.nrEnabled) FilterChip(playback.value.original && !state.raw, { viewModel.compare(true, true) },
-                                label = { Text(stringResource(R.string.editor_clean)) }, enabled = idle)
-                            FilterChip(!playback.value.original, { viewModel.setOriginal(false) },
-                                label = { Text(stringResource(R.string.editor_result)) }, enabled = idle)
+                            FilledIconButton(
+                                onClick = viewModel::togglePlay,
+                                enabled = state.ready,
+                                modifier = Modifier.size(44.dp),
+                            ) {
+                                Icon(
+                                    painterResource(if (pb.playing) R.drawable.ic_pause else R.drawable.ic_play),
+                                    stringResource(if (pb.playing) R.string.project_pause else R.string.project_play),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            IconToggleButton(
+                                checked = pb.looping,
+                                onCheckedChange = viewModel::setLooping,
+                                enabled = state.ready,
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_loop),
+                                    stringResource(if (pb.looping) R.string.playback_loop_on else R.string.playback_loop_off),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = if (pb.looping) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            WaveformSeekBar(
+                                levels = state.waveform,
+                                playback = playback,
+                                onSeek = viewModel::seek,
+                                tailStartFraction = tailStart,
+                                modifier = Modifier.weight(1f).height(38.dp),
+                            )
+                            FilterChip(
+                                selected = pb.original,
+                                onClick = ::cycleAb,
+                                enabled = idle,
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.ic_ab_compare), contentDescription = null, modifier = Modifier.size(15.dp))
+                                },
+                                label = { Text(stringResource(abLabel), maxLines = 1) },
+                            )
+                            IconButton(
+                                onClick = { playerCollapsed = true },
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_expand_more),
+                                    stringResource(R.string.editor_player_collapse),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
-                    }
-                    if (!short) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        NumericText(durationText(playback.value.positionMs))
-                        if (playback.value.inTail)
-                            Text(stringResource(R.string.playback_tail_badge), style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary)
-                        NumericText(durationText(maxOf(playback.value.durationMs, state.waveformData?.totalDurationMs ?: playback.value.durationMs)))
+                        if (!short) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                NumericText(durationText(pb.positionMs))
+                                if (pb.inTail) {
+                                    Text(
+                                        stringResource(R.string.playback_tail_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                NumericText(durationText(maxOf(pb.durationMs, state.waveformData?.totalDurationMs ?: pb.durationMs)))
+                            }
+                        }
                     }
                 }
             }
@@ -222,6 +329,51 @@ fun ProjectScreen(
                 TextButton(onClick = viewModel::dismissModelMissing) { Text(stringResource(R.string.library_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun FloatingPlayPill(
+    playback: State<PlaybackState>,
+    enabled: Boolean,
+    onTogglePlay: () -> Unit,
+    onExpand: () -> Unit,
+) {
+    val ringTrack = MaterialTheme.colorScheme.outlineVariant
+    val ringFill = MaterialTheme.colorScheme.primary
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 4.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, end = 2.dp)) {
+            IconButton(onClick = onExpand, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_expand_less),
+                    stringResource(R.string.editor_player_expand),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+                    val stroke = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round)
+                    val pb = playback.value
+                    val total = maxOf(pb.durationMs, pb.durationMs + pb.tailDurationMs).coerceAtLeast(1L)
+                    val sweep = (pb.positionMs.toFloat() / total).coerceIn(0f, 1f) * 360f
+                    drawArc(ringTrack, 0f, 360f, false, style = stroke)
+                    if (sweep > 0f) drawArc(ringFill, -90f, sweep, false, style = stroke)
+                }
+                IconButton(onClick = onTogglePlay, enabled = enabled, modifier = Modifier.size(38.dp)) {
+                    val playing = playback.value.playing
+                    Icon(
+                        painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                        stringResource(if (playing) R.string.project_pause else R.string.project_play),
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
     }
 }
 
