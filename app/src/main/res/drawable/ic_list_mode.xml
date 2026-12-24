@@ -1,18 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Ikon mode daftar bergaya sketsa: 3 titik + 3 garis -->
-    <path
-        android:pathData="M4.4,7.1 L5.1,7.0 M4.3,12.1 L5.2,12.0 M4.4,17.0 L5.1,17.1"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.3" />
-    <path
-        android:pathData="M8.7,7.0 C12.4,6.9 16.0,7.2 19.6,7.0 M8.8,12.0 C12.4,12.2 15.9,11.9 19.7,12.0 M8.7,17.1 C12.3,16.9 16.1,17.2 19.5,17.0"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="1.95" />
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M4.4,7.1 L5.1,7.0 M4.3,12.1 L5.2,12.0 M4.4,17.0 L5.1,17.1" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.26" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M8.7,7.0 C12.4,6.9 16.0,7.2 19.6,7.0 M8.8,12.0 C12.4,12.2 15.9,11.9 19.7,12.0 M8.7,17.1 C12.3,16.9 16.1,17.2 19.5,17.0" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.07" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M4.4,7.1 L5.1,7.0 M4.3,12.1 L5.2,12.0 M4.4,17.0 L5.1,17.1" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="2.3" />
+    <path android:pathData="M8.7,7.0 C12.4,6.9 16.0,7.2 19.6,7.0 M8.8,12.0 C12.4,12.2 15.9,11.9 19.7,12.0 M8.7,17.1 C12.3,16.9 16.1,17.2 19.5,17.0" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="1.95" />
 </vector>

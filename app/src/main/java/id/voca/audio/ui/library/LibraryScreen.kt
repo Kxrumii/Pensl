@@ -197,7 +197,7 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     PenslStickman(
-                        pose = StickmanPose.GROOVING,
+                        pose = StickmanPose.RESTING,
                         modifier = Modifier.size(144.dp),
                     )
                     Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleLarge)

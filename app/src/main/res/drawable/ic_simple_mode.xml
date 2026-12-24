@@ -1,13 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Ikon waveform Simple Mode sketsa -->
-    <path
-        android:pathData="M4.2,10.2 L4.4,13.9 M8.1,7.1 L7.9,17.1 M12.1,4.6 L11.9,19.4 M15.9,8.2 L16.1,16.0 M19.8,10.4 L19.6,13.7"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.1" />
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M4.2,10.2 L4.4,13.9 M8.1,7.1 L7.9,17.1 M12.1,4.6 L11.9,19.4 M15.9,8.2 L16.1,16.0 M19.8,10.4 L19.6,13.7" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.16" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M4.2,10.2 L4.4,13.9 M8.1,7.1 L7.9,17.1 M12.1,4.6 L11.9,19.4 M15.9,8.2 L16.1,16.0 M19.8,10.4 L19.6,13.7" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="2.1" />
 </vector>

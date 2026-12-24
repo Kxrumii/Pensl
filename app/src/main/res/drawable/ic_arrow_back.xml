@@ -1,14 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Ikon back bergaya goresan tangan -->
-    <path
-        android:pathData="M19.5,12.2 C15,11.9 9.5,12.3 5,12 M10.8,6.2 C8.5,8.6 6.8,10.2 4.8,12.1 C7.1,14.1 8.8,15.7 11.1,18.1"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.1" />
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M19.5,12.2 C15,11.9 9.5,12.3 5,12 M10.8,6.2 C8.5,8.6 6.8,10.2 4.8,12.1 C7.1,14.1 8.8,15.7 11.1,18.1" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.16" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M19.5,12.2 C15,11.9 9.5,12.3 5,12 M10.8,6.2 C8.5,8.6 6.8,10.2 4.8,12.1 C7.1,14.1 8.8,15.7 11.1,18.1" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="2.1" />
 </vector>

@@ -1,14 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Ikon loop sketsa -->
-    <path
-        android:pathData="M17.2,5.3 L19.8,7.9 L17.1,10.6 M5.2,11.6 C5.1,8.8 6.4,7.8 9.2,7.9 L19.4,7.9 M6.8,18.7 L4.2,16.1 L6.9,13.4 M18.8,12.4 C18.9,15.2 17.6,16.2 14.8,16.1 L4.6,16.1"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="1.9" />
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M17.2,5.3 L19.8,7.9 L17.1,10.6 M5.2,11.6 C5.1,8.8 6.4,7.8 9.2,7.9 L19.4,7.9 M6.8,18.7 L4.2,16.1 L6.9,13.4 M18.8,12.4 C18.9,15.2 17.6,16.2 14.8,16.1 L4.6,16.1" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.04" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M17.2,5.3 L19.8,7.9 L17.1,10.6 M5.2,11.6 C5.1,8.8 6.4,7.8 9.2,7.9 L19.4,7.9 M6.8,18.7 L4.2,16.1 L6.9,13.4 M18.8,12.4 C18.9,15.2 17.6,16.2 14.8,16.1 L4.6,16.1" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.9" />
 </vector>

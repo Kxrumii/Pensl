@@ -1,14 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Ikon pencarian sketsa -->
-    <path
-        android:pathData="M10.8,4.6 C14.3,4.5 16.9,7.0 16.8,10.6 C16.9,14.1 14.2,16.7 10.6,16.6 C7.1,16.7 4.5,14.0 4.6,10.5 C4.5,7.1 7.2,4.5 10.8,4.6 Z M15.3,15.2 C16.9,16.9 18.2,18.2 19.7,19.8"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.0" />
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M10.8,4.6 C14.3,4.5 16.9,7.0 16.8,10.6 C16.9,14.1 14.2,16.7 10.6,16.6 C7.1,16.7 4.5,14.0 4.6,10.5 C4.5,7.1 7.2,4.5 10.8,4.6 Z M15.3,15.2 C16.9,16.9 18.2,18.2 19.7,19.8" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.10" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M10.8,4.6 C14.3,4.5 16.9,7.0 16.8,10.6 C16.9,14.1 14.2,16.7 10.6,16.6 C7.1,16.7 4.5,14.0 4.6,10.5 C4.5,7.1 7.2,4.5 10.8,4.6 Z M15.3,15.2 C16.9,16.9 18.2,18.2 19.7,19.8" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="2.0" />
 </vector>

@@ -980,7 +980,7 @@ private fun DrawScope.drawGraphNode(
     val inset = (13f * view.scale).dp.toPx()
     val badgeWidth = if (view.scale >= 0.40f) inset * 2.45f else 0f
     if (badgeWidth > 0f) {
-        drawEffectIcon(node.spec.type, Offset(topLeft.x + inset * 1.9f, center.y), inset * 0.78f, ink)
+        drawEffectIcon(node.spec.type, Offset(topLeft.x + inset * 1.9f, center.y), inset * 0.78f, ink, dark)
     }
     val textWidth = (width - inset * 4f - badgeWidth).roundToInt().coerceAtLeast(1)
     val style = TextStyle(

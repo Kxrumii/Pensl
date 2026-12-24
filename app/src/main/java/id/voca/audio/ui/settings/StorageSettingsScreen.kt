@@ -1,11 +1,14 @@
 package id.voca.audio.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +33,8 @@ import id.voca.audio.core.audio.RecordingSessionController
 import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.data.LegacyCleanupInventory
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.audio.ui.components.PenslStickman
+import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.models.formatBytes
@@ -86,78 +91,94 @@ fun StorageSettingsScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.settings_storage), onBack = onBack)
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            usage?.let { (recordingsBytes, modelsBytes, cacheBytes) ->
-                Text(
-                    text = stringResource(R.string.settings_storage_recordings_fmt, formatBytes(recordingsBytes)),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_storage_models_fmt, formatBytes(modelsBytes)),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_storage_cache_fmt, formatBytes(cacheBytes)),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Text(
-                text = stringResource(R.string.settings_storage_cache_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            VocaOutlinedButton(
-                enabled = (usage?.third ?: 0L) > 0L,
-                onClick = {
-                    scope.launch {
-                        val freed = withContext(Dispatchers.IO) { audioFileManager.deleteProcessingCache() }
-                        refresh++
-                        message = String.format(Locale.getDefault(), cacheClearedFmt, formatBytes(freed))
-                    }
-                },
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState()),
             ) {
-                Text(text = stringResource(R.string.settings_storage_cache_clear))
-            }
-            legacy?.takeUnless { it.isEmpty }?.let { inventory ->
-                VocaOutlinedButton(enabled = !cleaningLegacy, onClick = { reviewed = inventory }) {
-                    Text(stringResource(R.string.storage_legacy_review))
-                }
-            }
-            Text(
-                text = stringResource(R.string.settings_storage_recover_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            message?.let {
-                Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            VocaOutlinedButton(
-                onClick = {
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            projectRepository.recoverOrphans(recordingController::inUseFileNames)
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = 640.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    usage?.let { (recordingsBytes, modelsBytes, cacheBytes) ->
+                        Text(
+                            text = stringResource(R.string.settings_storage_recordings_fmt, formatBytes(recordingsBytes)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_storage_models_fmt, formatBytes(modelsBytes)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_storage_cache_fmt, formatBytes(cacheBytes)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_storage_cache_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    VocaOutlinedButton(
+                        enabled = (usage?.third ?: 0L) > 0L,
+                        onClick = {
+                            scope.launch {
+                                val freed = withContext(Dispatchers.IO) { audioFileManager.deleteProcessingCache() }
+                                refresh++
+                                message = String.format(Locale.getDefault(), cacheClearedFmt, formatBytes(freed))
+                            }
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.settings_storage_cache_clear))
+                    }
+                    legacy?.takeUnless { it.isEmpty }?.let { inventory ->
+                        VocaOutlinedButton(enabled = !cleaningLegacy, onClick = { reviewed = inventory }) {
+                            Text(stringResource(R.string.storage_legacy_review))
                         }
-                        refresh++
-                        message = buildList {
-                            if (result.recoveredCount > 0) {
-                                add(String.format(Locale.getDefault(), recoveredFmt, result.recoveredCount))
-                            }
-                            if (result.deletedCount > 0) {
-                                add(String.format(Locale.getDefault(), cleanedFmt, result.deletedCount))
-                            }
-                        }.joinToString(" ").ifEmpty { noneText }
                     }
-                },
-            ) {
-                Text(text = stringResource(R.string.models_cleanup_orphans_cta))
+                    Text(
+                        text = stringResource(R.string.settings_storage_recover_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    message?.let {
+                        Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    VocaOutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    projectRepository.recoverOrphans(recordingController::inUseFileNames)
+                                }
+                                refresh++
+                                message = buildList {
+                                    if (result.recoveredCount > 0) {
+                                        add(String.format(Locale.getDefault(), recoveredFmt, result.recoveredCount))
+                                    }
+                                    if (result.deletedCount > 0) {
+                                        add(String.format(Locale.getDefault(), cleanedFmt, result.deletedCount))
+                                    }
+                                }.joinToString(" ").ifEmpty { noneText }
+                            }
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.models_cleanup_orphans_cta))
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                PenslStickman(
+                    pose = StickmanPose.STORAGE,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(end = 12.dp, bottom = 8.dp)
+                        .size(144.dp),
+                )
             }
         }
     }
