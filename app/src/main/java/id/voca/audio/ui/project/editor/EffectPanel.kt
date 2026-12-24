@@ -2,6 +2,7 @@ package id.voca.audio.ui.project.editor
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,7 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -32,11 +36,13 @@ internal fun effectLabel(type: NodeType) = when (type) {
     NodeType.PITCH_HQ -> "Pitch HQ"
     NodeType.DEESSER -> "De-esser"
     NodeType.BITCRUSHER -> "Bitcrusher"
+    NodeType.NOISE_REDUCTION -> "Noise Reduction"
     else -> type.name.lowercase().replaceFirstChar { it.uppercase() }
 }
 
-private fun format(value: Float) = String.format(Locale.ROOT, "%.4f", value).trimEnd('0').trimEnd('.')
+private fun formatRaw(value: Float) = String.format(Locale.ROOT, "%.4f", value).trimEnd('0').trimEnd('.')
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Parameter(
     vm: ProjectViewModel,
@@ -47,16 +53,18 @@ private fun Parameter(
     compact: Boolean = false,
 ) {
     val def = node.type.params[index]
-    val name = when (def.name) {
-        "shimmer" -> stringResource(R.string.editor_shimmer)
-        "tail" -> stringResource(R.string.editor_tail)
-        "mix" -> stringResource(R.string.editor_mix)
-        else -> def.name.replace(Regex("([a-z])([A-Z])"), "$1 $2").replaceFirstChar { it.uppercase() }
-    }
+    val haptic = LocalHapticFeedback.current
+    val name = paramLabelRes(def.name)?.let { stringResource(it) }
+        ?: def.name.replace(Regex("([a-z])([A-Z])"), "$1 $2").replaceFirstChar { it.uppercase() }
+    val secondUnit = stringResource(R.string.editor_unit_sec)
+    val panCenter = stringResource(R.string.editor_pan_center)
+    val panLeft = stringResource(R.string.editor_pan_left)
+    val panRight = stringResource(R.string.editor_pan_right)
     val actual = node.params[index]
     var value by remember(node.id, index, actual) { mutableFloatStateOf(actual) }
     var input by rememberSaveable(node.id, index) { mutableStateOf<String?>(null) }
     val discrete = def.name in setOf("direction", "interval", "algorithm", "pingPong", "mode", "bits", "voices", "holdOnly", "type", "shape")
+    val optionRes = paramOptionLabelsRes(def.name)
     val range = def.min..def.max
     fun adjust(v: Float) = (if (discrete) round(v) else v).coerceIn(range)
     fun live(v: Float) {
@@ -66,22 +74,40 @@ private fun Parameter(
     fun finish() = vm.finishGesture(node.id, index, value)
     val ink = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.outlineVariant
-    val display = format(value)
+    val display = if (optionRes != null) {
+        val idx = value.roundToInt().coerceIn(0, optionRes.lastIndex)
+        stringResource(optionRes[idx])
+    } else {
+        formatParamValue(def.name, value, secondUnit, panCenter, panLeft, panRight)
+    }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (knob) {
-            Canvas(Modifier.size(if (compact) 48.dp else 68.dp).padding(6.dp).semantics {
-                contentDescription = name
-                stateDescription = display
-                progressBarRangeInfo = ProgressBarRangeInfo(value, range)
-                setProgress { live(it); finish(); true }
-            }.pointerInput(node.id, index, actual) {
-                detectVerticalDragGestures(
-                    onDragEnd = ::finish, onDragCancel = ::finish,
-                ) { change, delta ->
-                    change.consume()
-                    live(value - delta / 160.dp.toPx() * (def.max - def.min))
-                }
-            }) {
+            Canvas(
+                Modifier
+                    .size(if (compact) 48.dp else 64.dp)
+                    .padding(6.dp)
+                    .semantics {
+                        contentDescription = name
+                        stateDescription = display
+                        progressBarRangeInfo = ProgressBarRangeInfo(value, range)
+                        setProgress { live(it); finish(); true }
+                    }
+                    .pointerInput(node.id, index, def.default) {
+                        detectTapGestures(onDoubleTap = {
+                            live(def.default)
+                            finish()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        })
+                    }
+                    .pointerInput(node.id, index, actual) {
+                        detectVerticalDragGestures(
+                            onDragEnd = ::finish, onDragCancel = ::finish,
+                        ) { change, delta ->
+                            change.consume()
+                            live(value - delta / 160.dp.toPx() * (def.max - def.min))
+                        }
+                    },
+            ) {
                 val sweep = 270f * (value - def.min) / (def.max - def.min)
                 val line = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
                 drawArc(track, 135f, 270f, false, style = line)
@@ -92,23 +118,48 @@ private fun Parameter(
                     3.dp.toPx(), StrokeCap.Round)
             }
         }
-        Row(Modifier.fillMaxWidth().clickable { input = display }.heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = optionRes == null) { input = formatRaw(value) }.heightIn(min = if (knob) 38.dp else 44.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             if (!knob) Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Column(if (knob) Modifier.fillMaxWidth() else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-                if (knob) Text(name, style = MaterialTheme.typography.labelMedium)
+                if (knob) Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 Text(display, color = ink, style = MaterialTheme.typography.labelLarge)
             }
         }
-        if (!knob) Slider(value, ::live, Modifier.semantics { contentDescription = name },
-            valueRange = range, onValueChangeFinished = ::finish,
-            steps = if (discrete) (def.max - def.min).toInt() - 1 else 0)
+        if (!knob) {
+            if (optionRes != null) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    optionRes.forEachIndexed { idx, resId ->
+                        FilterChip(
+                            selected = value.roundToInt() == idx,
+                            onClick = {
+                                live(idx.toFloat())
+                                finish()
+                            },
+                            label = { Text(stringResource(resId)) },
+                        )
+                    }
+                }
+            } else {
+                Slider(
+                    value, ::live, Modifier.semantics { contentDescription = name },
+                    valueRange = range, onValueChangeFinished = ::finish,
+                    steps = if (discrete) (def.max - def.min).toInt() - 1 else 0,
+                )
+            }
+        }
     }
     input?.let { text ->
         val parsed = text.replace(',', '.').toFloatOrNull()?.takeIf { it in range }
         AlertDialog(onDismissRequest = { input = null }, title = { Text(name) }, text = {
             OutlinedTextField(text, { input = it }, singleLine = true, isError = parsed == null,
-                supportingText = { Text(stringResource(R.string.editor_parameter, format(def.min), format(def.max))) })
+                supportingText = { Text(stringResource(R.string.editor_parameter, formatRaw(def.min), formatRaw(def.max))) })
         }, confirmButton = {
             TextButton(enabled = parsed != null, onClick = { live(parsed!!); finish(); input = null }) {
                 Text(stringResource(R.string.editor_apply))
@@ -122,15 +173,33 @@ private fun Parameter(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EffectPanel(
-    doc: ProjectDocument, node: NodeSpec, vm: ProjectViewModel, close: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false,
+    doc: ProjectDocument,
+    node: NodeSpec,
+    vm: ProjectViewModel,
+    close: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    expanded: Boolean = false,
+    showExpandToggle: Boolean = false,
+    onToggleExpand: () -> Unit = {},
 ) {
     var detail by rememberSaveable(node.id) { mutableStateOf(false) }
     var delete by rememberSaveable(node.id) { mutableStateOf(false) }
     val name = effectLabel(node.type)
-    Surface(modifier, tonalElevation = 3.dp) {
+    val canMoveUp = remember(doc, node.id) { canShiftNode(doc, node.id, true) }
+    val canMoveDown = remember(doc, node.id) { canShiftNode(doc, node.id, false) }
+    Surface(modifier, tonalElevation = 3.dp, shadowElevation = 4.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (showExpandToggle) {
+                    IconButton(onClick = onToggleExpand, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(if (expanded) R.drawable.ic_expand_more else R.drawable.ic_expand_less),
+                            contentDescription = stringResource(if (expanded) R.string.editor_panel_collapse else R.string.editor_panel_expand),
+                        )
+                    }
+                }
                 TextButton(onClick = close) { Text(stringResource(R.string.editor_close)) }
             }
             if (node.type in heavyEffects && doc.graph.nodes.count { !it.bypass && it.type in heavyEffects } >= 2) {
@@ -142,7 +211,10 @@ internal fun EffectPanel(
                 quick.forEach { i -> key(i) { Parameter(vm, node, i, true, Modifier.weight(1f), compact) } }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(detail, { detail = !detail }, label = { Text(stringResource(R.string.editor_detail)) })
+                FilterChip(detail, {
+                    detail = !detail
+                    if (detail && showExpandToggle && !expanded) onToggleExpand()
+                }, label = { Text(stringResource(R.string.editor_detail)) })
                 FilterChip(node.bypass, { vm.edit { it.change(node.id) { n -> n.copy(bypass = !n.bypass) } } },
                     label = { Text(stringResource(R.string.editor_bypass)) })
             }
@@ -155,11 +227,11 @@ internal fun EffectPanel(
                 TextButton(onClick = { vm.edit { it.insert(out, node.type, duplicate = node) } }) {
                     Text(stringResource(R.string.editor_duplicate))
                 }
-                for (up in listOf(true, false)) {
-                    TextButton(onClick = { vm.edit { it.shift(node.id, up) } },
-                        enabled = runCatching { doc.shift(node.id, up) }.isSuccess) {
-                        Text(stringResource(if (up) R.string.editor_up else R.string.editor_down))
-                    }
+                TextButton(onClick = { vm.edit { it.shift(node.id, true) } }, enabled = canMoveUp) {
+                    Text(stringResource(R.string.editor_up))
+                }
+                TextButton(onClick = { vm.edit { it.shift(node.id, false) } }, enabled = canMoveDown) {
+                    Text(stringResource(R.string.editor_down))
                 }
                 TextButton(onClick = { delete = true }) {
                     Text(stringResource(R.string.editor_delete), color = MaterialTheme.colorScheme.error)

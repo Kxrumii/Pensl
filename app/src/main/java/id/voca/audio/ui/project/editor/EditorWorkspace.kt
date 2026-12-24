@@ -182,12 +182,30 @@ internal fun EditorWorkspace(
                         overlayBottomEnd = floatingCluster,
                     )
                 }
+    var panelExpanded by rememberSaveable(selected) { mutableStateOf(false) }
                 if (node != null && !wide && active) {
-                    val panelModifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(if (short) 1f else .84f)
+                    val panelFraction = when {
+                        short -> 1f
+                        panelExpanded -> 0.86f
+                        else -> 0.45f
+                    }
+                    val panelModifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(panelFraction)
                     if (node.id == ProjectDocument.NR_NODE_ID && doc.cleanup != null) {
-                        NrNodePanel(doc, vm, close, panelModifier)
+                        NrNodePanel(doc, vm, close, panelModifier, panelExpanded, showExpandToggle = !short) {
+                            panelExpanded = !panelExpanded
+                        }
                     } else {
-                        EffectPanel(doc, node, vm, close, panelModifier, compact = short)
+                        EffectPanel(
+                            doc = doc,
+                            node = node,
+                            vm = vm,
+                            close = close,
+                            modifier = panelModifier,
+                            compact = short,
+                            expanded = panelExpanded,
+                            showExpandToggle = !short,
+                            onToggleExpand = { panelExpanded = !panelExpanded },
+                        )
                     }
                 }
             }
@@ -207,45 +225,24 @@ internal fun EditorWorkspace(
     }
     if (myPresets) PresetDialog(doc, vm, enabled && !state.unresolved && doc.complete) { myPresets = false; close() }
     if (adding) {
-        var parallel by rememberSaveable { mutableStateOf(false) }
-        var loose by rememberSaveable { mutableStateOf(false) }
         val edge = insert?.takeIf { it in graph.edges }
-        AlertDialog(onDismissRequest = { adding = false }, title = { Text(stringResource(R.string.editor_add)) },
-            text = {
-                LazyColumn {
-                    if (edge != null) item {
-                        FilterChip(parallel, { parallel = !parallel; loose = false }, label = { Text(stringResource(R.string.editor_branch)) })
-                        Spacer(Modifier.height(2.dp))
-                        FilterChip(loose, { loose = !loose; parallel = false }, label = { Text(stringResource(R.string.editor_loose)) })
-                    }
-                    item {
-                        TextButton(
-                            enabled = doc.cleanup == null,
-                            onClick = {
-                                vm.setNoiseReduction(true)
-                                adding = false
-                                close()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_pin), contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text(stringResource(R.string.nr_node_title))
-                        }
-                    }
-                    items(NodeType.entries.filter { it.maxInputs > 0 && it != NodeType.OUTPUT && !it.kotlinOnly }
-                        .sortedBy { effectLabel(it) }) { type ->
-                        val heavy = type in heavyEffects && graph.nodes.any { !it.bypass && it.type in heavyEffects }
-                        TextButton(enabled = type !in heavyEffects || graph.nodes.count { it.type in heavyEffects } < GraphValidator.MAX_HEAVY_NODES,
-                            onClick = {
-                            vm.edit { it.insert(if (loose) null else edge, type, parallel) }
-                            adding = false
-                            close()
-                        }, modifier = Modifier.fillMaxWidth()) { Text(label(type)) }
-                        if (heavy) Text(stringResource(R.string.editor_heavy), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }, confirmButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.editor_cancel)) } })
+        AddNodeSheet(
+            graph = graph,
+            hasNr = doc.cleanup != null,
+            edge = edge,
+            labelOf = label,
+            onAddEffect = { type, parallel, loose ->
+                vm.edit { it.insert(if (loose) null else edge, type, parallel) }
+                adding = false
+                close()
+            },
+            onAddNr = {
+                vm.setNoiseReduction(true)
+                adding = false
+                close()
+            },
+            onDismiss = { adding = false },
+        )
     }
 }
 
@@ -255,13 +252,16 @@ private fun NrNodePanel(
     vm: ProjectViewModel,
     close: () -> Unit,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    showExpandToggle: Boolean = false,
+    onToggleExpand: () -> Unit = {},
 ) {
     val nr = doc.cleanup ?: return
     var attenuation by remember(nr.attenuation) { mutableFloatStateOf(nr.attenuation) }
     var wet by remember(nr.wet) { mutableFloatStateOf(nr.wet) }
     val modelIndex = DenoiserModel.entries.indexOfFirst { it.name == nr.model }.coerceAtLeast(0)
 
-    Surface(modifier, tonalElevation = 3.dp) {
+    Surface(modifier, tonalElevation = 3.dp, shadowElevation = 4.dp) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -274,6 +274,14 @@ private fun NrNodePanel(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(stringResource(R.string.nr_node_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (showExpandToggle) {
+                    IconButton(onClick = onToggleExpand, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(if (expanded) R.drawable.ic_expand_more else R.drawable.ic_expand_less),
+                            contentDescription = stringResource(if (expanded) R.string.editor_panel_collapse else R.string.editor_panel_expand),
+                        )
+                    }
+                }
                 TextButton(onClick = close) { Text(stringResource(R.string.editor_close)) }
             }
             Text(
