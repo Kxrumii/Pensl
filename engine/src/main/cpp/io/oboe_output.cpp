@@ -117,7 +117,7 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
             if (error) *error = std::string("openStream gagal: ") + oboe::convertToText(res);
             return false;
         }
-        s->setPerformanceHintEnabled(false);
+        s->setPerformanceHintEnabled(true);
         const int burst = std::max(1, s->getFramesPerBurst());
         s->setBufferSizeInFrames(burst * bufferMult);  // bufferMult yang sudah menyesuaikan dipertahankan antar-stream
         streamGeneration.fetch_add(1, std::memory_order_release);

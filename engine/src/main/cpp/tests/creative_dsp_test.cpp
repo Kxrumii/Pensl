@@ -158,3 +158,53 @@ TEST(granular_pitch_advance_keeps_phase_delay_and_ratio_ramps) {
         }
     }
 }
+
+TEST(granular_pitch_process_mono_matches_stereo_bit_for_bit) {
+    GranularPitch stereo, mono;
+    stereo.prepare();
+    mono.prepare();
+    float in[97], l[97], r[97], out[97];
+    for (int block = 0; block < 110; ++block) {
+        if (block == 0 || block == 15 || block == 48 || block == 95) {
+            const float ratio = block == 0 ? 1.5f : block == 48 ? 0.75f : 1.0f;
+            stereo.setRatio(ratio);
+            mono.setRatio(ratio);
+        }
+        for (int i = 0; i < 97; ++i) {
+            in[i] = static_cast<float>((block + 17 * i) % 43) / 43.0f - 0.5f;
+        }
+        stereo.process(in, in, l, r, 97);
+        mono.processMono(in, out, 97);
+        for (int i = 0; i < 97; ++i) {
+            CHECK(l[i] == out[i]);
+            CHECK(r[i] == out[i]);
+        }
+    }
+}
+
+TEST(frac_delay_six_point_matches_reference_polynomial_across_wrap) {
+    FracDelay d;
+    const int maxDelay = 40;
+    d.prepare(maxDelay);
+    std::vector<float> hist;
+    for (int n = 0; n < 120; ++n) {
+        const float v = static_cast<float>(std::sin(0.37 * n) + 0.4 * std::cos(1.13 * n));
+        hist.push_back(v);
+        d.write(v);
+        if (n < maxDelay) continue;
+        for (float delay = 2.0f; delay <= 37.0f; delay += 0.37f) {
+            const int whole = static_cast<int>(delay);
+            const float t = delay - static_cast<float>(whole);
+            const float p2 = t + 2.0f, p1 = t + 1.0f, m1 = t - 1.0f, m2 = t - 2.0f, m3 = t - 3.0f;
+            const float left = p2 * p1, right = m2 * m3;
+            const float ref =
+                -p1 * t * m1 * right * hist[static_cast<size_t>(n - (whole - 2))] / 120.0f +
+                p2 * t * m1 * right * hist[static_cast<size_t>(n - (whole - 1))] / 24.0f -
+                left * m1 * right * hist[static_cast<size_t>(n - whole)] / 12.0f +
+                left * t * right * hist[static_cast<size_t>(n - (whole + 1))] / 12.0f -
+                left * t * m1 * m3 * hist[static_cast<size_t>(n - (whole + 2))] / 24.0f +
+                left * t * m1 * m2 * hist[static_cast<size_t>(n - (whole + 3))] / 120.0f;
+            CHECK_NEAR(d.readSixPoint(delay), ref, 1e-6);
+        }
+    }
+}

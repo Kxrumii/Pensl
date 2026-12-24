@@ -53,6 +53,7 @@ public:
         lowpass_.fill(0.0f);
         cut_.fill(0.0f);
         energy_ = energyTarget_;
+        cachedScale_ = -1.0f;
         updateMakeup();
     }
 
@@ -105,6 +106,16 @@ public:
 
     void tick(float inL, float inR, float& outL, float& outR) {
         const float scale = scale_.next();
+        if (scale != cachedScale_) {
+            cachedScale_ = scale;
+            for (int c = 0; c < 2; ++c) {
+                for (size_t t = 0; t < kEarlyFrames[c].size(); ++t) {
+                    earlyTaps_[c][t] = std::clamp(
+                        static_cast<int>(std::lround(kEarlyFrames[c][t] * scale)), 1, kMaxSpreadFrames - 1);
+                }
+            }
+            lateTap_ = std::clamp(static_cast<int>(std::lround(kLateFrames * scale)), 1, kMaxSpreadFrames - 1);
+        }
         const std::array<float, 2> in = {inL, inR};
         std::array<float, 2> early{}, late{};
         for (int c = 0; c < 2; ++c) {
@@ -119,11 +130,9 @@ public:
             }
             spread_[c].write(x);
             for (size_t t = 0; t < kEarlyFrames[c].size(); ++t) {
-                const int tap = std::clamp(static_cast<int>(std::lround(kEarlyFrames[c][t] * scale)), 1, kMaxSpreadFrames - 1);
-                early[c] += kEarlyGain[c][t] * spread_[c].readWhole(tap);
+                early[c] += kEarlyGain[c][t] * spread_[c].readWhole(earlyTaps_[c][t]);
             }
-            const int lateTap = std::clamp(static_cast<int>(std::lround(kLateFrames * scale)), 1, kMaxSpreadFrames - 1);
-            late[c] = spread_[c].readWhole(lateTap);
+            late[c] = spread_[c].readWhole(lateTap_);
         }
 
         if (modStep_ == 0) updateModulation();
@@ -205,6 +214,9 @@ private:
     std::array<SmoothedValue, kLines> length_, gain_, highGain_;
     SmoothedValue scale_;
     float size_ = -1.0f, decay_ = -1.0f, damping_ = -1.0f;
+    float cachedScale_ = -1.0f;
+    std::array<std::array<int, 6>, 2> earlyTaps_{};
+    int lateTap_ = 1;
     double energy_ = 1.0, energyTarget_ = 1.0, follow_ = 1.0;
     float makeup_ = 0.0f, loss_ = 0.0f;
     std::array<float, kLines> lowpass_{}, mod_{}, modSlope_{};

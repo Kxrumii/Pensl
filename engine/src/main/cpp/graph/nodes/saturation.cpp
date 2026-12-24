@@ -64,6 +64,8 @@ public:
         soft_.reset(soft_.target());
         overdrive_.reset(overdrive_.target());
         fuzz_.reset(fuzz_.target());
+        lastDrive_ = -1.0f;
+        makeup_ = 1.0f;
         lpL_ = lpR_ = dcL_ = dcR_ = 0.0f;
     }
 
@@ -79,7 +81,11 @@ public:
             const float gain = output_.next();
             const float mix = mix_.next();
             // Kompensasi level: akar drive, supaya kenop drive tidak sekadar menaikkan volume.
-            const float makeup = 1.0f / std::sqrt(drive);
+            if (drive != lastDrive_) {
+                lastDrive_ = drive;
+                makeup_ = 1.0f / std::sqrt(drive);
+            }
+            const float makeup = makeup_;
             const float dryL = in[0].l[i];
             const float dryR = in[0].r[i];
             const float soft = soft_.next();
@@ -107,6 +113,7 @@ private:
     }
 
     SmoothedValue drive_, tone_, output_, mix_, soft_, overdrive_, fuzz_;
+    float lastDrive_ = -1.0f, makeup_ = 1.0f;
     float lpL_ = 0.0f, lpR_ = 0.0f, dcL_ = 0.0f, dcR_ = 0.0f;
 };
 

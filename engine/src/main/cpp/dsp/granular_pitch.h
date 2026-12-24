@@ -15,6 +15,7 @@ public:
     void reset();
     void setRatio(float ratio);
     void process(const float* inL, const float* inR, float* outL, float* outR, int frames);
+    void processMono(const float* in, float* out, int frames);
     // Tetap isi delay dan ikuti modulasi saat keluaran wet tidak dibutuhkan.
     void advance(const float* inL, const float* inR, int frames);
     int latencyFrames() const { return 0; }

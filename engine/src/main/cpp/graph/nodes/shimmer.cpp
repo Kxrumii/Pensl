@@ -256,15 +256,14 @@ private:
         if (active) {
             if (!running_[slot])
                 for (auto& s : shifters) s.reset();
-            std::array<float, kChunk> l{}, r{};
+            std::array<float, kChunk> m{};
             for (size_t v = 0; v < 2; ++v) {
-                shifters[v].process(src.data(), src.data(), l.data(), r.data(), kChunk);
+                shifters[v].processMono(src.data(), m.data(), kChunk);
                 const float wL = v == 0 ? 0.62f : 0.28f;
                 const float wR = v == 0 ? 0.28f : 0.62f;
                 for (int i = 0; i < kChunk; ++i) {
-                    const float m = 0.5f * (l[i] + r[i]);
-                    outL[i] += wL * m;
-                    outR[i] += wR * m;
+                    outL[i] += wL * m[i];
+                    outR[i] += wR * m[i];
                 }
             }
         }

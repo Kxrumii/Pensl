@@ -70,10 +70,34 @@ public:
         const float t = d - static_cast<float>(whole);
         const float p2 = t + 2.0f, p1 = t + 1.0f, m1 = t - 1.0f, m2 = t - 2.0f, m3 = t - 3.0f;
         const float left = p2 * p1, right = m2 * m3;
-        return -p1 * t * m1 * right * at(whole - 2) / 120.0f +
-               p2 * t * m1 * right * at(whole - 1) / 24.0f - left * m1 * right * at(whole) / 12.0f +
-               left * t * right * at(whole + 1) / 12.0f - left * t * m1 * m3 * at(whole + 2) / 24.0f +
-               left * t * m1 * m2 * at(whole + 3) / 120.0f;
+        const int size = static_cast<int>(buf_.size());
+        int i = write_ - whole;
+        if (i < 0) i += size;
+        float s0, s1, s2, s3, s4, s5;
+        if (i >= 3 && i + 2 < size) {
+            const float* p = buf_.data() + i;
+            s0 = p[2];
+            s1 = p[1];
+            s2 = p[0];
+            s3 = p[-1];
+            s4 = p[-2];
+            s5 = p[-3];
+        } else {
+            s0 = at(whole - 2);
+            s1 = at(whole - 1);
+            s2 = at(whole);
+            s3 = at(whole + 1);
+            s4 = at(whole + 2);
+            s5 = at(whole + 3);
+        }
+        constexpr float kInv120 = 1.0f / 120.0f;
+        return (-p1 * t * m1 * right * s0 +
+                5.0f * p2 * t * m1 * right * s1 -
+                10.0f * left * m1 * right * s2 +
+                10.0f * left * t * right * s3 -
+                5.0f * left * t * m1 * m3 * s4 +
+                left * t * m1 * m2 * s5) *
+               kInv120;
     }
 
 private:

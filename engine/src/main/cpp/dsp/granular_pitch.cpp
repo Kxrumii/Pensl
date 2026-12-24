@@ -47,6 +47,23 @@ void GranularPitch::process(const float* inL, const float* inR, float* outL, flo
     }
 }
 
+void GranularPitch::processMono(const float* in, float* out, int frames) {
+    for (int i = 0; i < frames; ++i) {
+        const float ratio = ratio_.next();
+        lineL_.write(in[i]);
+        float sOut = 0.0f;
+        for (int tap = 0; tap < 2; ++tap) {
+            float p = static_cast<float>(phase_) + 0.5f * static_cast<float>(tap);
+            if (p >= 1.0f) p -= 1.0f;
+            const float s = fastSin(0.5f * p);  // sin(pi * p); kuadrat dua butirnya selalu berjumlah 1
+            const float delay = 1.0f + p * static_cast<float>(window_);
+            sOut += lineL_.readCubic(delay) * s * s;
+        }
+        out[i] = sOut;
+        advancePhase(ratio);
+    }
+}
+
 void GranularPitch::advance(const float* inL, const float* inR, int frames) {
     for (int i = 0; i < frames; ++i) {
         lineL_.write(inL[i]);
