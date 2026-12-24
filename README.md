@@ -1,109 +1,109 @@
 <div align="center">
 
-<img src="docs/store-assets/logo/voca-mark-studio.svg" width="120" alt="Logo VOCA: piringan hitam yang dilihat miring seperti lubang hitam, dengan titik rekam merah di tengah" />
+<img src="docs/store-assets/logo/pensl-mark-pencil.png" width="120" alt="Logo Pensl: huruf P bergaya sketsa pensil dengan segitiga play dan tulisan ensl" />
 
-# VOCA
+# Pensl
 
-**Aplikasi Android buat rekam suara, bersihin noise, dan latihan bicara. Semua jalan di HP, tanpa internet.**
+**Editor node efek audio real-time, Noise Reduction, dan konverter audio batch. Semua jalan di HP, tanpa internet.**
 
 [![CI](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml)
-![Versi](https://img.shields.io/badge/versi-1.0.0-F5A524)
-![Android](https://img.shields.io/badge/Android-8.0%2B_(API_26)-3DDC84?logo=android&logoColor=white)
+![Versi](https://img.shields.io/badge/versi-2.0.0-2B547E)
+![Android](https://img.shields.io/badge/Android-8.0%2B_(API_26%2C_64--bit)-3DDC84?logo=android&logoColor=white)
 ![Target SDK](https://img.shields.io/badge/target_SDK-36-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?logo=jetpackcompose&logoColor=white)
-![Offline](https://img.shields.io/badge/offline-tanpa_akun_dan_iklan-1F5F5B)
-![Bahasa](https://img.shields.io/badge/bahasa-Indonesia_%C2%B7_English-AE3A19)
-[![Google Play](https://img.shields.io/badge/Google_Play-tersedia-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.project.kel2)
+![C++17](https://img.shields.io/badge/engine-C%2B%2B17_%2B_Oboe-00599C?logo=cplusplus&logoColor=white)
+![Offline](https://img.shields.io/badge/offline-tanpa_akun_dan_iklan-1E1D1A)
+![Bahasa](https://img.shields.io/badge/bahasa-Indonesia_%C2%B7_English-AE2D22)
+[![Google Play](https://img.shields.io/badge/Google_Play-app.project.kel2-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.project.kel2)
 
 [Tampilan](#tampilan) · [Fitur](#fitur) · [Privasi dan batas](#privasi-dan-batas) · [Arsitektur](#arsitektur) · [Build lokal](#build-lokal) · [Kontribusi](#kontribusi) · [Dokumentasi](#dokumentasi) · [Tim](#tim-dan-hak-cipta)
 
 </div>
 
 > [!NOTE]
-> VOCA 1.0.0 sudah tayang di [Google Play](https://play.google.com/store/apps/details?id=app.project.kel2). Catatan rilis ada di [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
+> **Pensl 2.0.0** (sebelumnya VOCA) dikembangkan di branch `v2/audio-editor` untuk listing Google Play [`app.project.kel2`](https://play.google.com/store/apps/details?id=app.project.kel2). Catatan rilis ada di [docs/RELEASE_NOTES_2.0.0.md](docs/RELEASE_NOTES_2.0.0.md).
 
 ---
 
-## Tentang VOCA
+## Tentang Pensl
 
-VOCA punya dua cara pakai yang berbagi satu mesin audio:
+Pensl menggabungkan tiga jalur pakai di atas satu mesin audio real-time C++17:
 
-- **Rekam cepat:** tekan satu tombol, rekam, lalu rapikan suaranya dan ekspor.
-- **Latihan:** buat project berisi halaman dengan timer, naskah, PDF, gambar, dan audio referensi, lalu rekam beberapa take dan tinjau hasilnya.
+- **Rekam & Rapikan Suara:** rekam 48 kHz mono, aktifkan Noise Reduction, pilih preset, bandingkan A/B (Asli vs Hasil), lalu ekspor cepat.
+- **Audio Node Editor (Canvas):** rangkai dan hubungkan node efek secara visual langsung di atas graf DAG real-time. Noise Reduction tampil sebagai node nyata setelah Sumber sehingga alur dari mode Ringkas tetap transparan.
+- **Audio Converter (Batch):** ubah banyak berkas audio atau video sekaligus ke WAV, FLAC, MP3 (LAME), M4A (AAC), atau Opus.
 
-Rekaman diproses langsung di HP. Tidak ada akun, iklan, atau server.
+Seluruh pemrosesan berjalan langsung di perangkat. Tidak ada akun, iklan, atau server.
 
 ## Tampilan
 
-Ada dua tema: **Studio** (gelap) dan **Paper** (terang). Keduanya bisa mengikuti pengaturan sistem atau dipilih sendiri di Settings.
+Dua tema sketsa tersedia: **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur** (gelap), mengikuti pengaturan sistem atau dipilih manual di Pengaturan.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/assets/readme/home-studio.webp" width="240" alt="Home tema Studio: tombol Rekam besar, lanjutkan project terakhir, serta baris Practice dan History" /></td>
-    <td align="center"><img src="docs/assets/readme/home-paper.webp" width="240" alt="Home tema Paper dengan susunan yang sama di latar kertas terang" /></td>
-    <td align="center"><img src="docs/assets/readme/noise-reduction-studio.webp" width="240" alt="Pengaturan Noise Reduction tema Studio: daftar model beserta ukuran dan karakternya" /></td>
-    <td align="center"><img src="docs/assets/readme/noise-reduction-paper.webp" width="240" alt="Pengaturan Noise Reduction tema Paper" /></td>
+    <td align="center"><img src="docs/assets/readme/simple-paper.webp" width="220" alt="Simple Mode tema Kertas & Pensil dengan waveform playhead tengah, Noise Reduction, preset suara, dan tombol ekspor" /></td>
+    <td align="center"><img src="docs/assets/readme/canvas-paper.webp" width="220" alt="Canvas Mode tema Kertas & Pensil menampilkan graf multi-node Pendar" /></td>
+    <td align="center"><img src="docs/assets/readme/simple-chalkboard.webp" width="220" alt="Simple Mode tema Papan Tulis & Kapur dengan waveform playhead tengah, Noise Reduction, dan preset suara" /></td>
+    <td align="center"><img src="docs/assets/readme/library-chalkboard.webp" width="220" alt="Beranda Pensl tema Papan Tulis & Kapur dengan kartu Converter dan daftar proyek" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Home, Studio</sub></td>
-    <td align="center"><sub>Home, Paper</sub></td>
-    <td align="center"><sub>Noise Reduction, Studio</sub></td>
-    <td align="center"><sub>Noise Reduction, Paper</sub></td>
+    <td align="center"><sub>Simple Mode · Kertas</sub></td>
+    <td align="center"><sub>Canvas Pendar · Kertas</sub></td>
+    <td align="center"><sub>Simple Mode · Kapur</sub></td>
+    <td align="center"><sub>Beranda · Kapur</sub></td>
   </tr>
 </table>
 
-<sub>Tangkapan layar diambil dari HP asli.</sub>
+<sub>Tangkapan layar diambil dari emulator Pixel 10a (build `2.0.0`).</sub>
 
 ## Fitur
 
-**Rekam**
-- Rekam 48 kHz mono, bisa dijeda dan dilanjut. Rekaman tetap jalan walau layar terkunci (lewat foreground service).
-- Rekaman yang terputus karena aplikasi tertutup atau HP mati bisa dipulihkan.
-- Ada peringatan kalau mikrofon dibisukan.
+**Rekam & Simple Mode**
+- Rekam 48 kHz mono dengan jeda/lanjut, tetap berjalan saat layar terkunci (foreground service).
+- Pemulihan rekaman yang terputus dan peringatan mikrofon dibisukan.
+- Noise Reduction offline dengan lima model opsional (lihat [Model](#model-noise-reduction)).
+- Waveform dengan playhead tengah, tombol loop, preset suara (*Tanpa efek*, *Natural*, *Podcast*, *Voiceover*, *Pendar*, *Ruang*, *Lo-Fi*), dan perbandingan A/B mulus.
 
-**Bersihin suara**
-- **Noise Reduction** dengan lima model yang jalan di HP. Pilih sesuai kebutuhan (lihat [Model](#model-noise-reduction)).
-- Efek studio: high-pass, expander, EQ 3 band, de-esser, kompresor, normalisasi loudness, dan limiter, dengan preset natural, podcast, dan voiceover.
-- Bandingkan sebelum dan sesudah, lalu ekspor ke WAV atau M4A ke folder yang dipilih sendiri.
-- Rekaman panjang diproses di latar belakang dengan notifikasi progres. Hasilnya disimpan sebagai cache supaya tidak diproses ulang.
+**Audio Node Editor (Canvas)**
+- Graf DAG tanpa siklus di atas mesin C++17 real-time (**Oboe 1.11.2** dengan **ADPF**).
+- Node efek: Gain, Pan, Mix, HPF, EQ 3 & 5 band, Filter, Expander, De-esser, Compressor, Limiter, Saturation, Bitcrusher, Tremolo, Vibrato, Chorus, Flanger, Phaser, Doubler, Stereo Width, Delay, Reverb, Pitch (granular & HQ Signalsmith), dan Shimmer.
+- Preset multi-node **Pendar (Glow)** (11 node: Dry, Pitch, Chorus, Shimmer, Mix, Saturation, EQ3, Limiter).
+- Pan/zoom canvas, drag node, pencarian efek dengan ikon, undo/redo, serta kontrol yang bisa diringkas.
 
-**Latihan**
-- Project dengan beberapa halaman. Tiap halaman berisi alat di grid: timer, teks, PDF, gambar, audio, dan monitoring.
-- Preset halaman bawaan untuk presentasi, voice acting, dan menyanyi.
-- Beberapa take per sesi, marker dengan catatan, dan layar Review dengan pemutar serta gelombang suara.
+**Audio Converter & Ekspor**
+- Konversi batch banyak berkas audio/video lewat menu utama atau menu Bagikan Android.
+- Format keluaran: **WAV**, **FLAC**, **MP3** (LAME 3.100 LGPL), **M4A (AAC)**, dan **Opus** (Android 10+).
+- Pengaturan sample rate, kanal (sumber/mono/stereo), bitrate, dan metadata tag.
 
-**Lainnya**
-- History gabungan rekaman dan sesi latihan, bisa dicari dan difilter.
-- Tema Studio dan Paper.
-- Bahasa Indonesia dan English, mengikuti bahasa sistem.
+**Aksesibilitas & tampilan**
+- Tema **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur** (gelap).
+- Opsi **Reduce Motion** di Pengaturan Tampilan.
+- Bahasa Indonesia dan English.
 
 ## Privasi dan batas
 
-- Tanpa akun, iklan, atau pengumpulan data. Rekaman, naskah, dan catatan cuma ada di HP, dan cadangan cloud dimatikan (`allowBackup="false"`).
-- Internet cuma dipakai buat mengunduh model Noise Reduction, itu pun opsional. Model dicek SHA-256 sebelum dipakai.
-- Izin yang dipakai: mikrofon, notifikasi (progres rekam dan pemrosesan), dan jaringan (unduh model). Kebijakan lengkap: [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
-- Hasil Noise Reduction tergantung rekaman aslinya. Suara latar yang sangat keras bisa tidak hilang sepenuhnya, dan tiap model punya karakter sendiri.
-- Baru diuji di satu HP (Infinix, HiOS). Tablet, layar besar, dan HP merek lain belum dicoba. Tampilan landscape dikunci ke portrait di HP untuk v1.0.
+- Tanpa akun, iklan, atau pengumpulan data. Seluruh berkas tersimpan di ruang privat aplikasi (`allowBackup="false"`).
+- Internet hanya dipakai opsional saat mengunduh model Noise Reduction (diverifikasi SHA-256). Kebijakan lengkap: [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
+- Hanya mendukung ABI **64-bit** (`arm64-v8a` dan `x86_64`) agar seluruh pustaka native sejajar halaman 16 KB (`0x4000`).
+- Pada Infinix X6871 (Android 16, MT6896), beban callback preset terberat (`pendar`) turun ke `59,78%` (`burst=2`) / `37,71%` (`burst=3`), namun preemption paksa scheduler OS sesaat (11–32 ms) masih dapat memicu 1–2 xrun langka dalam 10 menit sebelum buffer adaptif memulihkan stream. Rincian: [VOCA-Vault/04-Quality/04-Validasi-D084-Pensl-V2.md](VOCA-Vault/04-Quality/04-Validasi-D084-Pensl-V2.md).
 
 ## Arsitektur
 
 ```text
-Rekam 48 kHz ──► Noise Reduction ──► Rantai DSP ──► Pemutar A/B ──► Ekspor
- (foreground      (model ONNX        (EQ, kompresor,  (sebelum dan     (WAV / M4A,
-  service)         di HP)             limiter, dst.)   sesudah)         lewat SAF)
+Sumber (Rekam / Impor) ──► Noise Reduction ──► Graf DAG C++17 (Oboe / ADPF) ──► Pemutar A/B / Ekspor
+                                                ▲                                (WAV/FLAC/MP3/M4A/Opus)
+                                                └─ Simple Mode, Canvas, Converter
 ```
 
 | Modul | Isi |
 | --- | --- |
-| `:app` | UI Jetpack Compose (Material 3), navigasi, Room, repository, perekaman, pemrosesan, dan pembungkus model (`SherpaSpeechDenoiser`) |
-| `:dsp` | Rantai DSP murni Kotlin yang bisa dites tanpa Android: filter, expander, EQ, de-esser, kompresor, normalisasi loudness, limiter, penganalisis noise floor, dan codec WAV |
-
-Tech stack: Kotlin 2.2.10, Jetpack Compose (BOM 2026.06.01) dengan Material 3, Navigation Compose 2.9, Room 2.8, Media3 1.11, dan sherpa-onnx dengan ONNX Runtime untuk inferensi.
+| `:app` | UI Jetpack Compose (Material 3 + gaya sketsa Pensl), Room v5, perekaman, ekspor/converter, dan pembungkus model (`SherpaSpeechDenoiser`) |
+| `:engine` | Mesin audio C++17 real-time (Oboe 1.11.2, ADPF), graf node DAG, DSP kreatif, renderer offline, dan encoder MP3 (`libmp3lame.so`) |
+| `:dsp` | Implementasi acuan DSP murni Kotlin (filter, expander, EQ, de-esser, kompresor, limiter, analisis loudness, codec WAV) |
 
 ### Model Noise Reduction
 
-Model diunduh sekali ke penyimpanan aplikasi. File-nya dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/VOCA/releases/tag/models-v1) bersama teks lisensinya.
+Model dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/VOCA/releases/tag/models-v1).
 
 | Model | Ukuran | Karakter | Lisensi |
 | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ Model diunduh sekali ke penyimpanan aplikasi. File-nya dihosting di [GitHub Rele
 
 ## Build lokal
 
-Gunakan **JDK lengkap** (bukan JRE) versi 25 seperti di CI, karena Android Gradle Plugin memanggil `jlink`.
+Gunakan **JDK lengkap** (bukan JRE) versi 25, karena Android Gradle Plugin memanggil `jlink`.
 
 1. Siapkan native library (`sherpa-onnx` dan `onnxruntime`, diverifikasi SHA-256):
 
@@ -123,28 +123,24 @@ Gunakan **JDK lengkap** (bukan JRE) versi 25 seperti di CI, karena Android Gradl
    ./scripts/fetch_native_aars.sh
    ```
 
-2. Jalankan pemeriksaan yang sama dengan CI:
+2. Jalankan tes host C++, JVM, lint, build rilis, dan pemeriksaan alignment 16 KB:
 
    ```bash
-   ./gradlew :dsp:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+   cmake -S engine/src/main/cpp -B /tmp/engine-build -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_TESTS=ON
+   cmake --build /tmp/engine-build -j --target engine_tests
+   ctest --test-dir /tmp/engine-build --output-on-failure
+
+   ./gradlew :dsp:test :engine:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :engine:assembleRelease
+   ./scripts/check_manifest.sh
    ./scripts/check_sherpa_16kb.sh
+   ./scripts/check_engine_16kb.sh engine/build/outputs/aar/engine-release.aar
    ```
 
-3. Untuk `.aab` bertanda tangan, salin `keystore.properties.example` menjadi `keystore.properties` (jangan di-commit), isi kredensial upload keystore lokal, lalu:
-
-   ```bash
-   ./gradlew bundleRelease
-   ```
+3. Untuk `.aab` bertanda tangan, salin `keystore.properties.example` menjadi `keystore.properties` (jangan di-commit), isi kredensial upload keystore lokal, lalu jalankan `./gradlew bundleRelease`.
 
 ## Kontribusi
 
-`main` adalah satu-satunya branch integrasi.
-
-1. Satu GitHub Issue = satu branch = satu Pull Request.
-2. Buat branch dari `main` terbaru dengan format `issue/<nomor-issue>-<deskripsi-singkat>`.
-3. Buka Pull Request langsung ke `main` dengan `Closes #<nomor-issue>`, dan isi template PR dengan hasil pengujian yang benar-benar dijalankan.
-4. CI (`:dsp:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleRelease`, dan `check_sherpa_16kb.sh`) harus lulus.
-5. Merge memakai **Squash and Merge** setelah review.
+`main` adalah satu-satunya branch integrasi. Satu GitHub Issue = satu branch = satu Pull Request langsung ke `main` dengan **Squash and Merge** setelah review dan pemeriksaan lulus.
 
 Jangan meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, service account JSON), native AAR besar (`app/libs/*.aar`), file model (`*.onnx`, `*.bin`, `*.tflite`), artefak build (`*.apk`, `*.aab`), rekaman pribadi (`*.wav`), atau folder IDE (`.idea/`).
 
@@ -153,14 +149,18 @@ Jangan meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties
 | Dokumen | Isi |
 | --- | --- |
 | [Kebijakan privasi](docs/PRIVACY_POLICY.md) | Data yang disimpan, izin, dan unduhan model |
-| [Catatan rilis 1.0.0](docs/RELEASE_NOTES_1.0.0.md) | Isi rilis, batas, dan hasil uji |
-| [Checklist rilis Play Store](docs/PLAYSTORE_CHECKLIST.md) | Status persiapan rilis dan batas verifikasi |
+| [Catatan rilis 2.0.0](docs/RELEASE_NOTES_2.0.0.md) | Isi rilis, perubahan dari 1.0.0, dan batas verifikasi |
+| [Catatan rilis 1.0.0](docs/RELEASE_NOTES_1.0.0.md) | Arsip rilis VOCA 1.0.0 |
 | [Listing Play Store](docs/store-assets/listing-id.md) | Teks listing (Indonesia dan [English](docs/store-assets/listing-en.md)) |
-| [Logo dan ikon](docs/store-assets/logo/README.md) | Master SVG dan alasan pemilihan logo |
-| [VOCA-Vault](VOCA-Vault/README.md) | Basis pengetahuan proyek: visi, [scope v1](VOCA-Vault/01-Product/02-Scope-v1.md), arsitektur, [Decision Log](VOCA-Vault/06-Project-Management/02-Decision-Log.md), dan checklist uji |
+| [VOCA-Vault](VOCA-Vault/README.md) | Basis pengetahuan proyek: arsitektur, [Decision Log](VOCA-Vault/06-Project-Management/02-Decision-Log.md), dan hasil validasi |
 
 ## Tim dan hak cipta
 
 Dikerjakan oleh tim kecil beranggotakan tiga orang. Hak cipta ada di tim, dan lisensi untuk dipakai ulang belum ditetapkan.
 
-Kredit pihak ketiga: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) dan [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) sebagai mesin inferensi. Model [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT), [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0), dan [MossFormer2](https://github.com/modelscope/ClearerVoice-Studio) (Apache-2.0) dipakai sesuai lisensi masing-masing. Lisensi lengkapnya ada di layar About dan Noise Reduction di dalam aplikasi.
+Kredit pihak ketiga:
+- Audio real-time & DSP: [Oboe](https://github.com/google/oboe) (Apache-2.0), [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT), [Signalsmith Linear](https://github.com/Signalsmith-Audio/linear) (MIT), dan [LAME 3.100](https://lame.sourceforge.io) (`libmp3lame.so`, LGPL-2.0+; kode sumber di `engine/src/main/cpp/third_party/lame`).
+- Noise Reduction: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT), [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0), dan [MossFormer2](https://github.com/modelscope/ClearerVoice-Studio) (Apache-2.0).
+- Tipografi: Architects Daughter dan Instrument Sans (SIL OFL 1.1).
+
+Teks lisensi lengkap tersedia di dalam aplikasi (menu Tentang).

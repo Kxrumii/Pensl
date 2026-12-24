@@ -1,42 +1,44 @@
 # Google Play listing — English
 
-Batas Play Console: judul 30 karakter, deskripsi singkat 80 karakter, deskripsi lengkap 4.000 karakter. Teks sesuai build 1.0.0 (diperiksa terhadap catatan rilis dan resource, 20 Desember 2026). Panjang: judul 29, deskripsi singkat 80, deskripsi lengkap 1705.
+Play Console limits: title 30 characters, short description 80 characters, full description 4,000 characters. Copy matches build 2.0.0 (checked against release notes and resources, December 25, 2026). Exact lengths: title 29, short description 75, full description 2360.
 
 ## Title
-VOCA: Voice Record & Practice
+Pensl: Audio Node Editor & FX
 
 ## Short description
-Record voice, clean up noise, and practice speaking. All on your phone, offline.
+Record, remove noise, build audio effect chains, and convert files offline.
 
 ## Full description
-VOCA helps you record clean audio and practice speaking, all on your phone and without an internet connection. Recordings are processed on your own phone and are never sent to a server.
+Pensl (formerly VOCA) is an offline audio editor and real-time effect node graph that runs entirely on your phone with no account, no ads, and no cloud uploads. Every recording and file is processed directly on the device.
 
-Record
-- Quick 48 kHz mono recording with pause and resume
-- Recording keeps running while the screen is locked
-- Interrupted recordings (app closed or phone off) can be recovered
-- A warning when the microphone is muted
+Three workflows powered by one real-time audio engine:
 
-Clean up your voice
-- Noise Reduction with five models: GTCRN, DPDFNet, DPDFNet2 48k, DPDFNet8, and MossFormer2
-- Studio effects with natural, podcast, and voiceover presets, or choose Noise Reduction only
-- Compare before and after processing
-- Long recordings are processed in the background, with a progress notification and a cancel button
-- Export to WAV or M4A in a folder you choose
+Record & Clean Up
+- 48 kHz mono recording with pause and resume, continuing even when the screen turns off
+- Recovery for interrupted recordings and alerts when the microphone is muted
+- Offline Noise Reduction with five downloadable models: GTCRN, DPDFNet, DPDFNet2 48k, DPDFNet8, and MossFormer2
+- Simple Mode with ready presets (No effects, Natural, Podcast, Voiceover, Glow, Room, Lo-Fi), centered waveform playhead, loop toggle, and instant A/B comparison (Original vs Result)
 
-Practice
-- Projects with multiple pages. Each page holds tools you can arrange: Timer, script text, PDF, image, audio reference, and a level meter
-- Page presets for presentations, voice acting, and singing
-- Multiple takes per session, markers with notes, and a Review screen with a player and waveform
-- A combined history of recordings and practice sessions, with search and filters
+Audio Node Editor (Canvas)
+- Build and patch effect graphs freely on a real-time C++17 audio engine powered by Oboe
+- Includes Gain, Pan, Mix, HPF, 3- & 5-band EQ, Filter, Expander, De-esser, Compressor, Limiter, Saturation, Bitcrusher, Tremolo, Vibrato, Chorus, Flanger, Phaser, Doubler, Stereo Width, Delay, Reverb, Pitch (granular & HQ Signalsmith), and Shimmer
+- Noise Reduction appears as a real node right after Source so changes from Simple Mode stay transparent in Canvas
+- Multi-node Glow preset exposes parallel Dry, Pitch, Chorus, Shimmer, Mix, Saturation, EQ3, and Limiter routing
+- Pan, zoom, node dragging, searchable effect picker with icons, undo/redo, and collapsible controls
+
+Batch Audio Converter
+- Convert multiple audio or video files to WAV, FLAC, MP3 (LAME), M4A (AAC), or Opus
+- Configure sample rate, channels (source/mono/stereo), bitrate, and metadata tags
+- Open files directly from the Android Share sheet
 
 Look and feel
-- Studio (dark) and Paper (light) themes, following the system if you like
+- Paper & Pencil (light) and Chalkboard & Chalk (dark) themes, following the system if preferred
+- Reduce Motion option
 - English and Bahasa Indonesia
 
 Privacy
-- No account and no ads
-- Recordings, scripts, and notes stay on your phone
-- The internet is only used to download Noise Reduction models, and the download is optional
+- No account, no ads, and no tracking
+- Recordings and projects stay inside private app storage
+- Internet is only used to optionally download Noise Reduction models (0.5 to 94 MB)
 
-Each model is downloaded once (0.5 to 94 MB) and then works without internet. MossFormer2 needs 6 GB of RAM or more. Results depend on the original recording, so very loud background sound may not disappear completely.
+Upgrade notice from VOCA 1.0.0: raw recordings are preserved in Pensl 2.0.0; processed Studio output files and Review notes are not carried over. 64-bit Android devices (arm64-v8a and x86_64) are supported. MossFormer2 requires 6 GB of RAM or more. Noise Reduction results depend on the source recording.
