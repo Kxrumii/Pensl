@@ -37,6 +37,7 @@ class PlaybackControllerTest {
         val calls = mutableListOf<String>()
         var position = 0L
         var finished = false
+        var tailFrames = 0
         override fun loadSource(file: java.io.File) { calls += "load ${file.name}" }
         var lastGraph: GraphSpec? = null
         override fun setGraph(spec: GraphSpec) { calls += "graph"; lastGraph = spec }
@@ -53,7 +54,15 @@ class PlaybackControllerTest {
             return true
         }
         override fun setGlobalBypass(bypass: Boolean) { calls += "bypass $bypass" }
-        override fun position() = EnginePosition(position, finished)
+        override fun setLoop(start: Long, end: Long): Boolean {
+            calls += "loop $start..$end"
+            return true
+        }
+        override fun clearLoop(): Boolean {
+            calls += "clearLoop"
+            return true
+        }
+        override fun position() = EnginePosition(position, finished, tailFrames)
         override fun close() { calls += "close" }
     }
 
@@ -292,5 +301,82 @@ class PlaybackControllerTest {
         controller.onStop()
 
         assertEquals("suspend", engine.calls.last())
+    }
+
+    @Test
+    fun play_from_end_or_tail_rewinds_to_zero() = runTest {
+        val controller = controller()
+        controller.load(cache(seconds = 4), graph)
+        controller.seek(1f)
+        engine.calls.clear()
+
+        controller.play()
+        assertEquals(listOf("seek 0", "play"), engine.calls)
+
+        engine.position = 192_000L
+        engine.tailFrames = 96_000
+        engine.finished = false
+        advanceTimeBy(100)
+        runCurrent()
+        assertTrue(controller.state.value.inTail)
+        assertTrue(controller.state.value.positionMs > 4_000L)
+
+        controller.pause()
+        engine.calls.clear()
+        controller.play()
+        assertEquals(listOf("seek 0", "play"), engine.calls)
+        assertFalse(controller.state.value.inTail)
+    }
+
+    @Test
+    fun looping_sets_engine_loop_and_clears_when_disabled() = runTest {
+        val controller = controller()
+        controller.load(cache(seconds = 4), graph)
+        engine.calls.clear()
+
+        controller.setLooping(true)
+        assertTrue(controller.state.value.looping)
+        assertEquals(listOf("loop 0..192000"), engine.calls)
+
+        controller.setLooping(false)
+        assertFalse(controller.state.value.looping)
+        assertEquals("clearLoop", engine.calls.last())
+    }
+
+    @Test
+    fun switching_to_original_during_tail_stops_cleanly_and_next_play_starts_from_zero() = runTest {
+        val controller = controller()
+        controller.load(cache(seconds = 4), graph)
+        controller.play()
+        engine.position = 192_000L
+        engine.tailFrames = 96_000
+        engine.finished = false
+        advanceTimeBy(100)
+        runCurrent()
+        assertTrue(controller.state.value.inTail)
+
+        controller.setOriginal(true)
+        assertFalse(controller.state.value.playing)
+        assertFalse(controller.state.value.inTail)
+        assertTrue(controller.state.value.original)
+        assertEquals(4_000L, controller.state.value.positionMs)
+
+        engine.calls.clear()
+        controller.play()
+        assertEquals(listOf("seek 0", "play"), engine.calls)
+    }
+
+    @Test
+    fun pending_playback_buffers_loop_while_paused_and_flushes_on_play() {
+        val port = PendingPlayback(engine)
+        port.loadSource(cache())
+        port.setGraph(graph)
+        port.setLoop(0L, 48_000L)
+        port.clearLoop()
+        port.setLoop(0L, 96_000L)
+        engine.calls.clear()
+
+        port.play()
+        assertEquals(listOf("graph", "loop 0..96000", "play"), engine.calls)
     }
 }

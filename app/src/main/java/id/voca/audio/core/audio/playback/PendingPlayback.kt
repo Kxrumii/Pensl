@@ -13,12 +13,16 @@ internal class PendingPlayback(private val delegate: EnginePort) : EnginePort by
     private var pendingGraph = false
     private var seekFrame: Long? = null
     private var original: Boolean? = null
+    private var loopPending: Boolean = false
+    private var loopRange: Pair<Long, Long>? = null
 
     override fun loadSource(file: File) {
         delegate.loadSource(file)
         seekFrame = null
         latest = null
         pendingGraph = false
+        loopPending = false
+        loopRange = null
     }
 
     override fun setGraph(spec: GraphSpec) {
@@ -59,9 +63,39 @@ internal class PendingPlayback(private val delegate: EnginePort) : EnginePort by
         original = if (playing && delegate.tryBypass(bypass)) null else bypass
     }
 
+    override fun setLoop(start: Long, end: Long): Boolean {
+        if (playing && delegate.setLoop(start, end)) {
+            loopPending = false
+            loopRange = null
+        } else {
+            loopPending = true
+            loopRange = start to end
+        }
+        return true
+    }
+
+    override fun clearLoop(): Boolean {
+        if (playing && delegate.clearLoop()) {
+            loopPending = false
+            loopRange = null
+        } else {
+            loopPending = true
+            loopRange = null
+        }
+        return true
+    }
+
     private fun flush() {
         seekFrame?.let { if (delegate.trySeek(it)) seekFrame = null }
         original?.let { if (delegate.tryBypass(it)) original = null }
+        if (loopPending) {
+            val range = loopRange
+            val sent = if (range != null) delegate.setLoop(range.first, range.second) else delegate.clearLoop()
+            if (sent) {
+                loopPending = false
+                loopRange = null
+            }
+        }
     }
 
     override fun play() {

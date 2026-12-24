@@ -13,7 +13,7 @@ import id.voca.engine.GraphSpec
 import java.io.File
 
 /** Posisi baca sumber dalam frame 48 kHz. [finished]: sumber habis dan ekor efek sudah selesai diputar. */
-data class EnginePosition(val frames: Long, val finished: Boolean)
+data class EnginePosition(val frames: Long, val finished: Boolean, val tailFrames: Int = 0)
 
 /** Bagian [AudioEngine] yang dipakai pemutaran, dipisah supaya [PlaybackController] bisa dites di JVM. */
 interface EnginePort : AutoCloseable {
@@ -29,6 +29,8 @@ interface EnginePort : AutoCloseable {
     fun tryBypass(bypass: Boolean): Boolean { setGlobalBypass(bypass); return true }
     fun setParam(id: Int, index: Int, value: Float): Boolean = false
     fun setGlobalBypass(bypass: Boolean)
+    fun setLoop(start: Long, end: Long): Boolean = false
+    fun clearLoop(): Boolean = false
     fun position(): EnginePosition
 }
 
@@ -53,7 +55,9 @@ class AudioEnginePort(private val engine: AudioEngine = AudioEngine()) : EngineP
     override fun setGlobalBypass(bypass: Boolean) {
         engine.setGlobalBypass(bypass)
     }
-    override fun position(): EnginePosition = engine.stats().let { EnginePosition(it.positionFrames, it.finished) }
+    override fun setLoop(start: Long, end: Long) = engine.setLoop(start, end)
+    override fun clearLoop() = engine.clearLoop()
+    override fun position(): EnginePosition = engine.stats().let { EnginePosition(it.positionFrames, it.finished, it.graphTailFrames) }
     override fun close() = engine.close()
 }
 

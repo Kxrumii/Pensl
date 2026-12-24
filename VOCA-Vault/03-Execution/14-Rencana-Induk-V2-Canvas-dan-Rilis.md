@@ -21,7 +21,7 @@ tags: [voca, v2, roadmap, canvas, ux, audio, rilis]
 
 **Teknologi** — Kotlin, Jetpack Compose, Material 3, Navigation Compose 2.9.6, Room, DataStore, coroutines, C++17, Oboe, JNI, MediaCodec, LAME dan mesin Noise Reduction yang sudah ada.
 
-**Acuan** — [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]], [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]], [[03-Execution/06-Roadmap-V2]], [[06-Project-Management/02-Decision-Log]] (D-070 sampai D-088).
+**Acuan** — [[01-Product/06-Spesifikasi-V2-Pengolah-Efek-Audio]], [[02-Architecture/07-Arsitektur-Mesin-Audio-dan-Graf-V2]], [[03-Execution/06-Roadmap-V2]], [[03-Execution/15-Desain-UX-Fase-2|Desain UX Fase 2]], [[06-Project-Management/02-Decision-Log]] (D-070 sampai D-092).
 
 **Baca cepat** — [[#2. Pengalaman yang dituju|Sketsa dan alur pengguna]] · [[#3. Kontrak data dan suara|Penyimpanan dan audio]] · [[#4. Urutan kerja dan kriteria lulus|Tahapan]] · [[#5. Peta implementasi dan pengujian|Peta kode]] · [[#6. Bukti yang dibutuhkan sebelum rilis|Uji penerimaan]]
 

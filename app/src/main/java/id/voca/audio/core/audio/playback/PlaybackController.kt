@@ -19,6 +19,9 @@ data class PlaybackState(
     val playing: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val tailDurationMs: Long = 0L,
+    val inTail: Boolean = false,
+    val looping: Boolean = false,
     /** `true` saat yang terdengar audio asli tanpa efek (pembanding A/B). */
     val original: Boolean = false,
 )
@@ -45,6 +48,7 @@ class PlaybackController(
     private val engine: EnginePort get() = checkNotNull(current)
     private var totalFrames = 0L
     private var ended = false
+    private var tailElapsedMs = 0L
     private var closed = false
     private var poll: Job? = null
     private var unwatchNoisy: (() -> Unit)? = null
@@ -76,7 +80,13 @@ class PlaybackController(
             }
             totalFrames = frames
             ended = false
-            mutableState.value = PlaybackState(durationMs = millis(frames), original = before.original)
+            tailElapsedMs = 0L
+            if (before.looping && frames > 0L) engine.setLoop(0L, frames)
+            mutableState.value = PlaybackState(
+                durationMs = millis(frames),
+                looping = before.looping,
+                original = before.original,
+            )
             return before
         } finally {
             prepared?.close()
@@ -94,7 +104,10 @@ class PlaybackController(
         if (closed || totalFrames == 0L) return false
         if (mutableState.value.playing) return true
         if (!focus.request()) return false
-        if (ended) seek(0f)
+        val currentState = mutableState.value
+        if (ended || currentState.inTail || (currentState.durationMs > 0L && currentState.positionMs >= currentState.durationMs)) {
+            seek(0f)
+        }
         try {
             engine.play()
         } catch (_: IllegalStateException) {
@@ -108,9 +121,32 @@ class PlaybackController(
             while (true) {
                 delay(POLL_MS)
                 val position = engine.position()
-                mutableState.update { it.copy(positionMs = millis(minOf(position.frames, totalFrames))) }
+                val snapshot = mutableState.value
+                val tailMs = if (snapshot.original) 0L else millis(position.tailFrames.toLong().coerceAtLeast(0L))
+                val drainingTail = !snapshot.looping && position.frames >= totalFrames && !position.finished && tailMs > 0L
+                if (drainingTail) {
+                    tailElapsedMs = (tailElapsedMs + POLL_MS).coerceAtMost(tailMs)
+                    mutableState.update {
+                        it.copy(
+                            positionMs = it.durationMs + tailElapsedMs,
+                            tailDurationMs = tailMs,
+                            inTail = true,
+                        )
+                    }
+                } else {
+                    tailElapsedMs = 0L
+                    mutableState.update {
+                        it.copy(
+                            positionMs = millis(minOf(position.frames, totalFrames)),
+                            tailDurationMs = tailMs,
+                            inTail = false,
+                        )
+                    }
+                }
                 if (position.finished) {
                     ended = true
+                    tailElapsedMs = 0L
+                    mutableState.update { it.copy(inTail = false) }
                     pause()
                 }
             }
@@ -134,13 +170,37 @@ class PlaybackController(
         val frame = (fraction.coerceIn(0f, 1f).toDouble() * totalFrames).toLong()
         engine.seek(frame)
         ended = false
-        mutableState.update { it.copy(positionMs = millis(frame)) }
+        tailElapsedMs = 0L
+        mutableState.update { it.copy(positionMs = millis(frame), inTail = false) }
+    }
+
+    fun setLooping(enabled: Boolean) {
+        if (closed || enabled == mutableState.value.looping) return
+        if (enabled && totalFrames > 0L) {
+            engine.setLoop(0L, totalFrames)
+            val snapshot = mutableState.value
+            if (snapshot.inTail || ended || (snapshot.durationMs > 0L && snapshot.positionMs >= snapshot.durationMs)) {
+                seek(0f)
+            }
+        } else if (!enabled) {
+            engine.clearLoop()
+        }
+        mutableState.update { it.copy(looping = enabled, inTail = if (enabled) false else it.inTail) }
     }
 
     fun setOriginal(on: Boolean) {
         if (closed) return
+        val snapshot = mutableState.value
+        val pastSourceEnd = snapshot.inTail || (snapshot.playing && snapshot.durationMs > 0L && snapshot.positionMs >= snapshot.durationMs)
         engine.setGlobalBypass(on)
-        mutableState.update { it.copy(original = on) }
+        if (on && pastSourceEnd) {
+            ended = true
+            tailElapsedMs = 0L
+            pause()
+            mutableState.update { it.copy(positionMs = it.durationMs, inTail = false, original = true) }
+        } else {
+            mutableState.update { it.copy(original = on) }
+        }
     }
 
     fun onFocusLost() = pause()
