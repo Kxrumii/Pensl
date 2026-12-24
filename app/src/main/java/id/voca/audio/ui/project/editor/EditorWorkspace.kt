@@ -31,6 +31,7 @@ internal fun EditorWorkspace(
     wide: Boolean, horizontal: Boolean, short: Boolean, modifier: Modifier,
     openPresetsRequest: Int = 0,
     onPresetsOpened: () -> Unit = {},
+    floatingTopEnd: @Composable BoxScope.() -> Unit = {},
     floatingPlayback: @Composable () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -179,6 +180,7 @@ internal fun EditorWorkspace(
                         onDisconnect = disconnect,
                         onInsert = ::add,
                         modifier = Modifier.fillMaxSize(),
+                        overlayTopEnd = floatingTopEnd,
                         overlayBottomEnd = floatingCluster,
                     )
                 }

@@ -8,17 +8,18 @@
     <string name="settings_mode_light">Light</string>
     <string name="settings_mode_dark">Dark</string>
     <string name="settings_theme">Theme</string>
-    <string name="settings_theme_auto">Auto</string>
-    <string name="settings_theme_auto_desc">Paper in light mode, Studio in dark mode.</string>
-    <string name="settings_theme_studio">Studio</string>
-    <string name="settings_theme_studio_desc">Warm and dark, like a recording booth.</string>
-    <string name="settings_theme_paper">Paper</string>
-    <string name="settings_theme_paper_desc">Light and editorial, like a script on paper.</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_system_desc">Paper &amp; Pencil in light mode, Chalkboard in dark mode.</string>
+    <string name="settings_theme_paper_pencil">Paper &amp; Pencil</string>
+    <string name="settings_theme_paper_pencil_desc">Warm paper with graphite lines and soft pencil accents.</string>
+    <string name="settings_theme_chalkboard">Chalkboard</string>
+    <string name="settings_theme_chalkboard_desc">Charcoal chalkboard with crisp chalk lines and soft accents.</string>
     <string name="settings_nr_section">Noise Reduction</string>
     <string name="settings_nr_models_desc">Download or remove models.</string>
     <string name="settings_about">About</string>
+    <string name="about_tagline">Sketch your sound, offline.</string>
     <string name="settings_version_fmt">Version %1$s</string>
     <string name="settings_font_licenses">Font licenses</string>
-    <string name="settings_font_licenses_desc">Space Grotesk, JetBrains Mono, Newsreader, and Instrument Sans (SIL Open Font License 1.1).</string>
+    <string name="settings_font_licenses_desc">Newsreader and Instrument Sans (SIL Open Font License 1.1).</string>
     <string name="settings_close">Close</string>
 </resources>

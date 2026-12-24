@@ -2,7 +2,7 @@
 <resources>
     <string name="storage_legacy_review">Review old files</string>
     <string name="storage_legacy_title">Remove old files?</string>
-    <string name="storage_legacy_explanation">VOCA will remove the files listed below after checking that the original recordings are readable.</string>
+    <string name="storage_legacy_explanation">Pensl will remove the files listed below after checking that the original recordings are readable.</string>
     <string name="storage_legacy_audio">Old audio files</string>
     <string name="storage_legacy_references">Practice attachments</string>
     <string name="storage_legacy_clean">Remove files</string>

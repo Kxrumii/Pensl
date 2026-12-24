@@ -124,6 +124,7 @@ fun GraphCanvas(
     onDisconnect: (EdgeSpec) -> Unit,
     onInsert: (EdgeSpec) -> Unit,
     modifier: Modifier = Modifier,
+    overlayTopEnd: @Composable BoxScope.() -> Unit = {},
     overlayBottomEnd: @Composable BoxScope.() -> Unit = {},
 ) {
     val density = LocalDensity.current.density
@@ -279,7 +280,7 @@ fun GraphCanvas(
     Box(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(colors.surfaceContainerLow)
+            .background(colors.background)
             .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium)
             .clipToBounds()
             .onSizeChanged { viewSize = Size(it.width / density, it.height / density) }
@@ -515,10 +516,10 @@ fun GraphCanvas(
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawGraphGrid(view, viewSize, colors.outline.copy(alpha = 0.27f))
+            drawGraphGrid(view, viewSize, colors.outline.copy(alpha = 0.24f))
             for ((edge, cable) in scene.cables) {
                 val emphasized = selected == edge.from || selected == edge.to
-                val color = if (emphasized) colors.primary else colors.onSurfaceVariant
+                val color = if (emphasized) colors.secondary else colors.onSurfaceVariant
                 drawGraphCable(cable, view, viewSize, color, if (emphasized) 2.4f else 1.75f)
                 val midpoint = view.toScreen(cable.midpoint(), viewSize) * density
                 if (view.scale >= 0.53f) {
@@ -531,7 +532,7 @@ fun GraphCanvas(
             }
             connection?.let { preview ->
                 scene.ports.firstOrNull { it.node == preview.from && it.slot == null }?.let { port ->
-                    drawGraphCable(Cable(listOf(cableCurve(port.position, preview.pointer, horizontal))), view, viewSize, colors.primary, 2.5f)
+                    drawGraphCable(Cable(listOf(cableCurve(port.position, preview.pointer, horizontal))), view, viewSize, colors.secondary, 2.5f)
                 }
             }
             for (node in scene.nodes) {
@@ -566,7 +567,11 @@ fun GraphCanvas(
                     measurer = textMeasurer,
                     fill = fill,
                     ink = ink,
-                    edge = if (isSelected || isLifted) colors.primary else colors.outline,
+                    edge = when {
+                        isLifted -> colors.primary
+                        isSelected -> colors.secondary
+                        else -> colors.outline
+                    },
                     shadow = colors.scrim.copy(alpha = 0.16f),
                     selected = isSelected,
                     lifted = isLifted,
@@ -579,9 +584,14 @@ fun GraphCanvas(
                 val source = port.node == active && port.slot == null
                 val center = view.toScreen(port.position, viewSize) * density
                 val radius = (5.5f * view.scale).coerceAtLeast(3.5f).dp.toPx()
-                if (valid || source) drawCircle(colors.primary.copy(alpha = 0.22f), radius * 1.9f, center)
-                drawCircle(if (connected || source || valid) colors.primary else colors.surface, radius, center)
-                drawCircle(if (source || valid) colors.primary else colors.onSurfaceVariant, radius, center, style = Stroke(1.1.dp.toPx()))
+                if (valid || source) drawCircle(colors.secondary.copy(alpha = 0.24f), radius * 1.9f, center)
+                val portFill = when {
+                    source || valid -> colors.secondary
+                    connected -> colors.onBackground
+                    else -> colors.surface
+                }
+                drawCircle(portFill, radius, center)
+                drawCircle(if (source || valid) colors.secondary else colors.onSurfaceVariant, radius, center, style = Stroke(1.1.dp.toPx()))
                 if (port.node in mixNodes && port.slot != null && view.scale >= 0.72f) {
                     val number = textMeasurer.measure(
                         (port.slot + 1).toString(),
@@ -597,7 +607,7 @@ fun GraphCanvas(
             }
             // Isyarat visual tipis saat edge auto-pan aktif.
             val edgeBand = 6.dp.toPx()
-            val edgeTint = colors.primary
+            val edgeTint = colors.secondary
             if (activeAutoPan.left > 0f) {
                 drawRect(edgeTint.copy(alpha = 0.25f * activeAutoPan.left), Offset.Zero, Size(edgeBand, size.height))
             }
@@ -724,6 +734,8 @@ fun GraphCanvas(
                 }
             }
         }
+
+        overlayTopEnd()
 
         overlayBottomEnd()
 
@@ -915,7 +927,7 @@ private fun DrawScope.drawGraphNode(
         drawRoundRect(shadow, topLeft + Offset(0f, 4.dp.toPx()), Size(width, height), radius)
     }
     drawRoundRect(fill, topLeft, Size(width, height), radius)
-    val strokeWidth = (when { lifted -> 2.5.dp; selected -> 2.dp; else -> 1.dp }).toPx()
+    val strokeWidth = (when { lifted -> 2.5.dp; selected -> 2.dp; else -> 1.2.dp }).toPx()
     val stroke = if (dashed && !lifted) Stroke(strokeWidth, pathEffect = DashedBorder) else Stroke(strokeWidth)
     drawRoundRect(edge, topLeft, Size(width, height), radius, style = stroke)
     val inset = (13f * view.scale).dp.toPx()

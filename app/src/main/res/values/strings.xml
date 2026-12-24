@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">VOCA</string>
+    <string name="app_name">Pensl</string>
 
     <string name="models_title">Noise Reduction models</string>
     <string name="models_subtitle" tools:ignore="PluralsCandidate">Download only the models you need to keep the app small. Audio processing runs 100% offline.</string>
@@ -17,11 +17,11 @@
 
     <string name="studio_back_desc">Back</string>
     <string name="studio_permission_title">Microphone permission needed</string>
-    <string name="studio_permission_rationale">VOCA needs microphone access to record your voice. Audio stays on your device.</string>
+    <string name="studio_permission_rationale">Pensl needs microphone access to record your voice. Audio stays on your device.</string>
     <string name="studio_permission_grant">Grant microphone permission</string>
     <string name="studio_permission_settings">Open Settings</string>
     <string name="studio_permission_blocked_title">Microphone access blocked</string>
-    <string name="studio_permission_blocked_body">Android will not ask for microphone access again. Turn on Microphone for VOCA in Settings, then come back.</string>
+    <string name="studio_permission_blocked_body">Android will not ask for microphone access again. Turn on Microphone for Pensl in Settings, then come back.</string>
 
     <string name="models_action_cancel_download">Cancel</string>
     <string name="models_cleanup_orphans_cta">Recover and clean up interrupted audio files</string>
@@ -65,10 +65,10 @@
     <string name="models_error_save">The model could not be saved on the device.</string>
 
     <!-- Sessions, presets, and markers (automatic text is rendered from code/type, not stored) -->
-    <string name="notif_channel_name">VOCA Audio Recording</string>
-    <string name="notif_channel_desc">Status notifications for local VOCA recording</string>
+    <string name="notif_channel_name">Pensl Audio Recording</string>
+    <string name="notif_channel_desc">Status notifications for local Pensl recording</string>
     <string name="notif_title_paused">Recording paused</string>
-    <string name="notif_title_recording">VOCA is recording</string>
+    <string name="notif_title_recording">Pensl is recording</string>
     <string name="notif_text_paused">Tap to resume or finish the recording</string>
     <string name="notif_text_recording">Recording audio on this device</string>
     <string name="models_license_line_fmt">%1$s · License: %2$s</string>
@@ -82,8 +82,8 @@
     <string name="models_offline_ok">OK</string>
     <string name="models_metered_title">Metered connection</string>
     <string name="models_metered_body_fmt">This model is %1$s. The current connection looks metered (for example mobile data), so the download may use your data plan.</string>
-    <string name="home_title">VOCA</string>
-    <string name="settings_appearance_summary">Light or dark, Paper or Studio</string>
+    <string name="home_title">Pensl</string>
+    <string name="settings_appearance_summary">Paper &amp; Pencil (light) or Chalkboard (dark)</string>
     <string name="settings_nr_summary">Default model and downloads</string>
     <string name="settings_storage">Storage</string>
     <string name="settings_storage_summary">Recordings, models, and recovery</string>

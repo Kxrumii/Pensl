@@ -79,27 +79,42 @@ fun ProjectScreen(
         val short = maxHeight < 480.dp
         val wide = maxWidth >= 640.dp
         Column(Modifier.fillMaxSize()) {
+            val inCanvasMode = doc != null && !isSimple && !doc.listMode
+            val showTopUndoRedo = wide || !inCanvasMode
             Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.width(44.dp).height(48.dp)) {
                     Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.studio_back_desc))
                 }
                 Text(
                     state.title,
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).padding(end = 4.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                IconButton(onClick = viewModel::undo, enabled = idle && state.canUndo && !state.preview) {
-                    Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.editor_undo))
+                if (showTopUndoRedo && (wide || ((state.canUndo || state.canRedo) && !state.preview))) {
+                    IconButton(
+                        onClick = viewModel::undo,
+                        enabled = idle && state.canUndo && !state.preview,
+                        modifier = Modifier.width(42.dp).height(48.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.editor_undo))
+                    }
                 }
-                IconButton(onClick = viewModel::redo, enabled = idle && state.canRedo && !state.preview) {
-                    Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.editor_redo))
+                if (showTopUndoRedo && (wide || (state.canRedo && !state.preview))) {
+                    IconButton(
+                        onClick = viewModel::redo,
+                        enabled = idle && state.canRedo && !state.preview,
+                        modifier = Modifier.width(42.dp).height(48.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.editor_redo))
+                    }
                 }
                 if (doc != null) {
                     IconButton(
                         onClick = { viewModel.setSimpleMode(!isSimple) },
                         enabled = idle && !state.unresolved,
+                        modifier = Modifier.width(42.dp).height(48.dp),
                     ) {
                         Icon(
                             painterResource(if (isSimple) R.drawable.ic_canvas else R.drawable.ic_simple_mode),
@@ -107,12 +122,16 @@ fun ProjectScreen(
                         )
                     }
                 }
-                IconButton(onClick = openExport, enabled = exportEnabled) {
+                IconButton(onClick = openExport, enabled = exportEnabled, modifier = Modifier.width(42.dp).height(48.dp)) {
                     Icon(painterResource(R.drawable.ic_export), stringResource(R.string.export_action))
                 }
                 if (doc != null && !isSimple) {
                     Box {
-                        IconButton(onClick = { moreMenu = true }, enabled = idle) {
+                        IconButton(
+                            onClick = { moreMenu = true },
+                            enabled = idle,
+                            modifier = Modifier.width(42.dp).height(48.dp),
+                        ) {
                             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.editor_menu_more))
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
@@ -208,6 +227,41 @@ fun ProjectScreen(
                         modifier = Modifier.weight(1f),
                         openPresetsRequest = openPresetsRequest,
                         onPresetsOpened = { openPresetsRequest = 0 },
+                        floatingTopEnd = {
+                            if (!wide && !doc.listMode && (state.canUndo || state.canRedo) && !state.preview) {
+                                Surface(
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    tonalElevation = 3.dp,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = viewModel::undo,
+                                            enabled = idle && state.canUndo,
+                                            modifier = Modifier.size(38.dp),
+                                        ) {
+                                            Icon(
+                                                painterResource(R.drawable.ic_undo),
+                                                stringResource(R.string.editor_undo),
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = viewModel::redo,
+                                            enabled = idle && state.canRedo,
+                                            modifier = Modifier.size(38.dp),
+                                        ) {
+                                            Icon(
+                                                painterResource(R.drawable.ic_redo),
+                                                stringResource(R.string.editor_redo),
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
                         floatingPlayback = {
                             if (playerCollapsed) {
                                 FloatingPlayPill(

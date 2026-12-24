@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">VOCA</string>
+    <string name="app_name">Pensl</string>
 
     <string name="models_title">Model Noise Reduction</string>
     <string name="models_subtitle" tools:ignore="PluralsCandidate">Unduh model sesuai kebutuhan agar ukuran aplikasi tetap ringan. Pemrosesan audio berjalan 100% offline.</string>
@@ -17,11 +17,11 @@
 
     <string name="studio_back_desc">Kembali</string>
     <string name="studio_permission_title">Izin mikrofon diperlukan</string>
-    <string name="studio_permission_rationale">VOCA butuh akses mikrofon untuk merekam suara. Audio tetap tersimpan di perangkat.</string>
+    <string name="studio_permission_rationale">Pensl butuh akses mikrofon untuk merekam suara. Audio tetap tersimpan di perangkat.</string>
     <string name="studio_permission_grant">Berikan izin mikrofon</string>
     <string name="studio_permission_settings">Buka Pengaturan</string>
     <string name="studio_permission_blocked_title">Akses mikrofon diblokir</string>
-    <string name="studio_permission_blocked_body">Android tidak akan meminta izin mikrofon lagi. Aktifkan Mikrofon untuk VOCA di Pengaturan, lalu kembali ke sini.</string>
+    <string name="studio_permission_blocked_body">Android tidak akan meminta izin mikrofon lagi. Aktifkan Mikrofon untuk Pensl di Pengaturan, lalu kembali ke sini.</string>
 
     <string name="models_action_cancel_download">Batal</string>
     <string name="models_cleanup_orphans_cta">Pulihkan dan bersihkan file audio terputus</string>
@@ -65,10 +65,10 @@
     <string name="models_error_save">Model gagal disimpan di perangkat.</string>
 
     <!-- Sesi, preset, dan marker (teks otomatis dirender dari kode/tipe, bukan disimpan) -->
-    <string name="notif_channel_name">Perekaman Audio VOCA</string>
-    <string name="notif_channel_desc">Notifikasi status perekaman lokal VOCA</string>
+    <string name="notif_channel_name">Perekaman Audio Pensl</string>
+    <string name="notif_channel_desc">Notifikasi status perekaman lokal Pensl</string>
     <string name="notif_title_paused">Rekaman dijeda</string>
-    <string name="notif_title_recording">VOCA sedang merekam</string>
+    <string name="notif_title_recording">Pensl sedang merekam</string>
     <string name="notif_text_paused">Ketuk untuk melanjutkan atau menyelesaikan rekaman</string>
     <string name="notif_text_recording">Sedang merekam audio di perangkat ini</string>
     <string name="models_license_line_fmt">%1$s · Lisensi: %2$s</string>
@@ -82,8 +82,8 @@
     <string name="models_offline_ok">OK</string>
     <string name="models_metered_title">Koneksi berbayar</string>
     <string name="models_metered_body_fmt">Model ini berukuran %1$s. Koneksi saat ini sepertinya berbayar (misalnya data seluler), jadi unduhan bisa memakai kuota.</string>
-    <string name="home_title">VOCA</string>
-    <string name="settings_appearance_summary">Terang atau gelap, tema Paper atau Studio</string>
+    <string name="home_title">Pensl</string>
+    <string name="settings_appearance_summary">Kertas &amp; Pensil (terang) atau Papan Tulis &amp; Kapur (gelap)</string>
     <string name="settings_nr_summary">Model bawaan dan unduhan</string>
     <string name="settings_storage">Penyimpanan</string>
     <string name="settings_storage_summary">Rekaman, model, dan pemulihan</string>

@@ -61,12 +61,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import id.voca.audio.ui.theme.ResolvedStyle
 import id.voca.audio.ui.theme.VocaTokens
 
 private val MinTouch = 48.dp
 
-/** Tombol utama. Bentuk mengikuti gaya: Studio membulat, Paper hampir persegi. */
+/** Tombol utama dengan sudut halus khas buku sketsa. */
 @Composable
 fun VocaButton(
     onClick: () -> Unit,
@@ -85,7 +84,7 @@ fun VocaButton(
     )
 }
 
-/** Tombol sekunder dengan garis tepi. Di Paper garisnya setegas tinta, di Studio garis tipis. */
+/** Tombol sekunder dengan garis tepi tegas seperti goresan pensil/kapur. */
 @Composable
 fun VocaOutlinedButton(
     onClick: () -> Unit,
@@ -95,11 +94,7 @@ fun VocaOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val extras = VocaTokens.extras
-    val borderColor = if (extras.style == ResolvedStyle.PAPER) {
-        MaterialTheme.colorScheme.onBackground
-    } else {
-        MaterialTheme.colorScheme.outline
-    }
+    val borderColor = MaterialTheme.colorScheme.outline
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = MinTouch),
@@ -113,7 +108,7 @@ fun VocaOutlinedButton(
 }
 
 /**
- * Wadah isi. Studio: permukaan terisi dengan sudut besar. Paper: datar dengan garis tipis.
+ * Wadah isi dengan permukaan lembut dan garis tipis pensil/kapur.
  * Bila [onClick] diisi, seluruh panel bisa diketuk (target sentuh minimal 48 dp).
  */
 @Composable
@@ -126,7 +121,7 @@ fun VocaPanel(
     val extras = VocaTokens.extras
     val scheme = MaterialTheme.colorScheme
     val shape = extras.panelShape
-    val container = if (extras.panelFilled) scheme.surfaceContainerLow else Color.Transparent
+    val container = scheme.surfaceContainerLow
     val clickable = if (onClick != null) {
         Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
     } else {
@@ -143,46 +138,30 @@ fun VocaPanel(
     )
 }
 
-/**
- * Label bagian. Studio: huruf kapital kecil dengan jarak antarhuruf. Paper: judul serif
- * dengan garis di bawahnya.
- */
+/** Label bagian dengan judul serif dan garis pembatas tipis di bawahnya. */
 @Composable
 fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    val extras = VocaTokens.extras
     val scheme = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = if (extras.style == ResolvedStyle.PAPER) 8.dp else 0.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (extras.style == ResolvedStyle.STUDIO) {
-                Text(
-                    text = text.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            } else {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleLarge,
+                color = scheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             trailing?.invoke()
         }
-        if (extras.style == ResolvedStyle.PAPER) {
-            HorizontalDivider(color = scheme.onBackground, thickness = 1.dp)
-        }
+        HorizontalDivider(color = scheme.outlineVariant, thickness = 1.dp)
     }
 }
 

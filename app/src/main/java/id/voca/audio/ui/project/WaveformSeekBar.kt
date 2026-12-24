@@ -60,7 +60,7 @@ fun WaveformSeekBar(
     tailStartFraction: Float = 1f,
     zoomable: Boolean = false,
 ) {
-    val played = MaterialTheme.colorScheme.primary
+    val played = MaterialTheme.colorScheme.secondary
     val rest = VocaTokens.extras.meterTrack
     val divider = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
     val seek by rememberUpdatedState(onSeek)

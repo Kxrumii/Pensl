@@ -12,7 +12,7 @@ tags: [voca, v2, roadmap, canvas, ux, audio, rilis]
 > Rencana ini menjadi acuan awal kerangka checkpoint 24 Desember 2026. Beberapa rincian lama (Pendar sebagai satu node / `PendarMacro`, pembukaan langsung canvas sesudah rekam tanpa layar ringkas, serta tema lama Studio/Paper) telah digantikan oleh keputusan **D-089 sampai D-092** di [[06-Project-Management/02-Decision-Log]]:
 > - **D-089:** Preset Pendar memakai Opsi A (multi-node di atas graf DAG, menyertakan alur ala Purpl termasuk harmoni/pitch, saturasi wet, dan tone), dan node `PENDAR` (ID 35) dipensiunkan sesudah DSP-nya dipindahkan ke `CHORUS`/`SHIMMER`.
 > - **D-090:** Pengalaman 3 jalur di atas 1 mesin — sesudah rekam masuk layar ringkas "Rapikan Suara" dengan tombol "Buka di Canvas", dan Noise Reduction tampil sebagai node nyata pertama setelah Sumber di canvas.
-> - **D-091:** Tema diganti total menjadi **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur** (gelap), dengan maskot stickman ber-headphone dan nama baru sejak v2.0.0.
+> - **D-091:** Nama tampilan diganti menjadi **Pensl** sejak v2.0.0, tema diganti total menjadi **Kertas & Pensil** (terang, kertas hangat + grafit + aksen pensil lembut) dan **Papan Tulis & Kapur** (gelap, papan tulis abu arang + kapur + aksen kapur lembut), serta maskot orisinal stickman ber-headphone (ikon aplikasi, splash, empty state Beranda, header Tentang).
 > - **D-092:** v2.0.0 tetap dirilis lewat `app.project.kel2` (akun Play Console kampus); pemisahan ke repo turunan dan akun pribadi menyusul sesudah v2.0.0.
 
 **Tujuan** — Dari satu layar, pengguna baru bisa mendengar dan menyimpan suara yang disukai. Pengguna berpengalaman bisa membuka setiap efek, menyusun cabang, lalu memakai racikannya pada rekaman lain.

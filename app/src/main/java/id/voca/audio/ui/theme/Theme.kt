@@ -20,10 +20,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
-/** Token tambahan di luar Material 3: tanda rekam, meter, angka, dan bentuk khas tiap gaya. */
+/** Token tambahan di luar Material 3: tanda rekam, meter, angka, dan bentuk khas tema Pensl. */
 @Immutable
 data class VocaExtras(
-    val style: ResolvedStyle,
     val dark: Boolean,
     /** Warna tanda rekam (titik, lingkaran, indikator). Untuk teks pakai [recordText]. */
     val record: Color,
@@ -35,7 +34,6 @@ data class VocaExtras(
     val numeric: TextStyle,
     val buttonShape: Shape,
     val panelShape: Shape,
-    /** Studio: panel berisi warna permukaan. Paper: panel datar dengan garis tipis. */
     val panelFilled: Boolean,
 )
 
@@ -61,15 +59,17 @@ private fun VocaPalette.toColorScheme(): ColorScheme {
         onSecondary = onSecondary,
         secondaryContainer = secondaryContainer,
         onSecondaryContainer = onSecondaryContainer,
-        tertiary = record,
-        onTertiary = onRecord,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
         background = background,
         onBackground = onBackground,
         surface = background,
         onSurface = onBackground,
         surfaceVariant = surfaceHigh,
         onSurfaceVariant = onSurfaceMuted,
-        surfaceTint = primary,
+        surfaceTint = secondary,
         outline = outline,
         outlineVariant = outlineVariant,
         error = error,
@@ -88,40 +88,30 @@ private fun VocaPalette.toColorScheme(): ColorScheme {
     )
 }
 
-private fun vocaShapes(style: ResolvedStyle): Shapes = when (style) {
-    ResolvedStyle.STUDIO -> Shapes(
-        extraSmall = RoundedCornerShape(8.dp),
-        small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(16.dp),
-        large = RoundedCornerShape(24.dp),
-        extraLarge = RoundedCornerShape(28.dp),
-    )
-    ResolvedStyle.PAPER -> Shapes(
-        extraSmall = RoundedCornerShape(2.dp),
-        small = RoundedCornerShape(4.dp),
-        medium = RoundedCornerShape(6.dp),
-        large = RoundedCornerShape(8.dp),
-        extraLarge = RoundedCornerShape(12.dp),
-    )
-}
+private fun vocaShapes(): Shapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
+)
 
-private fun vocaExtras(style: ResolvedStyle, palette: VocaPalette): VocaExtras = VocaExtras(
-    style = style,
+private fun vocaExtras(palette: VocaPalette): VocaExtras = VocaExtras(
     dark = palette.dark,
     record = palette.record,
     onRecord = palette.onRecord,
     // Teks "sedang merekam" memakai warna rekam yang sudah lolos kontras pada latar polos.
     recordText = palette.record,
     meterTrack = palette.surfaceHighest,
-    meterLevel = if (style == ResolvedStyle.STUDIO) palette.primary else palette.secondary,
+    meterLevel = palette.secondary,
     meterHot = palette.record,
-    numeric = vocaNumericStyle(style),
-    buttonShape = if (style == ResolvedStyle.STUDIO) RoundedCornerShape(16.dp) else RoundedCornerShape(6.dp),
-    panelShape = if (style == ResolvedStyle.STUDIO) RoundedCornerShape(24.dp) else RoundedCornerShape(6.dp),
-    panelFilled = style == ResolvedStyle.STUDIO,
+    numeric = vocaNumericStyle(),
+    buttonShape = RoundedCornerShape(8.dp),
+    panelShape = RoundedCornerShape(8.dp),
+    panelFilled = true,
 )
 
-/** Bentuk lingkaran untuk tombol rekam, tersedia di semua gaya. */
+/** Bentuk lingkaran untuk tombol rekam. */
 val RecordShape: Shape = CircleShape
 
 @Composable
@@ -130,8 +120,7 @@ fun VocaTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = appearance.resolveDark(isSystemInDarkTheme())
-    val style = appearance.resolveStyle(dark)
-    val palette = VocaPalettes.of(style, dark)
+    val palette = VocaPalettes.of(dark)
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -143,11 +132,11 @@ fun VocaTheme(
         }
     }
 
-    CompositionLocalProvider(LocalVocaExtras provides vocaExtras(style, palette)) {
+    CompositionLocalProvider(LocalVocaExtras provides vocaExtras(palette)) {
         MaterialTheme(
             colorScheme = palette.toColorScheme(),
-            typography = vocaTypography(style),
-            shapes = vocaShapes(style),
+            typography = vocaTypography(),
+            shapes = vocaShapes(),
             content = content,
         )
     }

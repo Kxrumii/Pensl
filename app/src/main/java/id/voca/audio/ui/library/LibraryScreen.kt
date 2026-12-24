@@ -60,6 +60,7 @@ import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.dateTimeText
 import id.voca.audio.ui.common.durationText
+import id.voca.audio.ui.components.PenslMascot
 import id.voca.audio.ui.components.RecordButton
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.export.CreateExportDocument
@@ -188,19 +189,7 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_canvas),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(34.dp),
-                        )
-                    }
+                    PenslMascot(modifier = Modifier.size(104.dp))
                     Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.editor_demo_hint), style = MaterialTheme.typography.bodyMedium)
                     VocaOutlinedButton(onClick = onSample, enabled = state.importProgress == null) {

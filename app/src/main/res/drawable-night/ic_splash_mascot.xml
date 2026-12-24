@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash screen gelap: maskot Pensl dengan goresan kapur di papan tulis abu arang. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="216"
+    android:viewportHeight="216">
+    <path
+        android:pathData="M108,131 L108,155"
+        android:strokeColor="#F0EDE6"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+    <path
+        android:pathData="M86,148 Q97,134 108,139 Q119,134 130,148"
+        android:strokeColor="#F0EDE6"
+        android:strokeLineCap="round"
+        android:strokeWidth="6" />
+    <path
+        android:fillColor="#25282B"
+        android:pathData="M80,103 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
+        android:strokeColor="#F0EDE6"
+        android:strokeWidth="6" />
+    <path
+        android:fillColor="#F0EDE6"
+        android:pathData="M94.5,101 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#F0EDE6"
+        android:pathData="M114.5,101 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:pathData="M101,112 Q108,119 115,112"
+        android:strokeColor="#F0EDE6"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:pathData="M73,99 C73,71 89,58 108,58 C127,58 143,71 143,99"
+        android:strokeColor="#F0EDE6"
+        android:strokeLineCap="round"
+        android:strokeWidth="7" />
+    <path
+        android:fillColor="#8EC5E8"
+        android:pathData="M73,88 C78,88 81,91.5 81,96 L81,109 C81,113.5 78,117 73,117 C68,117 65,113.5 65,109 L65,96 C65,91.5 68,88 73,88 Z"
+        android:strokeColor="#F0EDE6"
+        android:strokeWidth="5" />
+    <path
+        android:fillColor="#8EC5E8"
+        android:pathData="M143,88 C148,88 151,91.5 151,96 L151,109 C151,113.5 148,117 143,117 C138,117 135,113.5 135,109 L135,96 C135,91.5 138,88 143,88 Z"
+        android:strokeColor="#F0EDE6"
+        android:strokeWidth="5" />
+    <path
+        android:fillColor="#F78C83"
+        android:pathData="M140.5,95.5 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <path
+        android:pathData="M158,96 Q162,102.5 158,109"
+        android:strokeColor="#8EC5E8"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M164,90 Q170,102.5 164,115"
+        android:strokeColor="#E8C574"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.5" />
+</vector>

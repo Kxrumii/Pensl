@@ -61,7 +61,7 @@ android {
             if (providers.gradleProperty("isolatedTest").isPresent) {
                 applicationIdSuffix = ".v2test"
                 versionNameSuffix = "-preview"
-                manifestPlaceholders["vocaLabel"] = "VOCA V2 Preview"
+                manifestPlaceholders["vocaLabel"] = "Pensl Preview"
             }
         }
         release {
