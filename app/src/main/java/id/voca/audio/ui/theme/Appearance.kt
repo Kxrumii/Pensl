@@ -10,6 +10,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class Appearance(
     val mode: ThemeMode = ThemeMode.SYSTEM,
+    val reduceMotion: Boolean = false,
 ) {
     fun resolveDark(systemDark: Boolean): Boolean = when (mode) {
         ThemeMode.SYSTEM -> systemDark

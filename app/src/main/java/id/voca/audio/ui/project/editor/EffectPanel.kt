@@ -206,9 +206,15 @@ internal fun EffectPanel(
                 Text(stringResource(R.string.editor_heavy), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error)
             }
-            val quick = if (node.type == NodeType.SHIMMER) listOf(3, 1, 5) else node.params.indices.take(3)
-            if (!detail) Row(Modifier.fillMaxWidth()) {
-                quick.forEach { i -> key(i) { Parameter(vm, node, i, true, Modifier.weight(1f), compact) } }
+            val quick = quickKnobs(node.type)
+            val quickModes = quickModeParams(node.type)
+            if (!detail) {
+                Row(Modifier.fillMaxWidth()) {
+                    quick.forEach { i -> key(i) { Parameter(vm, node, i, true, Modifier.weight(1f), compact) } }
+                }
+                if (quickModes.isNotEmpty()) {
+                    QuickModeRow(vm, node, quickModes)
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(detail, {
@@ -253,4 +259,66 @@ internal fun EffectPanel(
     }, dismissButton = {
         TextButton(onClick = { delete = false }) { Text(stringResource(R.string.editor_cancel)) }
     })
+}
+
+private fun quickKnobs(type: NodeType): List<Int> = when (type) {
+    NodeType.SHIMMER -> listOf(3, 1, 5) // amount, decayS, mix
+    NodeType.PITCH, NodeType.PITCH_HQ -> listOf(0, 1, 2) // semitones, cents, mix
+    NodeType.FILTER -> listOf(1, 2, 3) // cutoffHz, q, lfoRateHz
+    NodeType.SATURATION -> listOf(0, 1, 3) // driveDb, toneHz, mix
+    else -> type.params.indices.take(3)
+}
+
+private fun quickModeParams(type: NodeType): List<Int> = when (type) {
+    NodeType.SHIMMER -> listOfNotNull(type.params.indexOfFirst { it.name == "direction" }.takeIf { it >= 0 })
+    NodeType.FILTER -> listOfNotNull(type.params.indexOfFirst { it.name == "mode" }.takeIf { it >= 0 })
+    NodeType.SATURATION -> listOfNotNull(type.params.indexOfFirst { it.name == "type" }.takeIf { it >= 0 })
+    NodeType.DELAY -> listOfNotNull(type.params.indexOfFirst { it.name == "pingPong" }.takeIf { it >= 0 })
+    else -> emptyList()
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickModeRow(
+    vm: ProjectViewModel,
+    node: NodeSpec,
+    indices: List<Int>,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        indices.forEach { index ->
+            val def = node.type.params[index]
+            val optionRes = paramOptionLabelsRes(def.name) ?: return@forEach
+            val label = paramLabelRes(def.name)?.let { stringResource(it) } ?: def.name
+            val current = node.params[index].roundToInt()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    optionRes.forEachIndexed { optIdx, resId ->
+                        FilterChip(
+                            selected = current == optIdx,
+                            onClick = {
+                                vm.live(node.id, index, optIdx.toFloat())
+                                vm.finishGesture(node.id, index, optIdx.toFloat())
+                            },
+                            label = { Text(stringResource(resId)) },
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

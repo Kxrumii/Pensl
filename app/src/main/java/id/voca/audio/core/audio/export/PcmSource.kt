@@ -163,6 +163,30 @@ private class OpenWav(
 /** Rata-rata semua kanal. Sumber mono dikembalikan apa adanya. */
 fun PcmSource.downmixed(): PcmSource = if (channels == 1) this else Downmixed(this)
 
+/** Gandakan sumber mono ke stereo L/R. Sumber stereo atau lebih dikembalikan apa adanya. */
+fun PcmSource.upmixedToStereo(): PcmSource = if (channels >= 2) this else UpmixedToStereo(this)
+
+private class UpmixedToStereo(private val inner: PcmSource) : PcmSource {
+    override val sampleRate get() = inner.sampleRate
+    override val channels = 2
+    override val totalFrames get() = inner.totalFrames
+    private var scratch = FloatArray(0)
+
+    override fun read(buffer: FloatArray): Int {
+        val framesRequested = buffer.size / 2
+        if (scratch.size != framesRequested) scratch = FloatArray(framesRequested)
+        val frames = inner.read(scratch)
+        for (i in 0 until frames) {
+            val s = scratch[i]
+            buffer[i * 2] = s
+            buffer[i * 2 + 1] = s
+        }
+        return frames
+    }
+
+    override fun close() = inner.close()
+}
+
 private class Downmixed(private val inner: PcmSource) : PcmSource {
     override val sampleRate get() = inner.sampleRate
     override val channels = 1

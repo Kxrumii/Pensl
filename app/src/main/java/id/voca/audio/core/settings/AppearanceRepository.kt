@@ -20,6 +20,7 @@ class AppearanceRepository(private val store: DataStore<Preferences>) {
     val appearance: Flow<Appearance> = store.data.map { prefs ->
         Appearance(
             mode = parse(prefs[KEY_MODE], ThemeMode.SYSTEM),
+            reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
         )
     }
 
@@ -38,11 +39,16 @@ class AppearanceRepository(private val store: DataStore<Preferences>) {
         store.edit { it[KEY_MODE] = mode.name }
     }
 
+    suspend fun setReduceMotion(enabled: Boolean) {
+        store.edit { it[KEY_REDUCE_MOTION] = enabled }
+    }
+
     private inline fun <reified T : Enum<T>> parse(raw: String?, fallback: T): T =
         enumValues<T>().firstOrNull { it.name == raw } ?: fallback
 
     private companion object {
         val KEY_MODE = stringPreferencesKey("theme_mode")
+        val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_LAST_SIMPLE_MODE = booleanPreferencesKey("last_simple_mode")
     }
 }

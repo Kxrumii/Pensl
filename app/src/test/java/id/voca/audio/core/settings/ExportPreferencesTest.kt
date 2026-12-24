@@ -2,6 +2,7 @@ package id.voca.audio.core.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import id.voca.audio.core.audio.export.BitDepth
+import id.voca.audio.core.audio.export.ChannelMode
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportSettings
 import id.voca.audio.core.audio.export.LoudnessTarget
@@ -25,7 +26,7 @@ class ExportPreferencesTest {
         ExportPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file }))
 
     private val custom = ExportSettings(
-        ExportCodec.WAV, bitDepth = BitDepth.PCM24, sampleRateHz = 0, mono = true,
+        ExportCodec.WAV, bitDepth = BitDepth.PCM24, sampleRateHz = 0, channels = ChannelMode.MONO,
         loudness = LoudnessTarget.BROADCAST, ceilingDbtp = -2.0,
     )
 
@@ -81,5 +82,13 @@ class ExportPreferencesTest {
 
         assertEquals(custom, preferences.lastSettings.first())
         assertEquals("{judul} {tanggal}", preferences.namePattern.first())
+    }
+
+    @Test
+    fun legacy_boolean_channel_values_decode_cleanly() {
+        assertEquals(ChannelMode.MONO, decodeExportSettings("MP3\tPCM16\t48000\ttrue\t128\t\tPODCAST\t-1.0")?.channels)
+        assertEquals(ChannelMode.SOURCE, decodeExportSettings("AAC\tPCM16\t48000\tfalse\t192\t\tNONE\t")?.channels)
+        assertEquals(ChannelMode.STEREO, decodeExportSettings("WAV\tPCM24\t48000\tSTEREO\t192\t\tNONE\t")?.channels)
+        assertEquals(ChannelMode.MONO, decodeExportSettings("FLAC\tPCM16\t48000\tMONO\t192\t\tNONE\t")?.channels)
     }
 }

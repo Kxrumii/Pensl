@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.core.audio.export.BitDepth
+import id.voca.audio.core.audio.export.ChannelMode
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportOptions
 import id.voca.audio.core.audio.export.ExportSettings
@@ -36,6 +37,7 @@ fun ExportSettingsForm(
     codecs: List<ExportCodec>,
     onChange: (ExportSettings) -> Unit,
     modifier: Modifier = Modifier,
+    showSourceChannel: Boolean = true,
     advanced: @Composable ColumnScope.() -> Unit = {},
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -90,9 +92,22 @@ fun ExportSettingsForm(
         }) { onChange(settings.copy(sampleRateHz = it)) }
 
         SectionLabel(stringResource(R.string.export_channels))
-        Choices(listOf(false, true), settings.mono, { mono ->
-            stringResource(if (mono) R.string.export_mono else R.string.export_channels_keep)
-        }) { onChange(settings.copy(mono = it)) }
+        if (showSourceChannel) {
+            Choices(ChannelMode.entries, settings.channels, { mode ->
+                stringResource(
+                    when (mode) {
+                        ChannelMode.SOURCE -> R.string.export_channels_keep
+                        ChannelMode.STEREO -> R.string.export_stereo
+                        ChannelMode.MONO -> R.string.export_mono
+                    },
+                )
+            }) { onChange(settings.copy(channels = it)) }
+        } else {
+            val effective = if (settings.channels == ChannelMode.MONO) ChannelMode.MONO else ChannelMode.STEREO
+            Choices(listOf(ChannelMode.STEREO, ChannelMode.MONO), effective, { mode ->
+                stringResource(if (mode == ChannelMode.MONO) R.string.export_mono else R.string.export_stereo)
+            }) { onChange(settings.copy(channels = it)) }
+        }
 
         SectionLabel(stringResource(R.string.export_loudness))
         Choices(LoudnessTarget.entries, settings.loudness, { target ->

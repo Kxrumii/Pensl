@@ -79,6 +79,8 @@ import id.voca.audio.ui.settings.AppearanceSettingsScreen
 import id.voca.audio.ui.settings.NoiseReductionSettingsScreen
 import id.voca.audio.ui.settings.SettingsScreen
 import id.voca.audio.ui.settings.StorageSettingsScreen
+import id.voca.audio.ui.theme.Appearance
+import id.voca.audio.ui.theme.LocalMotionEnabled
 import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.rememberMotionEnabled
 import id.voca.audio.ui.theme.sketchSurfaceBackground
@@ -120,7 +122,8 @@ fun VocaNavGraph(
     navController: NavHostController = rememberNavController(),
     share: ShareViewModel = viewModel(),
 ) {
-    val motionEnabled by rememberMotionEnabled()
+    val appearance by container.appearanceRepository.appearance.collectAsStateWithLifecycle(initialValue = Appearance())
+    val motionEnabled by rememberMotionEnabled(reduceMotionOverride = appearance.reduceMotion)
     val shared by share.state.collectAsStateWithLifecycle()
     val shareContext = LocalContext.current
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -155,12 +158,13 @@ fun VocaNavGraph(
         )
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize().sketchSurfaceBackground(),
-        containerColor = Color.Transparent,
-        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
-        contentWindowInsets = WindowInsets.safeDrawing,
-    ) { innerPadding ->
+    androidx.compose.runtime.CompositionLocalProvider(LocalMotionEnabled provides motionEnabled) {
+        Scaffold(
+            modifier = modifier.fillMaxSize().sketchSurfaceBackground(),
+            containerColor = Color.Transparent,
+            contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+            contentWindowInsets = WindowInsets.safeDrawing,
+        ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = VocaRoutes.LIBRARY,
@@ -371,6 +375,7 @@ fun VocaNavGraph(
                     )
                 }
             }
+        }
         }
     }
 }

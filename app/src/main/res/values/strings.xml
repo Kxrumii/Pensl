@@ -105,7 +105,7 @@
     <string name="models_error_download">Download failed. Check your connection and try again.</string>
 
     <!-- Preset efek bawaan -->
-    <string name="effect_preset_original">Original</string>
+    <string name="effect_preset_original">No effects</string>
     <string name="effect_preset_natural">Natural</string>
     <string name="effect_preset_podcast">Podcast</string>
     <string name="effect_preset_voiceover">Voiceover</string>
@@ -178,9 +178,12 @@
     <string name="export_notif_batch_fmt">File %1$d of %2$d · %3$d%%</string>
     <string name="export_notif_batch_done_fmt">%1$d of %2$d files saved. Open the app for details.</string>
     <string name="export_folder_gone">Couldn\'t create the file in the destination folder. It may have been moved or removed.</string>
-    <string name="export_preset_quick">Quick · M4A</string>
-    <string name="export_preset_podcast">Podcast · MP3</string>
-    <string name="export_preset_archive">Archive · FLAC</string>
+    <string name="export_preset_quick">Compact · M4A</string>
+    <string name="export_preset_quick_desc">Small file · 192 kbps</string>
+    <string name="export_preset_podcast">Standard · MP3</string>
+    <string name="export_preset_podcast_desc">Voice · 128 kbps · Mono · −16 LUFS</string>
+    <string name="export_preset_archive">Lossless · FLAC</string>
+    <string name="export_preset_archive_desc">Full quality · 16-bit</string>
     <string name="export_section_preset">Preset</string>
     <string name="export_section_format">Format</string>
     <string name="export_section_metadata">Details and file name</string>
@@ -199,6 +202,7 @@
     <string name="export_rate_fmt">%1$s kHz</string>
     <string name="export_channels">Channels</string>
     <string name="export_channels_keep">As source</string>
+    <string name="export_stereo">Stereo</string>
     <string name="export_mono">Mono</string>
     <string name="export_loudness">Loudness</string>
     <string name="export_loudness_off">Unchanged</string>
@@ -426,4 +430,12 @@
     <string name="param_opt_shape_square">Square</string>
     <string name="param_opt_off">Off</string>
     <string name="param_opt_on">On</string>
+    <string name="record_status_ready">Ready to record</string>
+    <string name="record_status_recording">Recording</string>
+    <string name="record_status_paused">Paused</string>
+    <string name="record_discard_desc">Discard recording</string>
+    <string name="simple_presets_all">All</string>
+    <string name="waveform_updating">Updating…</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_desc">Turn off app animations and transitions</string>
 </resources>

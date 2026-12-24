@@ -83,8 +83,13 @@ fun GraphList(
                             Row(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                EffectTypeIcon(
+                                    type = node.type,
+                                    tint = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
                                 Text(name, style = MaterialTheme.typography.titleMedium)
                                 if (node.type == NodeType.NOISE_REDUCTION) {
                                     Icon(

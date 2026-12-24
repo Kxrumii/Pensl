@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,9 +33,17 @@ fun ExportPresetRow(state: ExportFormState, form: ExportViewModel) {
             )
         }
     }
-    state.presets.firstOrNull { it.builtin == null && it.settings == state.settings }?.let { preset ->
-        TextButton(onClick = { form.deletePreset(preset.name) }) {
-            Text(stringResource(R.string.export_delete_preset_fmt, preset.name))
+    val selectedPreset = state.presets.firstOrNull { it.settings == state.settings }
+    selectedPreset?.builtin?.let { builtin ->
+        Text(
+            text = stringResource(builtin.descRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (selectedPreset != null && selectedPreset.builtin == null) {
+        TextButton(onClick = { form.deletePreset(selectedPreset.name) }) {
+            Text(stringResource(R.string.export_delete_preset_fmt, selectedPreset.name))
         }
     }
 }

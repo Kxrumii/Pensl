@@ -68,6 +68,7 @@ fun ProjectScreen(
     var stereoWarning by rememberSaveable { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var openPresetsRequest by remember { mutableIntStateOf(0) }
+    var simplePresetsSheet by rememberSaveable { mutableStateOf(false) }
     var playerCollapsed by rememberSaveable { mutableStateOf(false) }
     val snapshot = remember(doc) { doc?.takeIf { it.complete }?.encode() }
     val presetName = stringResource(if (doc?.edited == true) R.string.editor_custom else EffectPresets.byId(state.presetId).nameRes)
@@ -236,6 +237,7 @@ fun ProjectScreen(
                     onCancelPreview = viewModel::cancelPreview,
                     onOpenCanvas = { viewModel.setSimpleMode(false) },
                     onOpenExport = openExport,
+                    onOpenAllPresets = { simplePresetsSheet = true },
                     modifier = Modifier.weight(1f),
                 )
                 else -> {
@@ -344,6 +346,7 @@ fun ProjectScreen(
                                 playback = playback,
                                 onSeek = viewModel::seek,
                                 tailStartFraction = tailStart,
+                                dimmed = state.waveformUpdating,
                                 modifier = Modifier.weight(1f).height(38.dp),
                             )
                             FilterChip(
@@ -408,6 +411,55 @@ fun ProjectScreen(
                 TextButton(onClick = viewModel::dismissModelMissing) { Text(stringResource(R.string.library_cancel)) }
             },
         )
+    }
+
+    if (simplePresetsSheet && doc != null) {
+        SimplePresetSheet(
+            currentPresetId = doc.preset,
+            edited = doc.edited,
+            onSelect = { id ->
+                simplePresetsSheet = false
+                viewModel.selectPreset(id)
+            },
+            onDismiss = { simplePresetsSheet = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SimplePresetSheet(
+    currentPresetId: String,
+    edited: Boolean,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.editor_preset_builtin), style = MaterialTheme.typography.titleLarge)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }.forEach { p ->
+                    FilterChip(
+                        selected = currentPresetId == p.id && !edited,
+                        onClick = { onSelect(p.id) },
+                        label = { Text(stringResource(if (p.id == "asli") R.string.editor_none else p.nameRes)) },
+                    )
+                }
+            }
+        }
     }
 }
 

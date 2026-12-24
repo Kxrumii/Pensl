@@ -1,6 +1,7 @@
 package id.voca.audio.ui.export
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import id.voca.audio.core.audio.export.ChannelMode
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportSettings
 import id.voca.audio.core.audio.export.LoudnessTarget
@@ -85,14 +86,14 @@ class ExportViewModelTest {
     @Test
     fun presets_can_be_saved_applied_and_deleted() {
         val model = model()
-        model.change(ExportSettings(ExportCodec.WAV, mono = true))
+        model.change(ExportSettings(ExportCodec.WAV, channels = ChannelMode.MONO))
 
         model.savePreset("Mono")
         model.change(ExportSettings(ExportCodec.MP3))
         val saved = model.await { state -> state.presets.any { it.name == "Mono" } }.presets.last()
         model.applyPreset(saved)
 
-        assertEquals(ExportSettings(ExportCodec.WAV, mono = true), model.state.value.settings)
+        assertEquals(ExportSettings(ExportCodec.WAV, channels = ChannelMode.MONO), model.state.value.settings)
 
         model.deletePreset("Mono")
         assertEquals(3, model.await { state -> state.presets.size == 3 }.presets.size)

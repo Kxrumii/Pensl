@@ -95,7 +95,11 @@ class ExportPipeline(
                 if (settings.needsMaster && stream.durationMs > MAX_MASTER_MS) throw tooLongForLoudness()
                 val rate = outputRate(settings, decoded.sampleRate)
                 val outputSettings = settings.copy(sampleRateHz = rate)
-                val outputChannels = if (settings.mono) 1 else decoded.channels
+                val outputChannels = when (settings.channels) {
+                    ChannelMode.MONO -> 1
+                    ChannelMode.STEREO -> 2
+                    ChannelMode.SOURCE -> decoded.channels
+                }
                 requireSpace(
                     stream.durationMs, outputSettings,
                     temporaries = if (settings.needsMaster) MASTER_COPIES else 0,
@@ -104,7 +108,8 @@ class ExportPipeline(
                 )
                 if (!settings.needsMaster) {
                     val untouched = stream.exact16 && rate == decoded.sampleRate && stream.channels <= 2 &&
-                        !(settings.mono && decoded.channels > 1)
+                        !(settings.mono && decoded.channels > 1) &&
+                        !(settings.channels == ChannelMode.STEREO && decoded.channels == 1)
                     audio = decoded.prepared(outputSettings).guardedReads()
                     encoder.encode(audio, out, settings, job.metadata, dither = !untouched, onProgress = onProgress)
                     requireReserve()
@@ -167,11 +172,15 @@ class ExportPipeline(
         return output
     }
 
-    /** Mono dan rate tujuan. Rate 0 berarti dibiarkan. */
+    /** Penyesuaian kanal dan rate tujuan. Rate 0 berarti dibiarkan. */
     private fun PcmSource.prepared(settings: ExportSettings): PcmSource {
-        val folded = if (settings.mono) downmixed() else this
-        val rate = if (settings.sampleRateHz == 0) folded.sampleRate else settings.sampleRateHz
-        return folded.resampled(rate, resampler)
+        val shaped = when (settings.channels) {
+            ChannelMode.MONO -> downmixed()
+            ChannelMode.STEREO -> upmixedToStereo()
+            ChannelMode.SOURCE -> this
+        }
+        val rate = if (settings.sampleRateHz == 0) shaped.sampleRate else settings.sampleRateHz
+        return shaped.resampled(rate, resampler)
     }
 
     /** "Sama dengan sumber" hanya bila formatnya bisa menyimpan rate itu; WAV dan FLAC menerima rate apa pun. */

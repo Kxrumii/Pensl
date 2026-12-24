@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -126,24 +127,28 @@ fun ConvertScreen(
         }
         item(key = "sources") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    SectionLabel(stringResource(R.string.convert_step_files))
-                    if (state.files.size > 1) {
-                        TextButton(onClick = viewModel::clearFiles) {
-                            Text(stringResource(R.string.convert_clear_all))
+                SectionLabel(stringResource(R.string.convert_step_files))
+                if (state.files.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.convert_files_count_fmt, state.files.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.files.size > 1) {
+                            TextButton(
+                                onClick = viewModel::clearFiles,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            ) {
+                                Text(stringResource(R.string.convert_clear_all))
+                            }
                         }
                     }
-                }
-                if (state.files.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.convert_files_count_fmt, state.files.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
                 }
                 if (state.rejectedFiles > 0) {
                     Text(

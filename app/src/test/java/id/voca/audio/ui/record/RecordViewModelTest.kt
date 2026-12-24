@@ -167,4 +167,26 @@ class RecordViewModelTest {
         vm.stop()
         assertEquals("rec_lama_raw.wav", dao.assets.values.single().fileName)
     }
+
+    @Test
+    fun stale_elapsed_time_from_finished_recording_is_hidden_when_idle() = runTest {
+        recorder.state.value = CaptureState(isRecording = false, elapsedMs = 10_000L, levelNormalized = 0.7f)
+
+        val vm = viewModel()
+
+        assertEquals(0L, vm.state.value.elapsedMs)
+        assertEquals(0f, vm.state.value.level, 0f)
+        assertTrue(vm.state.value.waveformHistory.isEmpty())
+    }
+
+    @Test
+    fun saving_stays_active_once_project_id_is_set_to_avoid_button_flash() = runTest {
+        val vm = viewModel()
+
+        vm.start()
+        vm.stop()
+
+        assertNotNull(vm.state.value.savedProjectId)
+        assertTrue(vm.state.value.saving)
+    }
 }

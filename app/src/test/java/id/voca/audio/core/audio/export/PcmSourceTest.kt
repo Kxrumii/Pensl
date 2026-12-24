@@ -73,6 +73,19 @@ class PcmSourceTest {
     }
 
     @Test
+    fun upmixed_to_stereo_duplicates_mono_samples() {
+        val stream = FakeStream(channels = 1, chunks = listOf(floatArrayOf(0.5f, -0.25f)))
+        DecoderPcmSource(stream).upmixedToStereo().use { source ->
+            assertEquals(2, source.channels)
+            assertEquals(48_000, source.sampleRate)
+            assertArrayEquals(floatArrayOf(0.5f, 0.5f, -0.25f, -0.25f), source.readAll(), 0f)
+        }
+        assertTrue(stream.closed)
+        val stereo = DecoderPcmSource(FakeStream(channels = 2, chunks = emptyList()))
+        assertSame(stereo, stereo.upmixedToStereo())
+    }
+
+    @Test
     fun resampled_feeds_the_converter_and_finishes_once() {
         val stream = FakeStream(channels = 1, chunks = listOf(floatArrayOf(1f, 2f), floatArrayOf(3f)), durationMs = 1_000)
         val converter = DoublingConverter()

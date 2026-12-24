@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import id.voca.audio.R
 import id.voca.audio.core.audio.export.BitDepth
+import id.voca.audio.core.audio.export.ChannelMode
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportSettings
 import id.voca.audio.core.audio.export.FileNamePattern
@@ -15,15 +16,32 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** Preset ekspor bawaan; tidak bisa diubah atau dihapus. */
-enum class BuiltinExportPreset(@StringRes val nameRes: Int, val settings: ExportSettings) {
-    QUICK(R.string.export_preset_quick, ExportSettings(ExportCodec.AAC, bitrateKbps = 192)),
+enum class BuiltinExportPreset(
+    @StringRes val nameRes: Int,
+    @StringRes val descRes: Int,
+    val settings: ExportSettings,
+) {
+    QUICK(
+        R.string.export_preset_quick,
+        R.string.export_preset_quick_desc,
+        ExportSettings(ExportCodec.AAC, bitrateKbps = 192),
+    ),
     PODCAST(
         R.string.export_preset_podcast,
+        R.string.export_preset_podcast_desc,
         ExportSettings(
-            ExportCodec.MP3, bitrateKbps = 128, mono = true, loudness = LoudnessTarget.PODCAST, ceilingDbtp = -1.0,
+            ExportCodec.MP3,
+            bitrateKbps = 128,
+            channels = ChannelMode.MONO,
+            loudness = LoudnessTarget.PODCAST,
+            ceilingDbtp = -1.0,
         ),
     ),
-    ARCHIVE(R.string.export_preset_archive, ExportSettings(ExportCodec.FLAC)),
+    ARCHIVE(
+        R.string.export_preset_archive,
+        R.string.export_preset_archive_desc,
+        ExportSettings(ExportCodec.FLAC),
+    ),
 }
 
 /** @property builtin terisi untuk preset bawaan, yang namanya diambil dari teks aplikasi */
@@ -33,7 +51,7 @@ private const val SEPARATOR = "\t"
 
 /** Setelan ekspor sebagai satu teks, untuk disimpan. */
 internal fun ExportSettings.encode(): String =
-    listOf(codec.name, bitDepth.name, sampleRateHz, mono, bitrateKbps, vbrQuality ?: "", loudness.name, ceilingDbtp ?: "")
+    listOf(codec.name, bitDepth.name, sampleRateHz, channels.name, bitrateKbps, vbrQuality ?: "", loudness.name, ceilingDbtp ?: "")
         .joinToString(SEPARATOR)
 
 /** Kebalikan [encode]. `null` bila tidak dikenali, mis. ditulis versi aplikasi yang lebih baru. */
@@ -41,11 +59,17 @@ internal fun decodeExportSettings(text: String): ExportSettings? = decode(text.s
 
 private fun decode(fields: List<String>): ExportSettings? {
     if (fields.size != 8) return null
+    val channels = when (fields[3]) {
+        "true", ChannelMode.MONO.name -> ChannelMode.MONO
+        "false", ChannelMode.SOURCE.name -> ChannelMode.SOURCE
+        ChannelMode.STEREO.name -> ChannelMode.STEREO
+        else -> return null
+    }
     return ExportSettings(
         codec = ExportCodec.entries.firstOrNull { it.name == fields[0] } ?: return null,
         bitDepth = BitDepth.entries.firstOrNull { it.name == fields[1] } ?: return null,
         sampleRateHz = fields[2].toIntOrNull() ?: return null,
-        mono = fields[3].toBooleanStrictOrNull() ?: return null,
+        channels = channels,
         bitrateKbps = fields[4].toIntOrNull() ?: return null,
         vbrQuality = fields[5].toIntOrNull(),
         loudness = LoudnessTarget.entries.firstOrNull { it.name == fields[6] } ?: return null,

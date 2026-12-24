@@ -25,6 +25,7 @@ data class RecordState(
     val paused: Boolean = false,
     val elapsedMs: Long = 0L,
     val level: Float = 0f,
+    val waveformHistory: List<Float> = emptyList(),
     val saving: Boolean = false,
     val error: UiText? = null,
     val warning: UiText? = null,
@@ -34,7 +35,8 @@ data class RecordState(
 
 /**
  * Layar rekam. Perekam hidup di tingkat aplikasi, jadi rekaman yang masih berjalan diambil alih saat layar dibuka
- * lagi, dan rekaman yang berhenti sendiri karena galat tetap dicatat.
+ * lagi, dan rekaman yang berhenti sendiri karena galat tetap dicatat. Saat idle, sisa durasi rekaman sebelumnya
+ * dari mesin tidak ditampilkan supaya layar siap merekam selalu mulai bersih dari 0:00.
  */
 class RecordViewModel(
     private val recorder: RecorderPort,
@@ -49,13 +51,25 @@ class RecordViewModel(
     init {
         viewModelScope.launch {
             recorder.state.collect { capture ->
-                mutableState.update {
-                    it.copy(
-                        recording = capture.isRecording,
+                mutableState.update { prev ->
+                    val active = capture.isRecording
+                    val holdingSave = prev.saving || prev.savedProjectId != null
+                    val nextHistory = when {
+                        active && !capture.isPaused -> {
+                            val clamped = capture.levelNormalized.coerceIn(0f, 1f)
+                            (prev.waveformHistory + clamped).takeLast(MAX_WAVE_SAMPLES)
+                        }
+                        active -> prev.waveformHistory
+                        holdingSave -> prev.waveformHistory
+                        else -> emptyList()
+                    }
+                    prev.copy(
+                        recording = active,
                         paused = capture.isPaused,
-                        elapsedMs = capture.elapsedMs,
-                        level = capture.levelNormalized,
-                        error = capture.errorMessage ?: it.error,
+                        elapsedMs = if (active || holdingSave) capture.elapsedMs else 0L,
+                        level = if (active && !capture.isPaused) capture.levelNormalized else 0f,
+                        waveformHistory = nextHistory,
+                        error = capture.errorMessage ?: prev.error,
                     )
                 }
                 val file = capture.lastRecordedFile
@@ -69,7 +83,15 @@ class RecordViewModel(
 
     fun start() {
         if (mutableState.value.recording || mutableState.value.saving) return
-        mutableState.update { it.copy(error = null, savedProjectId = null) }
+        mutableState.update {
+            it.copy(
+                error = null,
+                savedProjectId = null,
+                elapsedMs = 0L,
+                level = 0f,
+                waveformHistory = emptyList(),
+            )
+        }
         recorder.start(newFile())
     }
 
@@ -87,7 +109,10 @@ class RecordViewModel(
                 try {
                     recorder.stop()?.let { save(it.file, it.durationMs) }
                 } finally {
-                    mutableState.update { it.copy(saving = false) }
+                    // Pertahankan status saving bila project sudah tersimpan agar tombol Rekam tidak berkedip sebelum pindah layar.
+                    mutableState.update {
+                        if (it.savedProjectId != null) it else it.copy(saving = false)
+                    }
                 }
             }
         }
@@ -116,5 +141,9 @@ class RecordViewModel(
             // Berkasnya tetap ada, jadi dipulihkan saat aplikasi dibuka lagi.
             mutableState.update { it.copy(error = UiText.of(R.string.record_save_failed)) }
         }
+    }
+
+    private companion object {
+        const val MAX_WAVE_SAMPLES = 140
     }
 }

@@ -75,6 +75,7 @@ internal fun SimpleProjectWorkspace(
     onOpenCanvas: () -> Unit,
     onOpenExport: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAllPresets: (() -> Unit)? = null,
 ) {
     val pb = playback.value
     val tailStart = state.waveformData?.tailStartFraction ?: 1f
@@ -90,6 +91,7 @@ internal fun SimpleProjectWorkspace(
                     onSeek = onSeek,
                     tailStartFraction = tailStart,
                     zoomable = true,
+                    dimmed = state.waveformUpdating,
                     modifier = Modifier.height(waveHeight),
                 )
                 Row(
@@ -98,8 +100,13 @@ internal fun SimpleProjectWorkspace(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NumericText(durationText(pb.positionMs))
-                    if (pb.inTail) {
-                        Text(
+                    when {
+                        state.waveformUpdating -> Text(
+                            text = stringResource(R.string.waveform_updating),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        pb.inTail -> Text(
                             text = stringResource(R.string.playback_tail_badge),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
@@ -256,11 +263,25 @@ internal fun SimpleProjectWorkspace(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.simple_preset_title), style = MaterialTheme.typography.titleSmall)
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(stringResource(R.string.simple_preset_title), style = MaterialTheme.typography.titleSmall)
+                if (onOpenAllPresets != null) {
+                    TextButton(
+                        onClick = onOpenAllPresets,
+                        enabled = idle && !state.unresolved && doc.complete,
+                    ) {
+                        Text(stringResource(R.string.simple_presets_all))
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }.forEach { p ->
                     FilterChip(

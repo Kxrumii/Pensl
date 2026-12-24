@@ -137,7 +137,7 @@ class ExportPipelineTest {
     fun loudness_goes_through_the_master_step_on_a_48k_float_copy() = runTest {
         sourceRate = 44_100
 
-        pipeline().run(external(ExportSettings(ExportCodec.MP3, mono = true, loudness = LoudnessTarget.PODCAST)))
+        pipeline().run(external(ExportSettings(ExportCodec.MP3, channels = ChannelMode.MONO, loudness = LoudnessTarget.PODCAST)))
 
         val step = mastered.single()
         assertEquals(true, step.mono)
@@ -196,7 +196,7 @@ class ExportPipelineTest {
 
     @Test
     fun a_project_is_rendered_then_folded_to_mono() = runTest {
-        pipeline().run(project(ExportSettings(ExportCodec.WAV, mono = true)))
+        pipeline().run(project(ExportSettings(ExportCodec.WAV, channels = ChannelMode.MONO)))
 
         val result = encoded.single()
         assertEquals(1, result.channels)

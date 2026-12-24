@@ -19,8 +19,12 @@ enum class LoudnessTarget(val lufs: Double?) {
     BROADCAST(-23.0),
 }
 
+/** Pilihan kanal keluaran saat ekspor atau konversi. */
+enum class ChannelMode { SOURCE, STEREO, MONO }
+
 /**
  * @property sampleRateHz 0 = sama dengan sumber
+ * @property channels mode kanal keluaran ([ChannelMode.SOURCE] mempertahankan kanal sumber pada converter)
  * @property vbrQuality hanya MP3; `null` = CBR pada [bitrateKbps]
  * @property ceilingDbtp batas true peak; `null` = tanpa limiter
  */
@@ -28,12 +32,14 @@ data class ExportSettings(
     val codec: ExportCodec,
     val bitDepth: BitDepth = BitDepth.PCM16,
     val sampleRateHz: Int = 48_000,
-    val mono: Boolean = false,
+    val channels: ChannelMode = ChannelMode.SOURCE,
     val bitrateKbps: Int = 192,
     val vbrQuality: Int? = null,
     val loudness: LoudnessTarget = LoudnessTarget.NONE,
     val ceilingDbtp: Double? = null,
-)
+) {
+    val mono: Boolean get() = channels == ChannelMode.MONO
+}
 
 /** Pilihan yang sah per format. */
 object ExportOptions {

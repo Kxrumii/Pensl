@@ -21,6 +21,7 @@ import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.core.text.UiText
 import id.voca.engine.AutoLevelResult
 import id.voca.engine.GraphSpec
+import id.voca.engine.NodeType
 import id.voca.engine.StudioPresetId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -63,6 +64,7 @@ data class ProjectState(
     val busy: ProjectBusy? = null,
     val waveform: List<Float> = emptyList(),
     val waveformData: WaveformData? = null,
+    val waveformUpdating: Boolean = false,
     val error: UiText? = null,
     val modelMissing: Boolean = false,
     val unsupportedDocument: Boolean = false,
@@ -609,7 +611,7 @@ class ProjectViewModel(
             mutableState.update { it.copy(unresolved = false) }
             drawWaveform(cleaned)
         }
-        scheduleProcessedWaveform(source, (lastValid ?: active).graph)
+        scheduleProcessedWaveform(source, (lastValid ?: active).graph, immediate = true)
     }
 
     private fun missingModel() {
@@ -647,15 +649,27 @@ class ProjectViewModel(
         mutableState.update { it.copy(waveform = chosen.levels, waveformData = chosen) }
     }
 
-    private fun scheduleProcessedWaveform(file: File, graph: GraphSpec) {
+    private fun scheduleProcessedWaveform(file: File, graph: GraphSpec, immediate: Boolean = false) {
         waveformJob?.cancel()
         val token = ++waveformToken
+        val hasEffects = graph.nodes.any { it.type != NodeType.SOURCE && it.type != NodeType.OUTPUT && !it.bypass }
+        if (hasEffects) {
+            mutableState.update { it.copy(waveformUpdating = true) }
+        } else {
+            mutableState.update { it.copy(waveformUpdating = false) }
+        }
         waveformJob = viewModelScope.launch {
-            if (waveformDebounceMs > 0L) kotlinx.coroutines.delay(waveformDebounceMs)
-            val result = processedLevels(file, graph)
-            if (token == waveformToken && ::source.isInitialized && source == file && lastValid?.graph == graph) {
-                processedWaveform = result
-                refreshDisplayedWaveform()
+            if (!immediate && waveformDebounceMs > 0L) kotlinx.coroutines.delay(waveformDebounceMs)
+            try {
+                val result = processedLevels(file, graph)
+                if (token == waveformToken && ::source.isInitialized && source == file && lastValid?.graph == graph) {
+                    processedWaveform = result
+                    refreshDisplayedWaveform()
+                }
+            } finally {
+                if (token == waveformToken) {
+                    mutableState.update { it.copy(waveformUpdating = false) }
+                }
             }
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.core.settings.AppearanceRepository
@@ -112,6 +115,40 @@ fun AppearanceSettingsScreen(
                         ),
                         onSelect = { scope.launch { repository.setMode(ThemeMode.DARK) } },
                     )
+                    val reduceTitle = stringResource(R.string.settings_reduce_motion)
+                    val reduceDesc = stringResource(R.string.settings_reduce_motion_desc)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f),
+                                VocaTokens.extras.panelShape,
+                            )
+                            .sketchBorder(
+                                color = MaterialTheme.colorScheme.outline,
+                                dark = VocaTokens.extras.dark,
+                                strokeWidth = 1.25.dp,
+                                cornerRadius = 8.dp,
+                                seed = 99,
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(reduceTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                reduceDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = appearance.reduceMotion,
+                            onCheckedChange = { enabled -> scope.launch { repository.setReduceMotion(enabled) } },
+                            modifier = Modifier.semantics { contentDescription = reduceTitle },
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 PenslStickman(

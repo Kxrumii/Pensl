@@ -219,7 +219,12 @@ private fun ExportSheet(
             SectionLabel(stringResource(R.string.export_section_preset))
             ExportPresetRow(state, form)
 
-            ExportSettingsForm(settings = state.settings, codecs = state.codecs, onChange = form::change) {
+            ExportSettingsForm(
+                settings = state.settings,
+                codecs = state.codecs,
+                onChange = form::change,
+                showSourceChannel = false,
+            ) {
                 SectionLabel(stringResource(R.string.export_section_metadata))
                 ExportTextField(title, form::setTitle, R.string.export_meta_title)
                 ExportTextField(state.artist, form::setArtist, R.string.export_meta_artist)

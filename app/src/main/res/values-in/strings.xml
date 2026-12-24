@@ -105,7 +105,7 @@
     <string name="models_error_download">Unduhan gagal. Periksa koneksi lalu coba lagi.</string>
 
     <!-- Preset efek bawaan -->
-    <string name="effect_preset_original">Asli</string>
+    <string name="effect_preset_original">Tanpa efek</string>
     <string name="effect_preset_natural">Natural</string>
     <string name="effect_preset_podcast">Podcast</string>
     <string name="effect_preset_voiceover">Voiceover</string>
@@ -178,9 +178,12 @@
     <string name="export_notif_batch_fmt">Berkas %1$d dari %2$d · %3$d%%</string>
     <string name="export_notif_batch_done_fmt">%1$d dari %2$d berkas tersimpan. Buka aplikasi untuk rinciannya.</string>
     <string name="export_folder_gone">Berkas tidak bisa dibuat di folder tujuan. Mungkin foldernya dipindah atau dihapus.</string>
-    <string name="export_preset_quick">Cepat · M4A</string>
-    <string name="export_preset_podcast">Podcast · MP3</string>
-    <string name="export_preset_archive">Arsip · FLAC</string>
+    <string name="export_preset_quick">Ringan · M4A</string>
+    <string name="export_preset_quick_desc">Ukuran kecil · 192 kbps</string>
+    <string name="export_preset_podcast">Standar · MP3</string>
+    <string name="export_preset_podcast_desc">Bicara · 128 kbps · Mono · −16 LUFS</string>
+    <string name="export_preset_archive">Lossless · FLAC</string>
+    <string name="export_preset_archive_desc">Kualitas penuh · 16-bit</string>
     <string name="export_section_preset">Preset</string>
     <string name="export_section_format">Format</string>
     <string name="export_section_metadata">Keterangan dan nama berkas</string>
@@ -199,6 +202,7 @@
     <string name="export_rate_fmt">%1$s kHz</string>
     <string name="export_channels">Kanal</string>
     <string name="export_channels_keep">Seperti sumber</string>
+    <string name="export_stereo">Stereo</string>
     <string name="export_mono">Mono</string>
     <string name="export_loudness">Loudness</string>
     <string name="export_loudness_off">Tidak diubah</string>
@@ -426,4 +430,12 @@
     <string name="param_opt_shape_square">Persegi</string>
     <string name="param_opt_off">Mati</string>
     <string name="param_opt_on">Aktif</string>
+    <string name="record_status_ready">Siap merekam</string>
+    <string name="record_status_recording">Merekam</string>
+    <string name="record_status_paused">Dijeda</string>
+    <string name="record_discard_desc">Buang rekaman</string>
+    <string name="simple_presets_all">Semua</string>
+    <string name="waveform_updating">Menyesuaikan…</string>
+    <string name="settings_reduce_motion">Kurangi animasi</string>
+    <string name="settings_reduce_motion_desc">Matikan animasi dan transisi di aplikasi</string>
 </resources>

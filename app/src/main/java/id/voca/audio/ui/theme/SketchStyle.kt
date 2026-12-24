@@ -282,12 +282,15 @@ fun DrawScope.drawSketchCircle(
     strokeWidthPx: Float,
     seed: Int = 1,
 ) {
-    val steps = 14
-    val wobble = (radius * 0.08f).coerceAtMost(1.2.dp.toPx())
+    val steps = 40
+    val wobble = (radius * 0.035f).coerceAtMost(1.3.dp.toPx())
+    val phase1 = hash01(seed * 17) * (2.0 * PI)
+    val phase2 = hash01(seed * 31) * (2.0 * PI)
     val path = Path()
     for (i in 0..steps) {
         val angle = (i.toFloat() / steps) * (2.0 * PI)
-        val r = radius + hashSigned(seed * 17 + i % steps) * wobble
+        val wave = sin(angle * 3.0 + phase1) * 0.55 + cos(angle * 2.0 + phase2) * 0.45
+        val r = radius + (wave * wobble).toFloat()
         val x = center.x + (cos(angle) * r).toFloat()
         val y = center.y + (sin(angle) * r).toFloat()
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)

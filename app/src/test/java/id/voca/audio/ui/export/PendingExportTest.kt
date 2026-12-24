@@ -2,6 +2,7 @@ package id.voca.audio.ui.export
 
 import androidx.compose.runtime.saveable.SaverScope
 import id.voca.audio.core.audio.export.AudioMetadata
+import id.voca.audio.core.audio.export.ChannelMode
 import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportSettings
 import id.voca.audio.core.audio.export.JobSource
@@ -13,7 +14,7 @@ import org.junit.Test
 
 class PendingExportTest {
     private val pending = PendingExport(
-        ExportSettings(ExportCodec.MP3, vbrQuality = 2, mono = true, loudness = LoudnessTarget.PODCAST, ceilingDbtp = -1.0),
+        ExportSettings(ExportCodec.MP3, vbrQuality = 2, channels = ChannelMode.MONO, loudness = LoudnessTarget.PODCAST, ceilingDbtp = -1.0),
         AudioMetadata("Lagu\tsatu", "Ani", ""),
     )
 
