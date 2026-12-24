@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.export.AudioMetadata
+import id.voca.audio.core.audio.export.BitDepth
+import id.voca.audio.core.audio.export.ExportCodec
 import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportState
 import id.voca.audio.core.audio.export.FileNamePattern
@@ -55,6 +57,7 @@ import java.time.LocalDate
 fun ExportSection(
     projectId: Long,
     projectTitle: String,
+    snapshot: String?,
     presetName: String,
     form: ExportViewModel,
     export: ExportState,
@@ -112,7 +115,8 @@ fun ExportSection(
                 choosing = true
             },
             enabled = enabled && running == null && state.ready,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
         ) {
             Text(stringResource(R.string.export_action))
         }
@@ -128,7 +132,7 @@ fun ExportSection(
             onConfirm = {
                 choosing = false
                 form.remember()
-                pending = PendingExport(state.settings, AudioMetadata(title, state.artist, state.album))
+                pending = PendingExport(state.settings, AudioMetadata(title, state.artist, state.album), snapshot)
                 picker.launch(NewDocument(fileName, state.settings.codec.mimeType))
             },
         )
@@ -161,6 +165,23 @@ private fun ExportSheet(
         ) {
             Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleLarge)
 
+            val settings = state.settings
+            val rate = settings.sampleRateHz.takeIf { it > 0 } ?: 48_000
+            val channels = if (settings.mono) stringResource(R.string.export_mono) else "Stereo"
+            val quality = when (settings.codec) {
+                ExportCodec.FLAC -> "16 bit"
+                ExportCodec.WAV -> when (settings.bitDepth) {
+                    BitDepth.FLOAT32 -> "32 bit float"
+                    BitDepth.PCM24 -> "24 bit"
+                    BitDepth.PCM16 -> "16 bit"
+                }
+                else -> settings.vbrQuality?.let { "VBR V$it" } ?: "${settings.bitrateKbps} kbps"
+            }
+            Text("${settings.codec.name} · $rate Hz · $channels · $quality", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.editor_export_result), style = MaterialTheme.typography.bodySmall)
+            if (settings.codec == ExportCodec.FLAC || settings.codec == ExportCodec.WAV && settings.bitDepth == BitDepth.PCM16) {
+                Text(stringResource(R.string.editor_dither), style = MaterialTheme.typography.bodySmall)
+            }
             SectionLabel(stringResource(R.string.export_section_preset))
             ExportPresetRow(state, form)
 

@@ -16,11 +16,14 @@ import id.voca.audio.core.data.storage.AudioFileManager
 import id.voca.audio.core.text.UiText
 import id.voca.engine.AutoLevelResult
 import id.voca.engine.GraphSpec
+import id.voca.engine.NodeType
+import id.voca.audio.core.project.Cleanup
 import id.voca.engine.NoiseReductionRequest
 import id.voca.engine.PcmCache
 import id.voca.engine.StudioPresetId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -112,7 +115,8 @@ class ProjectViewModelTest {
         override fun abandon() = Unit
     }
 
-    private fun viewModel(projectId: Long = id) = ProjectViewModel(
+    private fun viewModel(projectId: Long = id, session: androidx.lifecycle.SavedStateHandle? = null) = ProjectViewModel(
+        session = session,
         projectId = projectId,
         repository = repository,
         newPlayback = { scope -> PlaybackController(engine, Focus, scope, UnconfinedTestDispatcher()) },
@@ -134,6 +138,71 @@ class ProjectViewModelTest {
     )
 
     private suspend fun project() = repository.get(id)!!
+
+    @Test
+    fun retry_does_not_commit_a_preview() = runTest {
+        val vm = viewModel()
+        vm.edit { it.copy(edited = true) }
+        val saved = project().document
+        vm.selectPreset("pendar")
+        assertTrue(vm.state.value.preview)
+        vm.retrySave()
+        vm.cancelPreview()
+        assertEquals(saved, project().document)
+    }
+
+    @Test
+    fun undo_to_draft_restores_its_own_audible_graph() = runTest {
+        val vm = viewModel()
+        val originalDoc = vm.state.value.document!!
+        val cable = originalDoc.graph.edges.single()
+        vm.edit { it.insert(null, NodeType.GAIN) }
+        vm.edit { originalDoc.insert(cable, NodeType.GAIN) }
+        vm.undo()
+        assertFalse(vm.state.value.document!!.complete)
+        vm.recover()
+        assertEquals(originalDoc, vm.state.value.document)
+        assertEquals("graph 2", engine.calls.last())
+    }
+
+    @Test
+    fun custom_studio_preset_measures_new_input_and_respects_manual_gains() = runTest {
+        val vm = viewModel()
+        vm.selectPreset("podcast")
+        vm.edit { it.parameter(2, 0, 6f).parameter(4, 1, 1f) }
+        vm.storePreset("Studio")
+        val saved = vm.presets.first().single().document
+        autoLevel = { AutoLevelResult(-16.0, 1.0, -43.0, -2.0) }
+        val other = viewModel()
+        other.userPreset(saved)
+        val nodes = other.state.value.document!!.graph.nodes.associateBy { it.id }
+        assertEquals(6f, nodes.getValue(2).params[0])
+        assertEquals(1f, nodes.getValue(4).params[1])
+        assertEquals(-43f, nodes.getValue(3).params[0])
+        assertEquals(-2f, nodes.getValue(7).params[0])
+    }
+
+    @Test
+    fun preset_with_new_cleanup_is_only_a_trial() = runTest {
+        val vm = viewModel()
+        val newDoc = vm.state.value.document!!.copy(cleanup = Cleanup.from(noise.request!!))
+        vm.userPreset(newDoc.encode())
+        assertTrue(vm.state.value.preview)
+        assertFalse(project().nrEnabled)
+        vm.cancelPreview()
+        assertFalse(vm.state.value.nrEnabled)
+    }
+
+    @Test
+    fun restoring_a_session_seeks_without_starting_playback() = runTest {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        val first = viewModel(session = handle)
+        first.seek(.25f)
+        first.checkpoint()
+        val restored = viewModel(session = handle)
+        assertFalse(restored.playback.value.playing)
+        assertEquals(2500L, restored.playback.value.positionMs)
+    }
 
     @Test
     fun opening_prepares_the_source_and_waveform() = runTest {
@@ -259,7 +328,7 @@ class ProjectViewModelTest {
 
     @Test
     fun saved_noise_reduction_is_applied_on_open() = runTest {
-        repository.setEffect(id, "asli", nrEnabled = true)
+        viewModel().setNoiseReduction(true)
 
         val vm = viewModel()
 
@@ -277,7 +346,7 @@ class ProjectViewModelTest {
         assertTrue(vm.state.value.ready)
         assertTrue(vm.state.value.modelMissing)
         assertFalse(vm.state.value.nrEnabled)
-        assertFalse(project().nrEnabled)
+        assertTrue(project().nrEnabled)
         assertEquals("load asli.fxpc", engine.calls.first())
     }
 
@@ -288,11 +357,30 @@ class ProjectViewModelTest {
         vm.togglePlay()
         engine.calls.clear()
 
-        vm.setNoiseReduction(true)
+        try {
+            vm.setNoiseReduction(true)
+            assertEquals(listOf("pause", "load nr-bersih.fxpc", "graph 2", "seek 240000", "play"), engine.calls)
+            assertTrue(vm.playback.value.playing)
+        } finally {
+            vm.pause()
+        }
+    }
 
-        assertEquals(listOf("pause", "load nr-bersih.fxpc", "graph 2", "seek 240000", "play"), engine.calls)
-        assertTrue(vm.playback.value.playing)
-        vm.pause()
+    @Test
+    fun original_reloads_raw_audio_and_undo_restores_graph() = runTest {
+        val vm = viewModel()
+        vm.setNoiseReduction(true)
+        vm.selectPreset("pendar")
+        vm.setOriginal(true)
+        assertEquals("load asli.fxpc", engine.calls.last { it.startsWith("load") })
+        vm.setOriginal(false)
+        val initial = vm.state.value.document!!
+        vm.edit { it.parameter(1, 6, 0.25f) }
+        assertEquals(0.25f, viewModel().state.value.document!!.graph.nodes[1].params[6])
+        vm.undo()
+        assertEquals(initial, vm.state.value.document)
+        vm.redo()
+        assertEquals(0.25f, vm.state.value.document!!.graph.nodes[1].params[6])
     }
 
     @Test
@@ -369,7 +457,7 @@ class ProjectViewModelTest {
 
     @Test
     fun project_with_noise_reduction_is_usable_while_processing_and_can_be_cancelled() = runTest {
-        repository.setEffect(id, "asli", nrEnabled = true)
+        repository.saveDocument(id, 0, "asli", true, "GTCRN_SIMPLE", null)
         noise.gate = CompletableDeferred()
 
         val vm = viewModel()
@@ -384,13 +472,13 @@ class ProjectViewModelTest {
         vm.cancelWork()
 
         assertFalse(vm.state.value.nrEnabled)
-        assertFalse(project().nrEnabled)
+        assertTrue(project().nrEnabled)
         assertNull(vm.state.value.busy)
     }
 
     @Test
     fun leaving_while_processing_keeps_noise_reduction_saved() = runTest {
-        repository.setEffect(id, "asli", nrEnabled = true)
+        repository.saveDocument(id, 0, "asli", true, "GTCRN_SIMPLE", null)
         noise.gate = CompletableDeferred()
         val store = ViewModelStore()
         store.put("project", viewModel())

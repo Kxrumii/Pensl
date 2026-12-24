@@ -6,15 +6,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +64,7 @@ private val ImportMimeTypes = arrayOf("audio/*", "video/*", "application/ogg")
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onImport: (Uri) -> Unit,
+    onSample: () -> Unit,
     onOpenProject: (Long) -> Unit,
     onRecord: () -> Unit,
     onOpenConverter: () -> Unit,
@@ -93,13 +98,13 @@ fun LibraryScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    val header: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
+            Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onOpenConverter) { Text(stringResource(R.string.convert_open)) }
                 IconButton(onClick = onOpenSettings) {
@@ -110,7 +115,8 @@ fun LibraryScreen(
                 }
             }
         }
-
+    }
+    val searchField: @Composable () -> Unit = {
         if (state.total > 0) {
             OutlinedTextField(
                 value = state.query,
@@ -131,11 +137,23 @@ fun LibraryScreen(
                 },
             )
         }
-
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    }
+    val projectList: @Composable () -> Unit = {
+        Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.loading -> Unit
-                state.total == 0 -> EmptyText(stringResource(R.string.library_empty))
+                state.total == 0 -> Column(
+                    Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("♫", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.editor_demo_hint), style = MaterialTheme.typography.bodyMedium)
+                    VocaOutlinedButton(onClick = onSample, enabled = state.importProgress == null) {
+                        Text(stringResource(R.string.editor_demo))
+                    }
+                }
                 state.visible.isEmpty() -> EmptyText(stringResource(R.string.library_no_match))
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(state.visible, key = { it.id }) { item ->
@@ -156,7 +174,8 @@ fun LibraryScreen(
                 }
             }
         }
-
+    }
+    val actions: @Composable () -> Unit = {
         if (state.savingOriginals > 0) {
             Text(
                 text = stringResource(R.string.library_saving_original),
@@ -225,6 +244,39 @@ fun LibraryScreen(
             )
         }
     }
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val sideBySide = maxWidth >= 640.dp && (maxHeight < 480.dp || maxWidth >= 800.dp)
+        if (sideBySide) {
+            Row(
+                modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(0.85f, fill = false).widthIn(max = 300.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                ) {
+                    header()
+                    actions()
+                }
+                Column(modifier = Modifier.weight(1.5f)) {
+                    searchField()
+                    projectList()
+                }
+            }
+        } else {
+            Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                header()
+                searchField()
+                Box(Modifier.weight(1f).fillMaxWidth()) { projectList() }
+                actions()
+            }
+        }
+    }
+
+    LibraryVideoImportDialog(state.videoImport, viewModel::confirmVideoImport, viewModel::dismissVideoImport)
 
     state.renaming?.let { item ->
         RenameDialog(

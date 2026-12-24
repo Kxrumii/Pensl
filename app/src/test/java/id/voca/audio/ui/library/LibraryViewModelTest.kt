@@ -214,6 +214,41 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun video_import_waits_for_confirmation_before_resuming() = libraryTest {
+        val vm = viewModel()
+        vm.import { ImportResult.ConfirmVideo("klip.mp4", 2_000) { ImportResult.Success(7L) } }
+
+        assertEquals("klip.mp4", vm.state.value.videoImport?.displayName)
+        assertEquals(2_000L, vm.state.value.videoImport?.sizeBytes)
+        assertNull(vm.state.value.openProjectId)
+
+        vm.confirmVideoImport()
+
+        assertNull(vm.state.value.videoImport)
+        assertEquals(7L, vm.state.value.openProjectId)
+    }
+
+    @Test
+    fun dismissing_video_import_skips_it_and_continues_the_batch() = libraryTest {
+        val vm = viewModel()
+        var audioImported = false
+        vm.importAll(
+            listOf(
+                { ImportResult.ConfirmVideo(null, 2_000) { error("Dibatalkan") } },
+                { audioImported = true; ImportResult.Success(7L) },
+            ),
+        )
+        assertNotNull(vm.state.value.videoImport)
+
+        vm.dismissVideoImport()
+
+        assertNull(vm.state.value.videoImport)
+        assertNull(vm.state.value.importProgress)
+        assertNull(vm.state.value.message)
+        assertTrue(audioImported)
+    }
+
+    @Test
     fun import_can_be_cancelled() = libraryTest {
         val vm = viewModel()
         var cancelled = false
@@ -304,6 +339,15 @@ class LibraryViewModelTest {
         assertTrue(deleted.isEmpty())
         assertEquals(UiText.of(R.string.library_original_saved), vm.state.value.notice)
         assertEquals(0, vm.state.value.savingOriginals)
+    }
+
+    @Test
+    fun failed_copy_never_deletes_a_preexisting_document() = libraryTest {
+        val id = addOriginal("Rapat", ByteArray(10))
+        documents["content://lama"] = byteArrayOf(1)
+        writeFails = true
+        viewModel().saveOriginal(id, "content://lama")
+        assertTrue(deleted.isEmpty())
     }
 
     @Test

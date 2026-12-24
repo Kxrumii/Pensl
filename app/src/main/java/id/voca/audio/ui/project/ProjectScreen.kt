@@ -1,40 +1,22 @@
 package id.voca.audio.ui.project
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.sp
+import id.voca.audio.ui.project.editor.EditorWorkspace
 import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -42,17 +24,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
-import id.voca.audio.core.audio.playback.PlaybackState
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.NumericText
-import id.voca.audio.ui.components.SectionLabel
-import id.voca.audio.ui.components.VocaTopBar
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProjectScreen(
     projectId: Long,
@@ -69,113 +47,99 @@ fun ProjectScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback = viewModel.playback.collectAsStateWithLifecycle()
 
-    // Berhenti saat layar ditinggalkan (pindah ke layar lain) maupun saat aplikasi ke belakang.
-    DisposableEffect(viewModel) { onDispose { viewModel.onStop() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStop() }
+    val activity = androidx.activity.compose.LocalActivity.current
+    DisposableEffect(viewModel, activity) {
+        onDispose { if (activity?.isChangingConfigurations != true) viewModel.onStop() }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.checkpoint() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (activity?.isChangingConfigurations != true) viewModel.onStop()
+    }
     LaunchedEffect(state.missing) { if (state.missing) onBack() }
     KeepScreenOn(enabled = state.busy != null)
 
     val idle = state.ready && state.busy == null
-
-    Column(modifier = modifier.fillMaxSize()) {
-        VocaTopBar(title = state.title, onBack = onBack)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            WaveformSeekBar(levels = state.waveform, playback = playback, onSeek = viewModel::seek)
-            Transport(playback = playback, ready = state.ready, onToggle = viewModel::togglePlay)
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                val original = playback.value.original
-                FilterChip(
-                    selected = !original,
-                    onClick = { viewModel.setOriginal(false) },
-                    enabled = state.ready,
-                    label = { Text(stringResource(R.string.project_with_effects)) },
-                )
-                FilterChip(
-                    selected = original,
-                    onClick = { viewModel.setOriginal(true) },
-                    enabled = state.ready,
-                    label = { Text(stringResource(R.string.project_without_effects)) },
-                )
+    val doc = state.document
+    var stereoWarning by rememberSaveable { mutableStateOf(false) }
+    val snapshot = remember(doc) { doc?.takeIf { it.complete }?.encode() }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val horizontal = maxWidth > maxHeight
+        val short = maxHeight < 480.dp
+        val waveHeight = if (maxHeight > 740.dp) 82.dp else 50.dp
+        val wide = maxWidth >= 640.dp
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.studio_back_desc))
+                }
+                Text(state.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium)
+                FilterChip(state.nrEnabled, {
+                    if (state.stereo && !state.nrEnabled) stereoWarning = true
+                    else viewModel.setNoiseReduction(!state.nrEnabled)
+                }, label = { Text("NR", Modifier.semantics { contentDescription = "Noise Reduction" }) },
+                    enabled = idle && !state.preview && doc?.complete == true && !state.unresolved)
+                if (short) WaveformSeekBar(state.waveform, playback, viewModel::seek, Modifier.weight(1.5f).height(46.dp))
+                val undoLabel = stringResource(R.string.editor_undo)
+                val redoLabel = stringResource(R.string.editor_redo)
+                IconButton(onClick = viewModel::undo, enabled = idle && state.canUndo && !state.preview,
+                    modifier = Modifier.semantics { contentDescription = undoLabel }) { Text("↶", fontSize = 24.sp) }
+                IconButton(onClick = viewModel::redo, enabled = idle && state.canRedo && !state.preview,
+                    modifier = Modifier.semantics { contentDescription = redoLabel }) { Text("↷", fontSize = 24.sp) }
             }
-
+            if (!short) WaveformSeekBar(state.waveform, playback, viewModel::seek,
+                Modifier.padding(horizontal = 16.dp).height(waveHeight))
             state.busy?.let { BusyRow(it, onCancel = if (state.ready) viewModel::cancelWork else null) }
+            if (state.unsaved && !state.preview) TextButton(onClick = viewModel::retrySave) {
+                Text(stringResource(R.string.editor_failure), color = MaterialTheme.colorScheme.error)
+            }
             state.error?.let { message ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = message.asString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.weight(1f),
-                    )
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(message.asString(), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = viewModel::dismissError) { Text(stringResource(R.string.library_dismiss)) }
                 }
             }
-
-            SectionLabel(stringResource(R.string.project_presets))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                EffectPresets.all.forEach { preset ->
-                    FilterChip(
-                        selected = preset.id == state.presetId,
-                        onClick = { viewModel.selectPreset(preset.id) },
-                        enabled = idle,
-                        label = { Text(stringResource(preset.nameRes)) },
-                    )
+            if (doc != null) EditorWorkspace(doc, viewModel, idle, wide, horizontal, short, Modifier.weight(1f))
+            else Spacer(Modifier.weight(1f))
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val playing = playback.value.playing
+                FilledIconButton(onClick = viewModel::togglePlay, enabled = state.ready, modifier = Modifier.size(50.dp)) {
+                    Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                        stringResource(if (playing) R.string.project_pause else R.string.project_play))
                 }
-            }
-
-            val cleaning = state.busy is ProjectBusy.Cleaning
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = state.nrEnabled || cleaning,
-                        enabled = idle,
-                        role = Role.Switch,
-                        onValueChange = viewModel::setNoiseReduction,
-                    )
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(stringResource(R.string.project_noise_reduction), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = stringResource(R.string.project_noise_reduction_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(playback.value.original && state.raw, { viewModel.setOriginal(true) },
+                        label = { Text(stringResource(R.string.editor_original)) }, enabled = idle)
+                    if (state.nrEnabled) FilterChip(playback.value.original && !state.raw, { viewModel.compare(true, true) },
+                        label = { Text(stringResource(R.string.editor_clean)) }, enabled = idle)
+                    FilterChip(!playback.value.original, { viewModel.setOriginal(false) },
+                        label = { Text(stringResource(R.string.editor_result)) }, enabled = idle)
                 }
-                Switch(checked = state.nrEnabled || cleaning, onCheckedChange = null, enabled = idle)
+                ExportSection(projectId = projectId, projectTitle = state.title,
+                    presetName = stringResource(if (doc?.edited == true) R.string.editor_custom else EffectPresets.byId(state.presetId).nameRes),
+                    snapshot = snapshot, form = exportForm, export = export,
+                    enabled = idle && snapshot != null && !state.preview && !state.unresolved,
+                    onExport = onExport, onCancel = onCancelExport, onSeen = onExportSeen,
+                    modifier = Modifier.width(if (wide) 150.dp else 100.dp))
             }
-
-            ExportSection(
-                projectId = projectId,
-                projectTitle = state.title,
-                presetName = stringResource(EffectPresets.byId(state.presetId).nameRes),
-                form = exportForm,
-                export = export,
-                enabled = idle,
-                onExport = onExport,
-                onCancel = onCancelExport,
-                onSeen = onExportSeen,
-            )
+            if (!short) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                NumericText(durationText(playback.value.positionMs))
+                if (playback.value.playing && playback.value.positionMs >= playback.value.durationMs)
+                    Text(stringResource(R.string.editor_tail_play), style = MaterialTheme.typography.labelSmall)
+                NumericText(durationText(playback.value.durationMs))
+            }
         }
     }
+    if (stereoWarning) AlertDialog(onDismissRequest = { stereoWarning = false },
+        text = { Text(stringResource(R.string.editor_stereo)) },
+        confirmButton = { TextButton(onClick = { stereoWarning = false; viewModel.setNoiseReduction(true) }) {
+            Text(stringResource(R.string.editor_apply))
+        } }, dismissButton = { TextButton(onClick = { stereoWarning = false }) { Text(stringResource(R.string.editor_cancel)) } })
 
     if (state.modelMissing) {
         AlertDialog(
@@ -192,27 +156,6 @@ fun ProjectScreen(
                 TextButton(onClick = viewModel::dismissModelMissing) { Text(stringResource(R.string.library_cancel)) }
             },
         )
-    }
-}
-
-@Composable
-private fun Transport(playback: State<PlaybackState>, ready: Boolean, onToggle: () -> Unit) {
-    val playing = playback.value.playing
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        NumericText(text = durationText(playback.value.positionMs), modifier = Modifier.weight(1f))
-        FilledIconButton(onClick = onToggle, enabled = ready, modifier = Modifier.size(64.dp)) {
-            Icon(
-                painter = painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                contentDescription = stringResource(if (playing) R.string.project_pause else R.string.project_play),
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-            NumericText(
-                text = durationText(playback.value.durationMs),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

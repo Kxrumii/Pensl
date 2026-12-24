@@ -1,9 +1,11 @@
 package id.voca.audio.ui.navigation
 
 import android.content.Context
+import id.voca.audio.core.audio.importer.sampleMelody
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import id.voca.audio.core.audio.playback.AudioEnginePort
+import id.voca.audio.core.audio.playback.PendingPlayback
 import id.voca.audio.core.audio.playback.PlaybackController
 import id.voca.audio.core.audio.playback.registerNoisyReceiver
 import id.voca.audio.core.audio.playback.SystemAudioFocus
@@ -17,6 +19,7 @@ import id.voca.audio.ui.convert.convertReport
 import id.voca.audio.ui.convert.documentName
 import id.voca.audio.ui.share.ShareDialog
 import id.voca.audio.ui.share.ShareViewModel
+import id.voca.audio.ui.share.reportRejectedShare
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.project.ProjectScreen
 import id.voca.audio.ui.project.ProjectViewModel
@@ -37,11 +40,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -102,7 +110,17 @@ fun VocaNavGraph(
 ) {
     val motionEnabled by rememberMotionEnabled()
     val shared by share.state.collectAsStateWithLifecycle()
+    val shareContext = LocalContext.current
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    val interrupted by container.interruptedExport.collectAsStateWithLifecycle()
+    if (interrupted && shared.asking.isEmpty() && route != VocaRoutes.RECORD) {
+        fun dismiss() { container.interruptedExport.value = false }
+        AlertDialog(onDismissRequest = ::dismiss, text = { Text(stringResource(R.string.editor_interrupted)) },
+            confirmButton = {
+                TextButton(onClick = ::dismiss) { Text(stringResource(R.string.library_dismiss)) }
+            })
+    }
 
     val batchReport by container.exportCoordinator.batchReport.collectAsStateWithLifecycle()
     batchReport?.let(::convertReport)?.let { report ->
@@ -114,11 +132,11 @@ fun VocaNavGraph(
         ShareDialog(
             count = shared.asking.size,
             onEffects = {
-                share.toLibrary()
-                navController.popBackStack(VocaRoutes.LIBRARY, inclusive = false)
+                shareContext.reportRejectedShare(share.toLibrary())
+                if (route != VocaRoutes.LIBRARY) navController.navigate(VocaRoutes.LIBRARY) { launchSingleTop = true }
             },
             onConvert = {
-                share.toConverter()
+                shareContext.reportRejectedShare(share.toConverter())
                 navController.navigate(VocaRoutes.CONVERT) { launchSingleTop = true }
             },
             onDismiss = share::dismiss,
@@ -170,6 +188,14 @@ fun VocaNavGraph(
                 }
                 LibraryScreen(
                     viewModel = library,
+                    onSample = {
+                        library.import { progress ->
+                            val sample = withContext(Dispatchers.Default) {
+                                sampleMelody(context.getString(R.string.editor_demo_name)) { context.resources.openRawResource(R.raw.after_rain) }
+                            }
+                            container.audioImporter.import(sample, progress)
+                        }
+                    },
                     onImport = { uri -> library.import { progress -> container.audioImporter.import(uri, progress) } },
                     onOpenProject = { navController.navigate(VocaRoutes.project(it)) { launchSingleTop = true } },
                     onRecord = { navController.navigate(VocaRoutes.RECORD) { launchSingleTop = true } },
@@ -206,7 +232,7 @@ fun VocaNavGraph(
                 val projectId = entry.arguments?.getLong("id") ?: 0L
                 val context = LocalContext.current.applicationContext
                 val project = viewModel<ProjectViewModel>(
-                    factory = viewModelFactory { initializer { projectViewModel(context, container, projectId) } },
+                    factory = viewModelFactory { initializer { projectViewModel(context, container, projectId, createSavedStateHandle()) } },
                 )
                 val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
                 ProjectScreen(
@@ -228,7 +254,9 @@ fun VocaNavGraph(
             composable(route = VocaRoutes.CONVERT) {
                 val convert = viewModel<ConvertViewModel>(
                     factory = viewModelFactory {
-                        initializer { ConvertViewModel(startExport = container.exportCoordinator::start) }
+                        initializer {
+                            ConvertViewModel(startExport = container.exportCoordinator::start, savedState = createSavedStateHandle())
+                        }
                     },
                 )
                 val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
@@ -309,13 +337,16 @@ fun VocaNavGraph(
     }
 }
 
-private fun projectViewModel(context: Context, container: AppContainer, projectId: Long) = ProjectViewModel(
+private fun projectViewModel(
+    context: Context, container: AppContainer, projectId: Long, session: SavedStateHandle,
+) = ProjectViewModel(
+    session = session,
     projectId = projectId,
     repository = container.projectRepository,
     newPlayback = { scope ->
         lateinit var controller: PlaybackController
         val focus = SystemAudioFocus(context) { controller.onFocusLost() }
-        controller = PlaybackController(AudioEnginePort(), focus, scope) { onNoisy ->
+        controller = PlaybackController(null, focus, scope, sourceFactory = { PendingPlayback(AudioEnginePort()) }) { onNoisy ->
             registerNoisyReceiver(context.applicationContext, onNoisy)
         }
         controller

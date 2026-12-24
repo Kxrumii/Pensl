@@ -23,8 +23,9 @@ android {
         applicationId = "app.project.kel2"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
+        manifestPlaceholders["vocaLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -55,6 +56,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Paket uji opsional menjaga data aplikasi terpasang selama tes perangkat.
+            if (providers.gradleProperty("isolatedTest").isPresent) {
+                applicationIdSuffix = ".v2test"
+                versionNameSuffix = "-preview"
+                manifestPlaceholders["vocaLabel"] = "VOCA V2 Preview"
+            }
+        }
         release {
             optimization {
                 enable = true

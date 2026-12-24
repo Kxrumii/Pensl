@@ -13,6 +13,7 @@ import id.voca.audio.core.data.ProjectRepository
 import id.voca.audio.core.text.UiText
 import id.voca.audio.ui.export.NewDocument
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +40,10 @@ data class LibraryState(
     val savingOriginals: Int = 0,
     /** Ada project baru; layar menggulir ke atas lalu memanggil [LibraryViewModel.newestRevealed]. */
     val revealNewest: Boolean = false,
+    val videoImport: VideoImportPrompt? = null,
 )
+
+data class VideoImportPrompt(val displayName: String?, val sizeBytes: Long)
 
 /** Satu impor yang belum dijalankan. */
 typealias ImportRun = suspend (onProgress: (Float) -> Unit) -> ImportResult
@@ -57,6 +61,7 @@ class LibraryViewModel(
     private var all: List<ProjectItem> = emptyList()
     private var newestId = 0L
     private var importJob: Job? = null
+    private var videoDecision: CompletableDeferred<Boolean>? = null
 
     init {
         viewModelScope.launch {
@@ -127,7 +132,12 @@ class LibraryViewModel(
                         mutableState.update { if (it.importProgress == null) it else it.copy(importProgress = total) }
                     }
                     report(0f)
-                    run(::report)
+                    var result = run(::report)
+                    while (result is ImportResult.ConfirmVideo) {
+                        if (!awaitVideoConfirmation(result)) return@mapIndexed null
+                        result = result.resume(::report)
+                    }
+                    result
                 }
                 val failures = results.filterIsInstance<ImportResult.Failure>()
                 mutableState.update {
@@ -135,6 +145,7 @@ class LibraryViewModel(
                         when (val result = results.single()) {
                             is ImportResult.Success -> it.copy(openProjectId = result.projectId)
                             is ImportResult.Failure -> it.copy(message = result.reason)
+                            else -> it
                         }
                     } else if (failures.isNotEmpty()) {
                         val reason = failures.first().reason
@@ -148,6 +159,26 @@ class LibraryViewModel(
                 mutableState.update { it.copy(importProgress = null) }
             }
         }
+    }
+
+    private suspend fun awaitVideoConfirmation(result: ImportResult.ConfirmVideo): Boolean {
+        val decision = CompletableDeferred<Boolean>()
+        videoDecision = decision
+        mutableState.update { it.copy(videoImport = VideoImportPrompt(result.displayName, result.sizeBytes)) }
+        return try {
+            decision.await()
+        } finally {
+            videoDecision = null
+            mutableState.update { it.copy(videoImport = null) }
+        }
+    }
+
+    fun confirmVideoImport() {
+        videoDecision?.complete(true)
+    }
+
+    fun dismissVideoImport() {
+        videoDecision?.complete(false)
     }
 
     fun cancelImport() {
@@ -177,17 +208,23 @@ class LibraryViewModel(
 
     /**
      * Menyalin berkas asli project [id] apa adanya ke [targetUri], termasuk yang terlalu panjang untuk dibuka.
-     * Dokumen tujuan dihapus bila gagal, kecuali dokumen lama yang belum tersentuh.
+     * Bersihkan hanya tujuan yang masih kosong ketika operasi dimulai.
      */
     fun saveOriginal(id: Long, targetUri: String) {
         mutableState.update { it.copy(savingOriginals = it.savingOriginals + 1, message = null, notice = null) }
         viewModelScope.launch {
+            var initiallyEmpty = false
             var writing = false
             var done = false
             try {
-                val file = originals.file(checkNotNull(repository.get(id)).asset.fileName)
+                initiallyEmpty = originals.documents.isEmpty(targetUri)
+                val asset = checkNotNull(repository.get(id)).asset
+                val file = originals.file(asset.fileName)
                 check(file.isFile)
-                originals.documents.write(file, targetUri) { writing = true }
+                check(!initiallyEmpty || originals.documents.isEmpty(targetUri))
+                repository.holdSource(asset).use {
+                    originals.documents.write(file, targetUri) { writing = true }
+                }
                 done = true
                 mutableState.update { it.copy(notice = UiText.of(R.string.library_original_saved)) }
             } catch (e: CancellationException) {
@@ -195,7 +232,7 @@ class LibraryViewModel(
             } catch (_: Exception) {
                 mutableState.update { it.copy(message = UiText.of(R.string.library_original_failed)) }
             } finally {
-                if (!done && (writing || originals.documents.isEmpty(targetUri))) originals.documents.delete(targetUri)
+                if (!done && initiallyEmpty && (writing || originals.documents.isEmpty(targetUri))) originals.documents.delete(targetUri)
                 mutableState.update { it.copy(savingOriginals = it.savingOriginals - 1) }
             }
         }

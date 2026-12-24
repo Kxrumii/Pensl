@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("app.project.kel2", appContext.packageName)
+        assertTrue(appContext.packageName in listOf("app.project.kel2", "app.project.kel2.v2test"))
     }
 }
