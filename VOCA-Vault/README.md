@@ -2,7 +2,7 @@
 title: "VOCA — Project Knowledge Vault"
 type: project-home
 status: active
-updated: 2026-12-24
+updated: 2026-12-25
 tags: [voca, pensl, android, kotlin, project-vault]
 ---
 
@@ -82,6 +82,7 @@ VOCA adalah aplikasi Android native (Kotlin, Jetpack Compose) untuk berlatih ber
 - [[04-Quality/01-Checklist-Pengujian-UAT-dan-Edge-Case]] — tes otomatis, UAT dan edge case.
 - [[04-Quality/02-Validasi-Pensl-24-Des]] — hasil validasi emulator, ekspor beku, dan uji D-084 di perangkat fisik (24 Desember 2026).
 - [[04-Quality/03-Fase-1-Buffer-dan-Pitch-Pensl]] — hasil eksperimen buffer dan optimasi Pitch granular saat mix nol.
+- [[04-Quality/04-Validasi-D084-Pensl-V2]] — hasil diagnostik `CallbackProbe`, optimasi DSP/ADPF (`5dc2f02`), dan uji D-084 `pendar` 600 detik (25 Desember 2026).
 
 ### 05 — Release
 - [[05-Release/01-Checklist-Rilis-Play-Store]] — kepatuhan teknis, izin, Data Safety, listing dan bukti rilis.

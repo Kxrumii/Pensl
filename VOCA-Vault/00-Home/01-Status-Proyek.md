@@ -2,7 +2,7 @@
 title: "Status Proyek VOCA"
 type: project-status
 status: needs-review
-updated: 2026-12-24
+updated: 2026-12-25
 tags: [voca, pensl, project-status]
 ---
 
@@ -41,17 +41,18 @@ Arah terbaru dirangkum di [[01-Product/03-Redesign-Ruang-Latihan]] dan [[06-Proj
 
 PR pekerjaan v1.0 (#30 sampai #55) di-merge ke `main` pada 18 Desember 2026, disusul perbaikan hasil uji HP (#84, #86, #88, #90) pada 19 Desember. Perbaikan lanjutan (#96, #98, #100) masuk pada 20 Desember, disusul build bertanda tangan dan uji Internal testing. Yang tersisa bukan kode fitur, tetapi formulir Play Console, aset listing, dan pengajuan ke Production. Peta PR ada di [[03-Execution/02-Daftar-Issue-VOCA]].
 
-## Status branch `v2/audio-editor` (Pensl V2.0 — 24 Desember 2026)
+## Status branch `v2/audio-editor` (Pensl V2.0 — 25 Desember 2026)
 
-Pengembangan V2.0 dengan identitas **Pensl** (D-089 sampai D-092) berjalan di branch `v2/audio-editor` dan belum di-merge ke `main`. Rincian ada di [[03-Execution/06-Roadmap-V2]], [[03-Execution/14-Rencana-Induk-V2-Canvas-dan-Rilis]], [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]], dan [[06-Project-Management/02-Decision-Log]].
+Pengembangan V2.0 dengan identitas **Pensl** (D-089 sampai D-092) berjalan di branch `v2/audio-editor` dan belum di-merge ke `main`. Rincian ada di [[03-Execution/06-Roadmap-V2]], [[03-Execution/14-Rencana-Induk-V2-Canvas-dan-Rilis]], [[03-Execution/16-Rencana-Stabilisasi-Pensl-V2]], [[04-Quality/04-Validasi-D084-Pensl-V2]], dan [[06-Project-Management/02-Decision-Log]].
 
-| Area V2.0 | Status (kandidat `053c75b`) | Catatan |
+| Area V2.0 | Status | Catatan |
 |---|---|---|
-| Preset Pendar & mesin DAG | Selesai secara kode (`9615398`, `9426e8f`) | Graf DAG 11 node (D-089); tes kontribusi cabang & mono safety lulus; ASan+UBSan & TSan lulus pada `9426e8f` (tidak ada perubahan di `engine/` sesudahnya) |
-| UX 3 jalur & stabilisasi | Selesai secara kode (`4aacd06`–`c525c36`, `b27b996`) | Simple Mode, Canvas Mode, Converter batch, NR sebagai node pertama setelah Sumber (D-090), serta perbaikan audit `A1`–`A5` & `B1`–`B5` |
-| Identitas visual **Pensl** | Selesai & dicek di emulator (`f2bd305`, `3ab51fb`, `053c75b`) | Tema Kertas & Pensil (terang) & Papan Tulis & Kapur abu arang (gelap), font `Architects Daughter` + `Instrument Sans`, seluruh ikon UI sketsa, maskot stickman tanpa wajah terpadu (`PenslStickman`) di margin tanpa card, dan ikon launcher/splash tanpa wajah (D-091) |
-| Verifikasi build rilis lokal | Lulus pada `053c75b` | 468/468 tes JVM, `lintDebug` 0 error / 29 warning, `assembleRelease` (75 MB) & `engine-release.aar` (1,9 MB), `check_manifest.sh`, `check_sherpa_16kb.sh`, `check_engine_16kb.sh` (`8/8` AAR & `22/22` APK `0x4000`), dan 17/19 tes instrumentasi `Pixel_10a` lulus (2 dilewati lewat `assumeTrue`) |
-| Gerbang sebelum rilis Play (akun kampus, D-092) | Belum | `PresetPlaybackTest -e presetSeconds 600` (D-084) × 7 preset di HP fisik, evaluasi dengar A/B Pendar & NR nyata, `EditorJourneyTest` dengan `-PisolatedTest` pada kandidat terbaru, uji update V1→V2 di HP, serta aset listing & AAB bertanda tangan |
+| Preset Pendar & mesin DAG | Selesai & terverifikasi (`9615398`, `9426e8f`, `5dc2f02`) | Graf DAG 11 node (D-089). ADPF Oboe aktif + optimasi DSP *bit-exact* (`processMono`, fast-path `readSixPoint`, cache tap `ShimmerReverb` & `makeup` `Saturation`). 310/310 tes C++ host lulus (`Release`, `ASan+UBSan`, `TSan`). Hasil uji dengar A/B (`after_rain` & `speech_in`) mempertahankan `pendar_default` |
+| Uji beban D-084 di HP fisik | Tahap 1 ditutup (`5dc2f02`, [[04-Quality/04-Validasi-D084-Pensl-V2]]) | Pada Infinix X6871 (Android 16, MT6896): `pendar` 600 dtk mencatat `59,78%` (`burst=2`, 1× stall `10,99 ms` di dtk 166 lalu 0 xrun 434 dtk sisa) dan `37,71%` (`burst=3`, 1× preemption OS `32,41 ms` di dtk 526). `CallbackProbe` membuktikan xrun berasal dari preemption paksa scheduler OS, bukan DSP atau pembaca berkas. `burstMultiplier` tetap `2` adaptif s/d `4`. Enam preset ringan belum diulang 600 dtk pasca-`5dc2f02` |
+| UX 3 jalur, perbaikan UI & aset Figma | Selesai & dicek di emulator (`52747b0`, `661b68e`) | 9 perbaikan UI/UX + opsi `Reduce Motion`, plus aset vektor 100% dari file Figma `Pensl Assets` (`logo/pensl` dengan `TEXTURE`+`NOISE`, 4 pose maskot tanpa wajah `SITTING_DRAWING`/`RESTING`/`LEANING`/`STORAGE` × pensil/kapur, serta ikon UI & efek sketsa) (D-091) |
+| Migrasi, codec & upgrade V1→V2 | Lulus di HP fisik & emulator | **17/17 lulus** di Infinix X6871 (`app.project.kel2.v2test`, `-e foreground true`): `VocaMigrationTest` (7/7), `MediaCodecDecoderTest` (3/3), `CodecEncoderTest` (6/6: WAV/AAC/MP3/Opus/Tags/FLAC), `FrozenExportTest` (1/1). Uji upgrade langsung APK-ke-APK `v1.0.0` (`versionCode=1`) → `v2.0.0` (`versionCode=2`) di `Pixel_10a` lulus tanpa crash (skema `3 → 5`, rekaman V1 utuh, berkas Studio lama masuk `pending_deletes` `protected=1`) |
+| Pembersihan teknis Tahap 3 | Selesai di branch ini | Modul `:spike`, `FileProvider`/`file_paths.xml`, `exportsDir`/`resolveExportFile`, dan `captureRoomSample` dihapus; `LameLicenseDialog` dipin ke tag `v2.0.0`; peringatan lint `UnusedTranslation` (`localeConfig`) dan `UseKtx` dirapikan |
+| Gerbang sebelum rilis Play (akun kampus, D-092) | Tersisa Tahap 4 | Ikon listing `512×512` PNG dari Figma + screenshot listing V2.0, pembaruan `README.md`, push branch + tag `v2.0.0`, serta `bundleRelease` bertanda tangan setelah persetujuan eksplisit |
 
 ## Asumsi yang tidak boleh dianggap fakta
 
