@@ -2,6 +2,13 @@
 
 #include <oboe/Oboe.h>
 
+#ifdef ENGINE_PROFILE_CALLBACKS
+#include <android/log.h>
+#include <time.h>
+#include <sys/resource.h>
+#include "io/callback_probe.h"
+#endif
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -18,6 +25,13 @@
 namespace engine {
 
 namespace {
+#ifdef ENGINE_PROFILE_CALLBACKS
+int64_t clockNs(clockid_t clock) {
+    timespec t{};
+    if (clock_gettime(clock, &t) != 0) return -1;
+    return t.tv_sec * 1000000000LL + t.tv_nsec;
+}
+#endif
 constexpr int kScratchFrames = 2048;  // potongan render per iterasi di callback
 constexpr auto kPollInterval = std::chrono::milliseconds(250);
 }  // namespace
@@ -27,6 +41,12 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
                           public std::enable_shared_from_this<OboeOutput::Impl> {
     // ---- Thread audio (callback) ----
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* audioData, int32_t numFrames) override {
+#ifdef ENGINE_PROFILE_CALLBACKS
+        rusage before{}, after{};
+        const bool usageAvailable = getrusage(RUSAGE_THREAD, &before) == 0;
+        const auto start = clockNs(CLOCK_MONOTONIC);
+        const auto cpuStart = clockNs(CLOCK_THREAD_CPUTIME_ID);
+#endif
         // FTZ untuk thread callback. Stream yang dibuka ulang bisa memakai thread baru atau thread lama; dipasang
         // ulang di callback pertama tiap stream (generasi berbeda). Alokasi TLS hanya terjadi di callback pertama.
         thread_local std::optional<ScopedFlushToZero> ftz;
@@ -54,6 +74,14 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
             }
             done += n;
         }
+#ifdef ENGINE_PROFILE_CALLBACKS
+        const auto cpuEnd = clockNs(CLOCK_THREAD_CPUTIME_ID);
+        const auto end = clockNs(CLOCK_MONOTONIC);
+        const bool valid = usageAvailable && getrusage(RUSAGE_THREAD, &after) == 0;
+        probe.record(start, end, cpuStart, cpuEnd, numFrames,
+                     valid ? after.ru_nvcsw - before.ru_nvcsw : -1,
+                     valid ? after.ru_nivcsw - before.ru_nivcsw : -1);
+#endif
         return oboe::DataCallbackResult::Continue;
     }
 
@@ -93,6 +121,9 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
         const int burst = std::max(1, s->getFramesPerBurst());
         s->setBufferSizeInFrames(burst * bufferMult);  // bufferMult yang sudah menyesuaikan dipertahankan antar-stream
         streamGeneration.fetch_add(1, std::memory_order_release);
+#ifdef ENGINE_PROFILE_CALLBACKS
+        probe.reset();
+#endif
         res = s->requestStart();
         if (res != oboe::Result::OK) {
             if (error) *error = std::string("requestStart gagal: ") + oboe::convertToText(res);
@@ -120,6 +151,9 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
         if (!s) return;
         s->stop();
         s->close();
+#ifdef ENGINE_PROFILE_CALLBACKS
+        reportCallbacks();
+#endif
     }
 
     void controlMain() {
@@ -150,6 +184,23 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
         }
     }
 
+#ifdef ENGINE_PROFILE_CALLBACKS
+    CallbackProbe probe;
+
+    void reportCallbacks() {
+        const auto w = probe.drain();
+        if (!w.count) return;
+        const auto& peak = w.slowest;
+        const auto& gap = w.longestGap;
+        __android_log_print(ANDROID_LOG_INFO, "PenslTiming",
+            "gen=%d count=%d frames=%lld totalWallUs=%.1f totalCpuUs=%.1f startMs=%.3f peakFrames=%d "
+            "wallUs=%.1f cpuUs=%.1f voluntary=%ld involuntary=%ld gapStartMs=%.3f periodUs=%.1f idleUs=%.1f dropped=%d",
+            streamGeneration.load(), w.count, static_cast<long long>(w.frames), w.totalWallNs / 1e3, w.totalCpuNs / 1e3,
+            peak.startNs / 1e6, peak.frames, peak.wallNs / 1e3, peak.cpuNs / 1e3, peak.voluntary, peak.involuntary,
+            gap.startNs / 1e6, gap.periodNs / 1e3, gap.idleNs / 1e3, probe.dropped());
+    }
+#endif
+
     // Naikkan buffer satu burst bila ada xrun baru, sampai kMaxBurstMultiplier.
     void adaptBuffer() {
         std::shared_ptr<oboe::AudioStream> s;
@@ -160,10 +211,21 @@ struct OboeOutput::Impl : public oboe::AudioStreamDataCallback,
         if (!s) return;
         int xr = injectedXruns.load();
         if (auto x = s->getXRunCount()) xr += x.value();
+#ifdef ENGINE_PROFILE_CALLBACKS
+        const auto pollNs = clockNs(CLOCK_MONOTONIC);
+#endif
         if (xr > lastXruns && bufferMult < kMaxBurstMultiplier) {
             ++bufferMult;
             s->setBufferSizeInFrames(std::max(1, s->getFramesPerBurst()) * bufferMult);
         }
+#ifdef ENGINE_PROFILE_CALLBACKS
+        // Xrun diketahui saat polling, tanpa mengatribusikannya ke satu callback tertentu.
+        if (xr > lastXruns) {
+            __android_log_print(ANDROID_LOG_INFO, "PenslTiming", "gen=%d pollMs=%.3f xrunDelta=%d",
+                                streamGeneration.load(), pollNs / 1e6, xr - lastXruns);
+        }
+        reportCallbacks();
+#endif
         lastXruns = xr;
     }
 

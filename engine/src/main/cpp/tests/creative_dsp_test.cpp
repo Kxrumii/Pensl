@@ -130,3 +130,31 @@ TEST(frac_delay_six_point_reads_a_ramp_across_the_wrap) {
     }
     CHECK_EQ(worst, 0);
 }
+
+TEST(granular_pitch_advance_keeps_phase_delay_and_ratio_ramps) {
+    GranularPitch full, dry;
+    full.prepare();
+    dry.prepare();
+    float l[97], r[97], a[97], b[97], c[97], d[97];
+    for (int block = 0; block < 110; ++block) {
+        if (block == 0 || block == 15 || block == 48 || block == 95) {
+            const float ratio = block == 0 ? 1.5f : block == 48 ? 0.75f : 1.0f;
+            full.setRatio(ratio);
+            dry.setRatio(ratio);
+        }
+        for (int i = 0; i < 97; ++i) {
+            l[i] = static_cast<float>((block + 17 * i) % 43) / 43.0f;
+            r[i] = static_cast<float>((3 * block - i) % 29) / 29.0f;
+        }
+        full.process(l, r, a, b, 97);
+        if (block % 9 != 8) {
+            dry.advance(l, r, 97);
+        } else {
+            dry.process(l, r, c, d, 97);
+            for (int i = 0; i < 97; ++i) {
+                CHECK(a[i] == c[i]);
+                CHECK(b[i] == d[i]);
+            }
+        }
+    }
+}

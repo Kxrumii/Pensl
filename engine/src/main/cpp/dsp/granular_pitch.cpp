@@ -43,18 +43,30 @@ void GranularPitch::process(const float* inL, const float* inR, float* outL, flo
         }
         outL[i] = l;
         outR[i] = r;
-        if (ratio != 1.0f) {
-            phase_ += (1.0 - ratio) / window_;
-        } else {
-            // Kedua butir pada tunda yang berbeda menjadi filter sisir. Fase digeser ke kelipatan 0,5
-            // terdekat, di mana hanya satu butir yang berbunyi, sama seperti keadaan sesudah reset.
-            const double target = 0.5 * std::round(2.0 * phase_);
-            // Paling jauh meleset 2% nada selama di bawah 1 detik.
-            const double settle = 0.02 / window_;
-            phase_ += std::min(std::max(target - phase_, -settle), settle);
-        }
-        phase_ -= std::floor(phase_);
+        advancePhase(ratio);
     }
+}
+
+void GranularPitch::advance(const float* inL, const float* inR, int frames) {
+    for (int i = 0; i < frames; ++i) {
+        lineL_.write(inL[i]);
+        lineR_.write(inR[i]);
+        advancePhase(ratio_.next());
+    }
+}
+
+void GranularPitch::advancePhase(float ratio) {
+    if (ratio != 1.0f) {
+        phase_ += (1.0 - ratio) / window_;
+    } else {
+        // Kedua butir pada tunda yang berbeda menjadi filter sisir. Fase digeser ke kelipatan 0,5
+        // terdekat, di mana hanya satu butir yang berbunyi, sama seperti keadaan sesudah reset.
+        const double target = 0.5 * std::round(2.0 * phase_);
+        // Paling jauh meleset 2% nada selama di bawah 1 detik.
+        const double settle = 0.02 / window_;
+        phase_ += std::min(std::max(target - phase_, -settle), settle);
+    }
+    phase_ -= std::floor(phase_);
 }
 
 }  // namespace engine

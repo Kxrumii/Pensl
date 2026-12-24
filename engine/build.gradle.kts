@@ -16,6 +16,9 @@ android {
         externalNativeBuild {
             cmake {
                 arguments += listOf("-DANDROID_STL=c++_shared")
+                if (providers.gradleProperty("profileCallbacks").isPresent) {
+                    arguments += "-DENGINE_PROFILE_CALLBACKS=ON"
+                }
             }
         }
         ndk {

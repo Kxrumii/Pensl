@@ -69,6 +69,18 @@ public:
     }
 
     void process(const StereoIn* in, int, StereoOut out, int frames) override {
+        // Granular tidak punya latensi. Saat mix sudah nol, sinyal kering
+        // bisa diteruskan langsung sambil menjaga riwayat untuk ramp berikutnya.
+        if constexpr (std::is_same_v<Shifter, GranularPitch>) {
+            if (mix_.target() == 0.0f && !mix_.isRamping()) {
+                shifter_.advance(in[0].l, in[0].r, frames);
+                for (int i = 0; i < frames; ++i) {
+                    out.l[i] = in[0].l[i];
+                    out.r[i] = in[0].r[i];
+                }
+                return;
+            }
+        }
         shifter_.process(in[0].l, in[0].r, wetL_.data(), wetR_.data(), frames);
         const float latency = static_cast<float>(shifter_.latencyFrames());
         for (int i = 0; i < frames; ++i) {

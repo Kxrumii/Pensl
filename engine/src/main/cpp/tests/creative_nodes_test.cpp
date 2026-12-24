@@ -4,6 +4,7 @@
 #include <set>
 #include <cstdio>
 
+#include "../core/smoothed_value.h"
 #include "node_test_util.h"
 #include "test_harness.h"
 
@@ -848,4 +849,26 @@ TEST(delay_tail_leaves_no_denormals) {
     for (size_t i = 0; i < out.size(); ++i)
         if (std::fpclassify(out.l[i]) == FP_SUBNORMAL || std::fpclassify(out.r[i]) == FP_SUBNORMAL) ++denormal;
     CHECK_EQ(denormal, 0);
+}
+
+TEST(pitch_zero_mix_preserves_dry_and_returns_to_the_same_wet_signal) {
+    auto dry = make(kPitch, {7, 0, 0});
+    auto wet = make(kPitch, {7, 0, 1});
+    const auto input = noise(5317, 0.8f);
+    const auto output = run(*dry, input, 73);
+    CHECK(output.l == input.l && output.r == input.r);
+    run(*wet, input, 73);
+    SmoothedValue mix;
+    mix.reset(0.0f);
+    for (float target : {1.0f, 0.0f, 0.45f}) {
+        dry->setParam(2, target);
+        mix.setTarget(target);
+        const auto actual = run(*dry, input, 73);
+        const auto shifted = run(*wet, input, 73);
+        for (size_t i = 0; i < input.size(); ++i) {
+            const float m = mix.next();
+            CHECK(actual.l[i] == input.l[i] * (1.0f - m) + shifted.l[i] * m);
+            CHECK(actual.r[i] == input.r[i] * (1.0f - m) + shifted.r[i] * m);
+        }
+    }
 }
