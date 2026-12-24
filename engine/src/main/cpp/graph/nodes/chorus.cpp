@@ -1,5 +1,7 @@
-// Node Chorus: dua sampai lima suara bertunda termodulasi per kanal dengan fase LFO disebar rata;
-// width menggeser fase LFO kanal kanan. Jumlah suara berganti lewat crossfade supaya tidak berbunyi klik.
+// Node Chorus: dua sampai lima suara bertunda termodulasi dengan interpolasi kubik, telat tengah dan laju
+// yang sedikit berbeda antar suara, serta offset fase kanan yang aman untuk mono.
+// Jumlah suara berganti lewat crossfade 30 ms supaya tidak berbunyi klik.
+#include <array>
 #include <cmath>
 
 #include "../../core/constants.h"
@@ -27,9 +29,25 @@ const NodeInfo& chorusInfo() {
 
 namespace {
 
-constexpr float kBaseMs = 7.0f;
+struct Voice {
+    float centerMs;
+    float rateScale;
+    float phase;
+    float rightOffset;
+};
+
+// Telat tengah dan rasio laju disebar agar tidak berdenyut seragam; offset kanan di rentang kuadratur
+// (68..119 derajat) sehingga sinyal tetap lebar tanpa membalik fase saat digabung ke mono.
+constexpr std::array<Voice, 5> kVoices = {{
+    {13.0f, 1.000f, 0.214f, 0.21f},
+    {15.8f, 0.890f, 0.950f, 0.30f},
+    {17.4f, 0.855f, 0.022f, 0.25f},
+    {11.2f, 1.110f, 0.480f, 0.33f},
+    {19.1f, 0.940f, 0.710f, 0.19f},
+}};
+
 constexpr float kFramesPerMs = static_cast<float>(kSampleRate) / 1000.0f;
-constexpr int kMaxFrames = 20 * kSampleRate / 1000;
+constexpr int kMaxFrames = 36 * kSampleRate / 1000;
 constexpr float kFadeStep = 1.0f / (0.03f * static_cast<float>(kSampleRate));
 
 class ChorusNode : public Node {
@@ -50,7 +68,7 @@ public:
         if (index == 0) rate_.setTarget(v);
         if (index == 1) depth_.setTarget(v * kFramesPerMs);
         if (index == 2) mix_.setTarget(v);
-        if (index == 3) offset_.setTarget(0.25f * v);
+        if (index == 3) width_.setTarget(v);
         if (index == 4) wanted_ = static_cast<int>(std::lround(v));
         if (index == 5) lowCut_.setTarget(v);
         if (index == 6) highCut_.setTarget(v);
@@ -66,7 +84,7 @@ public:
         lineL_.reset();
         lineR_.reset();
         band_.reset();
-        phase_ = 0.0;
+        phases_.fill(0.0);
     }
 
     int tailFrames() const override { return kMaxFrames; }
@@ -76,47 +94,57 @@ public:
             const float rate = rate_.next();
             const float depth = depth_.next();
             const float mix = mix_.next();
-            const float offset = offset_.next();
+            const float width = width_.next();
             const float dryL = in[0].l[i];
             const float dryR = in[0].r[i];
             lineL_.write(dryL);
             lineR_.write(dryR);
             const float lowCut = lowCut_.next();
             const float highCut = highCut_.next();
-            const float p = static_cast<float>(phase_);
             if (next_ == voices_ && wanted_ != voices_) {
                 next_ = wanted_;
                 fade_ = 0.0f;
             }
-            float wetL = mixVoices(lineL_, p, depth, voices_);
-            float wetR = mixVoices(lineR_, p + offset, depth, voices_);
+            float wetL = 0.0f, wetR = 0.0f;
+            mixVoices(depth, width, voices_, wetL, wetR);
             if (next_ != voices_) {
                 fade_ = std::min(1.0f, fade_ + kFadeStep);
-                wetL += fade_ * (mixVoices(lineL_, p, depth, next_) - wetL);
-                wetR += fade_ * (mixVoices(lineR_, p + offset, depth, next_) - wetR);
+                float nextL = 0.0f, nextR = 0.0f;
+                mixVoices(depth, width, next_, nextL, nextR);
+                wetL += fade_ * (nextL - wetL);
+                wetR += fade_ * (nextR - wetR);
                 if (fade_ >= 1.0f) voices_ = next_;
             }
             band_.process(wetL, wetR, lowCut, highCut);
-            phase_ += static_cast<double>(rate) / kSampleRate;
-            if (phase_ >= 1.0) phase_ -= 1.0;
+            for (size_t k = 0; k < kVoices.size(); ++k) {
+                phases_[k] += static_cast<double>(rate * kVoices[k].rateScale) / kSampleRate;
+                if (phases_[k] >= 1.0) phases_[k] -= 1.0;
+            }
             out.l[i] = dryL * (1.0f - mix) + wetL * mix;
             out.r[i] = dryR * (1.0f - mix) + wetR * mix;
         }
     }
 
 private:
-    static float voice(const FracDelay& line, float phase, float depthFrames) {
-        phase -= std::floor(phase);
-        return line.read(kBaseMs * kFramesPerMs + depthFrames * (0.5f + 0.5f * fastSin(phase)));
-    }
+    static float wrapPhase(float p) { return p - std::floor(p); }
 
-    // Bobot 1/sqrt(2n) menjaga daya sama dengan dua suara (bobot 0,5).
-    static float mixVoices(const FracDelay& line, float phase, float depthFrames, int voices) {
-        static constexpr float kGain[6] = {0.0f, 0.0f, 0.5f, 0.40824829f, 0.35355339f, 0.31622777f};
-        float sum = 0.0f;
-        for (int k = 0; k < voices; ++k)
-            sum += voice(line, phase + static_cast<float>(k) / static_cast<float>(voices), depthFrames);
-        return kGain[voices] * sum;
+    // Bobot 1/sqrt(n) menjaga daya keluaran setara di 2 sampai 5 suara.
+    void mixVoices(float depthFrames, float width, int voices, float& outL, float& outR) const {
+        static constexpr float kGain[6] = {0.0f, 0.0f, 0.70710678f, 0.57735027f, 0.5f, 0.44721360f};
+        const float swing = 0.5f * depthFrames;
+        float sumL = 0.0f, sumR = 0.0f;
+        for (int k = 0; k < voices; ++k) {
+            const Voice& v = kVoices[static_cast<size_t>(k)];
+            const float center = v.centerMs * kFramesPerMs;
+            const float base = static_cast<float>(phases_[static_cast<size_t>(k)]) + v.phase;
+            const float phaseL = wrapPhase(base);
+            const float phaseR = width == 0.0f ? phaseL : wrapPhase(base + v.rightOffset * width);
+            sumL += lineL_.readCubic(center + swing * fastSin(phaseL));
+            sumR += lineR_.readCubic(center + swing * fastSin(phaseR));
+        }
+        const float gain = kGain[voices];
+        outL = gain * sumL;
+        outR = gain * sumR;
     }
 
     void resetParams() {
@@ -127,15 +155,15 @@ private:
         rate_.reset(rate_.target());
         depth_.reset(depth_.target());
         mix_.reset(mix_.target());
-        offset_.reset(offset_.target());
+        width_.reset(width_.target());
     }
 
-    SmoothedValue rate_, depth_, mix_, offset_, lowCut_, highCut_;
+    SmoothedValue rate_, depth_, mix_, width_, lowCut_, highCut_;
     FracDelay lineL_, lineR_;
     WetBand band_;
     int wanted_ = 2, voices_ = 2, next_ = 2;
     float fade_ = 0.0f;
-    double phase_ = 0.0;
+    std::array<double, 5> phases_{};
 };
 
 }  // namespace

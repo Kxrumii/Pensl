@@ -354,7 +354,7 @@ fun GraphCanvas(
                     }
                     val isSelected = selected == node.spec.id
                     val fill = when {
-                        isSelected || node.spec.type == NodeType.PENDAR -> colors.primaryContainer
+                        isSelected || node.spec.type == NodeType.SHIMMER -> colors.primaryContainer
                         node.spec.type == NodeType.SOURCE || node.spec.type == NodeType.OUTPUT -> colors.secondaryContainer
                         else -> colors.surface
                     }
@@ -735,7 +735,7 @@ private fun DrawScope.drawGraphNode(
     if (total <= height - 2f) {
         val start = Offset(topLeft.x + inset + badgeWidth, center.y - total / 2f)
         drawText(title, topLeft = start)
-        if (showSmall && small != null) drawText(small, topLeft = start + Offset(0f, title.size.height.toFloat()))
+        if (showSmall) drawText(checkNotNull(small), topLeft = start + Offset(0f, title.size.height.toFloat()))
     }
     if (view.scale >= 0.53f) {
         val handle = Offset(topLeft.x + width - 21.dp.toPx() * view.scale, center.y)
@@ -753,7 +753,7 @@ private fun DrawScope.drawEffectIcon(t: NodeType, center: Offset, r: Float, ink:
     fun line(x: Float, y: Float, xx: Float, yy: Float) =
         drawLine(ink, at(x, y), at(xx, yy), r * .16f, StrokeCap.Round)
     when (t) {
-        NodeType.PENDAR, NodeType.SHIMMER -> {
+        NodeType.SHIMMER -> {
             val star = Path().apply {
                 moveTo(center.x, center.y - r)
                 for (i in 0..3) {

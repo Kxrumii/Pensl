@@ -25,7 +25,7 @@ import id.voca.engine.*
 import kotlin.math.*
 import java.util.Locale
 
-internal val heavyEffects = setOf(NodeType.PITCH_HQ, NodeType.SHIMMER, NodeType.PENDAR)
+internal val heavyEffects = setOf(NodeType.PITCH_HQ, NodeType.SHIMMER)
 
 internal fun effectLabel(type: NodeType) = when (type) {
     NodeType.HPF, NodeType.EQ3, NodeType.EQ5 -> type.name
@@ -56,7 +56,7 @@ private fun Parameter(
     val actual = node.params[index]
     var value by remember(node.id, index, actual) { mutableFloatStateOf(actual) }
     var input by rememberSaveable(node.id, index) { mutableStateOf<String?>(null) }
-    val discrete = def.name in setOf("direction", "interval", "algorithm", "pingPong", "mode", "bits", "voices", "holdOnly")
+    val discrete = def.name in setOf("direction", "interval", "algorithm", "pingPong", "mode", "bits", "voices", "holdOnly", "type", "shape")
     val range = def.min..def.max
     fun adjust(v: Float) = (if (discrete) round(v) else v).coerceIn(range)
     fun live(v: Float) {
@@ -126,7 +126,7 @@ internal fun EffectPanel(
 ) {
     var detail by rememberSaveable(node.id) { mutableStateOf(false) }
     var delete by rememberSaveable(node.id) { mutableStateOf(false) }
-    val name = if (node.type == NodeType.PENDAR) stringResource(R.string.effect_preset_glow) else effectLabel(node.type)
+    val name = effectLabel(node.type)
     Surface(modifier, tonalElevation = 3.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,7 +137,7 @@ internal fun EffectPanel(
                 Text(stringResource(R.string.editor_heavy), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error)
             }
-            val quick = if (node.type == NodeType.PENDAR) listOf(6, 2, 5) else node.params.indices.take(3)
+            val quick = if (node.type == NodeType.SHIMMER) listOf(3, 1, 5) else node.params.indices.take(3)
             if (!detail) Row(Modifier.fillMaxWidth()) {
                 quick.forEach { i -> key(i) { Parameter(vm, node, i, true, Modifier.weight(1f), compact) } }
             }
@@ -145,10 +145,6 @@ internal fun EffectPanel(
                 FilterChip(detail, { detail = !detail }, label = { Text(stringResource(R.string.editor_detail)) })
                 FilterChip(node.bypass, { vm.edit { it.change(node.id) { n -> n.copy(bypass = !n.bypass) } } },
                     label = { Text(stringResource(R.string.editor_bypass)) })
-            }
-            if (node.type == NodeType.PENDAR) {
-                Text(stringResource(R.string.editor_glow_tip), style = MaterialTheme.typography.bodySmall)
-                PendarMacro(node, vm)
             }
             if (detail) node.params.indices.forEach { i -> key(i) { Parameter(vm, node, i, false) } }
             FlowRow {

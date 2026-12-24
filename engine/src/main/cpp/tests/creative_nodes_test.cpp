@@ -89,9 +89,30 @@ TEST(chorus_dry_width_zero_and_fixed_delay) {
     for (size_t i = 0; i < narrow.size(); i += 97) CHECK_NEAR(narrow.l[i], narrow.r[i], 1e-7);
     Buf impulse(2000);
     impulse.l[0] = impulse.r[0] = 1.0f;
-    const Buf fixed = run(kChorus, {2.0f, 0.0f, 1.0f, 1.0f}, impulse);
-    CHECK_NEAR(fixed.l[336], 1.0, 1e-4);  // 7 ms
-    CHECK_NEAR(fixed.r[336], 1.0, 1e-4);
+    const Buf fixed = run(kChorus, {2.0f, 0.0f, 1.0f, 0.0f}, impulse);
+    CHECK(peak(fixed.l, 622, 627) > 0.5f);  // suara 0 sekitar 13,0 ms
+    CHECK(peak(fixed.l, 756, 762) > 0.3f);  // suara 1 sekitar 15,8 ms
+    for (size_t i = 0; i < fixed.size(); i += 13) CHECK_NEAR(fixed.l[i], fixed.r[i], 1e-7);
+}
+
+TEST(chorus_stereo_is_mono_safe) {
+    Buf mono = noise(96000, 0.3f);
+    mono.r = mono.l;
+    for (const float width : {0.7f, 1.0f}) {
+        const Buf out = run(kChorus, {0.4f, 3.4f, 1.0f, width, 3.0f, 120.0f, 7500.0f}, mono);
+        double lr = 0, ll = 0, rr = 0, monoSq = 0;
+        for (size_t i = 4800; i < out.size(); ++i) {
+            const double l = out.l[i], r = out.r[i], m = 0.5 * (l + r);
+            lr += l * r;
+            ll += l * l;
+            rr += r * r;
+            monoSq += m * m;
+        }
+        const double corr = lr / std::sqrt(ll * rr);
+        const double monoLossDb = 10.0 * std::log10(monoSq / (0.5 * (ll + rr)));
+        CHECK(corr >= -0.10 && corr <= 0.55);
+        CHECK(monoLossDb >= -4.0);
+    }
 }
 
 TEST(chorus_full_width_decorrelates_channels) {

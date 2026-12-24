@@ -8,7 +8,7 @@ class ProjectDocumentTest {
     private val raw = ProjectDocument("asli", GraphSpec(listOf(NodeSpec(0, NodeType.SOURCE), NodeSpec(1, NodeType.OUTPUT)), listOf(EdgeSpec(0,1))))
 
     @Test fun branch_preserves_slots_and_does_not_mutate_original() {
-        val branch = raw.insert(raw.graph.edges.single(), NodeType.PENDAR, parallel = true)
+        val branch = raw.insert(raw.graph.edges.single(), NodeType.SHIMMER, parallel = true)
         assertEquals(2, raw.graph.nodes.size)
         assertTrue(branch.complete)
         val mix = branch.graph.nodes.single { it.type == NodeType.MIX }

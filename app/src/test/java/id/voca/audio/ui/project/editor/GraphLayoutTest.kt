@@ -15,7 +15,7 @@ import org.junit.Test
 class GraphLayoutTest {
     private val graph = GraphSpec(
         listOf(
-            NodeSpec(1, NodeType.SOURCE), NodeSpec(2, NodeType.PENDAR),
+            NodeSpec(1, NodeType.SOURCE), NodeSpec(2, NodeType.SHIMMER),
             NodeSpec(3, NodeType.GAIN), NodeSpec(4, NodeType.MIX),
             NodeSpec(5, NodeType.OUTPUT),
         ),

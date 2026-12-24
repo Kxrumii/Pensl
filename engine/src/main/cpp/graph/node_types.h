@@ -33,7 +33,7 @@ enum NodeType : int32_t {
     kWidth = 33,
     kBitcrusher = 34,
     kEq5 = 32,
-    kPendar = 35,
+    // id 35 pernah dipakai node monolithic PENDAR (dipensiunkan di D-089).
 };
 
 }  // namespace engine

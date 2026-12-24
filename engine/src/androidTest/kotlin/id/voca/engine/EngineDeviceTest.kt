@@ -331,7 +331,6 @@ class EngineDeviceTest {
             "shimmer-granular-naik" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, 0f),
             "shimmer-signalsmith-naik" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 0f, 0.4f, 1f),
             "shimmer-signalsmith-dua-arah" to node(1, NodeType.SHIMMER, 0.7f, 4f, 0.4f, 0.5f, 2f, 0.4f, 1f),
-            "pendar" to node(1, NodeType.PENDAR),
         )
         for ((name, n) in cases) {
             val (_, s) = measure(name, series(n), 5)
@@ -391,20 +390,13 @@ class EngineDeviceTest {
         measure("graf-kreatif-signalsmith", creativeGraph(1f), 10)
     }
 
-    /** Kasus berat yang diizinkan validator: dua shimmer Signalsmith, atau dua Pendar, semuanya dua arah. Hanya dicatat. */
+    /** Kasus berat yang diizinkan validator: dua shimmer Signalsmith dua arah. Hanya dicatat. */
     @Test
     fun creativeWorstCaseCost() {
         val shimmer = floatArrayOf(0.7f, 4f, 0.4f, 0.5f, 2f, 0.4f, 1f)
         measure(
             "dua-shimmer-signalsmith-dua-arah",
             series(node(1, NodeType.SHIMMER, *shimmer), node(2, NodeType.SHIMMER, *shimmer), node(3, NodeType.LIMITER)),
-            10,
-        )
-        // drift, width, tail, bright, blend, mix, shimmer, direction
-        val pendar = floatArrayOf(0.45f, 0.7f, 8f, 0.7f, 0.5f, 0.5f, 0.88f, 2f)
-        measure(
-            "dua-pendar-dua-arah",
-            series(node(1, NodeType.PENDAR, *pendar), node(2, NodeType.PENDAR, *pendar), node(3, NodeType.LIMITER)),
             10,
         )
     }

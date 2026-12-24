@@ -25,9 +25,4 @@
     <string name="graph_connection_nr">Noise Reduction harus menjadi satu-satunya efek yang terhubung langsung ke Sumber.</string>
     <string name="graph_connection_port">Pilih keluaran dan masukan yang tersedia.</string>
     <string name="graph_id_label">%1$s (%2$d)</string>
-    <string name="pendar_motion">Gerak Pendar</string>
-    <string name="pendar_motion_custom">Kustom</string>
-    <string name="pendar_motion_increase">Tambah gerak</string>
-    <string name="pendar_motion_decrease">Kurangi gerak</string>
-    <string name="pendar_motion_description">Atur goyangan dan lebar stereo sekaligus.</string>
 </resources>

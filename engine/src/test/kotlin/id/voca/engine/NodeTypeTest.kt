@@ -154,7 +154,7 @@ class NodeTypeTest {
                 p("semitones", 0f, -12f, 12f), p("cents", 0f, -100f, 100f), p("mix", 1f, 0f, 1f),
             )),
             NodeType.SHIMMER to (28 to listOf(
-                p("size", 0.7f, 0f, 1f), p("decayS", 4f, 0.5f, 12f), p("damping", 0.4f, 0f, 1f),
+                p("size", 0.7f, 0f, 1f), p("decayS", 4f, 0.5f, 20f), p("damping", 0.4f, 0f, 1f),
                 p("amount", 0.4f, 0f, 1f), p("direction", 0f, 0f, 2f), p("mix", 0.35f, 0f, 1f),
                 p("algorithm", 0f, 0f, 1f), p("duck", 0f, 0f, 1f),
                 p("lowCutHz", 20f, 20f, 2000f), p("highCutHz", 20000f, 500f, 20000f), p("interval", 2f, 0f, 2f), p("holdOnly", 0f, 0f, 1f), p("feed", 0f, 0f, 1f),
@@ -170,11 +170,6 @@ class NodeTypeTest {
             )),
             NodeType.WIDTH to (33 to listOf(
                 p("width", 1f, 0f, 2f), p("bassMonoHz", 20f, 20f, 500f),
-            )),
-            NodeType.PENDAR to (35 to listOf(
-                p("drift", 0.45f, 0f, 1f), p("width", 0.7f, 0f, 1f), p("tail", 8f, 1f, 20f), p("bright", 0.7f, 0f, 1f),
-                p("blend", 0.5f, 0f, 1f), p("mix", 0.5f, 0f, 1f), p("shimmer", 0.88f, 0f, 1f), p("direction", 0f, 0f, 2f),
-                p("interval", 2f, 0f, 2f), p("feed", 0.5f, 0f, 1f),
             )),
             NodeType.BITCRUSHER to (34 to listOf(
                 p("bits", 8f, 2f, 16f), p("rateHz", 12000f, 500f, 48000f), p("mix", 1f, 0f, 1f),

@@ -25,9 +25,4 @@
     <string name="graph_connection_nr">Noise Reduction must be the only effect connected directly to Source.</string>
     <string name="graph_connection_port">Choose an output and an available input.</string>
     <string name="graph_id_label">%1$s (%2$d)</string>
-    <string name="pendar_motion">Pendar movement</string>
-    <string name="pendar_motion_custom">Custom</string>
-    <string name="pendar_motion_increase">Increase movement</string>
-    <string name="pendar_motion_decrease">Decrease movement</string>
-    <string name="pendar_motion_description">Changes drift and stereo width together.</string>
 </resources>

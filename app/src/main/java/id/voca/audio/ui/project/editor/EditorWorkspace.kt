@@ -37,12 +37,10 @@ internal fun EditorWorkspace(
     val holder = rememberSaveableStateHolder()
     val source = stringResource(R.string.editor_source)
     val output = stringResource(R.string.editor_output)
-    val pendar = stringResource(R.string.effect_preset_glow)
     val label: (NodeType) -> String = { type ->
         when (type) {
             NodeType.SOURCE -> if (state.nrEnabled) "$source · NR" else source
             NodeType.OUTPUT -> output
-            NodeType.PENDAR -> pendar
             else -> effectLabel(type)
         }
     }

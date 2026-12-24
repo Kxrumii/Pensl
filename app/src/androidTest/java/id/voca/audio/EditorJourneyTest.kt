@@ -49,29 +49,29 @@ class EditorJourneyTest {
                 compose.onNodeWithContentDescription(app.getString(R.string.editor_redo)).performClick()
                 waitForPreset("pendar")
                 visible(app.getString(R.string.editor_canvas)).performClick()
-                val card = hasContentDescription(app.getString(R.string.effect_preset_glow)) and hasClickAction()
+                val card = hasContentDescription("Shimmer") and hasClickAction()
                 compose.onNode(card).performClick()
-                val knob = hasContentDescription(app.getString(R.string.editor_shimmer)) and
+                val knob = hasContentDescription("Amount") and
                     SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
                 compose.onNode(knob).performSemanticsAction(SemanticsActions.SetProgress) { it(.34f) }
-                fun waitForGlow(value: Float) {
+                fun waitForShimmer(value: Float) {
                     compose.waitUntil(10_000) {
                         val text = runBlocking { repository.get(id)?.document } ?: return@waitUntil false
-                        ProjectDocument.decode(text).graph.nodes.single { it.type == NodeType.PENDAR }.params[6] == value
+                        ProjectDocument.decode(text).graph.nodes.single { it.type == NodeType.SHIMMER }.params[3] == value
                     }
                 }
-                waitForGlow(.34f)
+                waitForShimmer(.34f)
                 visible(app.getString(R.string.editor_original)).performClick()
                 visible(app.getString(R.string.editor_original)).assertIsSelected()
                 visible(app.getString(R.string.editor_result)).performClick()
                 compose.onNodeWithContentDescription(app.getString(R.string.editor_undo)).performClick()
-                waitForGlow(.88f)
+                waitForShimmer(.88f)
                 compose.onNodeWithContentDescription(app.getString(R.string.editor_redo)).performClick()
-                waitForGlow(.34f)
+                waitForShimmer(.34f)
                 visible(app.getString(R.string.editor_close)).performClick()
                 visible(app.getString(R.string.effect_preset_natural)).performClick()
                 visible(app.getString(R.string.editor_cancel)).performClick()
-                waitForGlow(.34f)
+                waitForShimmer(.34f)
                 visible(app.getString(R.string.export_action)).assertIsEnabled()
             }
             assertEquals("pendar", runBlocking { repository.get(id)?.presetId })

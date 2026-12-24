@@ -173,7 +173,6 @@ TEST(node_contract_vibrato) { checkContract(kVibrato); }
 TEST(node_contract_width) { checkContract(kWidth); }
 
 TEST(node_contract_bitcrusher) { checkContract(kBitcrusher); }
-TEST(node_contract_pendar) { checkContract(kPendar); }
 
 // Kelima band bisa ditumpuk di satu frekuensi (5 x +18 dB), jadi puncak besar memang wajar untuk EQ;
 // yang dijaga hanya keluarannya tetap finite dan di bawah penguatan teoretis.
@@ -186,8 +185,7 @@ TEST(node_contract_eq5) { checkContract(kEq5, 0.25f * 31623.0f); }
 TEST(node_tails_cover_extreme_settings) {
     const int types[] = {kGain,    kPan,    kDelay,   kHpf,     kEq3,       kExpander, kDeEsser, kCompressor,
                          kLimiter, kEq5,    kWidth,   kSaturation, kTremolo, kFilter,  kChorus,  kDoubler,
-                         kReverb,  kPitch,  kPitchHq, kShimmer, kPhaser,    kFlanger,  kVibrato, kBitcrusher,
-                         kPendar};
+                         kReverb,  kPitch,  kPitchHq, kShimmer, kPhaser,    kFlanger,  kVibrato, kBitcrusher};
     const size_t stop = kSampleRate, window = kSampleRate / 10, grace = kSampleRate / 50;
     Buf source = noise(stop, 0.2f);
     for (size_t i = 0; i < stop; ++i) {

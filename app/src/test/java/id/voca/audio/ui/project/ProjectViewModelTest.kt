@@ -58,6 +58,8 @@ class ProjectViewModelTest {
     private var levelsGate: CompletableDeferred<Unit>? = null
     private var prepareFailure: Exception? = null
     private var id = 0L
+    private val viewModels = ViewModelStore()
+    private var vmSeq = 0
 
     @Before
     fun setUp() = runTest {
@@ -70,7 +72,10 @@ class ProjectViewModelTest {
     }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        viewModels.clear()
+        Dispatchers.resetMain()
+    }
 
     private class FakeEngine : EnginePort {
         val calls = mutableListOf<String>()
@@ -115,7 +120,11 @@ class ProjectViewModelTest {
         override fun abandon() = Unit
     }
 
-    private fun viewModel(projectId: Long = id, session: androidx.lifecycle.SavedStateHandle? = null) = ProjectViewModel(
+    private fun viewModel(
+        projectId: Long = id,
+        session: androidx.lifecycle.SavedStateHandle? = null,
+        register: Boolean = true,
+    ) = ProjectViewModel(
         session = session,
         projectId = projectId,
         repository = repository,
@@ -135,7 +144,7 @@ class ProjectViewModelTest {
             listOf(if (it == cleaned) 0.5f else 1f)
         },
         titleOf = { it.title },
-    )
+    ).also { if (register) viewModels.put("vm-${++vmSeq}", it) }
 
     private suspend fun project() = repository.get(id)!!
 
@@ -375,12 +384,12 @@ class ProjectViewModelTest {
         assertEquals("load asli.fxpc", engine.calls.last { it.startsWith("load") })
         vm.setOriginal(false)
         val initial = vm.state.value.document!!
-        vm.edit { it.parameter(1, 6, 0.25f) }
-        assertEquals(0.25f, viewModel().state.value.document!!.graph.nodes[1].params[6])
+        vm.edit { it.parameter(4, 3, 0.25f) }
+        assertEquals(0.25f, viewModel().state.value.document!!.graph.nodes[4].params[3])
         vm.undo()
         assertEquals(initial, vm.state.value.document)
         vm.redo()
-        assertEquals(0.25f, vm.state.value.document!!.graph.nodes[1].params[6])
+        assertEquals(0.25f, vm.state.value.document!!.graph.nodes[4].params[3])
     }
 
     @Test
@@ -481,7 +490,7 @@ class ProjectViewModelTest {
         repository.saveDocument(id, 0, "asli", true, "GTCRN_SIMPLE", null)
         noise.gate = CompletableDeferred()
         val store = ViewModelStore()
-        store.put("project", viewModel())
+        store.put("project", viewModel(register = false))
 
         store.clear()
 
