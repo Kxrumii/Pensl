@@ -1,34 +1,39 @@
-# Checklist Kesiapan Publikasi Google Play Store — VOCA
+# Checklist Kesiapan Publikasi Google Play Store — Pensl 2.0.0
 
-> **Target Proyek (`D-010`):** Publikasi pada track **Production** Google Play Store (bukan sekadar menghasilkan `.aab`).
+Checklist untuk pembaruan **Pensl 2.0.0** (sebelumnya VOCA 1.0.0) pada `applicationId = app.project.kel2`. Hanya item yang sudah terverifikasi yang dicentang.
 
-## 1. Akun Play Console dan jalur testing (`D-016`)
-- [x] Akun yang diundang ke aplikasi boleh mengunggah ke Internal testing dan mengirim rilis Production. Production dikirim 20 Des 2026 dan terlihat tayang 21 Des 2026.
-- [ ] Jenis dan tanggal pembuatan akun tercatat dari Detail akun. Tidak lagi menghalangi: Production tayang tanpa uji tertutup (syarat 12 tester × 14 hari untuk akun personal setelah 13 November 2023).
-- [x] `applicationId` `app.project.kel2` (`D-013`) cocok dengan aplikasi di Play Console (AAB 1.0.0 diterima dan terpasang dari Play).
-- [x] Build `.aab` diuji lewat `bundletool` (`validate`, ukuran, alignment 16 KB) dan lewat track Internal testing di satu HP fisik (Infinix, Android 16). HP lain belum diuji.
+## 1. Versi, identitas, dan akun
+- [x] `applicationId = app.project.kel2`, `versionCode = 2`, `versionName = 2.0.0`.
+- [x] Akun Play Console kampus sudah menerbitkan Production v1.0.0 (`versionCode = 1`).
+- [x] Build debug terisolasi, unit test, lint, dan CI berjalan di branch `v2/audio-editor` (PR #118).
+- [ ] Build `.aab` bertanda tangan 2.0.0 (`./gradlew :app:bundleRelease` dengan `keystore.properties` lokal) diuji lewat `bundletool validate`, ukuran per ABI, alignment 16 KB, dan `jarsigner -verify`.
+- [ ] Uji build release (R8) dan upgrade dari v1.0.0 lewat track **Internal testing** di perangkat fisik.
+- [ ] Deklarasi status pedagang (trader EU) diisi oleh pemilik akun di Play Console bila masih diminta.
 
-## 2. Kepatuhan Teknis Android 16 (API 36)
-- [ ] `compileSdk = 36` dan `targetSdk = 36` (AGP minimal 8.9.1; matriks AGP/Gradle/JDK/Kotlin/Compose/KSP terkunci dan lolos CI).
-- [ ] **Edge-to-Edge Penuh:** `enableEdgeToEdge()` aktif dan seluruh layar Jetpack Compose menangani `WindowInsets` (`systemBars`, `displayCutout`, `ime`).
-- [x] **Predictive Back:** `android:enableOnBackInvokedCallback="true"` aktif dan dialog konfirmasi saat merekam memakai `BackHandler`. Dicoba di emulator (API 37.2): back dari tab non-awal kembali ke Latihan, back dari layar awal keluar ke launcher, back saat merekam memunculkan dialog. Belum dicoba di perangkat fisik dan belum semua rute dilihat animasinya satu per satu.
-- [ ] **Transisi fade dan layar daftar (D-066):** fade-through untuk semua layar dan tanpa nilai awal palsu di layar daftar. Di HP (build debug): kedip kartu "belum ada project" hilang dan jank versi lama turun separuh, tetapi jank versi Google tidak membaik (Practice 3,4% ke 3,3%, History 3,0% ke 4,4%). Belum dicek: keadaan nol project, tema Paper, bahasa Indonesia, predictive back secara visual, dan build release. Baseline Profile ditunda ke 1.0.1.
-- [ ] **Izin Mikrofon & FGS:** `RECORD_AUDIO` disertai penjelasan (*rationale*) + pintasan ke Pengaturan; `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MICROPHONE` terkonfigurasi dengan notifikasi aktif dan hanya dimulai dari Activity yang terlihat.
-- [ ] **Izin Notifikasi (`POST_NOTIFICATIONS`):** Diminta secara kontekstual (API 33+); penolakan izin notifikasi **tidak** memblokir perekaman/FGS.
-- [x] **Adaptive Icon & Splash Screen:** logo final piringan hitam menggantikan aset stok. Foreground dan monochrome berupa vector drawable, splash memakai latar `#17140F` di mode terang dan gelap. Terlihat benar di HP Infinix (HiOS) pada cold start mode sistem terang dan gelap. Belum diperiksa: Themed Icons Android 13+ di launcher stok, mask lingkaran dan squircle di launcher lain, dan splash di Android 12 ke bawah.
-- [x] **R8 aktif di release** (`optimization { enable = true }`): dex menyusut ke satu `classes.dex` 5,0 MB, nama kelas diobfuskasi, resource shrinking berjalan.
-- [ ] **`mapping.txt` disimpan per rilis** dan log debug dipastikan hilang dari build release (disimpan sebagai artifact CI di #14).
-- [x] **Kompatibilitas 16 KB (APK release):** semua `.so` di APK debug dan release lolos alignment ELF 16 KB dan `zipalign -P 16`, dan build release berjalan di emulator 16 KB (`PAGE_SIZE` 16384).
-- [x] **Kompatibilitas 16 KB (AAB per ABI):** 28 `.so` di `.aab` hasil `bundleRelease` lolos alignment ELF 16 KB dan split APK arm64 lolos `zipalign -P 16`. Ukuran: `.aab` 58,5 MB, unduhan sekitar 14 sampai 17 MB per ABI.
+## 2. Kepatuhan teknis Android 16 (API 36)
+- [x] `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`.
+- [x] Arsitektur 64-bit saja (`arm64-v8a` dan `x86_64`) agar seluruh pustaka native sejajar halaman 16 KB (`0x4000`).
+- [x] Alignment 16 KB lulus pada `check_sherpa_16kb.sh` dan `check_engine_16kb.sh` (`engine-release.aar` dan `app-release-unsigned.apk`).
+- [x] **Edge-to-Edge & Predictive Back:** `enableEdgeToEdge()` dan `android:enableOnBackInvokedCallback="true"` aktif; dialog input & sheet landscape telah disesuaikan terhadap `WindowInsets`/IME.
+- [x] **Adaptive Icon & Splash Screen:** ikon vektor Pensl (tema Pensil terang & Kapur gelap) dan Splash Screen API aktif.
+- [x] **R8 aktif di release** (`optimization { enable = true }`): `assembleRelease` tanpa tanda tangan lulus di CI beserta artifact `mapping.txt`, `usage.txt`, dan `configuration.txt`.
+- [x] **Foreground service:** `MicrophoneRecordingService` (`microphone`) dan `ExportService` (`mediaProcessing|dataSync`, memanggil `startForeground` langsung ke framework di Android 15+ serta menangani `onTimeout` Android 14/15+).
+- [x] **Audit merged manifest:** `scripts/check_manifest.sh` lulus di CI tanpa izin storage eksternal, lokasi, atau kontak.
+- [x] **Audit dependensi & privasi:** hanya AndroidX, Compose, Room, Media3, Kotlin, `:dsp`, `:engine` C++17 (Oboe, Signalsmith, LAME 3.100), dan `sherpa-onnx`/`onnxruntime` lokal; tanpa Firebase, iklan, atau analitik.
 
-## 3. Privasi, Backup & Data Safety
-- [ ] **Kebijakan Backup (`D-009`):** `backup_rules.xml` (Android 11 ke bawah) dan `data_extraction_rules.xml` (Android 12+) mencakup audio (`recordings/`), model (`models/`), DAN database Room (project, sesi, catatan) sesuai keputusan cloud backup vs device-to-device transfer, serta telah diuji.
-- [x] **Audit merged manifest:** izin, komponen yang diekspor, dan tipe foreground service diperiksa otomatis oleh `scripts/check_manifest.sh` di CI. Tidak ada izin storage eksternal, lokasi, atau kontak.
-- [x] **Audit SDK dan aliran data:** dependensi runtime hanya AndroidX, Compose, Room, Media3, Kotlin, modul `:dsp`, dan `sherpa-onnx.aar` lokal; tidak ada Firebase, Play Services, iklan, atau analytics. `INTERNET` hanya untuk mengunduh model Noise Reduction. Hasilnya ada di [draf jawaban Play Console](PLAY_CONSOLE_ANSWERS.md).
-- [x] **Privacy Policy Publik:** teks dwibahasa ([docs/PRIVACY_POLICY.md](PRIVACY_POLICY.md)) terbit lewat GitHub Pages (`main`, `/docs`), bisa dibuka publik, dan terpasang di Play Console. Tautan dari dalam aplikasi belum dicek.
-- [x] **Form Data Safety & Content Rating (IARC):** diisi dan dikirim di Play Console pada 20 Des 2026 dari draf [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md). Hasil rating dari Google belum dicek.
+## 3. Privasi, backup, dan lisensi
+- [x] **Kebijakan backup:** `allowBackup="false"` disertai `backup_rules.xml` dan `data_extraction_rules.xml`.
+- [x] **Privacy Policy publik:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) dwibahasa diperbarui ke Pensl 2.0.0; terbit otomatis di GitHub Pages (`https://kxrumii.github.io/VOCA/PRIVACY_POLICY`) setelah PR di-merge ke `main`.
+- [x] **Draf jawaban Play Console:** [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md) disinkronkan ke Pensl 2.0.0 (`ExportService` dan izin terbaru).
+- [x] **Kredit & lisensi di aplikasi:** notice model NR, font (SIL OFL 1.1), mesin & Salamander Grand Piano V3 (CC-BY 3.0), serta dialog LGPL LAME 3.100 tersedia di menu Tentang.
+- [ ] Tag `v2.0.0` dibuat di `main` setelah merge agar tautan kode sumber LGPL LAME (`.../tree/v2.0.0/engine/src/main/cpp/third_party`) aktif dan tidak 404.
 
-## 4. Aset Store Listing (`docs/store-assets/`) & Bukti Publikasi
-- [x] Judul, *Short Description*, dan *Full Description* dalam Indonesia dan English diisi dari `docs/store-assets/listing-id.md` dan `listing-en.md`.
-- [x] App Icon 512×512, Feature Graphic 1024×500, dan lima screenshot HP ada di `docs/store-assets/` dan sudah diunggah.
-- [x] Bukti publikasi Production tersimpan: URL listing (https://play.google.com/store/apps/details?id=app.project.kel2), `versionCode` 1 / `versionName` 1.0.0, tanggal submit 20 Des 2026 dan terlihat tayang 21 Des 2026, SHA-256 `.aab`, dan `mapping` (tertanam di AAB) tercatat di vault.
+## 4. Aset Store Listing (`docs/store-assets/`) dan rilis Play Console
+- [x] Teks listing dwibahasa diperbarui: [listing-id.md](store-assets/listing-id.md) (`26/77/2476` karakter) dan [listing-en.md](store-assets/listing-en.md) (`29/75/2412` karakter).
+- [x] Catatan rilis tersedia: [RELEASE_NOTES_2.0.0.md](RELEASE_NOTES_2.0.0.md).
+- [x] App Icon `512×512` 32-bit RGBA PNG (`docs/store-assets/icon-512.png`).
+- [x] Feature Graphic `1024×500` 24-bit RGB PNG tanpa alpha/metadata (`docs/store-assets/feature-graphic.png`).
+- [x] Lima screenshot HP `1080×2424` terbaru (`docs/store-assets/screenshots/`).
+- [ ] Unggah `.aab` `versionCode = 2`, listing ID/EN, ikon, feature graphic, 5 screenshot, dan catatan rilis ke Play Console.
+- [ ] Perbarui status deklarasi aset buatan AI (aset ikon dan feature graphic Pensl 2.0 berupa vektor Figma, bukan generatif AI) serta cek apakah Console meminta video demo FGS baru.
+- [ ] Rollout Production 2.0.0 disetujui dan tayang, disertai catatan SHA-256 `.aab`.

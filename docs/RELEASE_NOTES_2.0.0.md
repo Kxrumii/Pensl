@@ -36,7 +36,7 @@ Pembaruan besar dari VOCA 1.0.0: aplikasi kini bernama **Pensl** dengan mesin au
 
 ## Verifikasi dan batas yang diketahui
 
-- **Tes otomatis:** 310/310 tes host C++ lulus (`Release`, `ASan+UBSan`, `TSan`), **484/484 tes JVM lulus** (`69` `:dsp`, `66` `:engine`, `349` `:app`), `lintDebug` 0 error / 25 warning, `check_manifest.sh`, `check_sherpa_16kb.sh`, dan `check_engine_16kb.sh` lulus.
+- **Tes otomatis:** 310/310 tes host C++ lulus (`Release`, `ASan+UBSan`, `TSan`), **485/485 tes JVM lulus** (`69` `:dsp`, `66` `:engine`, `350` `:app`), `lintDebug` 0 error / 25 warning, `check_manifest.sh`, `check_sherpa_16kb.sh`, dan `check_engine_16kb.sh` lulus.
 - **Suite emulator terisolasi (`-PisolatedTest`, `Pixel_10a` API 37.2, halaman 16 KB):** 24/24 tes berjalan lulus (`1` dilewati: `PresetPlaybackTest.measureBundledPresets`, `0` gagal) dan `scripts/check_android_journeys.py` lulus, termasuk perbaikan race condition di `EditorJourneyTest` (menunggu tombol `⋮` dan aksi editor benar-benar aktif setelah `drawWaveform`).
 - **Migrasi skema 1..5 → 6 (`VocaMigrationTest`):** 8/8 tes lulus di emulator `Pixel_10a` (API 36, halaman 16 KB).
 - **Perangkat fisik (Infinix X6871, Android 16, MT6896):** 17/17 tes migrasi/codec/ekspor lulus (`VocaMigrationTest`, `MediaCodecDecoderTest`, `CodecEncoderTest` termasuk Opus/MP3/FLAC/AAC/WAV, `FrozenExportTest`, dijalankan dengan `-e foreground true` agar tidak dibekukan `Usf_Hiber`).
