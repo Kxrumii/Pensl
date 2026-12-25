@@ -108,6 +108,21 @@ interface LibraryDao {
      * Menghapus project. Bila audionya tidak dipakai project lain, baris audio ikut dihapus, namanya masuk
      * antrean hapus, dan nama itu dikembalikan supaya pemanggil menghapus berkasnya.
      */
+    @Query("SELECT * FROM project_groups ORDER BY name COLLATE NOCASE ASC, id ASC")
+    fun observeGroups(): Flow<List<ProjectGroupEntity>>
+
+    @Insert
+    suspend fun insertGroup(group: ProjectGroupEntity): Long
+
+    @Query("UPDATE project_groups SET name = :name WHERE id = :id")
+    suspend fun renameGroup(id: Long, name: String)
+
+    @Query("DELETE FROM project_groups WHERE id = :id")
+    suspend fun deleteGroup(id: Long)
+
+    @Query("UPDATE effect_projects SET groupId = :groupId WHERE id IN (:ids)")
+    suspend fun setProjectsGroup(ids: List<Long>, groupId: Long?)
+
     @Transaction
     suspend fun deleteProject(id: Long): String? {
         val item = get(id) ?: return null
@@ -117,6 +132,10 @@ interface LibraryDao {
         addPendingDelete(item.asset.fileName)
         return item.asset.fileName
     }
+
+    @Transaction
+    suspend fun deleteProjects(ids: List<Long>): List<String> =
+        ids.distinct().mapNotNull { deleteProject(it) }
 }
 
 @Dao

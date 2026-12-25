@@ -8,12 +8,13 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [
         AudioAssetEntity::class,
+        ProjectGroupEntity::class,
         EffectProjectEntity::class,
         PendingDeleteEntity::class,
         DownloadedModelEntity::class,
         UserPresetEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class VocaDatabase : RoomDatabase() {

@@ -4,6 +4,7 @@ import id.voca.audio.core.data.local.AssetOrigin
 import id.voca.audio.core.data.local.AudioAssetEntity
 import id.voca.audio.core.data.local.EffectProjectEntity
 import id.voca.audio.core.data.local.LibraryDao
+import id.voca.audio.core.data.local.ProjectGroupEntity
 import id.voca.audio.core.data.local.ProjectWithAsset
 import id.voca.audio.core.data.local.UserPresetEntity
 import id.voca.audio.core.data.storage.AudioFileManager
@@ -24,6 +25,7 @@ data class ProjectItem(
     val document: String? = null,
     val nrModel: String? = null,
     val revision: Long = 0L,
+    val groupId: Long? = null,
 )
 
 data class OrphanRecoveryResult(val recoveredCount: Int, val deletedCount: Int)
@@ -113,6 +115,36 @@ class ProjectRepository(
         if (files.deleteRecordingFileSafely(fileName)) dao.removePendingDelete(fileName)
     }
 
+    suspend fun deleteAll(ids: Collection<Long>) {
+        if (ids.isEmpty()) return
+        val fileNames = dao.deleteProjects(ids.distinct())
+        for (fileName in fileNames) {
+            files.deleteDerivedCaches(fileName)
+            if (files.deleteRecordingFileSafely(fileName)) dao.removePendingDelete(fileName)
+        }
+    }
+
+    fun observeGroups(): Flow<List<ProjectGroupEntity>> = dao.observeGroups()
+
+    suspend fun createGroup(name: String): Long {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return 0L
+        return dao.insertGroup(ProjectGroupEntity(name = trimmed, createdAt = clock()))
+    }
+
+    suspend fun renameGroup(id: Long, name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        dao.renameGroup(id, trimmed)
+    }
+
+    suspend fun deleteGroup(id: Long) = dao.deleteGroup(id)
+
+    suspend fun moveToGroup(projectIds: Collection<Long>, groupId: Long?) {
+        if (projectIds.isEmpty()) return
+        dao.setProjectsGroup(projectIds.distinct(), groupId)
+    }
+
     /**
      * Memproses WAV di folder rekaman yang belum tercatat, misalnya karena proses mati saat merekam.
      * WAV valid minimal [MIN_RECOVERABLE_DURATION_MS] dijadikan project (header diperbaiki dari panjang berkas),
@@ -163,6 +195,7 @@ class ProjectRepository(
         document = project.document,
         nrModel = project.nrModel,
         revision = project.revision,
+        groupId = project.groupId,
     )
 
     companion object {

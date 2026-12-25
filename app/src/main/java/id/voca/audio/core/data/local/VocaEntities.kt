@@ -25,6 +25,15 @@ data class AudioAssetEntity(
     val createdAt: Long,
 )
 
+/** Grup proyek satu tingkat untuk merapikan daftar di Beranda. */
+@Entity(tableName = "project_groups")
+data class ProjectGroupEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val name: String,
+    val createdAt: Long,
+)
+
 /** Project efek: satu audio beserta preset yang dipakai. [title] kosong berarti tampilan membentuknya dari waktu. */
 @Entity(
     tableName = "effect_projects",
@@ -35,8 +44,14 @@ data class AudioAssetEntity(
             childColumns = ["assetId"],
             onDelete = ForeignKey.CASCADE,
         ),
+        ForeignKey(
+            entity = ProjectGroupEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["groupId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
-    indices = [Index(value = ["assetId"])],
+    indices = [Index(value = ["assetId"]), Index(value = ["groupId"])],
 )
 data class EffectProjectEntity(
     @PrimaryKey(autoGenerate = true)
@@ -51,6 +66,8 @@ data class EffectProjectEntity(
     val nrModel: String? = null,
     @ColumnInfo(defaultValue = "0")
     val revision: Long = 0L,
+    @ColumnInfo(defaultValue = "NULL")
+    val groupId: Long? = null,
 )
 
 /** Berkas rekaman yang harus dihapus. Baris dihapus sesudah berkasnya hilang, jadi aman bila proses mati. */

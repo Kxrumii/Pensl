@@ -3,6 +3,7 @@ package id.voca.audio.core.data
 import id.voca.audio.core.data.local.AudioAssetEntity
 import id.voca.audio.core.data.local.EffectProjectEntity
 import id.voca.audio.core.data.local.LibraryDao
+import id.voca.audio.core.data.local.ProjectGroupEntity
 import id.voca.audio.core.data.local.ProjectWithAsset
 import id.voca.audio.core.data.local.UserPresetEntity
 import kotlinx.coroutines.flow.Flow
@@ -13,10 +14,12 @@ import kotlinx.coroutines.yield
 /** DAO di memori untuk tes JVM. Fungsi gabungan (`@Transaction`) memakai implementasi asli dari [LibraryDao]. */
 class FakeLibraryDao : LibraryDao {
     val assets = linkedMapOf<Long, AudioAssetEntity>()
+    val groups = linkedMapOf<Long, ProjectGroupEntity>()
     val projects = linkedMapOf<Long, EffectProjectEntity>()
     val pending = linkedSetOf<String>()
     val protectedPending = linkedSetOf<String>()
     private var nextAsset = 1L
+    private var nextGroup = 1L
     private var nextProject = 1L
 
     /** Dipanggil saat daftar berkas audio dibaca, untuk meniru kejadian di tengah pemulihan. */
@@ -26,6 +29,7 @@ class FakeLibraryDao : LibraryDao {
     var afterInsertProject: suspend () -> Unit = {}
 
     private val changes = MutableStateFlow(0)
+    private val groupChanges = MutableStateFlow(0)
     private val presets = MutableStateFlow<Map<String, UserPresetEntity>>(emptyMap())
 
     private fun withAsset(p: EffectProjectEntity) = ProjectWithAsset(p, assets.getValue(p.assetId))
@@ -146,5 +150,47 @@ class FakeLibraryDao : LibraryDao {
     override suspend fun removePendingDelete(fileName: String) {
         pending -= fileName
         protectedPending -= fileName
+    }
+
+    override fun observeGroups(): Flow<List<ProjectGroupEntity>> = groupChanges.map {
+        groups.values.sortedWith(compareBy<ProjectGroupEntity> { it.name.lowercase() }.thenBy { it.id })
+    }
+
+    override suspend fun insertGroup(group: ProjectGroupEntity): Long {
+        val id = nextGroup++
+        groups[id] = group.copy(id = id)
+        groupChanges.value++
+        return id
+    }
+
+    override suspend fun renameGroup(id: Long, name: String) {
+        val current = groups[id] ?: return
+        groups[id] = current.copy(name = name)
+        groupChanges.value++
+    }
+
+    override suspend fun deleteGroup(id: Long) {
+        if (groups.remove(id) == null) return
+        var touched = false
+        projects.entries.toList().forEach { (pid, p) ->
+            if (p.groupId == id) {
+                projects[pid] = p.copy(groupId = null)
+                touched = true
+            }
+        }
+        groupChanges.value++
+        if (touched) changes.value++
+    }
+
+    override suspend fun setProjectsGroup(ids: List<Long>, groupId: Long?) {
+        val idSet = ids.toSet()
+        var touched = false
+        projects.entries.toList().forEach { (pid, p) ->
+            if (pid in idSet && p.groupId != groupId) {
+                projects[pid] = p.copy(groupId = groupId)
+                touched = true
+            }
+        }
+        if (touched) changes.value++
     }
 }

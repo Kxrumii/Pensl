@@ -62,7 +62,7 @@ class EntryJourneyTest {
         }))
         try {
             checkNotNull(resolver.openOutputStream(uri)).use { out ->
-                app.resources.openRawResource(R.raw.after_rain).use { it.copyTo(out) }
+                app.resources.openRawResource(R.raw.sketsa_terakhir).use { it.copyTo(out) }
             }
             val intent = Intent(app, MainActivity::class.java).apply {
                 action = Intent.ACTION_SEND

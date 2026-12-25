@@ -162,5 +162,6 @@ Kredit pihak ketiga:
 - Audio real-time & DSP: [Oboe](https://github.com/google/oboe) (Apache-2.0), [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT), [Signalsmith Linear](https://github.com/Signalsmith-Audio/linear) (MIT), dan [LAME 3.100](https://lame.sourceforge.io) (`libmp3lame.so`, LGPL-2.0+; kode sumber di `engine/src/main/cpp/third_party/lame`).
 - Noise Reduction: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT), [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0), dan [MossFormer2](https://github.com/modelscope/ClearerVoice-Studio) (Apache-2.0).
 - Tipografi: Architects Daughter dan Instrument Sans (SIL OFL 1.1).
+- Audio contoh (`Sketsa Terakhir` / `Last Sketch`): komposisi piano orisinal yang dirender memakai sampel [Salamander Grand Piano V3](https://creativecommons.org/licenses/by/3.0/) (Yamaha C5, 48 kHz 24-bit) oleh Alexander Holm (CC-BY 3.0).
 
 Teks lisensi lengkap tersedia di dalam aplikasi (menu Tentang).

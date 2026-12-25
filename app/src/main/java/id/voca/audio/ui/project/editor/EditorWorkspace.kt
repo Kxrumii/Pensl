@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,12 +19,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
 import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.core.project.ProjectDocument
+import id.voca.audio.ui.components.CompactInputDialog
+import id.voca.audio.ui.components.rememberContainerDpSize
 import id.voca.audio.ui.project.ProjectViewModel
 import id.voca.engine.*
 import kotlin.math.roundToInt
@@ -350,74 +354,190 @@ private fun NrNodePanel(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PresetDialog(doc: ProjectDocument, vm: ProjectViewModel, canChooseBuiltin: Boolean, close: () -> Unit) {
     val presets by vm.presets.collectAsStateWithLifecycle(emptyList())
     var name by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var remove by rememberSaveable { mutableStateOf<String?>(null) }
     var organize by rememberSaveable { mutableStateOf<String?>(null) }
     var copy by rememberSaveable { mutableStateOf(false) }
     var target by rememberSaveable { mutableStateOf("") }
     var replace by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.editor_menu_presets)) }, text = {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item {
-                Text(stringResource(R.string.editor_preset_builtin), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }.forEach { p ->
-                        FilterChip(
-                            selected = doc.preset == p.id && !doc.edited,
-                            onClick = {
-                                vm.selectPreset(p.id)
-                                close()
-                            },
-                            enabled = canChooseBuiltin,
-                            label = { Text(stringResource(if (p.id == "asli") R.string.editor_none else p.nameRes)) },
-                        )
+
+    val containerSize = rememberContainerDpSize()
+    val compactLandscape = containerSize.width >= 560.dp && containerSize.height < 500.dp
+    val orderedBuiltins = remember {
+        EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }
+    }
+    val builtinLabels = orderedBuiltins.associate { it.id to stringResource(if (it.id == "asli") R.string.editor_none else it.nameRes) }
+    val needle = query.trim().lowercase()
+    val shownBuiltins = orderedBuiltins.filter {
+        needle.isEmpty() || builtinLabels.getValue(it.id).lowercase().contains(needle)
+    }
+    val shownSaved = presets.filter {
+        needle.isEmpty() || it.name.lowercase().contains(needle)
+    }
+
+    val saveRow: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { if (it.length <= 60) name = it },
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.editor_name)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = {
+                    if (presets.any { it.name == name.trim() }) replace = true
+                    else { vm.storePreset(name); close() }
+                },
+            ) { Text(stringResource(R.string.editor_save)) }
+        }
+    }
+
+    val searchBox: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.editor_preset_search)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.library_search_clear))
                     }
                 }
-                Spacer(Modifier.height(6.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.editor_preset_saved_section), style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(name, { if (it.length <= 60) name = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.editor_name)) })
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    val presetList: @Composable (Modifier) -> Unit = { listModifier ->
+        LazyColumn(modifier = listModifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (shownBuiltins.isNotEmpty()) {
+                item(key = "hdr_builtin") {
+                    Text(stringResource(R.string.editor_preset_builtin), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        shownBuiltins.forEach { p ->
+                            FilterChip(
+                                selected = doc.preset == p.id && !doc.edited,
+                                onClick = {
+                                    vm.selectPreset(p.id)
+                                    close()
+                                },
+                                enabled = canChooseBuiltin,
+                                label = { Text(builtinLabels.getValue(p.id)) },
+                            )
+                        }
+                    }
+                }
             }
-            items(presets, key = { it.name }) { preset ->
+            if (shownSaved.isNotEmpty()) {
+                item(key = "hdr_saved") {
+                    HorizontalDivider()
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.editor_preset_saved_section), style = MaterialTheme.typography.labelLarge)
+                }
+                items(shownSaved, key = { it.name }) { preset ->
+                    Column(Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { vm.userPreset(preset.document); close() }, modifier = Modifier.fillMaxWidth()) {
+                            Text(preset.name)
+                        }
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            for (duplicate in listOf(false, true)) TextButton(onClick = {
+                                organize = preset.name
+                                copy = duplicate
+                                target = if (duplicate) "" else preset.name
+                            }) { Text(stringResource(if (duplicate) R.string.editor_duplicate else R.string.library_rename)) }
+                            TextButton(onClick = { remove = preset.name }) { Text(stringResource(R.string.editor_delete)) }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(8.dp)) }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = close,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = if (compactLandscape) null else { { BottomSheetDefaults.DragHandle() } },
+    ) {
+        if (compactLandscape) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .heightIn(max = (containerSize.height - 24.dp).coerceAtLeast(160.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.45f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.editor_menu_presets), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = close) { Text(stringResource(R.string.editor_close)) }
+                    }
+                    saveRow()
+                    if (presets.size >= 4) searchBox()
+                }
+                VerticalDivider()
+                presetList(Modifier.weight(0.55f).fillMaxHeight())
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.editor_menu_presets), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = close) { Text(stringResource(R.string.editor_close)) }
+                }
+                saveRow()
+                if (presets.size >= 4) searchBox()
                 HorizontalDivider()
-                TextButton(onClick = { vm.userPreset(preset.document); close() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(preset.name)
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    for (duplicate in listOf(false, true)) TextButton(onClick = {
-                        organize = preset.name
-                        copy = duplicate
-                        target = if (duplicate) "" else preset.name
-                    }) { Text(stringResource(if (duplicate) R.string.editor_duplicate else R.string.library_rename)) }
-                    TextButton(onClick = { remove = preset.name }) { Text(stringResource(R.string.editor_delete)) }
-                }
+                presetList(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp))
             }
         }
-    }, confirmButton = {
-        TextButton(enabled = name.isNotBlank(), onClick = {
-            if (presets.any { it.name == name.trim() }) replace = true
-            else { vm.storePreset(name); close() }
-        }) { Text(stringResource(R.string.editor_save)) }
-    }, dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.editor_close)) } })
+    }
+
     organize?.let { source ->
         val valid = target.isNotBlank() && presets.none { it.name == target.trim() }
-        AlertDialog(onDismissRequest = { organize = null }, title = { Text(source) }, text = {
-            OutlinedTextField(target, { if (it.length <= 60) target = it }, singleLine = true,
-                label = { Text(stringResource(R.string.editor_name)) })
-        }, confirmButton = {
-            TextButton(enabled = valid, onClick = {
+        CompactInputDialog(
+            title = source,
+            value = target,
+            onValueChange = { if (it.length <= 60) target = it },
+            label = stringResource(R.string.editor_name),
+            confirmLabel = stringResource(if (copy) R.string.editor_duplicate else R.string.library_rename),
+            dismissLabel = stringResource(R.string.editor_cancel),
+            confirmEnabled = valid,
+            onConfirm = {
                 vm.organizePreset(source, target, copy)
                 organize = null
-            }) { Text(stringResource(if (copy) R.string.editor_duplicate else R.string.library_rename)) }
-        }, dismissButton = {
-            TextButton(onClick = { organize = null }) { Text(stringResource(R.string.editor_cancel)) }
-        })
+            },
+            onDismiss = { organize = null },
+        )
     }
     if (replace || remove != null) {
         fun dismiss() { replace = false; remove = null }

@@ -86,7 +86,23 @@ object VocaMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_3_5, MIGRATION_4_5)
+    /** v5 ke v6: tabel grup proyek satu tingkat dan kolom nullable `groupId` pada `effect_projects`. */
+    val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `project_groups` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "ALTER TABLE `effect_projects` ADD COLUMN `groupId` INTEGER DEFAULT NULL " +
+                    "REFERENCES `project_groups`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_effect_projects_groupId` ON `effect_projects` (`groupId`)")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6)
 
     private fun migrateLibrary(targetVersion: Int): Migration = object : Migration(3, targetVersion) {
         override fun migrate(db: SupportSQLiteDatabase) {

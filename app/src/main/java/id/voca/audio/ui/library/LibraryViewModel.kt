@@ -10,6 +10,7 @@ import id.voca.audio.core.audio.export.originalType
 import id.voca.audio.core.audio.importer.ImportResult
 import id.voca.audio.core.data.ProjectItem
 import id.voca.audio.core.data.ProjectRepository
+import id.voca.audio.core.data.local.ProjectGroupEntity
 import id.voca.audio.core.text.UiText
 import id.voca.audio.ui.export.NewDocument
 import kotlinx.coroutines.CancellationException
@@ -22,12 +23,27 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+sealed interface GroupFilter {
+    data object All : GroupFilter
+    data object Ungrouped : GroupFilter
+    data class Group(val id: Long) : GroupFilter
+}
+
 data class LibraryState(
     val loading: Boolean = true,
     val query: String = "",
-    /** Project yang cocok dengan [query], yang terakhir diubah lebih dulu. */
+    /** Project yang cocok dengan [query] dan [groupFilter], yang terakhir diubah lebih dulu. */
     val visible: List<ProjectItem> = emptyList(),
     val total: Int = 0,
+    val groups: List<ProjectGroupEntity> = emptyList(),
+    val groupFilter: GroupFilter = GroupFilter.All,
+    val selectedIds: Set<Long> = emptySet(),
+    val pendingBatchDelete: Boolean = false,
+    val movingProjectIds: Set<Long>? = null,
+    val creatingGroup: Boolean = false,
+    val creatingGroupAndMoving: Set<Long>? = null,
+    val renamingGroup: ProjectGroupEntity? = null,
+    val pendingDeleteGroup: ProjectGroupEntity? = null,
     /** `null` bila tidak ada impor yang berjalan. */
     val importProgress: Float? = null,
     val renaming: ProjectItem? = null,
@@ -71,19 +87,133 @@ class LibraryViewModel(
                 val added = all.isNotEmpty() && newest > newestId
                 newestId = maxOf(newestId, newest)
                 all = items
+                val existingIds = items.mapTo(mutableSetOf()) { it.id }
                 mutableState.update {
+                    val prunedSelection = it.selectedIds.intersect(existingIds)
                     it.copy(
                         loading = false,
                         total = items.size,
-                        visible = matching(it.query),
+                        selectedIds = prunedSelection,
+                        pendingBatchDelete = it.pendingBatchDelete && prunedSelection.isNotEmpty(),
+                        visible = matching(it.query, it.groupFilter),
                         revealNewest = it.revealNewest || added,
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            repository.observeGroups().collect { groups ->
+                val groupIds = groups.mapTo(mutableSetOf()) { it.id }
+                mutableState.update {
+                    val filter = if (it.groupFilter is GroupFilter.Group && it.groupFilter.id !in groupIds) {
+                        GroupFilter.All
+                    } else {
+                        it.groupFilter
+                    }
+                    it.copy(
+                        groups = groups,
+                        groupFilter = filter,
+                        visible = matching(it.query, filter),
                     )
                 }
             }
         }
     }
 
-    fun setQuery(query: String) = mutableState.update { it.copy(query = query, visible = matching(query)) }
+    fun setQuery(query: String) = mutableState.update {
+        it.copy(query = query, visible = matching(query, it.groupFilter))
+    }
+
+    fun selectGroupFilter(filter: GroupFilter) = mutableState.update {
+        it.copy(groupFilter = filter, visible = matching(it.query, filter))
+    }
+
+    fun toggleSelection(id: Long) = mutableState.update {
+        val next = if (id in it.selectedIds) it.selectedIds - id else it.selectedIds + id
+        it.copy(selectedIds = next, pendingBatchDelete = it.pendingBatchDelete && next.isNotEmpty())
+    }
+
+    fun selectAllVisible() = mutableState.update {
+        val visibleIds = it.visible.mapTo(mutableSetOf()) { item -> item.id }
+        val allSelected = visibleIds.isNotEmpty() && visibleIds.all { id -> id in it.selectedIds }
+        it.copy(selectedIds = if (allSelected) emptySet() else it.selectedIds + visibleIds)
+    }
+
+    fun clearSelection() = mutableState.update { it.copy(selectedIds = emptySet(), pendingBatchDelete = false) }
+
+    fun askBatchDelete() = mutableState.update {
+        if (it.selectedIds.isEmpty()) it else it.copy(pendingBatchDelete = true)
+    }
+
+    fun dismissBatchDelete() = mutableState.update { it.copy(pendingBatchDelete = false) }
+
+    fun confirmBatchDelete() {
+        val ids = mutableState.value.selectedIds
+        if (ids.isEmpty()) return
+        mutableState.update { it.copy(selectedIds = emptySet(), pendingBatchDelete = false) }
+        viewModelScope.launch { repository.deleteAll(ids) }
+    }
+
+    fun startCreateGroup() = mutableState.update { it.copy(creatingGroup = true, creatingGroupAndMoving = null) }
+
+    fun startCreateGroupForMove(ids: Set<Long>) = mutableState.update {
+        it.copy(movingProjectIds = null, creatingGroup = true, creatingGroupAndMoving = ids)
+    }
+
+    fun dismissCreateGroup() = mutableState.update { it.copy(creatingGroup = false, creatingGroupAndMoving = null) }
+
+    fun confirmCreateGroup(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val moveIds = mutableState.value.creatingGroupAndMoving
+        mutableState.update {
+            it.copy(
+                creatingGroup = false,
+                creatingGroupAndMoving = null,
+                selectedIds = if (moveIds != null) emptySet() else it.selectedIds,
+            )
+        }
+        viewModelScope.launch {
+            val newId = repository.createGroup(trimmed)
+            if (newId != 0L && !moveIds.isNullOrEmpty()) {
+                repository.moveToGroup(moveIds, newId)
+            }
+        }
+    }
+
+    fun startRenameGroup(group: ProjectGroupEntity) = mutableState.update { it.copy(renamingGroup = group) }
+
+    fun dismissRenameGroup() = mutableState.update { it.copy(renamingGroup = null) }
+
+    fun confirmRenameGroup(name: String) {
+        val group = mutableState.value.renamingGroup ?: return
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        mutableState.update { it.copy(renamingGroup = null) }
+        viewModelScope.launch { repository.renameGroup(group.id, trimmed) }
+    }
+
+    fun askDeleteGroup(group: ProjectGroupEntity) = mutableState.update { it.copy(pendingDeleteGroup = group) }
+
+    fun dismissDeleteGroup() = mutableState.update { it.copy(pendingDeleteGroup = null) }
+
+    fun confirmDeleteGroup() {
+        val group = mutableState.value.pendingDeleteGroup ?: return
+        mutableState.update { it.copy(pendingDeleteGroup = null) }
+        viewModelScope.launch { repository.deleteGroup(group.id) }
+    }
+
+    fun startMoveToGroup(ids: Set<Long>) = mutableState.update {
+        if (ids.isEmpty()) it else it.copy(movingProjectIds = ids)
+    }
+
+    fun dismissMoveToGroup() = mutableState.update { it.copy(movingProjectIds = null) }
+
+    fun confirmMoveToGroup(groupId: Long?) {
+        val ids = mutableState.value.movingProjectIds ?: return
+        mutableState.update { it.copy(movingProjectIds = null, selectedIds = emptySet()) }
+        viewModelScope.launch { repository.moveToGroup(ids, groupId) }
+    }
 
     fun startRename(item: ProjectItem) = mutableState.update { it.copy(renaming = item) }
 
@@ -245,8 +375,13 @@ class LibraryViewModel(
 
     fun newestRevealed() = mutableState.update { it.copy(revealNewest = false) }
 
-    private fun matching(query: String): List<ProjectItem> {
+    private fun matching(query: String, filter: GroupFilter): List<ProjectItem> {
+        val byGroup = when (filter) {
+            GroupFilter.All -> all
+            GroupFilter.Ungrouped -> all.filter { it.groupId == null }
+            is GroupFilter.Group -> all.filter { it.groupId == filter.id }
+        }
         val needle = query.trim()
-        return if (needle.isEmpty()) all else all.filter { titleOf(it).contains(needle, ignoreCase = true) }
+        return if (needle.isEmpty()) byGroup else byGroup.filter { titleOf(it).contains(needle, ignoreCase = true) }
     }
 }

@@ -24,7 +24,7 @@ class EditorJourneyTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as VocaApplication
         assumeTrue(app.packageName.endsWith(".v2test"))
         val title = "Canvas " + System.nanoTime()
-        val source = sampleMelody(title) { app.resources.openRawResource(R.raw.after_rain) }
+        val source = sampleMelody(title) { app.resources.openRawResource(R.raw.sketsa_terakhir) }
         val repository = app.container.projectRepository
         val imported = runBlocking { app.container.audioImporter.import(source) {} } as ImportResult.Success
         val id = imported.projectId

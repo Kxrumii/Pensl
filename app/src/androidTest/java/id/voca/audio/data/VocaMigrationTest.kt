@@ -264,11 +264,45 @@ class VocaMigrationTest {
     }
 
     @Test
-    fun migrateEmptyDatabasesTo5_matches_exported_schema() {
-        for (version in 1..4) {
+    fun migrate5To6_keeps_projects_ungrouped_and_supports_groups() = runBlocking {
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO audio_assets (id, origin, fileName, sampleRateHz, channelCount, durationMs, createdAt) " +
+                    "VALUES (10, 'RECORDING', 'a_raw.wav', 48000, 1, 5000, 100)",
+            )
+            db.execSQL(
+                "INSERT INTO effect_projects (id, assetId, title, presetId, nrEnabled, createdAt, updatedAt, document, nrModel, revision) " +
+                    "VALUES (10, 10, 'Proyek lama', 'pendar', 0, 100, 200, NULL, NULL, 1)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 6, true, VocaMigrations.MIGRATION_5_6).close()
+        withRoom { room ->
+            val dao = room.libraryDao()
+            val initial = dao.observeAll().first().single()
+            assertEquals("Proyek lama", initial.project.title)
+            assertNull(initial.project.groupId)
+
+            val groupId = dao.insertGroup(id.voca.audio.core.data.local.ProjectGroupEntity(name = "Podcast", createdAt = 300))
+            dao.setProjectsGroup(listOf(10L), groupId)
+            assertEquals(groupId, dao.get(10L)?.project?.groupId)
+
+            dao.deleteGroup(groupId)
+            val afterDelete = dao.get(10L)
+            assertEquals("Proyek lama", afterDelete?.project?.title)
+            assertNull(afterDelete?.project?.groupId)
+        }
+    }
+
+    @Test
+    fun migrateEmptyDatabasesTo6_matches_exported_schema() {
+        for (version in 1..5) {
             helper.createDatabase(dbName, version).close()
-            helper.runMigrationsAndValidate(dbName, 5, true, *VocaMigrations.ALL).use { db ->
+            helper.runMigrationsAndValidate(dbName, 6, true, *VocaMigrations.ALL).use { db ->
                 db.query("SELECT COUNT(*) FROM effect_projects").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+                db.query("SELECT COUNT(*) FROM project_groups").use {
                     assertTrue(it.moveToFirst())
                     assertEquals(0, it.getInt(0))
                 }

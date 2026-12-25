@@ -39,6 +39,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -170,7 +171,8 @@ fun VocaNavGraph(
             startDestination = VocaRoutes.LIBRARY,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
             // Fade-through: layar lama memudar dulu, baru layar baru muncul. Tanpa geser, jadi tidak ada dua layar
             // setengah transparan yang bertumpuk dan komposisi pertama layar tujuan tidak berebut dengan gerak.
             // Pasangan pop sama persis, supaya predictive back konsisten. Tanpa gerak bila animasi sistem dimatikan.
@@ -210,7 +212,7 @@ fun VocaNavGraph(
                     onSample = {
                         library.importSample { progress ->
                             val sample = withContext(Dispatchers.Default) {
-                                sampleMelody(context.getString(R.string.editor_demo_name)) { context.resources.openRawResource(R.raw.after_rain) }
+                                sampleMelody(context.getString(R.string.editor_demo_name)) { context.resources.openRawResource(R.raw.sketsa_terakhir) }
                             }
                             container.audioImporter.import(sample, progress)
                         }

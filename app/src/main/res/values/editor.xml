@@ -44,8 +44,10 @@
     <string name="editor_custom">Custom</string>
     <string name="editor_heavy">This combination may interrupt playback. Use one heavy effect or a lighter pitch mode.</string>
     <string name="editor_demo">Create a sample project</string>
-    <string name="editor_demo_name">After Rain</string>
-    <string name="editor_demo_hint">Explore the canvas with an 8-second melody. No microphone needed.</string>
+    <string name="editor_demo_name">Last Sketch</string>
+    <string name="editor_demo_hint">Explore the canvas with a 23-second piano melody. No microphone needed.</string>
+    <string name="editor_preset_search">Search presets…</string>
+    <string name="editor_preset_empty">No matching presets.</string>
     <string name="editor_share_note">Your current screen will stay available via Back.</string>
     <string name="editor_nr_mono">Try %1$s · Stereo will be mixed to mono for speech cleanup.</string>
     <string name="editor_nr_try">Try speech cleanup · %1$s</string>

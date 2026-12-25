@@ -31,7 +31,7 @@ class PresetPlaybackTest {
             ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1)
         val container = app.container
         val repository = container.projectRepository
-        val sample = sampleMelody("Playback test") { app.resources.openRawResource(R.raw.after_rain) }
+        val sample = sampleMelody("Playback test") { app.resources.openRawResource(R.raw.sketsa_terakhir) }
         val id = (runBlocking { container.audioImporter.import(sample) {} } as ImportResult.Success).projectId
         val failures = mutableListOf<String>()
         try {

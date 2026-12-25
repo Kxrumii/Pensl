@@ -406,4 +406,88 @@ class LibraryViewModelTest {
         assertTrue(deleted.isEmpty())
     }
 
+    @Test
+    fun batch_delete_removes_selected_projects_and_keeps_shared_audio_when_copy_remains() = libraryTest {
+        val a = add("Satu")
+        val aCopy = repository.duplicate(a)
+        repository.rename(aCopy, "Satu salinan")
+        val b = add("Dua")
+        val vm = viewModel()
+
+        val fileA = dao.get(a)!!.asset.fileName
+        val fileB = dao.get(b)!!.asset.fileName
+        files.resolveRecordingFile(fileA).apply { parentFile?.mkdirs(); writeBytes(byteArrayOf(1, 2)) }
+        files.resolveRecordingFile(fileB).apply { parentFile?.mkdirs(); writeBytes(byteArrayOf(3, 4)) }
+
+        vm.toggleSelection(a)
+        vm.toggleSelection(b)
+        assertEquals(setOf(a, b), vm.state.value.selectedIds)
+
+        vm.askBatchDelete()
+        assertTrue(vm.state.value.pendingBatchDelete)
+        vm.confirmBatchDelete()
+
+        assertTrue(vm.state.value.selectedIds.isEmpty())
+        assertFalse(vm.state.value.pendingBatchDelete)
+        assertEquals(listOf("Satu salinan"), vm.titles())
+        assertTrue("audio yang masih dipakai salinan tidak boleh terhapus", files.resolveRecordingFile(fileA).exists())
+        assertFalse("audio proyek yang dihapus tanpa salinan harus terhapus", files.resolveRecordingFile(fileB).exists())
+    }
+
+    @Test
+    fun select_all_visible_toggles_only_currently_filtered_items() = libraryTest {
+        val a = add("Sketsa pagi")
+        val b = add("Sketsa malam")
+        add("Rapat")
+        val vm = viewModel()
+
+        vm.setQuery("sketsa")
+        vm.selectAllVisible()
+        assertEquals(setOf(a, b), vm.state.value.selectedIds)
+
+        vm.selectAllVisible()
+        assertTrue(vm.state.value.selectedIds.isEmpty())
+    }
+
+    @Test
+    fun groups_filter_rename_move_and_delete_safely() = libraryTest {
+        val a = add("Intro")
+        val b = add("Outro")
+        val c = add("Catatan")
+        val vm = viewModel()
+
+        vm.startCreateGroupForMove(setOf(a))
+        vm.confirmCreateGroup("Musik")
+        val group = vm.state.value.groups.single()
+        assertEquals("Musik", group.name)
+        assertEquals(group.id, dao.get(a)?.project?.groupId)
+
+        vm.startMoveToGroup(setOf(b))
+        vm.confirmMoveToGroup(group.id)
+        vm.selectGroupFilter(GroupFilter.Group(group.id))
+        assertEquals(setOf("Intro", "Outro"), vm.titles().toSet())
+
+        vm.setQuery("int")
+        assertEquals(listOf("Intro"), vm.titles())
+        vm.setQuery("")
+
+        vm.selectGroupFilter(GroupFilter.Ungrouped)
+        assertEquals(listOf("Catatan"), vm.titles())
+
+        vm.startRenameGroup(group)
+        vm.confirmRenameGroup("Lagu")
+        assertEquals("Lagu", vm.state.value.groups.single().name)
+
+        vm.selectGroupFilter(GroupFilter.Group(group.id))
+        vm.askDeleteGroup(vm.state.value.groups.single())
+        vm.confirmDeleteGroup()
+
+        assertTrue(vm.state.value.groups.isEmpty())
+        assertEquals(GroupFilter.All, vm.state.value.groupFilter)
+        assertEquals(3, vm.state.value.visible.size)
+        assertNull(dao.get(a)?.project?.groupId)
+        assertNull(dao.get(b)?.project?.groupId)
+        assertNull(dao.get(c)?.project?.groupId)
+    }
+
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -14,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 
@@ -49,13 +51,21 @@ fun ExportPresetRow(state: ExportFormState, form: ExportViewModel) {
 }
 
 @Composable
-fun ExportTextField(value: String, onChange: (String) -> Unit, @StringRes label: Int, @StringRes hint: Int? = null) {
+fun ExportTextField(
+    value: String,
+    onChange: (String) -> Unit,
+    @StringRes label: Int,
+    modifier: Modifier = Modifier,
+    @StringRes hint: Int? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(label)) },
         supportingText = hint?.let { { Text(stringResource(it)) } },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = keyboardOptions,
+        modifier = modifier.fillMaxWidth(),
     )
 }

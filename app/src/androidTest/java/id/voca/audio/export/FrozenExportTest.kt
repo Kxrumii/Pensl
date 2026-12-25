@@ -24,7 +24,7 @@ class FrozenExportTest {
         assumeTrue(app.packageName.endsWith(".v2test"))
         val container = app.container
         val repository = container.projectRepository
-        val sample = sampleMelody("Snapshot test") { app.resources.openRawResource(R.raw.after_rain) }
+        val sample = sampleMelody("Snapshot test") { app.resources.openRawResource(R.raw.sketsa_terakhir) }
         val planner = ExportPlanner(repository, container.pcmCacheProvider::ensure, container.noiseReduction) { file, preset ->
             AutoLevel.compute(file, preset)
         }

@@ -6,10 +6,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,6 +51,7 @@ import id.voca.audio.ui.components.SectionLabel
 import id.voca.audio.ui.components.VocaButton
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.VocaTopBar
+import id.voca.audio.ui.components.rememberContainerDpSize
 import id.voca.audio.ui.export.ExportPresetRow
 import id.voca.audio.ui.export.ExportSettingsForm
 import id.voca.audio.ui.export.ExportTextField
@@ -57,6 +61,7 @@ import kotlinx.coroutines.launch
 private val SourceMimeTypes = arrayOf("audio/*", "video/*", "application/ogg")
 
 /** Ubah format banyak berkas sekaligus, tanpa efek. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConvertScreen(
     viewModel: ConvertViewModel,
@@ -195,7 +200,7 @@ fun ConvertScreen(
                         format.namePattern,
                         form::setPattern,
                         R.string.export_name_pattern,
-                        R.string.export_name_tokens,
+                        hint = R.string.export_name_tokens,
                     )
                 }
                 SectionLabel(stringResource(R.string.convert_step_folder))
@@ -258,50 +263,53 @@ fun ConvertScreen(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-        ) {
-            if (running != null && running.projectId == null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(running.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val imeOpenInShortLandscape = WindowInsets.isImeVisible && rememberContainerDpSize().height < 500.dp
+        if (!imeOpenInShortLandscape) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+                if (running != null && running.projectId == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(running.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                stringResource(
+                                    R.string.convert_running_fmt,
+                                    running.index + 1,
+                                    running.count,
+                                    (running.progress * 100).toInt(),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            LinearProgressIndicator({ running.progress }, Modifier.fillMaxWidth().padding(top = 8.dp))
+                        }
+                        TextButton(onClick = onCancel, modifier = Modifier.padding(start = 8.dp)) {
+                            Text(stringResource(R.string.library_cancel))
+                        }
+                    }
+                } else {
+                    if (running != null) {
                         Text(
-                            stringResource(
-                                R.string.convert_running_fmt,
-                                running.index + 1,
-                                running.count,
-                                (running.progress * 100).toInt(),
-                            ),
+                            text = stringResource(R.string.export_busy),
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        LinearProgressIndicator({ running.progress }, Modifier.fillMaxWidth().padding(top = 8.dp))
                     }
-                    TextButton(onClick = onCancel, modifier = Modifier.padding(start = 8.dp)) {
-                        Text(stringResource(R.string.library_cancel))
+                    VocaButton(
+                        onClick = {
+                            permissions.ensureNotifications()
+                            form.remember()
+                            viewModel.start(format.settings, format.namePattern, format.artist, format.album)
+                        },
+                        enabled = state.canStart && format.ready && running == null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.convert_action))
                     }
-                }
-            } else {
-                if (running != null) {
-                    Text(
-                        text = stringResource(R.string.export_busy),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                VocaButton(
-                    onClick = {
-                        permissions.ensureNotifications()
-                        form.remember()
-                        viewModel.start(format.settings, format.namePattern, format.artist, format.album)
-                    },
-                    enabled = state.canStart && format.ready && running == null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.convert_action))
                 }
             }
         }

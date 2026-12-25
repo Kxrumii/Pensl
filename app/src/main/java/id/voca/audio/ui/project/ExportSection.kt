@@ -5,7 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.VerticalDivider
+import id.voca.audio.ui.components.CompactInputDialog
+import id.voca.audio.ui.components.rememberContainerDpSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -184,86 +190,145 @@ private fun ExportSheet(
     onConfirm: () -> Unit,
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
+    val containerSize = rememberContainerDpSize()
+    val compactLandscape = containerSize.width >= 560.dp && containerSize.height < 500.dp
+    val settings = state.settings
+    val rate = settings.sampleRateHz.takeIf { it > 0 } ?: 48_000
+    val channels = if (settings.mono) stringResource(R.string.export_mono) else "Stereo"
+    val quality = when (settings.codec) {
+        ExportCodec.FLAC -> "16 bit"
+        ExportCodec.WAV -> when (settings.bitDepth) {
+            BitDepth.FLOAT32 -> "32 bit float"
+            BitDepth.PCM24 -> "24 bit"
+            BitDepth.PCM16 -> "16 bit"
+        }
+        else -> settings.vbrQuality?.let { "VBR V$it" } ?: "${settings.bitrateKbps} kbps"
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = if (compactLandscape) null else { { BottomSheetDefaults.DragHandle() } },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleLarge)
-
-            val settings = state.settings
-            val rate = settings.sampleRateHz.takeIf { it > 0 } ?: 48_000
-            val channels = if (settings.mono) stringResource(R.string.export_mono) else "Stereo"
-            val quality = when (settings.codec) {
-                ExportCodec.FLAC -> "16 bit"
-                ExportCodec.WAV -> when (settings.bitDepth) {
-                    BitDepth.FLOAT32 -> "32 bit float"
-                    BitDepth.PCM24 -> "24 bit"
-                    BitDepth.PCM16 -> "16 bit"
-                }
-                else -> settings.vbrQuality?.let { "VBR V$it" } ?: "${settings.bitrateKbps} kbps"
-            }
-            Text("${settings.codec.name} · $rate Hz · $channels · $quality", style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.editor_export_result), style = MaterialTheme.typography.bodySmall)
-            if (settings.codec == ExportCodec.FLAC || settings.codec == ExportCodec.WAV && settings.bitDepth == BitDepth.PCM16) {
-                Text(stringResource(R.string.editor_dither), style = MaterialTheme.typography.bodySmall)
-            }
-            SectionLabel(stringResource(R.string.export_section_preset))
-            ExportPresetRow(state, form)
-
-            ExportSettingsForm(
-                settings = state.settings,
-                codecs = state.codecs,
-                onChange = form::change,
-                showSourceChannel = false,
+        if (compactLandscape) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .heightIn(max = (containerSize.height - 24.dp).coerceAtLeast(160.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SectionLabel(stringResource(R.string.export_section_metadata))
-                ExportTextField(title, form::setTitle, R.string.export_meta_title)
-                ExportTextField(state.artist, form::setArtist, R.string.export_meta_artist)
-                ExportTextField(state.album, form::setAlbum, R.string.export_meta_album)
-                ExportTextField(state.namePattern, form::setPattern, R.string.export_name_pattern, R.string.export_name_tokens)
+                Column(
+                    modifier = Modifier
+                        .weight(0.44f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleMedium)
+                    Text("${settings.codec.name} · $rate Hz · $channels · $quality", style = MaterialTheme.typography.titleSmall)
+                    SectionLabel(stringResource(R.string.export_section_preset))
+                    ExportPresetRow(state, form)
+                    Text(
+                        text = stringResource(R.string.export_name_preview_fmt, fileName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    VocaButton(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.export_action))
+                    }
+                    VocaOutlinedButton(onClick = { naming = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.export_save_preset))
+                    }
+                }
+                VerticalDivider()
+                Column(
+                    modifier = Modifier
+                        .weight(0.56f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.editor_export_result), style = MaterialTheme.typography.bodySmall)
+                    if (settings.codec == ExportCodec.FLAC || settings.codec == ExportCodec.WAV && settings.bitDepth == BitDepth.PCM16) {
+                        Text(stringResource(R.string.editor_dither), style = MaterialTheme.typography.bodySmall)
+                    }
+                    ExportSettingsForm(
+                        settings = state.settings,
+                        codecs = state.codecs,
+                        onChange = form::change,
+                        showSourceChannel = false,
+                    ) {
+                        SectionLabel(stringResource(R.string.export_section_metadata))
+                        ExportTextField(title, form::setTitle, R.string.export_meta_title)
+                        ExportTextField(state.artist, form::setArtist, R.string.export_meta_artist)
+                        ExportTextField(state.album, form::setAlbum, R.string.export_meta_album)
+                        ExportTextField(state.namePattern, form::setPattern, R.string.export_name_pattern, hint = R.string.export_name_tokens)
+                    }
+                }
             }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleLarge)
+                Text("${settings.codec.name} · $rate Hz · $channels · $quality", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.editor_export_result), style = MaterialTheme.typography.bodySmall)
+                if (settings.codec == ExportCodec.FLAC || settings.codec == ExportCodec.WAV && settings.bitDepth == BitDepth.PCM16) {
+                    Text(stringResource(R.string.editor_dither), style = MaterialTheme.typography.bodySmall)
+                }
+                SectionLabel(stringResource(R.string.export_section_preset))
+                ExportPresetRow(state, form)
 
-            Text(
-                text = stringResource(R.string.export_name_preview_fmt, fileName),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            VocaButton(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.export_action))
-            }
-            VocaOutlinedButton(onClick = { naming = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.export_save_preset))
+                ExportSettingsForm(
+                    settings = state.settings,
+                    codecs = state.codecs,
+                    onChange = form::change,
+                    showSourceChannel = false,
+                ) {
+                    SectionLabel(stringResource(R.string.export_section_metadata))
+                    ExportTextField(title, form::setTitle, R.string.export_meta_title)
+                    ExportTextField(state.artist, form::setArtist, R.string.export_meta_artist)
+                    ExportTextField(state.album, form::setAlbum, R.string.export_meta_album)
+                    ExportTextField(state.namePattern, form::setPattern, R.string.export_name_pattern, hint = R.string.export_name_tokens)
+                }
+
+                Text(
+                    text = stringResource(R.string.export_name_preview_fmt, fileName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                VocaButton(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.export_action))
+                }
+                VocaOutlinedButton(onClick = { naming = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.export_save_preset))
+                }
             }
         }
     }
 
     if (naming) {
         var name by rememberSaveable { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { naming = false },
-            title = { Text(stringResource(R.string.export_save_preset)) },
-            text = { ExportTextField(name, { name = it }, R.string.export_preset_name) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        form.savePreset(name)
-                        naming = false
-                    },
-                    enabled = name.isNotBlank(),
-                ) { Text(stringResource(R.string.export_save_preset)) }
+        CompactInputDialog(
+            title = stringResource(R.string.export_save_preset),
+            value = name,
+            onValueChange = { name = it },
+            label = stringResource(R.string.export_preset_name),
+            confirmLabel = stringResource(R.string.export_save_preset),
+            dismissLabel = stringResource(R.string.library_cancel),
+            confirmEnabled = name.isNotBlank(),
+            onConfirm = {
+                form.savePreset(name)
+                naming = false
             },
-            dismissButton = {
-                TextButton(onClick = { naming = false }) { Text(stringResource(R.string.library_cancel)) }
-            },
+            onDismiss = { naming = false },
         )
     }
 }

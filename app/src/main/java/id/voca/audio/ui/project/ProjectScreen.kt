@@ -1,8 +1,14 @@
 package id.voca.audio.ui.project
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -24,11 +31,13 @@ import id.voca.audio.R
 import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportState
 import id.voca.audio.core.audio.playback.PlaybackState
+import id.voca.audio.core.data.local.UserPresetEntity
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.components.rememberContainerDpSize
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.project.editor.EditorWorkspace
 
@@ -414,12 +423,18 @@ fun ProjectScreen(
     }
 
     if (simplePresetsSheet && doc != null) {
+        val userPresets by viewModel.presets.collectAsStateWithLifecycle(emptyList())
         SimplePresetSheet(
             currentPresetId = doc.preset,
             edited = doc.edited,
+            userPresets = userPresets,
             onSelect = { id ->
                 simplePresetsSheet = false
                 viewModel.selectPreset(id)
+            },
+            onSelectUserPreset = { document ->
+                simplePresetsSheet = false
+                viewModel.userPreset(document)
             },
             onDismiss = { simplePresetsSheet = false },
         )
@@ -431,33 +446,183 @@ fun ProjectScreen(
 private fun SimplePresetSheet(
     currentPresetId: String,
     edited: Boolean,
+    userPresets: List<UserPresetEntity>,
     onSelect: (String) -> Unit,
+    onSelectUserPreset: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableIntStateOf(0) } // 0=all, 1=builtin, 2=saved
+    val containerSize = rememberContainerDpSize()
+    val compactLandscape = containerSize.width >= 560.dp && containerSize.height < 500.dp
+    val orderedBuiltins = remember {
+        EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }
+    }
+    val builtinLabels = orderedBuiltins.associate { it.id to stringResource(if (it.id == "asli") R.string.editor_none else it.nameRes) }
+    val needle = query.trim().lowercase()
+    val shownBuiltins = if (filter == 2) emptyList() else orderedBuiltins.filter {
+        needle.isEmpty() || builtinLabels.getValue(it.id).lowercase().contains(needle)
+    }
+    val shownSaved = if (filter == 1) emptyList() else userPresets.filter {
+        needle.isEmpty() || it.name.lowercase().contains(needle)
+    }
+    val showSearch = compactLandscape || orderedBuiltins.size + userPresets.size >= 6 || userPresets.isNotEmpty()
+
+    val searchBox: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            placeholder = { Text(stringResource(R.string.editor_preset_search)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.library_search_clear))
+                    }
+                }
+            },
+        )
+    }
+
+    val filterRow: @Composable () -> Unit = {
+        if (userPresets.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip(selected = filter == 0, onClick = { filter = 0 }, label = { Text(stringResource(R.string.fx_cat_all)) })
+                FilterChip(selected = filter == 1, onClick = { filter = 1 }, label = { Text(stringResource(R.string.editor_preset_builtin)) })
+                FilterChip(selected = filter == 2, onClick = { filter = 2 }, label = { Text(stringResource(R.string.editor_preset_saved_section)) })
+            }
+        }
+    }
+
+    val presetList: @Composable (Modifier) -> Unit = { listModifier ->
+        LazyColumn(
+            modifier = listModifier,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (shownBuiltins.isNotEmpty()) {
+                item(key = "hdr_builtin") {
+                    Text(
+                        stringResource(R.string.editor_preset_builtin),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                    )
+                }
+                items(shownBuiltins, key = { "b_${it.id}" }) { preset ->
+                    val selected = currentPresetId == preset.id && !edited
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(preset.id) }
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            builtinLabels.getValue(preset.id),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (selected) {
+                            Icon(
+                                painterResource(R.drawable.ic_check_circle),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            }
+            if (shownSaved.isNotEmpty()) {
+                item(key = "hdr_saved") {
+                    Text(
+                        stringResource(R.string.editor_preset_saved_section),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                    )
+                }
+                items(shownSaved, key = { "u_${it.name}" }) { preset ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectUserPreset(preset.document) }
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            preset.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            }
+            if (shownBuiltins.isEmpty() && shownSaved.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        stringResource(R.string.editor_preset_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                }
+            }
+            item { Spacer(Modifier.size(12.dp)) }
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = if (compactLandscape) null else { { BottomSheetDefaults.DragHandle() } },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(R.string.editor_preset_builtin), style = MaterialTheme.typography.titleLarge)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+        if (compactLandscape) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .heightIn(max = (containerSize.height - 24.dp).coerceAtLeast(160.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                EffectPresets.all.sortedBy { when (it.id) { "pendar" -> 0; "natural" -> 1; else -> 2 } }.forEach { p ->
-                    FilterChip(
-                        selected = currentPresetId == p.id && !edited,
-                        onClick = { onSelect(p.id) },
-                        label = { Text(stringResource(if (p.id == "asli") R.string.editor_none else p.nameRes)) },
-                    )
+                Column(
+                    modifier = Modifier
+                        .weight(0.42f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(stringResource(R.string.editor_menu_presets), style = MaterialTheme.typography.titleMedium)
+                    searchBox()
+                    filterRow()
                 }
+                VerticalDivider()
+                presetList(Modifier.weight(0.58f).fillMaxHeight())
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.editor_menu_presets), style = MaterialTheme.typography.titleLarge)
+                if (showSearch) searchBox()
+                filterRow()
+                HorizontalDivider()
+                presetList(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 360.dp))
             }
         }
     }
