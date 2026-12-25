@@ -97,11 +97,13 @@ Dua tema sketsa tersedia: **Pensil** (terang) dan **Kapur** (gelap), mengikuti p
 
 ## Arsitektur
 
-```text
-Sumber (Rekam / Impor) ──► Noise Reduction ──► Graf DAG C++17 (Oboe / ADPF) ──► Pemutar A/B / Ekspor
-                                                ▲                                (WAV/FLAC/MP3/M4A/Opus)
-                                                └─ Simple Mode, Canvas, Converter
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/architecture-chalk.webp" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/architecture-pencil.webp" />
+    <img src="docs/assets/readme/architecture-chalk.webp" width="100%" alt="Diagram arsitektur Pensl: Sumber (Rekam 48 kHz mono dan impor audio/video) menuju Noise Reduction offline (5 model opsional), masuk ke Mesin Audio C++17 (Graf DAG real-time dengan Oboe 1.11.2 dan ADPF) yang dipakai bersama oleh Simple Mode, Canvas, dan Converter, lalu ke Keluaran (Pemutar A/B dan ekspor WAV, FLAC, MP3, M4A, Opus)" />
+  </picture>
+</p>
 
 | Modul | Isi |
 | --- | --- |
