@@ -35,7 +35,7 @@ import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.models.ModelLicensesDialog
 
-private const val PRIVACY_POLICY_URL = "https://kxrumii.github.io/VOCA/PRIVACY_POLICY"
+private const val PRIVACY_POLICY_URL = "https://kxrumii.github.io/Pensl/PRIVACY_POLICY"
 
 /** Tentang: versi, kebijakan privasi, serta lisensi font, model Noise Reduction, dan encoder MP3. */
 @Composable

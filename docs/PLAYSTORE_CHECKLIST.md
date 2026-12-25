@@ -23,13 +23,13 @@ Checklist untuk pembaruan **Pensl 2.0.0** (sebelumnya VOCA 1.0.0) pada `applicat
 
 ## 3. Privasi, backup, dan lisensi
 - [x] **Kebijakan backup:** `allowBackup="false"` disertai `backup_rules.xml` dan `data_extraction_rules.xml`.
-- [x] **Privacy Policy publik:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) dwibahasa diperbarui ke Pensl 2.0.0; terbit otomatis di GitHub Pages (`https://kxrumii.github.io/VOCA/PRIVACY_POLICY`) setelah PR di-merge ke `main`.
+- [x] **Privacy Policy publik:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) dwibahasa diperbarui ke Pensl 2.0.0; terbit otomatis di GitHub Pages (`https://kxrumii.github.io/Pensl/PRIVACY_POLICY`) setelah PR di-merge ke `main`.
 - [x] **Draf jawaban Play Console:** [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md) disinkronkan ke Pensl 2.0.0 (`ExportService` dan izin terbaru).
 - [x] **Kredit & lisensi di aplikasi:** notice model NR, font (SIL OFL 1.1), mesin & Salamander Grand Piano V3 (CC-BY 3.0), serta dialog LGPL LAME 3.100 tersedia di menu Tentang.
 - [ ] Tag `v2.0.0` dibuat di `main` setelah merge agar tautan kode sumber LGPL LAME (`.../tree/v2.0.0/engine/src/main/cpp/third_party`) aktif dan tidak 404.
 
 ## 4. Aset Store Listing (`docs/store-assets/`) dan rilis Play Console
-- [x] Teks listing dwibahasa diperbarui: [listing-id.md](store-assets/listing-id.md) (`26/77/2476` karakter) dan [listing-en.md](store-assets/listing-en.md) (`29/75/2412` karakter).
+- [x] Teks listing dwibahasa diperbarui: [listing-id.md](store-assets/listing-id.md) (`23/77/2476` karakter) dan [listing-en.md](store-assets/listing-en.md) (`23/75/2412` karakter).
 - [x] Catatan rilis tersedia: [RELEASE_NOTES_2.0.0.md](RELEASE_NOTES_2.0.0.md).
 - [x] App Icon `512×512` 32-bit RGBA PNG (`docs/store-assets/icon-512.png`).
 - [x] Feature Graphic `1024×500` 24-bit RGB PNG tanpa alpha/metadata (`docs/store-assets/feature-graphic.png`).

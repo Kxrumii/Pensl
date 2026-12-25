@@ -38,7 +38,7 @@ class AiModelCatalogTest {
 
     @Test
     fun allModelsAreDownloadedFromProjectReleaseMirrorWithUniqueFiles() {
-        val prefix = "https://github.com/Kxrumii/VOCA/releases/download/models-v1/"
+        val prefix = "https://github.com/Kxrumii/Pensl/releases/download/models-v1/"
         for (spec in AiModelCatalog.specs) {
             assertTrue("URL harus mengarah ke mirror proyek: ${spec.downloadUrl}", spec.downloadUrl.startsWith(prefix))
             assertTrue("URL harus berakhir .onnx: ${spec.downloadUrl}", spec.downloadUrl.endsWith(".onnx"))

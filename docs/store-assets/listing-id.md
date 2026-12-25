@@ -1,9 +1,9 @@
 # Listing Google Play — Bahasa Indonesia
 
-Batas Play Console: judul 30 karakter, deskripsi singkat 80 karakter, deskripsi lengkap 4.000 karakter. Teks sesuai build 2.0.0 (diperiksa terhadap catatan rilis dan resource, 25 Desember 2026). Panjang: judul 26, deskripsi singkat 77, deskripsi lengkap 2476.
+Batas Play Console: judul 30 karakter, deskripsi singkat 80 karakter, deskripsi lengkap 4.000 karakter. Teks sesuai build 2.0.0 (diperiksa terhadap catatan rilis dan resource, 25 Desember 2026). Panjang: judul 23, deskripsi singkat 77, deskripsi lengkap 2476.
 
 ## Judul
-Pensl: Editor & Efek Audio
+Pensl: Audio Sketchbook
 
 ## Deskripsi singkat
 Rekam, bersihkan noise, rangkai node efek audio, dan konversi berkas offline.

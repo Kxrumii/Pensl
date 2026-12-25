@@ -10,7 +10,7 @@
 
 **Editor node efek audio real-time, Noise Reduction, dan konverter audio batch. Semua jalan di HP, tanpa internet.**
 
-[![CI](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/Kxrumii/VOCA/actions/workflows/android-ci.yml)
+[![CI](https://github.com/Kxrumii/Pensl/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/Kxrumii/Pensl/actions/workflows/android-ci.yml)
 ![Versi](https://img.shields.io/badge/versi-2.0.0-2B547E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B_(API_26%2C_64--bit)-3DDC84?logo=android&logoColor=white)
 ![Target SDK](https://img.shields.io/badge/target_SDK-36-3DDC84?logo=android&logoColor=white)
@@ -113,7 +113,7 @@ Dua tema sketsa tersedia: **Pensil** (terang) dan **Kapur** (gelap), mengikuti p
 
 ### Model Noise Reduction
 
-Model dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/VOCA/releases/tag/models-v1).
+Model dihosting di [GitHub Release `models-v1`](https://github.com/Kxrumii/Pensl/releases/tag/models-v1).
 
 | Model | Ukuran | Karakter | Lisensi |
 | --- | --- | --- | --- |

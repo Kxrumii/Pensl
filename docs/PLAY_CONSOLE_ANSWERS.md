@@ -24,7 +24,7 @@ Catatan: GitHub Releases yang menghosting unduhan model Noise Reduction (`.onnx`
 
 | Bagian | Jawaban |
 |---|---|
-| Privacy policy | `https://kxrumii.github.io/VOCA/PRIVACY_POLICY` (GitHub Pages dari `docs/`; versi Pensl 2.0.0 otomatis terbit setelah `v2/audio-editor` di-merge ke `main`) |
+| Privacy policy | `https://kxrumii.github.io/Pensl/PRIVACY_POLICY` (GitHub Pages dari `docs/`) |
 | Iklan | Tidak ada iklan |
 | Akses aplikasi | Semua fitur terbuka tanpa login |
 | Target audiens | 13 tahun ke atas. Bukan aplikasi khusus anak |
