@@ -6,7 +6,7 @@ Draf isian Data Safety, App Content, dan deklarasi foreground service untuk **Pe
 
 1. **Store settings:** kategori aplikasi (**Musik & Audio**) dan **email kontak developer** (dirujuk privacy policy sebagai kontak).
 2. **App content:** kebijakan privasi, iklan, akses aplikasi, content rating, target audiens, aplikasi berita, Data safety, dan deklarasi foreground service.
-3. **Store listing:** teks dari [listing-id.md](store-assets/listing-id.md) dan [listing-en.md](store-assets/listing-en.md), ikon 512×512 (`icon-512.png`), feature graphic 1024×500 (`feature-graphic.png`), dan 5 screenshot HP terbaru.
+3. **Store listing:** teks dari [listing-id.md](store-assets/listing-id.md) dan [listing-en.md](store-assets/listing-en.md), ikon 512×512 (`icon-512.png`), feature graphic 1024×500 (`feature-graphic.png`), dan 16 screenshot HP terbaru (8 Indonesia di `screenshots/id/` dan 8 English di `screenshots/en/`).
 
 Isian dilakukan oleh pemilik akun Play Console. Pernyataan di formulir ini atas nama pengembang.
 
