@@ -56,4 +56,18 @@ class GraphGesturesTest {
         assertNotNull(hitNodeBodyScreen(Offset.Zero, card, viewTiny, size, screenCenter + Offset(23f, 23f)))
         assertNull(hitNodeBodyScreen(Offset.Zero, card, viewTiny, size, screenCenter + Offset(25f, 0f)))
     }
+
+    @Test
+    fun port_hit_radius_never_steals_node_center_when_zoomed_out() {
+        val card = Size(GraphCardWidth, GraphCardHeight)
+        assertEquals(10f, portHitRadiusDp(card, scale = 1.0f, overCard = true, prioritizeInput = false, isInput = false), 1e-4f)
+        assertEquals(10f, portHitRadiusDp(card, scale = 0.6f, overCard = true, prioritizeInput = false, isInput = false), 1e-4f)
+        for (scale in listOf(0.35f, 0.30f, 0.25f, 0.20f)) {
+            val radius = portHitRadiusDp(card, scale = scale, overCard = true, prioritizeInput = false, isInput = false)
+            val halfHeightScreen = GraphCardHeight * 0.5f * scale
+            assertTrue("scale=$scale radius=$radius halfH=$halfHeightScreen", radius < halfHeightScreen * 0.6f)
+        }
+        assertEquals(24f, portHitRadiusDp(card, scale = 0.25f, overCard = false, prioritizeInput = false, isInput = false), 1e-4f)
+        assertEquals(24f, portHitRadiusDp(card, scale = 0.25f, overCard = true, prioritizeInput = true, isInput = true), 1e-4f)
+    }
 }

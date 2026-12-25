@@ -78,3 +78,16 @@ internal fun hitNodeBodyScreen(
     val dy = pointerDp.y - screenCenter.y
     return if (abs(dx) <= halfW && abs(dy) <= halfH) dx * dx + dy * dy else null
 }
+
+/** Radius sentuh port dalam dp layar; saat jari di atas kartu node dan zoom kecil, jaga pusat kartu tetap bisa diketuk. */
+internal fun portHitRadiusDp(
+    cardSize: Size,
+    scale: Float,
+    overCard: Boolean,
+    prioritizeInput: Boolean,
+    isInput: Boolean,
+): Float {
+    if (!overCard || (prioritizeInput && isInput)) return 24f
+    val halfMinEdgeScreen = minOf(cardSize.width, cardSize.height) * 0.5f * scale
+    return minOf(10f, halfMinEdgeScreen * 0.55f)
+}

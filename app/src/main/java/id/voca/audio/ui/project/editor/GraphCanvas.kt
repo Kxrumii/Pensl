@@ -457,15 +457,27 @@ fun GraphCanvas(
                                         val activeNode = draggedNode
                                         val world = currentView.toWorld(point, currentViewSize)
                                         if (dragging) {
-                                            move?.takeIf { activeNode != null && it.second != activeNode.center }?.let { (id, center) ->
-                                                moveNode(id, center)
-                                            }
-                                            connection?.let { preview ->
-                                                val port = currentScene.hitPort(world, currentView.scale, inputOnly = true)
-                                                if (port == null) {
-                                                    error = R.string.graph_connection_port
-                                                } else {
-                                                    connect(preview.from, port)
+                                            val moved = move?.takeIf { activeNode != null && it.second != activeNode.center }
+                                            if (
+                                                activeNode != null &&
+                                                moved == null &&
+                                                connection == null &&
+                                                !startPanFromHold &&
+                                                (point - start).getDistance() * density < viewConfiguration.touchSlop
+                                            ) {
+                                                releasedDuringHold = true
+                                                dragging = false
+                                            } else {
+                                                moved?.let { (id, center) ->
+                                                    moveNode(id, center)
+                                                }
+                                                connection?.let { preview ->
+                                                    val port = currentScene.hitPort(world, currentView.scale, inputOnly = true)
+                                                    if (port == null) {
+                                                        error = R.string.graph_connection_port
+                                                    } else {
+                                                        connect(preview.from, port)
+                                                    }
                                                 }
                                             }
                                         } else {
@@ -492,7 +504,8 @@ fun GraphCanvas(
                                 .minByOrNull { it.second }?.first
                             val edge = initialScene.hitCable(world, initialView.scale)
                             val midpoint = initialScene.cables[edge]?.midpoint()
-                            val cableButton = midpoint != null && (world - midpoint).getDistance() * initialView.scale <= 10f
+                            val overCard = initialScene.nodes.any { it.contains(world) }
+                            val cableButton = !overCard && midpoint != null && (world - midpoint).getDistance() * initialView.scale <= 10f
 
                             if (isDoubleTap && port == null && !cableButton) {
                                 lastTapTimeMs = 0L
@@ -835,12 +848,20 @@ private fun CanvasScene.hitPort(
     inputOnly: Boolean = false,
     prioritizeInput: Boolean = inputOnly,
 ): Port? {
-    val overCard = nodes.any { it.contains(point) }
+    val overNode = nodes.firstOrNull { it.contains(point) }
+    val nodesById = nodes.associateBy { it.spec.id }
     return ports.asSequence()
         .filter { !inputOnly || it.slot != null }
-        .filter {
-            val radius = if (overCard && !(prioritizeInput && it.slot != null)) 10f else 24f
-            (point - it.position).getDistance() * scale <= radius
+        .filter { port ->
+            val card = (overNode ?: nodesById[port.node])?.card ?: Size(GraphCardWidth, GraphCardHeight)
+            val radius = portHitRadiusDp(
+                cardSize = card,
+                scale = scale,
+                overCard = overNode != null,
+                prioritizeInput = prioritizeInput,
+                isInput = port.slot != null,
+            )
+            (point - port.position).getDistance() * scale <= radius
         }
         .minByOrNull { (point - it.position).getDistanceSquared() }
 }
