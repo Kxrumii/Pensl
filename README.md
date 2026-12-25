@@ -93,7 +93,7 @@ Dua tema sketsa tersedia: **Pensil** (terang) dan **Kapur** (gelap), mengikuti p
 - Tanpa akun, iklan, atau pengumpulan data. Seluruh berkas tersimpan di ruang privat aplikasi (`allowBackup="false"`).
 - Internet hanya dipakai opsional saat mengunduh model Noise Reduction (diverifikasi SHA-256). Kebijakan lengkap: [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md).
 - Hanya mendukung ABI **64-bit** (`arm64-v8a` dan `x86_64`) agar seluruh pustaka native sejajar halaman 16 KB (`0x4000`).
-- Pada Infinix X6871 (Android 16, MT6896), beban callback preset terberat (`pendar`) turun ke `59,78%` (`burst=2`) / `37,71%` (`burst=3`), namun preemption paksa scheduler OS sesaat (11–32 ms) masih dapat memicu 1–2 xrun langka dalam 10 menit sebelum buffer adaptif memulihkan stream. Rincian: [VOCA-Vault/04-Quality/04-Validasi-D084-Pensl-V2.md](VOCA-Vault/04-Quality/04-Validasi-D084-Pensl-V2.md).
+- Pada Infinix X6871 (Android 16, MT6896), beban callback preset terberat (`pendar`) turun ke `59,78%` (`burst=2`) / `37,71%` (`burst=3`), namun preemption paksa scheduler OS sesaat (11–32 ms) masih dapat memicu 1–2 xrun langka dalam 10 menit sebelum buffer adaptif memulihkan stream.
 
 ## Arsitektur
 
@@ -162,7 +162,6 @@ Jangan meng-commit kredensial rilis (`*.jks`, `*.keystore`, `keystore.properties
 | [Catatan rilis 2.0.0](docs/RELEASE_NOTES_2.0.0.md) | Isi rilis, perubahan dari 1.0.0, dan batas verifikasi |
 | [Catatan rilis 1.0.0](docs/RELEASE_NOTES_1.0.0.md) | Arsip rilis VOCA 1.0.0 |
 | [Listing Play Store](docs/store-assets/listing-id.md) | Teks listing (Indonesia dan [English](docs/store-assets/listing-en.md)) |
-| [VOCA-Vault](VOCA-Vault/README.md) | Basis pengetahuan proyek: arsitektur, [Decision Log](VOCA-Vault/06-Project-Management/02-Decision-Log.md), dan hasil validasi |
 
 ## Tim dan hak cipta
 

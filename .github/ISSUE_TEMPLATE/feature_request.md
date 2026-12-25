@@ -11,7 +11,7 @@ Issue yang harus selesai lebih dulu (`#nomor`), atau `-` bila tidak ada.
 Perkiraan tanggal atau gate rilis (mis. build pengaman, canvas ringkas, submit Production).
 
 ## Keputusan Terkait (opsional)
-Rujukan ke catatan keputusan di `VOCA-Vault` (mis. `D-0xx`) bila ada.
+Rujukan ke catatan keputusan proyek (mis. `D-0xx`) bila ada.
 
 ## Deskripsi Tugas
 Jelaskan ruang lingkup fitur atau modul yang dikerjakan dan alasannya. Bedakan kondisi saat ini, usulan, dan keputusan yang sudah disetujui.
