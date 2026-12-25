@@ -4,6 +4,16 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,7 +90,9 @@ import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.VocaPanel
 import id.voca.audio.ui.export.CreateExportDocument
+import id.voca.audio.ui.theme.LocalMotionEnabled
 import id.voca.audio.ui.theme.SketchDivider
+import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.VocaTokens
 import id.voca.audio.ui.theme.sketchBorder
 
@@ -132,60 +144,74 @@ fun LibraryScreen(
     }
 
     val header: @Composable () -> Unit = {
-        if (selectionMode) {
-            val allVisibleSelected = state.visible.isNotEmpty() && state.visible.all { it.id in state.selectedIds }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                IconButton(onClick = viewModel::clearSelection) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.library_selection_clear),
-                    )
+        val motionEnabled = LocalMotionEnabled.current
+        AnimatedContent(
+            targetState = selectionMode,
+            transitionSpec = {
+                if (motionEnabled) {
+                    (fadeIn(VocaMotion.enter(VocaMotion.Fast)) + slideInVertically(VocaMotion.enter(VocaMotion.Fast)) { it / 6 }) togetherWith
+                        (fadeOut(VocaMotion.exit(VocaMotion.Fast)) + slideOutVertically(VocaMotion.exit(VocaMotion.Fast)) { -it / 6 })
+                } else {
+                    EnterTransition.None togetherWith ExitTransition.None
                 }
-                Text(
-                    text = stringResource(R.string.library_selected_count_fmt, state.selectedIds.size),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = viewModel::selectAllVisible) {
+            },
+            label = "libraryHeaderSwitch",
+        ) { inSelection ->
+            if (inSelection) {
+                val allVisibleSelected = state.visible.isNotEmpty() && state.visible.all { it.id in state.selectedIds }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    IconButton(onClick = viewModel::clearSelection) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.library_selection_clear),
+                        )
+                    }
                     Text(
-                        stringResource(
-                            if (allVisibleSelected) R.string.library_deselect_all else R.string.library_select_all,
-                        ),
+                        text = stringResource(R.string.library_selected_count_fmt, state.selectedIds.size),
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
+                    TextButton(onClick = viewModel::selectAllVisible) {
+                        Text(
+                            stringResource(
+                                if (allVisibleSelected) R.string.library_deselect_all else R.string.library_select_all,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                    IconButton(onClick = { viewModel.startMoveToGroup(state.selectedIds) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_folder_open),
+                            contentDescription = stringResource(R.string.library_move_to_group),
+                        )
+                    }
+                    IconButton(onClick = viewModel::askBatchDelete) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete),
+                            contentDescription = stringResource(R.string.library_batch_delete_desc),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
-                IconButton(onClick = { viewModel.startMoveToGroup(state.selectedIds) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_folder_open),
-                        contentDescription = stringResource(R.string.library_move_to_group),
-                    )
-                }
-                IconButton(onClick = viewModel::askBatchDelete) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete),
-                        contentDescription = stringResource(R.string.library_batch_delete_desc),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = stringResource(R.string.settings_open_desc),
-                    )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings),
+                            contentDescription = stringResource(R.string.settings_open_desc),
+                        )
+                    }
                 }
             }
         }
@@ -532,8 +558,16 @@ fun LibraryScreen(
     state.movingProjectIds?.let { ids ->
         MoveToGroupSheet(
             groups = state.groups,
-            currentGroupId = if (ids.size == 1) state.visible.firstOrNull { it.id == ids.first() }?.groupId else null,
-            onSelectGroup = viewModel::confirmMoveToGroup,
+            itemCount = ids.size,
+            selection = state.movingGroupSelection ?: MoveGroupSelection.Mixed,
+            onSelectGroup = { targetGroupId ->
+                val current = state.movingGroupSelection
+                if (current is MoveGroupSelection.Uniform && current.groupId == targetGroupId) {
+                    viewModel.dismissMoveToGroup()
+                } else {
+                    viewModel.confirmMoveToGroup(targetGroupId)
+                }
+            },
             onCreateGroup = { viewModel.startCreateGroupForMove(ids) },
             onDismiss = viewModel::dismissMoveToGroup,
         )
@@ -609,7 +643,16 @@ private fun ProjectRow(
     onSaveOriginal: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    val rowBg = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent
+    val motionEnabled = LocalMotionEnabled.current
+    val rowBg by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+        } else {
+            androidx.compose.ui.graphics.Color.Transparent
+        },
+        animationSpec = if (motionEnabled) VocaMotion.standard(VocaMotion.Fast) else snap(),
+        label = "projectRowBg",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -711,11 +754,14 @@ private fun ProjectRow(
 @Composable
 private fun MoveToGroupSheet(
     groups: List<ProjectGroupEntity>,
-    currentGroupId: Long?,
+    itemCount: Int,
+    selection: MoveGroupSelection,
     onSelectGroup: (Long?) -> Unit,
     onCreateGroup: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val uniformGroupId = (selection as? MoveGroupSelection.Uniform)?.groupId
+    val showCheck = selection is MoveGroupSelection.Uniform
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -728,7 +774,23 @@ private fun MoveToGroupSheet(
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(stringResource(R.string.library_move_to_group), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                text = if (itemCount > 1) {
+                    stringResource(R.string.library_move_many_to_group_fmt, itemCount)
+                } else {
+                    stringResource(R.string.library_move_to_group)
+                },
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = if (selection is MoveGroupSelection.Mixed) 4.dp else 8.dp),
+            )
+            if (selection is MoveGroupSelection.Mixed) {
+                Text(
+                    text = stringResource(R.string.library_move_mixed_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -737,7 +799,7 @@ private fun MoveToGroupSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.library_group_ungrouped), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                if (currentGroupId == null) {
+                if (showCheck && uniformGroupId == null) {
                     Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
             }
@@ -751,7 +813,7 @@ private fun MoveToGroupSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(group.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    if (currentGroupId == group.id) {
+                    if (showCheck && uniformGroupId == group.id) {
                         Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     }
                 }

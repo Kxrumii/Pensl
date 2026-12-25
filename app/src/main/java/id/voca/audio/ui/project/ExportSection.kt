@@ -194,14 +194,16 @@ private fun ExportSheet(
     val compactLandscape = containerSize.width >= 560.dp && containerSize.height < 500.dp
     val settings = state.settings
     val rate = settings.sampleRateHz.takeIf { it > 0 } ?: 48_000
-    val channels = if (settings.mono) stringResource(R.string.export_mono) else "Stereo"
+    val channels = stringResource(if (settings.mono) R.string.export_mono else R.string.export_stereo)
     val quality = when (settings.codec) {
-        ExportCodec.FLAC -> "16 bit"
-        ExportCodec.WAV -> when (settings.bitDepth) {
-            BitDepth.FLOAT32 -> "32 bit float"
-            BitDepth.PCM24 -> "24 bit"
-            BitDepth.PCM16 -> "16 bit"
-        }
+        ExportCodec.FLAC -> stringResource(R.string.export_bits_16)
+        ExportCodec.WAV -> stringResource(
+            when (settings.bitDepth) {
+                BitDepth.FLOAT32 -> R.string.export_bits_float
+                BitDepth.PCM24 -> R.string.export_bits_24
+                BitDepth.PCM16 -> R.string.export_bits_16
+            },
+        )
         else -> settings.vbrQuality?.let { "VBR V$it" } ?: "${settings.bitrateKbps} kbps"
     }
 

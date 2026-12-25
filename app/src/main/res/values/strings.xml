@@ -155,6 +155,8 @@
     <string name="library_group_delete_body">Projects inside will not be deleted. They will move to Ungrouped.</string>
     <string name="library_group_empty">No projects in this group yet.</string>
     <string name="library_move_to_group">Move to group</string>
+    <string name="library_move_many_to_group_fmt" tools:ignore="PluralsCandidate">Move %1$d items to group</string>
+    <string name="library_move_mixed_hint">Selected items are in different groups. Choose a destination.</string>
     <string name="library_importing_fmt">Importing… %1$d%%</string>
     <string name="library_dismiss">Dismiss</string>
     <string name="record_title">Record</string>
@@ -295,8 +297,11 @@
     <string name="playback_tail_badge">Effect tail</string>
     <string name="simple_nr_title">Noise Reduction</string>
     <string name="simple_nr_active_fmt">Model: %1$s</string>
-    <string name="simple_nr_off">Off · raw audio</string>
+    <string name="simple_nr_off_fmt">Off · %1$s</string>
     <string name="simple_nr_models">Models</string>
+    <string name="simple_nr_pick_title">Choose Noise Reduction model</string>
+    <string name="simple_nr_manage_models">Download or manage models</string>
+    <string name="settings_nr_not_downloaded">Not downloaded</string>
     <string name="simple_preset_title">Sound preset</string>
     <string name="simple_custom_chain_fmt">Custom canvas chain · %1$d effects</string>
     <string name="simple_edit_in_canvas">Edit in canvas</string>

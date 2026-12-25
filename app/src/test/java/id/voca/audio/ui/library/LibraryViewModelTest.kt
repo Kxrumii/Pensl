@@ -490,4 +490,32 @@ class LibraryViewModelTest {
         assertNull(dao.get(c)?.project?.groupId)
     }
 
+    @Test
+    fun move_to_group_reports_uniform_for_single_or_same_group_and_mixed_for_different_groups() = libraryTest {
+        val a = add("Satu")
+        val b = add("Dua")
+        val c = add("Tiga")
+        val vm = viewModel()
+
+        val groupId = repository.createGroup("Musik")
+        repository.moveToGroup(listOf(a, b), groupId)
+
+        // Filter aktif di "Ungrouped" supaya item `a` tidak sedang tampil di `visible` — tetap harus terbaca dari `all`.
+        vm.selectGroupFilter(GroupFilter.Ungrouped)
+        vm.startMoveToGroup(setOf(a))
+        assertEquals(MoveGroupSelection.Uniform(groupId), vm.state.value.movingGroupSelection)
+
+        vm.startMoveToGroup(setOf(a, b))
+        assertEquals(MoveGroupSelection.Uniform(groupId), vm.state.value.movingGroupSelection)
+
+        vm.startMoveToGroup(setOf(a, c))
+        assertEquals(MoveGroupSelection.Mixed, vm.state.value.movingGroupSelection)
+
+        vm.startMoveToGroup(setOf(c))
+        assertEquals(MoveGroupSelection.Uniform(null), vm.state.value.movingGroupSelection)
+
+        vm.dismissMoveToGroup()
+        assertNull(vm.state.value.movingGroupSelection)
+    }
+
 }

@@ -5,10 +5,10 @@
     <string name="settings_appearance">Tampilan</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistem</string>
-    <string name="settings_theme_system_desc">Kertas &amp; Pensil saat mode terang, Papan Tulis &amp; Kapur saat mode gelap.</string>
-    <string name="settings_theme_paper_pencil">Kertas &amp; Pensil</string>
+    <string name="settings_theme_system_desc">Pensil saat mode terang, Kapur saat mode gelap.</string>
+    <string name="settings_theme_paper_pencil">Pensil</string>
     <string name="settings_theme_paper_pencil_desc">Kertas hangat dengan goresan grafit dan aksen pensil lembut.</string>
-    <string name="settings_theme_chalkboard">Papan Tulis &amp; Kapur</string>
+    <string name="settings_theme_chalkboard">Kapur</string>
     <string name="settings_theme_chalkboard_desc">Papan tulis abu arang dengan goresan kapur dan aksen lembut.</string>
     <string name="settings_nr_section">Noise Reduction</string>
     <string name="settings_nr_models_desc">Unduh atau hapus model.</string>

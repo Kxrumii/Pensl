@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Satu skema warna lengkap untuk Pensl. Ada dua tema sesuai D-091:
- * - Kertas & Pensil (mode terang): kertas hangat, goresan grafit, aksen warna pensil lembut.
- * - Papan Tulis & Kapur (mode gelap): papan tulis abu arang, goresan kapur, aksen kapur lembut.
+ * - Pensil (mode terang): kertas hangat, goresan grafit, aksen warna pensil lembut.
+ * - Kapur (mode gelap): papan tulis abu arang, goresan kapur, aksen kapur lembut.
  * Pasangan teks dijaga minimal 4,5:1 oleh `PaletteContrastTest`, dan garis tepi minimal 3:1.
  */
 data class VocaPalette(
@@ -53,8 +53,8 @@ object VocaPalettes {
         onPrimaryContainer = Color(0xFF162C3D),
         secondary = Color(0xFF2B547E),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFE4E8DF),
-        onSecondaryContainer = Color(0xFF1F2D21),
+        secondaryContainer = Color(0xFF2B2925),
+        onSecondaryContainer = Color(0xFFFAF7F0),
         tertiary = Color(0xFF7A4E10),
         onTertiary = Color(0xFFFFFFFF),
         tertiaryContainer = Color(0xFFF2E4C8),
@@ -81,8 +81,8 @@ object VocaPalettes {
         onPrimaryContainer = Color(0xFFD6EAF8),
         secondary = Color(0xFF8EC5E8),
         onSecondary = Color(0xFF122330),
-        secondaryContainer = Color(0xFF2E3A34),
-        onSecondaryContainer = Color(0xFFD6E8DC),
+        secondaryContainer = Color(0xFFE6E2D8),
+        onSecondaryContainer = Color(0xFF1D1F21),
         tertiary = Color(0xFFE8C574),
         onTertiary = Color(0xFF291F08),
         tertiaryContainer = Color(0xFF3E3626),
@@ -96,8 +96,8 @@ object VocaPalettes {
     fun of(dark: Boolean): VocaPalette = if (dark) Chalkboard else PaperPencil
 
     val all: List<Pair<String, VocaPalette>> = listOf(
-        "Kertas & Pensil (terang)" to PaperPencil,
-        "Papan Tulis & Kapur (gelap)" to Chalkboard,
+        "Pensil (terang)" to PaperPencil,
+        "Kapur (gelap)" to Chalkboard,
     )
 }
 

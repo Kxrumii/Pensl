@@ -39,9 +39,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
+import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.audio.playback.PlaybackState
 import id.voca.audio.core.preset.EffectPresets
 import id.voca.audio.core.project.ProjectDocument
+import id.voca.audio.core.settings.DefaultNoiseReductionModel
 import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.NumericText
 import id.voca.audio.ui.components.VocaButton
@@ -75,6 +77,7 @@ internal fun SimpleProjectWorkspace(
     onOpenCanvas: () -> Unit,
     onOpenExport: () -> Unit,
     modifier: Modifier = Modifier,
+    activeNrModel: DenoiserModel = DefaultNoiseReductionModel,
     onOpenAllPresets: (() -> Unit)? = null,
 ) {
     val pb = playback.value
@@ -173,9 +176,11 @@ internal fun SimpleProjectWorkspace(
 
     val controlsSection: @Composable () -> Unit = {
         val nrTitle = stringResource(R.string.simple_nr_title)
-        val nrDetail = doc.activeCleanup?.let {
-            stringResource(R.string.simple_nr_active_fmt, it.model)
-        } ?: stringResource(R.string.simple_nr_off)
+        val nrDetail = if (doc.activeCleanup != null) {
+            stringResource(R.string.simple_nr_active_fmt, activeNrModel.displayName)
+        } else {
+            stringResource(R.string.simple_nr_off_fmt, activeNrModel.displayName)
+        }
         VocaPanel(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),

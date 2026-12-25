@@ -29,6 +29,11 @@ sealed interface GroupFilter {
     data class Group(val id: Long) : GroupFilter
 }
 
+sealed interface MoveGroupSelection {
+    data class Uniform(val groupId: Long?) : MoveGroupSelection
+    data object Mixed : MoveGroupSelection
+}
+
 data class LibraryState(
     val loading: Boolean = true,
     val query: String = "",
@@ -40,6 +45,7 @@ data class LibraryState(
     val selectedIds: Set<Long> = emptySet(),
     val pendingBatchDelete: Boolean = false,
     val movingProjectIds: Set<Long>? = null,
+    val movingGroupSelection: MoveGroupSelection? = null,
     val creatingGroup: Boolean = false,
     val creatingGroupAndMoving: Set<Long>? = null,
     val renamingGroup: ProjectGroupEntity? = null,
@@ -95,6 +101,7 @@ class LibraryViewModel(
                         total = items.size,
                         selectedIds = prunedSelection,
                         pendingBatchDelete = it.pendingBatchDelete && prunedSelection.isNotEmpty(),
+                        movingGroupSelection = it.movingProjectIds?.let(::groupSelectionOf),
                         visible = matching(it.query, it.groupFilter),
                         revealNewest = it.revealNewest || added,
                     )
@@ -157,7 +164,7 @@ class LibraryViewModel(
     fun startCreateGroup() = mutableState.update { it.copy(creatingGroup = true, creatingGroupAndMoving = null) }
 
     fun startCreateGroupForMove(ids: Set<Long>) = mutableState.update {
-        it.copy(movingProjectIds = null, creatingGroup = true, creatingGroupAndMoving = ids)
+        it.copy(movingProjectIds = null, movingGroupSelection = null, creatingGroup = true, creatingGroupAndMoving = ids)
     }
 
     fun dismissCreateGroup() = mutableState.update { it.copy(creatingGroup = false, creatingGroupAndMoving = null) }
@@ -204,15 +211,24 @@ class LibraryViewModel(
     }
 
     fun startMoveToGroup(ids: Set<Long>) = mutableState.update {
-        if (ids.isEmpty()) it else it.copy(movingProjectIds = ids)
+        if (ids.isEmpty()) it else it.copy(movingProjectIds = ids, movingGroupSelection = groupSelectionOf(ids))
     }
 
-    fun dismissMoveToGroup() = mutableState.update { it.copy(movingProjectIds = null) }
+    fun dismissMoveToGroup() = mutableState.update { it.copy(movingProjectIds = null, movingGroupSelection = null) }
 
     fun confirmMoveToGroup(groupId: Long?) {
         val ids = mutableState.value.movingProjectIds ?: return
-        mutableState.update { it.copy(movingProjectIds = null, selectedIds = emptySet()) }
+        mutableState.update { it.copy(movingProjectIds = null, movingGroupSelection = null, selectedIds = emptySet()) }
         viewModelScope.launch { repository.moveToGroup(ids, groupId) }
+    }
+
+    private fun groupSelectionOf(ids: Set<Long>): MoveGroupSelection {
+        val distinctGroups = all.asSequence().filter { it.id in ids }.map { it.groupId }.distinct().toList()
+        return if (distinctGroups.size == 1) {
+            MoveGroupSelection.Uniform(distinctGroups.first())
+        } else {
+            MoveGroupSelection.Mixed
+        }
     }
 
     fun startRename(item: ProjectItem) = mutableState.update { it.copy(renaming = item) }

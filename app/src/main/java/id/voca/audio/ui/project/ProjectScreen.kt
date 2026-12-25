@@ -1,5 +1,14 @@
 package id.voca.audio.ui.project
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -28,18 +38,23 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.voca.audio.R
+import id.voca.audio.core.audio.DenoiserModel
 import id.voca.audio.core.audio.export.ExportJob
 import id.voca.audio.core.audio.export.ExportState
 import id.voca.audio.core.audio.playback.PlaybackState
 import id.voca.audio.core.data.local.UserPresetEntity
 import id.voca.audio.core.preset.EffectPresets
+import id.voca.audio.core.settings.DefaultNoiseReductionModel
 import id.voca.audio.core.text.asString
 import id.voca.audio.ui.common.KeepScreenOn
 import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.components.NumericText
+import id.voca.audio.ui.components.VocaOutlinedButton
 import id.voca.audio.ui.components.rememberContainerDpSize
 import id.voca.audio.ui.export.ExportViewModel
 import id.voca.audio.ui.project.editor.EditorWorkspace
+import id.voca.audio.ui.theme.LocalMotionEnabled
+import id.voca.audio.ui.theme.VocaMotion
 
 @Composable
 fun ProjectScreen(
@@ -53,6 +68,9 @@ fun ProjectScreen(
     onBack: () -> Unit,
     onOpenModels: () -> Unit,
     modifier: Modifier = Modifier,
+    readyModels: Set<DenoiserModel> = emptySet(),
+    defaultNrModel: DenoiserModel = DefaultNoiseReductionModel,
+    onSelectDefaultNrModel: (DenoiserModel) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback = viewModel.playback.collectAsStateWithLifecycle()
@@ -78,7 +96,13 @@ fun ProjectScreen(
     var moreMenu by remember { mutableStateOf(false) }
     var openPresetsRequest by remember { mutableIntStateOf(0) }
     var simplePresetsSheet by rememberSaveable { mutableStateOf(false) }
+    var nrModelSheet by rememberSaveable { mutableStateOf(false) }
     var playerCollapsed by rememberSaveable { mutableStateOf(false) }
+    val activeNrModel = remember(doc?.activeCleanup?.model, defaultNrModel) {
+        doc?.activeCleanup?.model?.let { name -> DenoiserModel.entries.firstOrNull { it.name == name } }
+            ?: defaultNrModel
+    }
+    val motionEnabled = LocalMotionEnabled.current
     val snapshot = remember(doc) { doc?.takeIf { it.complete }?.encode() }
     val presetName = stringResource(if (doc?.edited == true) R.string.editor_custom else EffectPresets.byId(state.presetId).nameRes)
     val running = export as? ExportState.Running
@@ -224,174 +248,205 @@ fun ProjectScreen(
                     modifier = Modifier.weight(1f),
                 )
                 doc == null -> Spacer(Modifier.weight(1f))
-                isSimple -> SimpleProjectWorkspace(
-                    doc = doc,
-                    state = state,
-                    playback = playback,
-                    idle = idle,
-                    exportEnabled = exportEnabled,
-                    onSeek = viewModel::seek,
-                    onTogglePlay = viewModel::togglePlay,
-                    onToggleLoop = viewModel::setLooping,
-                    onCompareOriginal = { viewModel.setOriginal(true) },
-                    onCompareClean = { viewModel.compare(true, true) },
-                    onCompareResult = { viewModel.setOriginal(false) },
-                    onToggleNr = { enable ->
-                        if (state.stereo && enable) stereoWarning = true
-                        else viewModel.setNoiseReduction(enable)
+                else -> AnimatedContent(
+                    targetState = isSimple,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    transitionSpec = {
+                        if (motionEnabled) {
+                            fadeIn(VocaMotion.enter(VocaMotion.Fast)) togetherWith fadeOut(VocaMotion.exit(90))
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
                     },
-                    onOpenModels = onOpenModels,
-                    onSelectPreset = viewModel::selectPreset,
-                    onApplyPreview = viewModel::applyPreview,
-                    onCancelPreview = viewModel::cancelPreview,
-                    onOpenCanvas = { viewModel.setSimpleMode(false) },
-                    onOpenExport = openExport,
-                    onOpenAllPresets = { simplePresetsSheet = true },
-                    modifier = Modifier.weight(1f),
-                )
-                else -> {
-                    EditorWorkspace(
-                        doc = doc,
-                        vm = viewModel,
-                        enabled = idle,
-                        wide = wide,
-                        horizontal = horizontal,
-                        short = short,
-                        modifier = Modifier.weight(1f),
-                        openPresetsRequest = openPresetsRequest,
-                        onPresetsOpened = { openPresetsRequest = 0 },
-                        floatingTopEnd = {
-                            if (!wide && !doc.listMode && (state.canUndo || state.canRedo) && !state.preview) {
-                                Surface(
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
-                                    shape = RoundedCornerShape(20.dp),
-                                    tonalElevation = 3.dp,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(
-                                            onClick = viewModel::undo,
-                                            enabled = idle && state.canUndo,
-                                            modifier = Modifier.size(38.dp),
+                    label = "workspaceModeSwitch",
+                ) { simple ->
+                    if (simple) {
+                        SimpleProjectWorkspace(
+                            doc = doc,
+                            state = state,
+                            playback = playback,
+                            idle = idle,
+                            exportEnabled = exportEnabled,
+                            onSeek = viewModel::seek,
+                            onTogglePlay = viewModel::togglePlay,
+                            onToggleLoop = viewModel::setLooping,
+                            onCompareOriginal = { viewModel.setOriginal(true) },
+                            onCompareClean = { viewModel.compare(true, true) },
+                            onCompareResult = { viewModel.setOriginal(false) },
+                            onToggleNr = { enable ->
+                                if (state.stereo && enable) stereoWarning = true
+                                else viewModel.setNoiseReduction(enable)
+                            },
+                            onOpenModels = { nrModelSheet = true },
+                            onSelectPreset = viewModel::selectPreset,
+                            onApplyPreview = viewModel::applyPreview,
+                            onCancelPreview = viewModel::cancelPreview,
+                            onOpenCanvas = { viewModel.setSimpleMode(false) },
+                            onOpenExport = openExport,
+                            activeNrModel = activeNrModel,
+                            onOpenAllPresets = { simplePresetsSheet = true },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            EditorWorkspace(
+                                doc = doc,
+                                vm = viewModel,
+                                enabled = idle,
+                                wide = wide,
+                                horizontal = horizontal,
+                                short = short,
+                                modifier = Modifier.weight(1f),
+                                openPresetsRequest = openPresetsRequest,
+                                onPresetsOpened = { openPresetsRequest = 0 },
+                                floatingTopEnd = {
+                                    if (!wide && !doc.listMode && (state.canUndo || state.canRedo) && !state.preview) {
+                                        Surface(
+                                            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                                            shape = RoundedCornerShape(20.dp),
+                                            tonalElevation = 3.dp,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                IconButton(
+                                                    onClick = viewModel::undo,
+                                                    enabled = idle && state.canUndo,
+                                                    modifier = Modifier.size(38.dp),
+                                                ) {
+                                                    Icon(
+                                                        painterResource(R.drawable.ic_undo),
+                                                        stringResource(R.string.editor_undo),
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = viewModel::redo,
+                                                    enabled = idle && state.canRedo,
+                                                    modifier = Modifier.size(38.dp),
+                                                ) {
+                                                    Icon(
+                                                        painterResource(R.drawable.ic_redo),
+                                                        stringResource(R.string.editor_redo),
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                floatingPlayback = {
+                                    if (playerCollapsed) {
+                                        FloatingPlayPill(
+                                            playback = playback,
+                                            enabled = state.ready,
+                                            onTogglePlay = viewModel::togglePlay,
+                                            onExpand = { playerCollapsed = false },
+                                        )
+                                    }
+                                },
+                            )
+                            AnimatedVisibility(
+                                visible = !playerCollapsed,
+                                enter = if (motionEnabled) {
+                                    fadeIn(VocaMotion.enter(VocaMotion.Fast)) + expandVertically(VocaMotion.enter(VocaMotion.Fast))
+                                } else {
+                                    EnterTransition.None
+                                },
+                                exit = if (motionEnabled) {
+                                    fadeOut(VocaMotion.exit(VocaMotion.Fast)) + shrinkVertically(VocaMotion.exit(VocaMotion.Fast))
+                                } else {
+                                    ExitTransition.None
+                                },
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    HorizontalDivider()
+                                    val pb = playback.value
+                                    val abLabel = when {
+                                        pb.original && state.raw -> R.string.editor_original
+                                        pb.original -> R.string.editor_clean
+                                        else -> R.string.editor_result
+                                    }
+                                    fun cycleAb() {
+                                        when {
+                                            !pb.original -> viewModel.setOriginal(true)
+                                            state.raw && state.nrEnabled -> viewModel.compare(true, true)
+                                            else -> viewModel.setOriginal(false)
+                                        }
+                                    }
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        FilledIconButton(
+                                            onClick = viewModel::togglePlay,
+                                            enabled = state.ready,
+                                            modifier = Modifier.size(44.dp),
                                         ) {
                                             Icon(
-                                                painterResource(R.drawable.ic_undo),
-                                                stringResource(R.string.editor_undo),
-                                                modifier = Modifier.size(18.dp),
+                                                painterResource(if (pb.playing) R.drawable.ic_pause else R.drawable.ic_play),
+                                                stringResource(if (pb.playing) R.string.project_pause else R.string.project_play),
+                                                modifier = Modifier.size(20.dp),
                                             )
                                         }
-                                        IconButton(
-                                            onClick = viewModel::redo,
-                                            enabled = idle && state.canRedo,
+                                        IconToggleButton(
+                                            checked = pb.looping,
+                                            onCheckedChange = viewModel::setLooping,
+                                            enabled = state.ready,
                                             modifier = Modifier.size(38.dp),
                                         ) {
                                             Icon(
-                                                painterResource(R.drawable.ic_redo),
-                                                stringResource(R.string.editor_redo),
+                                                painterResource(R.drawable.ic_loop),
+                                                stringResource(if (pb.looping) R.string.playback_loop_on else R.string.playback_loop_off),
                                                 modifier = Modifier.size(18.dp),
+                                                tint = if (pb.looping) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        WaveformSeekBar(
+                                            levels = state.waveform,
+                                            playback = playback,
+                                            onSeek = viewModel::seek,
+                                            tailStartFraction = tailStart,
+                                            dimmed = state.waveformUpdating,
+                                            modifier = Modifier.weight(1f).height(38.dp),
+                                        )
+                                        FilterChip(
+                                            selected = pb.original,
+                                            onClick = ::cycleAb,
+                                            enabled = idle,
+                                            leadingIcon = {
+                                                Icon(painterResource(R.drawable.ic_ab_compare), contentDescription = null, modifier = Modifier.size(15.dp))
+                                            },
+                                            label = { Text(stringResource(abLabel), maxLines = 1) },
+                                        )
+                                        IconButton(
+                                            onClick = { playerCollapsed = true },
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(
+                                                painterResource(R.drawable.ic_expand_more),
+                                                stringResource(R.string.editor_player_collapse),
+                                                modifier = Modifier.size(20.dp),
                                             )
                                         }
                                     }
+                                    if (!short) {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            NumericText(durationText(pb.positionMs))
+                                            if (pb.inTail) {
+                                                Text(
+                                                    stringResource(R.string.playback_tail_badge),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                            NumericText(durationText(maxOf(pb.durationMs, state.waveformData?.totalDurationMs ?: pb.durationMs)))
+                                        }
+                                    }
                                 }
-                            }
-                        },
-                        floatingPlayback = {
-                            if (playerCollapsed) {
-                                FloatingPlayPill(
-                                    playback = playback,
-                                    enabled = state.ready,
-                                    onTogglePlay = viewModel::togglePlay,
-                                    onExpand = { playerCollapsed = false },
-                                )
-                            }
-                        },
-                    )
-                    if (!playerCollapsed) {
-                        HorizontalDivider()
-                        val pb = playback.value
-                        val abLabel = when {
-                            pb.original && state.raw -> R.string.editor_original
-                            pb.original -> R.string.editor_clean
-                            else -> R.string.editor_result
-                        }
-                        fun cycleAb() {
-                            when {
-                                !pb.original -> viewModel.setOriginal(true)
-                                state.raw && state.nrEnabled -> viewModel.compare(true, true)
-                                else -> viewModel.setOriginal(false)
-                            }
-                        }
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            FilledIconButton(
-                                onClick = viewModel::togglePlay,
-                                enabled = state.ready,
-                                modifier = Modifier.size(44.dp),
-                            ) {
-                                Icon(
-                                    painterResource(if (pb.playing) R.drawable.ic_pause else R.drawable.ic_play),
-                                    stringResource(if (pb.playing) R.string.project_pause else R.string.project_play),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                            IconToggleButton(
-                                checked = pb.looping,
-                                onCheckedChange = viewModel::setLooping,
-                                enabled = state.ready,
-                                modifier = Modifier.size(38.dp),
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_loop),
-                                    stringResource(if (pb.looping) R.string.playback_loop_on else R.string.playback_loop_off),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (pb.looping) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            WaveformSeekBar(
-                                levels = state.waveform,
-                                playback = playback,
-                                onSeek = viewModel::seek,
-                                tailStartFraction = tailStart,
-                                dimmed = state.waveformUpdating,
-                                modifier = Modifier.weight(1f).height(38.dp),
-                            )
-                            FilterChip(
-                                selected = pb.original,
-                                onClick = ::cycleAb,
-                                enabled = idle,
-                                leadingIcon = {
-                                    Icon(painterResource(R.drawable.ic_ab_compare), contentDescription = null, modifier = Modifier.size(15.dp))
-                                },
-                                label = { Text(stringResource(abLabel), maxLines = 1) },
-                            )
-                            IconButton(
-                                onClick = { playerCollapsed = true },
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_expand_more),
-                                    stringResource(R.string.editor_player_collapse),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        if (!short) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                NumericText(durationText(pb.positionMs))
-                                if (pb.inTail) {
-                                    Text(
-                                        stringResource(R.string.playback_tail_badge),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                                NumericText(durationText(maxOf(pb.durationMs, state.waveformData?.totalDurationMs ?: pb.durationMs)))
                             }
                         }
                     }
@@ -438,6 +493,101 @@ fun ProjectScreen(
             },
             onDismiss = { simplePresetsSheet = false },
         )
+    }
+    if (nrModelSheet) {
+        NrModelPickerSheet(
+            activeModel = activeNrModel,
+            readyModels = readyModels,
+            onSelectModel = { model ->
+                nrModelSheet = false
+                if (model in readyModels) {
+                    onSelectDefaultNrModel(model)
+                    if (doc?.cleanup != null) {
+                        viewModel.updateCleanup(modelIndex = model.ordinal)
+                    }
+                } else {
+                    onOpenModels()
+                }
+            },
+            onManageModels = {
+                nrModelSheet = false
+                onOpenModels()
+            },
+            onDismiss = { nrModelSheet = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NrModelPickerSheet(
+    activeModel: DenoiserModel,
+    readyModels: Set<DenoiserModel>,
+    onSelectModel: (DenoiserModel) -> Unit,
+    onManageModels: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val compactLandscape = rememberContainerDpSize().height < 500.dp
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = if (compactLandscape) null else { { BottomSheetDefaults.DragHandle() } },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = if (compactLandscape) 8.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.simple_nr_pick_title),
+                style = if (compactLandscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            DenoiserModel.entries.forEach { model ->
+                val ready = model in readyModels
+                val selected = ready && model == activeModel
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (ready) 1f else 0.65f)
+                        .clickable { onSelectModel(model) }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(model.displayName, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = stringResource(model.subtitleRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    when {
+                        selected -> Icon(
+                            painterResource(R.drawable.ic_check_circle),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        !ready -> Text(
+                            text = stringResource(R.string.settings_nr_not_downloaded),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+            Spacer(Modifier.height(6.dp))
+            VocaOutlinedButton(onClick = onManageModels, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.simple_nr_manage_models))
+            }
+            Spacer(Modifier.height(8.dp))
+        }
     }
 }
 

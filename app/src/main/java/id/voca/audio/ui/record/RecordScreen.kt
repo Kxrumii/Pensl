@@ -1,6 +1,13 @@
 package id.voca.audio.ui.record
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
@@ -56,7 +64,9 @@ import id.voca.audio.ui.common.durationText
 import id.voca.audio.ui.common.rememberMicPermission
 import id.voca.audio.ui.components.NumericText
 import id.voca.audio.ui.components.VocaTopBar
+import id.voca.audio.ui.theme.LocalMotionEnabled
 import id.voca.audio.ui.theme.SketchDivider
+import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.VocaTokens
 import id.voca.audio.ui.theme.drawSketchCircle
 
@@ -122,13 +132,38 @@ fun RecordScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            val dotColor = when {
+                            val motionEnabled = LocalMotionEnabled.current
+                            val targetDotColor = when {
                                 isSaving -> MaterialTheme.colorScheme.secondary
                                 state.recording && !state.paused -> VocaTokens.extras.record
                                 state.recording && state.paused -> MaterialTheme.colorScheme.outline
                                 else -> MaterialTheme.colorScheme.outlineVariant
                             }
-                            Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                            val dotColor by animateColorAsState(
+                                targetValue = targetDotColor,
+                                animationSpec = if (motionEnabled) VocaMotion.standard(VocaMotion.Fast) else snap(),
+                                label = "recordDotColor",
+                            )
+                            val dotAlpha = if (state.recording && !state.paused && motionEnabled) {
+                                val pulse = rememberInfiniteTransition(label = "recordDotPulse")
+                                pulse.animateFloat(
+                                    initialValue = 1f,
+                                    targetValue = 0.4f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(durationMillis = 900),
+                                        repeatMode = RepeatMode.Reverse,
+                                    ),
+                                    label = "recordDotAlpha",
+                                ).value
+                            } else {
+                                1f
+                            }
+                            Box(
+                                Modifier
+                                    .size(8.dp)
+                                    .alpha(dotAlpha)
+                                    .background(dotColor, CircleShape),
+                            )
                             Text(
                                 text = statusText,
                                 style = MaterialTheme.typography.labelLarge,

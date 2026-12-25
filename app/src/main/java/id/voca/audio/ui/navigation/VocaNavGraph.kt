@@ -1,6 +1,9 @@
 package id.voca.audio.ui.navigation
 
 import android.content.Context
+import id.voca.audio.core.audio.DenoiserModel
+import id.voca.audio.core.data.local.ModelDownloadStatus
+import id.voca.audio.core.settings.DefaultNoiseReductionModel
 import id.voca.audio.core.audio.importer.sampleMelody
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -279,6 +282,11 @@ fun VocaNavGraph(
                     },
                 )
                 val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
+                val modelList by container.modelManager.observeModels().collectAsStateWithLifecycle(initialValue = emptyList())
+                val readyModels = modelList.filter { it.status == ModelDownloadStatus.READY }.map { it.spec.model }.toSet()
+                val defaultNrModel by container.noiseReductionPreferences.defaultModel.collectAsStateWithLifecycle(
+                    initialValue = DefaultNoiseReductionModel,
+                )
                 ProjectScreen(
                     projectId = projectId,
                     viewModel = project,
@@ -293,6 +301,11 @@ fun VocaNavGraph(
                     onExportSeen = container.exportCoordinator::acknowledge,
                     onBack = { navController.popBackStack() },
                     onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
+                    readyModels = readyModels,
+                    defaultNrModel = defaultNrModel,
+                    onSelectDefaultNrModel = { model ->
+                        scope.launch { container.noiseReductionPreferences.setDefaultModel(model) }
+                    },
                 )
             }
             composable(route = VocaRoutes.CONVERT) {

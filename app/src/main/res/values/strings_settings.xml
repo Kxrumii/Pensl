@@ -5,10 +5,10 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
-    <string name="settings_theme_system_desc">Paper &amp; Pencil in light mode, Chalkboard in dark mode.</string>
-    <string name="settings_theme_paper_pencil">Paper &amp; Pencil</string>
+    <string name="settings_theme_system_desc">Pencil in light mode, Chalk in dark mode.</string>
+    <string name="settings_theme_paper_pencil">Pencil</string>
     <string name="settings_theme_paper_pencil_desc">Warm paper with graphite lines and soft pencil accents.</string>
-    <string name="settings_theme_chalkboard">Chalkboard</string>
+    <string name="settings_theme_chalkboard">Chalk</string>
     <string name="settings_theme_chalkboard_desc">Charcoal chalkboard with crisp chalk lines and soft accents.</string>
     <string name="settings_nr_section">Noise Reduction</string>
     <string name="settings_nr_models_desc">Download or remove models.</string>

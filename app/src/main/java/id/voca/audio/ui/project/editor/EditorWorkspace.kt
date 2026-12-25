@@ -1,6 +1,18 @@
 package id.voca.audio.ui.project.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,6 +41,8 @@ import id.voca.audio.core.project.ProjectDocument
 import id.voca.audio.ui.components.CompactInputDialog
 import id.voca.audio.ui.components.rememberContainerDpSize
 import id.voca.audio.ui.project.ProjectViewModel
+import id.voca.audio.ui.theme.LocalMotionEnabled
+import id.voca.audio.ui.theme.VocaMotion
 import id.voca.engine.*
 import kotlin.math.roundToInt
 
@@ -185,21 +199,36 @@ internal fun EditorWorkspace(
                     )
                 }
     var panelExpanded by rememberSaveable(selected) { mutableStateOf(false) }
-                if (node != null && !wide && active) {
+                val motionEnabled = LocalMotionEnabled.current
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = node != null && !wide && active,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    enter = if (motionEnabled) {
+                        fadeIn(VocaMotion.enter(200)) + slideInVertically(VocaMotion.enter(200)) { it / 3 }
+                    } else {
+                        EnterTransition.None
+                    },
+                    exit = if (motionEnabled) {
+                        fadeOut(VocaMotion.exit(VocaMotion.Fast)) + slideOutVertically(VocaMotion.exit(VocaMotion.Fast)) { it / 3 }
+                    } else {
+                        ExitTransition.None
+                    },
+                ) {
+                    val activeNode = node ?: return@AnimatedVisibility
                     val panelFraction = when {
                         short -> 1f
                         panelExpanded -> 0.86f
                         else -> 0.45f
                     }
-                    val panelModifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(panelFraction)
-                    if (node.id == ProjectDocument.NR_NODE_ID && doc.cleanup != null) {
+                    val panelModifier = Modifier.fillMaxWidth().fillMaxHeight(panelFraction)
+                    if (activeNode.id == ProjectDocument.NR_NODE_ID && doc.cleanup != null) {
                         NrNodePanel(doc, vm, close, panelModifier, panelExpanded, showExpandToggle = !short) {
                             panelExpanded = !panelExpanded
                         }
                     } else {
                         EffectPanel(
                             doc = doc,
-                            node = node,
+                            node = activeNode,
                             vm = vm,
                             close = close,
                             modifier = panelModifier,
@@ -297,7 +326,7 @@ private fun NrNodePanel(
                     FilterChip(
                         selected = idx == modelIndex,
                         onClick = { vm.updateCleanup(modelIndex = idx) },
-                        label = { Text(model.name) },
+                        label = { Text(model.displayName) },
                     )
                 }
             }
