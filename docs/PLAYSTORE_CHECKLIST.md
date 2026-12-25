@@ -26,14 +26,14 @@ Checklist untuk pembaruan **Pensl 2.0.0** (sebelumnya VOCA 1.0.0) pada `applicat
 - [x] **Privacy Policy publik:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) dwibahasa diperbarui ke Pensl 2.0.0; terbit otomatis di GitHub Pages (`https://kxrumii.github.io/Pensl/PRIVACY_POLICY`) setelah PR di-merge ke `main`.
 - [x] **Draf jawaban Play Console:** [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md) disinkronkan ke Pensl 2.0.0 (`ExportService` dan izin terbaru).
 - [x] **Kredit & lisensi di aplikasi:** notice model NR, font (SIL OFL 1.1), mesin & Salamander Grand Piano V3 (CC-BY 3.0), serta dialog LGPL LAME 3.100 tersedia di menu Tentang.
-- [ ] Tag `v2.0.0` dibuat di `main` setelah merge agar tautan kode sumber LGPL LAME (`.../tree/v2.0.0/engine/src/main/cpp/third_party`) aktif dan tidak 404.
+- [x] Tag `v2.0.0` dibuat di `main` (`838e6ec`) dan tautan kode sumber LGPL LAME (`.../tree/v2.0.0/engine/src/main/cpp/third_party`) sudah terverifikasi aktif.
 
 ## 4. Aset Store Listing (`docs/store-assets/`) dan rilis Play Console
 - [x] Teks listing dwibahasa diperbarui: [listing-id.md](store-assets/listing-id.md) (`23/77/2476` karakter) dan [listing-en.md](store-assets/listing-en.md) (`23/75/2412` karakter).
 - [x] Catatan rilis tersedia: [RELEASE_NOTES_2.0.0.md](RELEASE_NOTES_2.0.0.md).
 - [x] App Icon `512×512` 32-bit RGBA PNG (`docs/store-assets/icon-512.png`).
 - [x] Feature Graphic `1024×500` 24-bit RGB PNG tanpa alpha/metadata (`docs/store-assets/feature-graphic.png`).
-- [x] Lima screenshot HP `1080×2424` terbaru (`docs/store-assets/screenshots/`).
-- [ ] Unggah `.aab` `versionCode = 2`, listing ID/EN, ikon, feature graphic, 5 screenshot, dan catatan rilis ke Play Console.
+- [x] 16 screenshot HP `1080×1920` terbaru: 8 Indonesia (`docs/store-assets/screenshots/id/`) dan 8 English (`docs/store-assets/screenshots/en/`).
+- [ ] Unggah `.aab` `versionCode = 2`, listing ID/EN, ikon, feature graphic, 16 screenshot (8 ID & 8 EN), dan catatan rilis ke Play Console.
 - [ ] Perbarui status deklarasi aset buatan AI (aset ikon dan feature graphic Pensl 2.0 berupa vektor Figma, bukan generatif AI) serta cek apakah Console meminta video demo FGS baru.
 - [ ] Rollout Production 2.0.0 disetujui dan tayang, disertai catatan SHA-256 `.aab`.
