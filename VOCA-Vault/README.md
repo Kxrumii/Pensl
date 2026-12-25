@@ -19,7 +19,7 @@ tags: [voca, pensl, android, kotlin, project-vault]
 - **Workflow:** satu issue = satu branch = satu PR langsung ke `main`, Squash and Merge setelah review dan CI (D-017).
 
 > [!note] Pensl V2.0 sedang dikerjakan
-> Arah V2.0 (pengolah efek audio dengan node editor, identitas baru **Pensl**, tema Kertas & Pensil / Papan Tulis & Kapur, dan maskot stickman tanpa wajah) dikerjakan di branch `v2/audio-editor` dan belum masuk `main`. Dokumen v1 di vault ini tetap menggambarkan VOCA 1.0.0. Lihat D-070 sampai D-092 di [[06-Project-Management/02-Decision-Log|Decision Log]] dan status terbaru di [[00-Home/01-Status-Proyek]].
+> Arah V2.0 (pengolah efek audio dengan node editor, identitas baru **Pensl**, tema Pensil / Kapur, dan maskot stickman tanpa wajah) dikerjakan di branch `v2/audio-editor` dan belum masuk `main`. Dokumen v1 di vault ini tetap menggambarkan VOCA 1.0.0. Lihat D-070 sampai D-092 di [[06-Project-Management/02-Decision-Log|Decision Log]] dan status terbaru di [[00-Home/01-Status-Proyek]].
 
 ## Ringkasan proyek
 

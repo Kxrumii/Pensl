@@ -1,6 +1,6 @@
 # Google Play listing — English
 
-Play Console limits: title 30 characters, short description 80 characters, full description 4,000 characters. Copy matches build 2.0.0 (checked against release notes and resources, December 25, 2026). Exact lengths: title 29, short description 75, full description 2360.
+Play Console limits: title 30 characters, short description 80 characters, full description 4,000 characters. Copy matches build 2.0.0 (checked against release notes and resources, December 25, 2026). Exact lengths: title 29, short description 75, full description 2412.
 
 ## Title
 Pensl: Audio Node Editor & FX
@@ -32,7 +32,8 @@ Batch Audio Converter
 - Open files directly from the Android Share sheet
 
 Look and feel
-- Paper & Pencil (light) and Chalkboard & Chalk (dark) themes, following the system if preferred
+- Pencil (light) and Chalk (dark) themes, following the system if preferred
+- Single-level project groups and multi-select batch delete (long press)
 - Reduce Motion option
 - English and Bahasa Indonesia
 

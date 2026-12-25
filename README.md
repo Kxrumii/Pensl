@@ -37,18 +37,18 @@ Seluruh pemrosesan berjalan langsung di perangkat. Tidak ada akun, iklan, atau s
 
 ## Tampilan
 
-Dua tema sketsa tersedia: **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur** (gelap), mengikuti pengaturan sistem atau dipilih manual di Pengaturan.
+Dua tema sketsa tersedia: **Pensil** (terang) dan **Kapur** (gelap), mengikuti pengaturan sistem atau dipilih manual di Pengaturan.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/assets/readme/simple-paper.webp" width="220" alt="Simple Mode tema Kertas & Pensil dengan waveform playhead tengah, Noise Reduction, preset suara, dan tombol ekspor" /></td>
-    <td align="center"><img src="docs/assets/readme/canvas-paper.webp" width="220" alt="Canvas Mode tema Kertas & Pensil menampilkan graf multi-node Pendar" /></td>
-    <td align="center"><img src="docs/assets/readme/simple-chalkboard.webp" width="220" alt="Simple Mode tema Papan Tulis & Kapur dengan waveform playhead tengah, Noise Reduction, dan preset suara" /></td>
-    <td align="center"><img src="docs/assets/readme/library-chalkboard.webp" width="220" alt="Beranda Pensl tema Papan Tulis & Kapur dengan kartu Converter dan daftar proyek" /></td>
+    <td align="center"><img src="docs/assets/readme/simple-paper.webp" width="220" alt="Simple Mode tema Pensil dengan waveform playhead tengah, Noise Reduction, preset suara, dan tombol ekspor" /></td>
+    <td align="center"><img src="docs/assets/readme/canvas-paper.webp" width="220" alt="Canvas Mode tema Pensil menampilkan graf multi-node Pendar" /></td>
+    <td align="center"><img src="docs/assets/readme/simple-chalkboard.webp" width="220" alt="Simple Mode tema Kapur dengan waveform playhead tengah, Noise Reduction, dan preset suara" /></td>
+    <td align="center"><img src="docs/assets/readme/library-chalkboard.webp" width="220" alt="Beranda Pensl tema Kapur dengan kartu Converter, filter grup, dan daftar proyek" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Simple Mode · Kertas</sub></td>
-    <td align="center"><sub>Canvas Pendar · Kertas</sub></td>
+    <td align="center"><sub>Simple Mode · Pensil</sub></td>
+    <td align="center"><sub>Canvas Pendar · Pensil</sub></td>
     <td align="center"><sub>Simple Mode · Kapur</sub></td>
     <td align="center"><sub>Beranda · Kapur</sub></td>
   </tr>
@@ -75,8 +75,12 @@ Dua tema sketsa tersedia: **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur
 - Format keluaran: **WAV**, **FLAC**, **MP3** (LAME 3.100 LGPL), **M4A (AAC)**, dan **Opus** (Android 10+).
 - Pengaturan sample rate, kanal (sumber/mono/stereo), bitrate, dan metadata tag.
 
+**Beranda & penyimpanan**
+- Grup proyek satu tingkat untuk merapikan daftar audio, plus hapus banyak proyek sekaligus lewat tekan lama (multi-select).
+- Pembersihan cache LRU otomatis (`300 MiB` untuk cache PCM dan `200 MiB` untuk cache Noise Reduction) agar ruang penyimpanan HP tetap terkendali.
+
 **Aksesibilitas & tampilan**
-- Tema **Kertas & Pensil** (terang) dan **Papan Tulis & Kapur** (gelap).
+- Tema **Pensil** (terang) dan **Kapur** (gelap) dengan kontras chip aktif yang tegas.
 - Opsi **Reduce Motion** di Pengaturan Tampilan.
 - Bahasa Indonesia dan English.
 
@@ -97,7 +101,7 @@ Sumber (Rekam / Impor) ──► Noise Reduction ──► Graf DAG C++17 (Oboe 
 
 | Modul | Isi |
 | --- | --- |
-| `:app` | UI Jetpack Compose (Material 3 + gaya sketsa Pensl), Room v5, perekaman, ekspor/converter, dan pembungkus model (`SherpaSpeechDenoiser`) |
+| `:app` | UI Jetpack Compose (Material 3 + gaya sketsa Pensl), Room v6, perekaman, ekspor/converter, dan pembungkus model (`SherpaSpeechDenoiser`) |
 | `:engine` | Mesin audio C++17 real-time (Oboe 1.11.2, ADPF), graf node DAG, DSP kreatif, renderer offline, dan encoder MP3 (`libmp3lame.so`) |
 | `:dsp` | Implementasi acuan DSP murni Kotlin (filter, expander, EQ, de-esser, kompresor, limiter, analisis loudness, codec WAV) |
 
