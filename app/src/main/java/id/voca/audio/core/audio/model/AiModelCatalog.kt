@@ -31,7 +31,7 @@ data class AiModelSpec(
  * proyek ini (tag `models-v1`) dan diperiksa SHA-256-nya sebelum dipakai.
  */
 object AiModelCatalog {
-    private const val MODELS_BASE_URL = "https://github.com/Kxrumii/VOCA/releases/download/models-v1"
+    private const val MODELS_BASE_URL = "https://github.com/Kxrumii/Pensl/releases/download/models-v1"
 
     private val GTCRN_LICENSE = ModelLicense(
         projectName = "GTCRN (Rong Xiaobin)",
