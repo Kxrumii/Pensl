@@ -81,20 +81,21 @@ class NoiseReductionRenderer(
     private val engine: SpeechDenoiseEngine,
     private val cacheDir: File,
     private val freeBytes: () -> Long = { cacheDir.usableSpace },
+    private val maxCacheBytes: Long = DEFAULT_MAX_CACHE_BYTES,
     private val modelIdentity: (Int) -> String = NoiseReductionModels::identityOf,
 ) {
     /**
-     * Membuang sisa berkas sementara dan cache paling lama dipakai sampai total di bawah [maxBytes].
-     * Berkas yang sedang dipakai tetap tersedia sampai pekerjaannya selesai.
+     * Membuang sisa berkas sementara dan cache paling lama dipakai sampai total di bawah [maxBytes];
+     * yang terbaru selalu disisakan. Berkas yang sedang dipakai tetap tersedia sampai pekerjaannya selesai.
      */
-    fun pruneCache(maxBytes: Long = 1L shl 30) {
+    fun pruneCache(maxBytes: Long = maxCacheBytes) {
         val mine = cacheDir.listFiles()?.filter { it.isFile && it.name.startsWith("nr-") } ?: return
         val (leftovers, caches) = mine.partition { it.name.endsWith(".tmp") }
         leftovers.forEach { AudioLeases.deleteIfIdle(it) }
         var total = 0L
-        for (file in caches.sortedByDescending { it.lastModified() }) {
+        caches.sortedByDescending { it.lastModified() }.forEachIndexed { index, file ->
             total += file.length()
-            if (total > maxBytes) AudioLeases.deleteIfIdle(file)
+            if (index > 0 && total > maxBytes) AudioLeases.deleteIfIdle(file)
         }
     }
 
@@ -200,6 +201,7 @@ class NoiseReductionRenderer(
                     return@withContext NoiseReductionOutcome.Failure(UiText.of(R.string.nr_io_failed_fmt, e.message.orEmpty()))
                 }
             }
+            pruneCache()
             progress.report(1f)
             NoiseReductionOutcome.Success(cache, frames, cacheHit = false)
         }
@@ -271,7 +273,10 @@ class NoiseReductionRenderer(
         }
     }
 
-    private companion object {
-        const val SAMPLE_RATE = 48_000
+    companion object {
+        private const val SAMPLE_RATE = 48_000
+
+        /** Batas default cache Noise Reduction (200 MiB). */
+        const val DEFAULT_MAX_CACHE_BYTES: Long = 200L shl 20
     }
 }

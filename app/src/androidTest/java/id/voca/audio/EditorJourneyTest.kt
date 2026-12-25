@@ -40,10 +40,10 @@ class EditorJourneyTest {
             return compose.onAllNodesWithText(text).onFirst().assertIsDisplayed()
         }
 
-        fun visibleDesc(resId: Int): SemanticsNodeInteraction {
-            val desc = app.getString(resId)
-            compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().isNotEmpty() }
-            return compose.onAllNodesWithContentDescription(desc).onFirst().assertIsDisplayed()
+        fun enabledDesc(resId: Int): SemanticsNodeInteraction {
+            val matcher = hasContentDescription(app.getString(resId)) and isEnabled()
+            compose.waitUntil(15_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+            return compose.onAllNodes(matcher).onFirst().assertIsDisplayed()
         }
 
         fun waitForPreset(expected: String) {
@@ -58,20 +58,20 @@ class EditorJourneyTest {
         }
 
         fun ensureCanvasMode() {
-            val toCanvasDesc = app.getString(R.string.mode_switch_to_canvas)
-            val moreDesc = app.getString(R.string.editor_menu_more)
+            val toCanvas = hasContentDescription(app.getString(R.string.mode_switch_to_canvas)) and isEnabled()
+            val more = hasContentDescription(app.getString(R.string.editor_menu_more)) and isEnabled()
             compose.waitUntil(15_000) {
-                compose.onAllNodesWithContentDescription(toCanvasDesc).fetchSemanticsNodes().isNotEmpty() ||
-                    compose.onAllNodesWithContentDescription(moreDesc).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(toCanvas).fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodes(more).fetchSemanticsNodes().isNotEmpty()
             }
-            if (compose.onAllNodesWithContentDescription(toCanvasDesc).fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNodeWithContentDescription(toCanvasDesc).performClick()
+            if (compose.onAllNodes(toCanvas).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onAllNodes(toCanvas).onFirst().performClick()
             }
-            visibleDesc(R.string.editor_menu_more)
+            enabledDesc(R.string.editor_menu_more)
         }
 
         fun openMoreMenuItem(itemRes: Int) {
-            visibleDesc(R.string.editor_menu_more).performClick()
+            enabledDesc(R.string.editor_menu_more).performClick()
             visibleText(itemRes).performClick()
         }
 
@@ -101,9 +101,7 @@ class EditorJourneyTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 visibleRaw(title).performClick()
-                compose.waitUntil(15_000) {
-                    compose.onAllNodesWithContentDescription(app.getString(R.string.export_action)).fetchSemanticsNodes().isNotEmpty()
-                }
+                enabledDesc(R.string.export_action)
                 ensureCanvasMode()
                 selectPresetInEditor(R.string.effect_preset_glow)
                 waitForPreset("pendar")
@@ -115,13 +113,13 @@ class EditorJourneyTest {
                     ProjectDocument.decode(text).listMode
                 }
                 scenario.recreate()
-                visibleDesc(R.string.editor_menu_more).performClick()
+                enabledDesc(R.string.editor_menu_more).performClick()
                 visibleText(R.string.editor_canvas).assertIsDisplayed()
                 // Dismiss dropdown menu by tapping Canvas? Wait: we want to stay in List first to test Undo/Redo.
                 EspressoPressBack()
-                visibleDesc(R.string.editor_undo).performClick()
+                enabledDesc(R.string.editor_undo).performClick()
                 waitForPreset("asli")
-                visibleDesc(R.string.editor_redo).performClick()
+                enabledDesc(R.string.editor_redo).performClick()
                 waitForPreset("pendar")
 
                 // Return to Canvas mode, tweak Shimmer Amount, verify A/B, Undo/Redo, and preview cancel.
@@ -139,16 +137,16 @@ class EditorJourneyTest {
                 ensureResultModeOrToggleAb(R.string.editor_original)
                 ensureResultModeOrToggleAb(R.string.editor_result)
 
-                visibleDesc(R.string.editor_undo).performClick()
+                enabledDesc(R.string.editor_undo).performClick()
                 waitForShimmer(.88f)
-                visibleDesc(R.string.editor_redo).performClick()
+                enabledDesc(R.string.editor_redo).performClick()
                 waitForShimmer(.34f)
 
                 visibleText(R.string.editor_close).performClick()
                 selectPresetInEditor(R.string.effect_preset_natural)
                 visibleText(R.string.editor_cancel).performClick()
                 waitForShimmer(.34f)
-                visibleDesc(R.string.export_action).assertIsEnabled()
+                enabledDesc(R.string.export_action).assertIsEnabled()
             }
             assertEquals("pendar", runBlocking { repository.get(id)?.presetId })
         } finally {

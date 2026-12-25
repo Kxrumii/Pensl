@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 class SourceTooLongException : IOException("audio lebih panjang dari batas")
 
@@ -27,21 +28,27 @@ class PcmCacheProvider(
     private val decoder: PcmDecoder,
     private val newConverter: (inRate: Int, channels: Int) -> RateConverter = ::nativeRateConverter,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val maxCacheBytes: Long = DEFAULT_MAX_CACHE_BYTES,
 ) {
     private val decoding = Mutex()
+    private val lastUsed = ConcurrentHashMap<String, Long>()
 
     fun cacheFileFor(fileName: String): File = File(File(cacheDir, "pcm"), "$fileName.fxpc")
 
     fun open(source: File): DecodeStream = decoder.open(source)
 
     /** Membuang cache paling lama sampai total di bawah [maxBytes]; yang terbaru selalu disisakan. */
-    fun prune(maxBytes: Long = 2L shl 30) {
+    fun prune(maxBytes: Long = maxCacheBytes) {
         val caches = File(cacheDir, "pcm").listFiles()?.filter { it.isFile && it.extension == "fxpc" } ?: return
         var total = 0L
-        caches.sortedByDescending { it.lastModified() }.forEachIndexed { index, file ->
-            total += file.length()
-            if (index > 0 && total > maxBytes) AudioLeases.deleteIfIdle(file)
-        }
+        caches.sortedByDescending { maxOf(it.lastModified(), lastUsed[it.name] ?: 0L) }
+            .forEachIndexed { index, file ->
+                total += file.length()
+                if (index > 0 && total > maxBytes) {
+                    AudioLeases.deleteIfIdle(file)
+                    if (!file.exists()) lastUsed.remove(file.name)
+                }
+            }
     }
 
     /** Cache audio [asset], dibuat dulu bila belum ada atau rusak. */
@@ -57,6 +64,9 @@ class PcmCacheProvider(
                         if (write(stream, cache, onProgress = onProgress) == 0L) throw IOException("audio kosong")
                     }
                 }
+                // Waktu pakai disimpan di memori supaya lastModified berkas .fxpc tidak berubah
+                // (dipakai sebagai bagian kunci cache Noise Reduction).
+                lastUsed[cache.name] = System.currentTimeMillis()
             }
             onProgress(1f)
             cache
@@ -114,11 +124,19 @@ class PcmCacheProvider(
                 if (written > 0L) writer.finish()
                 written
             }
+        }.also { written ->
+            if (written > 0L) {
+                lastUsed[cache.name] = maxOf(cache.lastModified(), System.currentTimeMillis())
+                prune(maxCacheBytes)
+            }
         }
     }
 
     companion object {
         const val SAMPLE_RATE = 48_000
+
+        /** Batas default cache PCM (300 MiB). */
+        const val DEFAULT_MAX_CACHE_BYTES: Long = 300L shl 20
 
         /** Batas render `AutoLevel`. */
         const val MAX_DURATION_MS = 3L * 3_600_000L

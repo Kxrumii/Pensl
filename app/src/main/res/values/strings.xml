@@ -83,7 +83,7 @@
     <string name="models_metered_title">Metered connection</string>
     <string name="models_metered_body_fmt">This model is %1$s. The current connection looks metered (for example mobile data), so the download may use your data plan.</string>
     <string name="home_title">Pensl</string>
-    <string name="settings_appearance_summary">Paper &amp; Pencil (light) or Chalkboard (dark)</string>
+    <string name="settings_appearance_summary">Pencil (light) or Chalk (dark)</string>
     <string name="settings_nr_summary">Default model and downloads</string>
     <string name="settings_storage">Storage</string>
     <string name="settings_storage_summary">Recordings, models, and recovery</string>

@@ -45,7 +45,7 @@
     <string name="editor_heavy">Kombinasi ini bisa memutus audio. Gunakan satu efek berat atau mode pitch ringan.</string>
     <string name="editor_demo">Buat project contoh</string>
     <string name="editor_demo_name">Sketsa Terakhir</string>
-    <string name="editor_demo_hint">Coba canvas dengan melodi piano 23 detik tanpa mikrofon.</string>
+    <string name="editor_demo_hint">Coba canvas dengan melodi piano tanpa mikrofon.</string>
     <string name="editor_preset_search">Cari preset…</string>
     <string name="editor_preset_empty">Tidak ada preset yang cocok.</string>
     <string name="editor_share_note">Tekan Kembali untuk kembali ke layar sekarang.</string>

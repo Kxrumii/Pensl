@@ -2,7 +2,9 @@ package id.voca.audio.core.audio.importer
 
 import id.voca.audio.core.data.local.AudioAssetEntity
 import id.voca.audio.core.data.storage.AudioFileManager
+import id.voca.engine.PcmCacheWriter
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -16,7 +18,10 @@ class PcmCacheProviderTest {
 
     private var decodes = 0
 
-    private fun provider(cacheDir: File = tmp.newFolder("cache")) = PcmCacheProvider(
+    private fun provider(
+        cacheDir: File = tmp.newFolder("cache"),
+        maxCacheBytes: Long = PcmCacheProvider.DEFAULT_MAX_CACHE_BYTES,
+    ) = PcmCacheProvider(
         cacheDir,
         AudioFileManager(tmp.newFolder("files")),
         object : PcmDecoder {
@@ -25,6 +30,7 @@ class PcmCacheProviderTest {
                 error("tidak dipakai")
             }
         },
+        maxCacheBytes = maxCacheBytes,
     )
 
     @Test
@@ -65,5 +71,70 @@ class PcmCacheProviderTest {
 
         assertFalse(middle.exists())
         assertTrue(new.exists())
+    }
+
+    @Test
+    fun ensure_marks_cache_hit_recent_without_modifying_mtime() = runTest {
+        val provider = provider()
+        val fileA = provider.cacheFileFor("a").also {
+            it.parentFile!!.mkdirs()
+            PcmCacheWriter(it, channels = 1).use { writer ->
+                writer.write(FloatArray(256), null, 256)
+                writer.finish()
+            }
+            it.setLastModified(1_000_000L)
+        }
+        val fileB = provider.cacheFileFor("b").also {
+            it.writeBytes(ByteArray(2_000))
+            it.setLastModified(2_000_000L)
+        }
+        val asset = AudioAssetEntity(
+            origin = "RECORDING",
+            fileName = "a",
+            sampleRateHz = 48_000,
+            channelCount = 1,
+            durationMs = 10,
+            createdAt = 0,
+        )
+
+        provider.ensure(asset) {}
+
+        assertEquals(0, decodes)
+        assertEquals(1_000_000L, fileA.lastModified())
+
+        provider.prune(maxBytes = fileA.length())
+
+        assertTrue(fileA.exists())
+        assertFalse(fileB.exists())
+    }
+
+    @Test
+    fun write_prunes_older_caches_over_budget() = runTest {
+        val provider = provider(maxCacheBytes = 1_000L)
+        val old = provider.cacheFileFor("old").also {
+            it.parentFile!!.mkdirs()
+            it.writeBytes(ByteArray(2_000))
+            it.setLastModified(1_000_000L)
+        }
+        val newCache = provider.cacheFileFor("new")
+        val stream = object : DecodeStream {
+            override val sampleRate: Int = 48_000
+            override val channels: Int = 1
+            override val durationMs: Long = 10
+            private var sent = false
+
+            override fun read(): FloatArray? {
+                if (sent) return null
+                sent = true
+                return FloatArray(400)
+            }
+
+            override fun close() = Unit
+        }
+
+        provider.write(stream, newCache) {}
+
+        assertTrue(newCache.exists())
+        assertFalse(old.exists())
     }
 }

@@ -13,7 +13,7 @@
     <string name="settings_nr_section">Noise Reduction</string>
     <string name="settings_nr_models_desc">Download or remove models.</string>
     <string name="settings_about">About</string>
-    <string name="about_tagline">Sketch your sound, offline.</string>
+    <string name="about_tagline" translatable="false">Sound sketches, right on your device.</string>
     <string name="settings_version_fmt">Version %1$s</string>
     <string name="settings_font_licenses">Font licenses</string>
     <string name="settings_font_licenses_desc">Architects Daughter and Instrument Sans (SIL Open Font License 1.1).</string>

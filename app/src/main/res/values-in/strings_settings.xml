@@ -13,7 +13,6 @@
     <string name="settings_nr_section">Noise Reduction</string>
     <string name="settings_nr_models_desc">Unduh atau hapus model.</string>
     <string name="settings_about">Tentang</string>
-    <string name="about_tagline">Rangkai suaramu, langsung di perangkat.</string>
     <string name="settings_version_fmt">Versi %1$s</string>
     <string name="settings_font_licenses">Lisensi font</string>
     <string name="settings_font_licenses_desc">Architects Daughter dan Instrument Sans (SIL Open Font License 1.1).</string>

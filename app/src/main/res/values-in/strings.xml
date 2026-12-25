@@ -83,7 +83,7 @@
     <string name="models_metered_title">Koneksi berbayar</string>
     <string name="models_metered_body_fmt">Model ini berukuran %1$s. Koneksi saat ini sepertinya berbayar (misalnya data seluler), jadi unduhan bisa memakai kuota.</string>
     <string name="home_title">Pensl</string>
-    <string name="settings_appearance_summary">Kertas &amp; Pensil (terang) atau Papan Tulis &amp; Kapur (gelap)</string>
+    <string name="settings_appearance_summary">Pensil (terang) atau Kapur (gelap)</string>
     <string name="settings_nr_summary">Model bawaan dan unduhan</string>
     <string name="settings_storage">Penyimpanan</string>
     <string name="settings_storage_summary">Rekaman, model, dan pemulihan</string>

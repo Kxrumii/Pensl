@@ -183,6 +183,40 @@ class NoiseReductionRendererTest {
     }
 
     @Test
+    fun prune_keeps_the_newest_cache_even_when_larger_than_budget() {
+        cacheDir.mkdirs()
+        val old = File(cacheDir, "nr-old.fxpc").also {
+            it.writeBytes(ByteArray(1000))
+            it.setLastModified(1_000_000L)
+        }
+        val recent = File(cacheDir, "nr-new.fxpc").also {
+            it.writeBytes(ByteArray(1000))
+            it.setLastModified(2_000_000L)
+        }
+
+        renderer(FakeEngine()).pruneCache(maxBytes = 10L)
+
+        assertFalse(old.exists())
+        assertTrue(recent.exists())
+    }
+
+    @Test
+    fun render_prunes_older_caches_over_budget() = runBlocking {
+        cacheDir.mkdirs()
+        writeSource(pattern(200, 1), null)
+        val old = File(cacheDir, "nr-old.fxpc").also {
+            it.writeBytes(ByteArray(1000))
+            it.setLastModified(1_000_000L)
+        }
+        val renderer = NoiseReductionRenderer(FakeEngine(), cacheDir, maxCacheBytes = 500L)
+
+        val out = success(renderer.render(source, request) {})
+
+        assertTrue(out.cacheFile.exists())
+        assertFalse(old.exists())
+    }
+
+    @Test
     fun cache_hit_counts_as_recent_use() = runBlocking {
         writeSource(pattern(100, 1), null)
         val engine = FakeEngine()
