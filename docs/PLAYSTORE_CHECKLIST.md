@@ -6,8 +6,8 @@ Checklist untuk pembaruan **Pensl 2.0.0** (sebelumnya VOCA 1.0.0) pada `applicat
 - [x] `applicationId = app.project.kel2`, `versionCode = 2`, `versionName = 2.0.0`.
 - [x] Akun Play Console kampus sudah menerbitkan Production v1.0.0 (`versionCode = 1`).
 - [x] Build debug terisolasi, unit test, lint, dan CI berjalan di branch `v2/audio-editor` (PR #118).
-- [ ] Build `.aab` bertanda tangan 2.0.0 (`./gradlew :app:bundleRelease` dengan `keystore.properties` lokal) diuji lewat `bundletool validate`, ukuran per ABI, alignment 16 KB, dan `jarsigner -verify`.
-- [ ] Uji build release (R8) dan upgrade dari v1.0.0 lewat track **Internal testing** di perangkat fisik.
+- [x] Build `.aab` bertanda tangan 2.0.0 (`app/release/app-release.aab`, 52 MB, commit `1898bfb`) diverifikasi lewat `jarsigner -verify`, alignment 16 KB pada 22 pustaka `.so` (`arm64-v8a` & `x86_64`), audit DEX URL `Kxrumii/Pensl`, serta diterima Play Console (`bundletool validate` tidak dijalankan lokal karena tidak terpasang).
+- [ ] Uji build release (R8) dan upgrade dari v1.0.0 di perangkat fisik lewat Play Store (build sudah dipromosikan dan tayang di Production; cek instalasi langsung dari Play Store belum dicatat).
 - [ ] Deklarasi status pedagang (trader EU) diisi oleh pemilik akun di Play Console bila masih diminta.
 
 ## 2. Kepatuhan teknis Android 16 (API 36)
@@ -34,6 +34,6 @@ Checklist untuk pembaruan **Pensl 2.0.0** (sebelumnya VOCA 1.0.0) pada `applicat
 - [x] App Icon `512×512` 32-bit RGBA PNG (`docs/store-assets/icon-512.png`).
 - [x] Feature Graphic `1024×500` 24-bit RGB PNG tanpa alpha/metadata (`docs/store-assets/feature-graphic.png`).
 - [x] 16 screenshot HP `1080×1920` terbaru: 8 Indonesia (`docs/store-assets/screenshots/id/`) dan 8 English (`docs/store-assets/screenshots/en/`).
-- [ ] Unggah `.aab` `versionCode = 2`, listing ID/EN, ikon, feature graphic, 16 screenshot (8 ID & 8 EN), dan catatan rilis ke Play Console.
-- [ ] Perbarui status deklarasi aset buatan AI (aset ikon dan feature graphic Pensl 2.0 berupa vektor Figma, bukan generatif AI) serta cek apakah Console meminta video demo FGS baru.
-- [ ] Rollout Production 2.0.0 disetujui dan tayang, disertai catatan SHA-256 `.aab`.
+- [x] Unggah `.aab` `versionCode = 2`, listing ID/EN (`Pensl: Audio Sketchbook`), ikon, feature graphic, 16 screenshot (8 ID & 8 EN), URL Privacy Policy baru, dan catatan rilis ke Play Console.
+- [x] Konten aplikasi diperiksa (tab *Perlu diperhatikan* kosong; tidak ada permintaan deklarasi ulang FGS atau aset AI; seluruh aset visual Pensl 2.0 berupa vektor Figma).
+- [x] Rollout Production 2.0.0 disetujui dan tayang di Google Play (26 Desember 2026), disertai GitHub Release `v2.0.0`. SHA-256 `.aab`: `7e5e77c892d110fc3701fe00be0843cb0cf8d7be20ea01458486dd2872d460eb`.
