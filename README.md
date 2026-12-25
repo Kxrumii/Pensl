@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="docs/store-assets/logo/pensl-mark-pencil.png" width="120" alt="Logo Pensl: huruf P bergaya sketsa pensil dengan segitiga play dan tulisan ensl" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/store-assets/logo/pensl-mark-chalk.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/store-assets/logo/pensl-mark-pencil.png" />
+  <img src="docs/store-assets/logo/pensl-mark-chalk.png" width="120" alt="Logo Pensl: huruf P bergaya sketsa dengan segitiga play dan tulisan ensl" />
+</picture>
 
 # Pensl
 
