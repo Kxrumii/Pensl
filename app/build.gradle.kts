@@ -17,15 +17,22 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "id.voca.audio"
     compileSdk = 36
+    ndkVersion = "29.0.14206865" // sama dengan :engine, supaya AGP bisa strip .so (libc++_shared dan libengine)
 
     defaultConfig {
         applicationId = "app.project.kel2"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
+        manifestPlaceholders["vocaLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // D-078: V2 hanya 64-bit. Library Sherpa 32-bit tidak ikut dipaketkan.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -49,6 +56,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Paket uji opsional menjaga data aplikasi terpasang selama tes perangkat.
+            if (providers.gradleProperty("isolatedTest").isPresent) {
+                applicationIdSuffix = ".v2test"
+                versionNameSuffix = "-preview"
+                manifestPlaceholders["vocaLabel"] = "Pensl Preview"
+            }
+        }
         release {
             optimization {
                 enable = true
@@ -110,6 +125,7 @@ configurations.matching { it.name.contains("AndroidTest") }.configureEach {
 
 dependencies {
     implementation(project(":dsp"))
+    implementation(project(":engine"))
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
     implementation(libs.androidx.core.ktx)
@@ -131,9 +147,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-
-    implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.common)
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)

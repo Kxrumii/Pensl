@@ -22,22 +22,9 @@ private fun variable(res: Int, weight: Int, style: FontStyle = FontStyle.Normal)
         variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
     )
 
-private val SpaceGrotesk = FontFamily(
-    variable(R.font.space_grotesk, 400),
-    variable(R.font.space_grotesk, 500),
-    variable(R.font.space_grotesk, 700),
-)
-
-private val JetBrainsMono = FontFamily(
-    variable(R.font.jetbrains_mono, 500),
-    variable(R.font.jetbrains_mono, 700),
-)
-
-private val Newsreader = FontFamily(
-    variable(R.font.newsreader, 500),
-    variable(R.font.newsreader, 600),
-    variable(R.font.newsreader_italic, 500, FontStyle.Italic),
-    variable(R.font.newsreader_italic, 600, FontStyle.Italic),
+/** Font tulisan tangan sketsa (SIL OFL 1.1, lisensi di `res/raw/font_licenses.txt`). */
+val ArchitectsDaughter = FontFamily(
+    Font(R.font.architects_daughter, FontWeight.Normal),
 )
 
 private val InstrumentSans = FontFamily(
@@ -46,53 +33,32 @@ private val InstrumentSans = FontFamily(
     variable(R.font.instrument_sans, 600),
 )
 
-/** Skala tipografi Material 3 untuk satu gaya. */
-fun vocaTypography(style: ResolvedStyle): Typography {
-    val base = Typography()
-    return when (style) {
-        ResolvedStyle.STUDIO -> base.copy(
-            displayLarge = base.displayLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
-            displayMedium = base.displayMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
-            displaySmall = base.displaySmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
-            headlineLarge = base.headlineLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 38.sp, letterSpacing = (-0.02).em),
-            headlineMedium = base.headlineMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-0.02).em),
-            headlineSmall = base.headlineSmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp, letterSpacing = (-0.01).em),
-            titleLarge = base.titleLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
-            titleMedium = base.titleMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium),
-            titleSmall = base.titleSmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium),
-            bodyLarge = base.bodyLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Normal),
-            bodyMedium = base.bodyMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Normal),
-            bodySmall = base.bodySmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Normal),
-            labelLarge = base.labelLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
-            labelMedium = base.labelMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium),
-            labelSmall = base.labelSmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, letterSpacing = 0.1.em),
-        )
-
-        ResolvedStyle.PAPER -> base.copy(
-            displayLarge = base.displayLarge.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
-            displayMedium = base.displayMedium.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
-            displaySmall = base.displaySmall.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
-            headlineLarge = base.headlineLarge.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 42.sp, lineHeight = 44.sp, letterSpacing = (-0.015).em),
-            headlineMedium = base.headlineMedium.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.01).em),
-            headlineSmall = base.headlineSmall.copy(fontFamily = Newsreader, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 30.sp),
-            titleLarge = base.titleLarge.copy(fontFamily = Newsreader, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
-            titleMedium = base.titleMedium.copy(fontFamily = Newsreader, fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
-            titleSmall = base.titleSmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.SemiBold),
-            bodyLarge = base.bodyLarge.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
-            bodyMedium = base.bodyMedium.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
-            bodySmall = base.bodySmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
-            labelLarge = base.labelLarge.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.SemiBold),
-            labelMedium = base.labelMedium.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium),
-            labelSmall = base.labelSmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium, letterSpacing = 0.04.em),
-        )
-    }
-}
-
 /**
- * Gaya angka untuk timer, durasi, dan meter. Studio memakai monospace, Paper memakai
- * angka tabular dari Instrument Sans supaya lebar digit tidak bergeser saat berubah.
+ * Skala tipografi Pensl (Opsi B — Ekspresif):
+ * - `Architects Daughter` untuk judul, nama project, nama bagian, chip preset, label node, dan tombol utama.
+ * - `Instrument Sans` (tabular) untuk teks isi, deskripsi, error, angka durasi/dB/Hz, dan kontrol kecil.
  */
-fun vocaNumericStyle(style: ResolvedStyle): TextStyle = when (style) {
-    ResolvedStyle.STUDIO -> TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
-    ResolvedStyle.PAPER -> TextStyle(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+fun vocaTypography(): Typography {
+    val base = Typography()
+    return base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, letterSpacing = 0.01.em),
+        displayMedium = base.displayMedium.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, letterSpacing = 0.01.em),
+        displaySmall = base.displaySmall.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, letterSpacing = 0.01.em),
+        headlineLarge = base.headlineLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = 0.01.em),
+        headlineMedium = base.headlineMedium.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 29.sp, lineHeight = 35.sp, letterSpacing = 0.01.em),
+        headlineSmall = base.headlineSmall.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 24.sp, lineHeight = 30.sp),
+        titleLarge = base.titleLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 26.sp),
+        titleMedium = base.titleMedium.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = 0.01.em),
+        titleSmall = base.titleSmall.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.01.em),
+        bodyLarge = base.bodyLarge.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
+        bodyMedium = base.bodyMedium.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
+        bodySmall = base.bodySmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Normal),
+        labelLarge = base.labelLarge.copy(fontFamily = ArchitectsDaughter, fontWeight = FontWeight.Normal, fontSize = 14.sp, letterSpacing = 0.01.em),
+        labelMedium = base.labelMedium.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium),
+        labelSmall = base.labelSmall.copy(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium, letterSpacing = 0.04.em),
+    )
 }
+
+/** Gaya angka tabular untuk timer, durasi, dan meter agar lebar digit tetap stabil. */
+fun vocaNumericStyle(): TextStyle =
+    TextStyle(fontFamily = InstrumentSans, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")

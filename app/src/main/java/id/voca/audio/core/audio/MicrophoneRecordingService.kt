@@ -138,10 +138,14 @@ class MicrophoneRecordingService : Service() {
             ContextCompat.startForegroundService(context, intent)
         }
 
+        /**
+         * Berhenti lewat perintah, bukan `stopService`: perintahnya antre sesudah perintah mulai, jadi service yang
+         * belum sempat naik ke foreground tidak dimatikan lebih dulu (itu membuat aplikasi crash).
+         */
         fun stop(context: Context) {
-            runCatching {
-                context.stopService(Intent(context, MicrophoneRecordingService::class.java))
-            }
+            val intent = Intent(context, MicrophoneRecordingService::class.java).apply { action = ACTION_STOP }
+            runCatching { context.startService(intent) }
+                .onFailure { runCatching { context.stopService(intent) } }
         }
     }
 }

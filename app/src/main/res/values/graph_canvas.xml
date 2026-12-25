@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="graph_fit">Fit all</string>
+    <string name="graph_zoom_in">Zoom in</string>
+    <string name="graph_zoom_out">Zoom out</string>
+    <string name="graph_zoom_percent">%1$d%%</string>
+    <string name="graph_focus">Focus selected node</string>
+    <string name="graph_connect_from">Connect from %1$s</string>
+    <string name="graph_connect_to">Connect to %1$s</string>
+    <string name="graph_select_input">Choose an input for %1$s</string>
+    <string name="graph_cancel_connection">Cancel connection</string>
+    <string name="graph_choose_output">Select an output port first</string>
+    <string name="graph_input_port">%1$s input</string>
+    <string name="graph_mix_input">%1$s, slot %2$d</string>
+    <string name="graph_route">%1$s → %2$s</string>
+    <string name="graph_route_mix">%1$s → %2$s, slot %3$d · %4$d%%</string>
+    <string name="graph_insert">Insert effect</string>
+    <string name="graph_disconnect">Disconnect</string>
+    <string name="graph_disconnected">Unconnected</string>
+    <string name="graph_bypassed">Bypassed</string>
+    <string name="graph_no_inputs_available">No compatible inputs</string>
+    <string name="graph_connection_missing">This node is no longer available.</string>
+    <string name="graph_connection_cycle">This cable would create a loop. Connect to a node on another path.</string>
+    <string name="graph_connection_occupied">This input is occupied. Disconnect its cable before connecting again.</string>
+    <string name="graph_connection_nr">Noise Reduction must be the only effect connected directly to Source.</string>
+    <string name="graph_connection_port">Choose an output and an available input.</string>
+    <string name="graph_id_label">%1$s (%2$d)</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M4.2,4.4 C6.4,4.2 8.2,4.5 9.6,4.3 C9.8,6.2 9.5,8.0 9.7,9.6 C7.8,9.8 6.0,9.5 4.2,9.7 C4.1,7.9 4.3,6.1 4.2,4.4 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.04" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M14.3,14.4 C16.4,14.2 18.2,14.5 19.7,14.3 C19.9,16.2 19.6,18.0 19.8,19.6 C17.9,19.8 16.0,19.5 14.3,19.7 C14.1,17.9 14.4,16.2 14.3,14.4 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.04" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M9.8,7.1 C14.2,7.2 10.6,17.1 14.2,17.0" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.04" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M4.2,4.4 C6.4,4.2 8.2,4.5 9.6,4.3 C9.8,6.2 9.5,8.0 9.7,9.6 C7.8,9.8 6.0,9.5 4.2,9.7 C4.1,7.9 4.3,6.1 4.2,4.4 Z" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.9" />
+    <path android:pathData="M14.3,14.4 C16.4,14.2 18.2,14.5 19.7,14.3 C19.9,16.2 19.6,18.0 19.8,19.6 C17.9,19.8 16.0,19.5 14.3,19.7 C14.1,17.9 14.4,16.2 14.3,14.4 Z" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.9" />
+    <path android:pathData="M9.8,7.1 C14.2,7.2 10.6,17.1 14.2,17.0" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="1.9" />
+</vector>

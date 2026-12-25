@@ -30,6 +30,7 @@ class PaletteContrastTest {
                 check(failures, name, "onBackground/$sn", p.onBackground, s, 4.5)
                 check(failures, name, "muted/$sn", p.onSurfaceMuted, s, 4.5)
                 check(failures, name, "secondary/$sn", p.secondary, s, 4.5)
+                check(failures, name, "tertiary/$sn", p.tertiary, s, 4.5)
                 check(failures, name, "record/$sn", p.record, s, 4.5)
                 check(failures, name, "error/$sn", p.error, s, 4.5)
             }
@@ -37,6 +38,8 @@ class PaletteContrastTest {
             check(failures, name, "onPrimaryContainer/primaryContainer", p.onPrimaryContainer, p.primaryContainer, 4.5)
             check(failures, name, "onSecondary/secondary", p.onSecondary, p.secondary, 4.5)
             check(failures, name, "onSecondaryContainer/secondaryContainer", p.onSecondaryContainer, p.secondaryContainer, 4.5)
+            check(failures, name, "onTertiary/tertiary", p.onTertiary, p.tertiary, 4.5)
+            check(failures, name, "onTertiaryContainer/tertiaryContainer", p.onTertiaryContainer, p.tertiaryContainer, 4.5)
             check(failures, name, "onRecord/record", p.onRecord, p.record, 4.5)
             check(failures, name, "onError/error", p.onError, p.error, 4.5)
             check(failures, name, "primary/background", p.primary, p.background, 4.5)

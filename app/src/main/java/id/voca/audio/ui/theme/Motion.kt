@@ -10,9 +10,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+
+val LocalMotionEnabled = compositionLocalOf { true }
 
 /**
  * Token motion VOCA. Transisi menunjukkan hubungan antarlayar, bukan hiasan, jadi hanya ada
@@ -50,14 +53,14 @@ object VocaMotion {
  * "Remove animations", dan layar tidak boleh bergantung pada gerak untuk menyampaikan arti.
  */
 @Composable
-fun rememberMotionEnabled(): State<Boolean> {
+fun rememberMotionEnabled(reduceMotionOverride: Boolean = false): State<Boolean> {
     val context = LocalContext.current
     val resolver = context.contentResolver
-    val state = remember { mutableStateOf(readMotionEnabled(context)) }
+    val systemState = remember { mutableStateOf(readMotionEnabled(context)) }
     DisposableEffect(resolver) {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                state.value = readMotionEnabled(context)
+                systemState.value = readMotionEnabled(context)
             }
         }
         resolver.registerContentObserver(
@@ -67,7 +70,9 @@ fun rememberMotionEnabled(): State<Boolean> {
         )
         onDispose { resolver.unregisterContentObserver(observer) }
     }
-    return state
+    val combined = remember(reduceMotionOverride) { mutableStateOf(systemState.value && !reduceMotionOverride) }
+    combined.value = systemState.value && !reduceMotionOverride
+    return combined
 }
 
 private fun readMotionEnabled(context: android.content.Context): Boolean =

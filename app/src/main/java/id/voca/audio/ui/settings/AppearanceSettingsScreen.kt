@@ -4,23 +4,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,24 +30,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.voca.audio.R
 import id.voca.audio.core.settings.AppearanceRepository
+import id.voca.audio.ui.components.PenslStickman
+import id.voca.audio.ui.components.StickmanPose
 import id.voca.audio.ui.components.VocaTopBar
 import id.voca.audio.ui.theme.Appearance
-import id.voca.audio.ui.theme.ResolvedStyle
 import id.voca.audio.ui.theme.ThemeMode
-import id.voca.audio.ui.theme.ThemeStyle
 import id.voca.audio.ui.theme.VocaPalettes
 import id.voca.audio.ui.theme.VocaTokens
+import id.voca.audio.ui.theme.sketchBorder
 import kotlinx.coroutines.launch
 
 /**
- * Pengaturan Tampilan: mode terang/gelap dan gaya tema (Auto, Studio, Paper).
+ * Pengaturan Tampilan: Sistem, Kertas & Pensil (terang), atau Papan Tulis & Kapur (gelap).
  * Perubahan langsung berlaku dan tersimpan.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceSettingsScreen(
     repository: AppearanceRepository,
@@ -60,64 +60,103 @@ fun AppearanceSettingsScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         VocaTopBar(title = stringResource(R.string.settings_appearance), onBack = onBack)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_mode),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val modes = listOf(
-                    ThemeMode.SYSTEM to R.string.settings_mode_system,
-                    ThemeMode.LIGHT to R.string.settings_mode_light,
-                    ThemeMode.DARK to R.string.settings_mode_dark,
-                )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    modes.forEachIndexed { index, (mode, label) ->
-                        SegmentedButton(
-                            selected = appearance.mode == mode,
-                            onClick = { scope.launch { repository.setMode(mode) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                            // Warna sudah membedakan pilihan aktif; ikon centang hanya membuat label sempit terpotong.
-                            icon = {},
-                        ) {
-                            Text(text = stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = 640.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_theme),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ThemeOption(
+                        title = stringResource(R.string.settings_theme_system),
+                        description = stringResource(R.string.settings_theme_system_desc),
+                        selected = appearance.mode == ThemeMode.SYSTEM,
+                        swatches = listOf(
+                            VocaPalettes.PaperPencil.background,
+                            VocaPalettes.Chalkboard.background,
+                            VocaPalettes.PaperPencil.secondary,
+                        ),
+                        onSelect = { scope.launch { repository.setMode(ThemeMode.SYSTEM) } },
+                    )
+                    ThemeOption(
+                        title = stringResource(R.string.settings_theme_paper_pencil),
+                        description = stringResource(R.string.settings_theme_paper_pencil_desc),
+                        selected = appearance.mode == ThemeMode.LIGHT,
+                        swatches = listOf(
+                            VocaPalettes.PaperPencil.background,
+                            VocaPalettes.PaperPencil.primary,
+                            VocaPalettes.PaperPencil.secondary,
+                            VocaPalettes.PaperPencil.record,
+                        ),
+                        onSelect = { scope.launch { repository.setMode(ThemeMode.LIGHT) } },
+                    )
+                    ThemeOption(
+                        title = stringResource(R.string.settings_theme_chalkboard),
+                        description = stringResource(R.string.settings_theme_chalkboard_desc),
+                        selected = appearance.mode == ThemeMode.DARK,
+                        swatches = listOf(
+                            VocaPalettes.Chalkboard.background,
+                            VocaPalettes.Chalkboard.primary,
+                            VocaPalettes.Chalkboard.secondary,
+                            VocaPalettes.Chalkboard.record,
+                        ),
+                        onSelect = { scope.launch { repository.setMode(ThemeMode.DARK) } },
+                    )
+                    val reduceTitle = stringResource(R.string.settings_reduce_motion)
+                    val reduceDesc = stringResource(R.string.settings_reduce_motion_desc)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f),
+                                VocaTokens.extras.panelShape,
+                            )
+                            .sketchBorder(
+                                color = MaterialTheme.colorScheme.outline,
+                                dark = VocaTokens.extras.dark,
+                                strokeWidth = 1.25.dp,
+                                cornerRadius = 8.dp,
+                                seed = 99,
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(reduceTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                reduceDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
+                        Switch(
+                            checked = appearance.reduceMotion,
+                            onCheckedChange = { enabled -> scope.launch { repository.setReduceMotion(enabled) } },
+                            modifier = Modifier.semantics { contentDescription = reduceTitle },
+                        )
                     }
                 }
-
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_theme),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                ThemeOption(
-                    title = stringResource(R.string.settings_theme_auto),
-                    description = stringResource(R.string.settings_theme_auto_desc),
-                    selected = appearance.style == ThemeStyle.AUTO,
-                    swatches = autoSwatches(),
-                    onSelect = { scope.launch { repository.setStyle(ThemeStyle.AUTO) } },
-                )
-                ThemeOption(
-                    title = stringResource(R.string.settings_theme_studio),
-                    description = stringResource(R.string.settings_theme_studio_desc),
-                    selected = appearance.style == ThemeStyle.STUDIO,
-                    swatches = styleSwatches(ResolvedStyle.STUDIO),
-                    onSelect = { scope.launch { repository.setStyle(ThemeStyle.STUDIO) } },
-                )
-                ThemeOption(
-                    title = stringResource(R.string.settings_theme_paper),
-                    description = stringResource(R.string.settings_theme_paper_desc),
-                    selected = appearance.style == ThemeStyle.PAPER,
-                    swatches = styleSwatches(ResolvedStyle.PAPER),
-                    onSelect = { scope.launch { repository.setStyle(ThemeStyle.PAPER) } },
+                Spacer(modifier = Modifier.weight(1f))
+                PenslStickman(
+                    pose = StickmanPose.LEANING,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(end = 4.dp, bottom = 12.dp)
+                        .size(156.dp),
                 )
             }
         }
@@ -134,11 +173,23 @@ private fun ThemeOption(
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = VocaTokens.extras.panelShape
-    val borderColor = if (selected) scheme.primary else scheme.outlineVariant
+    val borderColor = if (selected) scheme.secondary else scheme.outline
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(if (selected) 2.dp else 1.dp, borderColor, shape)
+            .background(
+                if (selected) scheme.primaryContainer.copy(alpha = 0.35f) else scheme.surfaceContainerLow.copy(alpha = 0.55f),
+                shape,
+            )
+            .sketchBorder(
+                color = borderColor,
+                dark = VocaTokens.extras.dark,
+                strokeWidth = if (selected) 1.8.dp else 1.25.dp,
+                cornerRadius = 8.dp,
+                seed = title.hashCode(),
+                hatched = selected,
+                hatchColor = scheme.secondary,
+            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -148,7 +199,7 @@ private fun ThemeOption(
             swatches.forEach { color ->
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .background(color, CircleShape)
                         .border(1.dp, scheme.outline, CircleShape),
                 )
@@ -160,16 +211,4 @@ private fun ThemeOption(
         }
     }
 }
-
-/** Tiga titik warna contoh sebuah gaya pada mode (terang/gelap) yang sedang dipakai. */
-@Composable
-private fun styleSwatches(style: ResolvedStyle): List<Color> {
-    val palette = VocaPalettes.of(style, VocaTokens.extras.dark)
-    return listOf(palette.background, palette.primary, palette.secondary)
-}
-
-/** Auto: titik Paper (terang) lalu Studio (gelap), karena memilih salah satu bergantung mode. */
-@Composable
-private fun autoSwatches(): List<Color> =
-    listOf(VocaPalettes.PaperLight.background, VocaPalettes.StudioDark.background, VocaPalettes.StudioDark.primary)
 

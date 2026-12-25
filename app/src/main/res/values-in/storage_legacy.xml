@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_legacy_review">Tinjau berkas lama</string>
+    <string name="storage_legacy_title">Hapus berkas lama?</string>
+    <string name="storage_legacy_explanation">Pensl akan menghapus berkas di bawah ini setelah memastikan rekaman asli bisa dibaca.</string>
+    <string name="storage_legacy_audio">Berkas audio lama</string>
+    <string name="storage_legacy_references">Lampiran latihan</string>
+    <string name="storage_legacy_clean">Hapus berkas</string>
+    <string name="storage_legacy_cleaned">Berkas lama sudah dihapus.</string>
+    <string name="storage_legacy_retry">Pembersihan belum selesai. Periksa rekaman asli dan tinjau daftar berkas tersisa sebelum mencoba lagi.</string>
+</resources>

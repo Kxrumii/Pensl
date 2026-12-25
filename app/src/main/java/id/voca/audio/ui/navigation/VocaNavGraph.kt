@@ -1,5 +1,40 @@
 package id.voca.audio.ui.navigation
 
+import android.content.Context
+import id.voca.audio.core.audio.DenoiserModel
+import id.voca.audio.core.data.local.ModelDownloadStatus
+import id.voca.audio.core.settings.DefaultNoiseReductionModel
+import id.voca.audio.core.audio.importer.sampleMelody
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import id.voca.audio.core.audio.playback.AudioEnginePort
+import id.voca.audio.core.audio.playback.PendingPlayback
+import id.voca.audio.core.audio.playback.PlaybackController
+import id.voca.audio.core.audio.playback.registerNoisyReceiver
+import id.voca.audio.core.audio.playback.SystemAudioFocus
+import id.voca.audio.core.audio.waveformDisplayLevels
+import id.voca.audio.core.audio.waveformPeaks
+import id.voca.audio.core.audio.waveformProcessed
+import java.io.File
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import id.voca.audio.ui.convert.ConvertFile
+import id.voca.audio.ui.convert.ConvertReportDialog
+import id.voca.audio.ui.convert.ConvertScreen
+import id.voca.audio.ui.convert.ConvertViewModel
+import id.voca.audio.ui.convert.convertReport
+import id.voca.audio.ui.convert.documentName
+import id.voca.audio.ui.share.ShareDialog
+import id.voca.audio.ui.share.ShareViewModel
+import id.voca.audio.ui.share.reportRejectedShare
+import id.voca.audio.ui.export.ExportViewModel
+import id.voca.audio.ui.project.ProjectScreen
+import id.voca.audio.ui.project.ProjectViewModel
+import id.voca.audio.ui.record.RecordScreen
+import id.voca.audio.ui.record.RecordViewModel
+import id.voca.engine.AutoLevel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -7,45 +42,56 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
+import androidx.core.net.toUri
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import id.voca.audio.R
-import id.voca.audio.core.data.local.SessionMode
 import id.voca.audio.di.AppContainer
 import id.voca.audio.ui.components.VocaTopBar
-import id.voca.audio.ui.history.HistoryScreen
-import id.voca.audio.ui.home.HomeScreen
+import id.voca.audio.ui.common.projectTitle
+import id.voca.audio.ui.library.ImportRun
+import id.voca.audio.ui.library.LibraryScreen
+import id.voca.audio.ui.library.LibraryViewModel
 import id.voca.audio.ui.models.ModelManagerScreen
-import id.voca.audio.ui.pages.PageOverviewScreen
-import id.voca.audio.ui.practice.ProjectEditorScreen
-import id.voca.audio.ui.practice.ProjectListScreen
-import id.voca.audio.ui.record.RecordStudioSessionScreen
-import id.voca.audio.ui.review.PracticeReviewScreen
-import id.voca.audio.ui.review.SessionReviewScreen
 import id.voca.audio.ui.settings.AboutSettingsScreen
 import id.voca.audio.ui.settings.AppearanceSettingsScreen
 import id.voca.audio.ui.settings.NoiseReductionSettingsScreen
 import id.voca.audio.ui.settings.SettingsScreen
 import id.voca.audio.ui.settings.StorageSettingsScreen
+import id.voca.audio.ui.theme.Appearance
+import id.voca.audio.ui.theme.LocalMotionEnabled
 import id.voca.audio.ui.theme.VocaMotion
 import id.voca.audio.ui.theme.rememberMotionEnabled
-import id.voca.audio.ui.workspace.WorkspaceScreen
+import id.voca.audio.ui.theme.sketchSurfaceBackground
 
 private const val FadeOutMillis = 90
 private const val FadeInMillis = 180
+private const val WaveformBars = 120
 
 private val FadeThroughOut: ExitTransition =
     fadeOut(tween(durationMillis = FadeOutMillis, easing = VocaMotion.Accelerate))
@@ -53,43 +99,23 @@ private val FadeThroughIn: EnterTransition =
     fadeIn(tween(durationMillis = FadeInMillis, delayMillis = FadeOutMillis, easing = VocaMotion.Decelerate))
 
 object VocaRoutes {
-    // Home adalah hub tanpa navbar. Latihan dan Riwayat dibuka dari baris di Home, Settings lewat ikon.
-    const val HOME = "home"
-    const val PROJECTS = "projects"
-    const val HISTORY = "history"
+    const val LIBRARY = "library"
+    const val RECORD = "record"
+    const val PROJECT = "project/{id}?mode={mode}&preset={preset}"
+    fun project(id: Long, mode: String? = null, preset: String? = null): String {
+        val params = buildList {
+            if (mode != null) add("mode=$mode")
+            if (preset != null) add("preset=$preset")
+        }
+        return if (params.isEmpty()) "project/$id" else "project/$id?${params.joinToString("&")}"
+    }
+    const val CONVERT = "convert"
     const val MODELS = "models"
     const val SETTINGS = "settings"
     const val SETTINGS_APPEARANCE = "settings_appearance"
     const val SETTINGS_NOISE_REDUCTION = "settings_noise_reduction"
     const val SETTINGS_STORAGE = "settings_storage"
     const val SETTINGS_ABOUT = "settings_about"
-
-    // Sub-routes
-    const val PRACTICE_PROJECT_EDITOR = "practice_project_editor"
-    const val PROJECT_PAGES = "project_pages"
-    const val PRACTICE_SESSION = "practice_session"
-    const val PRACTICE_REVIEW = "practice_review"
-    const val SESSION_REVIEW = "session_review"
-    const val RECORD_SESSION_STUDIO = "record_session_studio"
-
-    const val ARG_PROJECT_ID = "projectId"
-    const val ARG_SESSION_ID = "sessionId"
-
-    const val PRACTICE_PROJECT_EDITOR_PATTERN = "$PRACTICE_PROJECT_EDITOR/{$ARG_PROJECT_ID}"
-    const val PROJECT_PAGES_PATTERN = "$PROJECT_PAGES/{$ARG_PROJECT_ID}"
-    const val ARG_PAGE_ID = "pageId"
-    const val PRACTICE_SESSION_PATTERN = "$PRACTICE_SESSION/{$ARG_PROJECT_ID}?$ARG_PAGE_ID={$ARG_PAGE_ID}"
-    const val PRACTICE_REVIEW_PATTERN = "$PRACTICE_REVIEW/{$ARG_SESSION_ID}"
-    const val SESSION_REVIEW_PATTERN = "$SESSION_REVIEW/{$ARG_SESSION_ID}"
-    const val RECORD_SESSION_STUDIO_PATTERN = "$RECORD_SESSION_STUDIO/{$ARG_SESSION_ID}"
-
-    fun practiceProjectEditor(projectId: Long = 0L): String = "$PRACTICE_PROJECT_EDITOR/$projectId"
-    fun projectPages(projectId: Long): String = "$PROJECT_PAGES/$projectId"
-    fun practiceSession(projectId: Long, pageId: Long = 0L): String = "$PRACTICE_SESSION/$projectId?$ARG_PAGE_ID=$pageId"
-    fun practiceReview(sessionId: Long): String = "$PRACTICE_REVIEW/$sessionId"
-
-    fun sessionReview(practiceSessionId: Long): String = "$SESSION_REVIEW/$practiceSessionId"
-    fun recordSessionStudio(sessionId: Long = 0L): String = "$RECORD_SESSION_STUDIO/$sessionId"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,19 +124,58 @@ fun VocaNavGraph(
     container: AppContainer,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    share: ShareViewModel = viewModel(),
 ) {
-    val motionEnabled by rememberMotionEnabled()
+    val appearance by container.appearanceRepository.appearance.collectAsStateWithLifecycle(initialValue = Appearance())
+    val motionEnabled by rememberMotionEnabled(reduceMotionOverride = appearance.reduceMotion)
+    val shared by share.state.collectAsStateWithLifecycle()
+    val shareContext = LocalContext.current
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.safeDrawing,
-    ) { innerPadding ->
+    val interrupted by container.interruptedExport.collectAsStateWithLifecycle()
+    if (interrupted && shared.asking.isEmpty() && route != VocaRoutes.RECORD) {
+        fun dismiss() { container.interruptedExport.value = false }
+        AlertDialog(onDismissRequest = ::dismiss, text = { Text(stringResource(R.string.editor_interrupted)) },
+            confirmButton = {
+                TextButton(onClick = ::dismiss) { Text(stringResource(R.string.library_dismiss)) }
+            })
+    }
+
+    val batchReport by container.exportCoordinator.batchReport.collectAsStateWithLifecycle()
+    batchReport?.let(::convertReport)?.let { report ->
+        ConvertReportDialog(report, onClose = container.exportCoordinator::acknowledgeBatch)
+    }
+
+    // Selama merekam, pertanyaannya menunggu: pindah layar akan memutus layar rekam.
+    if (shared.asking.isNotEmpty() && route != null && route != VocaRoutes.RECORD) {
+        ShareDialog(
+            count = shared.asking.size,
+            onEffects = {
+                shareContext.reportRejectedShare(share.toLibrary())
+                if (route != VocaRoutes.LIBRARY) navController.navigate(VocaRoutes.LIBRARY) { launchSingleTop = true }
+            },
+            onConvert = {
+                shareContext.reportRejectedShare(share.toConverter())
+                navController.navigate(VocaRoutes.CONVERT) { launchSingleTop = true }
+            },
+            onDismiss = share::dismiss,
+        )
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(LocalMotionEnabled provides motionEnabled) {
+        Scaffold(
+            modifier = modifier.fillMaxSize().sketchSurfaceBackground(),
+            containerColor = Color.Transparent,
+            contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+            contentWindowInsets = WindowInsets.safeDrawing,
+        ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = VocaRoutes.HOME,
+            startDestination = VocaRoutes.LIBRARY,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
             // Fade-through: layar lama memudar dulu, baru layar baru muncul. Tanpa geser, jadi tidak ada dua layar
             // setengah transparan yang bertumpuk dan komposisi pertama layar tujuan tidak berebut dengan gerak.
             // Pasangan pop sama persis, supaya predictive back konsisten. Tanpa gerak bila animasi sistem dimatikan.
@@ -119,31 +184,162 @@ fun VocaNavGraph(
             popEnterTransition = { if (motionEnabled) FadeThroughIn else EnterTransition.None },
             popExitTransition = { if (motionEnabled) FadeThroughOut else ExitTransition.None },
         ) {
-            composable(route = VocaRoutes.HOME) {
-                HomeScreen(
-                    projectRepository = container.projectRepository,
-                    practiceSessionRepository = container.practiceSessionRepository,
-                    recordingRepository = container.sessionRepository,
-                    onRecord = { navController.navigate(VocaRoutes.recordSessionStudio(0L)) },
-                    onContinuePractice = { projectId ->
-                        navController.navigate(VocaRoutes.practiceSession(projectId))
+            composable(route = VocaRoutes.LIBRARY) {
+                val context = LocalContext.current.applicationContext
+                val library = viewModel<LibraryViewModel>(
+                    factory = viewModelFactory {
+                        initializer {
+                            LibraryViewModel(
+                                repository = container.projectRepository,
+                                titleOf = { projectTitle(context, it) },
+                                copyTitle = { context.getString(R.string.library_copy_title_fmt, it) },
+                                originals = container.originals,
+                            )
+                        }
                     },
-                    onOpenProjects = { navController.navigate(VocaRoutes.PROJECTS) { launchSingleTop = true } },
-                    onOpenHistory = { navController.navigate(VocaRoutes.HISTORY) { launchSingleTop = true } },
+                )
+                // Impor lain yang masih jalan ditunggu dulu.
+                val importing = library.state.collectAsStateWithLifecycle().value.importProgress != null
+                LaunchedEffect(shared.forLibrary, importing) {
+                    if (shared.forLibrary.isNotEmpty() && !importing) {
+                        library.importAll(
+                            share.libraryTook().map<String, ImportRun> { uri ->
+                                { progress -> container.audioImporter.import(uri.toUri(), progress) }
+                            },
+                        )
+                    }
+                }
+                val lastSimpleMode by container.appearanceRepository.lastSimpleMode.collectAsStateWithLifecycle(initialValue = true)
+                LibraryScreen(
+                    viewModel = library,
+                    onSample = {
+                        library.importSample { progress ->
+                            val sample = withContext(Dispatchers.Default) {
+                                sampleMelody(context.getString(R.string.editor_demo_name)) { context.resources.openRawResource(R.raw.sketsa_terakhir) }
+                            }
+                            container.audioImporter.import(sample, progress)
+                        }
+                    },
+                    onImport = { uri -> library.import { progress -> container.audioImporter.import(uri, progress) } },
+                    onOpenProject = { navController.navigate(VocaRoutes.project(it)) { launchSingleTop = true } },
+                    onOpenImported = { id ->
+                        val mode = if (lastSimpleMode) "simple" else "canvas"
+                        navController.navigate(VocaRoutes.project(id, mode = mode)) { launchSingleTop = true }
+                    },
+                    onOpenSample = { id ->
+                        navController.navigate(VocaRoutes.project(id, mode = "canvas", preset = "pendar")) { launchSingleTop = true }
+                    },
+                    onRecord = { navController.navigate(VocaRoutes.RECORD) { launchSingleTop = true } },
+                    onOpenConverter = { navController.navigate(VocaRoutes.CONVERT) { launchSingleTop = true } },
                     onOpenSettings = { navController.navigate(VocaRoutes.SETTINGS) { launchSingleTop = true } },
                 )
             }
-            composable(route = VocaRoutes.PROJECTS) {
-                ProjectListScreen(
-                    projectRepository = container.projectRepository,
-                    practiceSessionRepository = container.practiceSessionRepository,
-                    canvasRepository = container.canvasRepository,
+            composable(route = VocaRoutes.RECORD) {
+                val record = viewModel<RecordViewModel>(
+                    factory = viewModelFactory {
+                        initializer {
+                            RecordViewModel(
+                                recorder = container.recordingController,
+                                repository = container.projectRepository,
+                                newFile = {
+                                    container.audioFileManager.resolveRecordingFile("rec_${System.currentTimeMillis()}_raw.wav")
+                                },
+                            )
+                        }
+                    },
+                )
+                RecordScreen(
+                    viewModel = record,
                     onBack = { navController.popBackStack() },
-                    onStartPractice = { projectId -> navController.navigate(VocaRoutes.practiceSession(projectId)) },
-                    onEditProject = { projectId -> navController.navigate(VocaRoutes.practiceProjectEditor(projectId)) },
-                    onOpenPages = { projectId -> navController.navigate(VocaRoutes.projectPages(projectId)) },
-                    onCreateBlank = { navController.navigate(VocaRoutes.practiceProjectEditor(0L)) },
-                    onProjectFromPreset = { projectId -> navController.navigate(VocaRoutes.practiceSession(projectId)) },
+                    onSaved = { id ->
+                        navController.navigate(VocaRoutes.project(id, mode = "simple")) { popUpTo(VocaRoutes.LIBRARY) }
+                    },
+                )
+            }
+            composable(
+                route = VocaRoutes.PROJECT,
+                arguments = listOf(
+                    navArgument("id") { type = NavType.LongType },
+                    navArgument("mode") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("preset") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                val projectId = entry.arguments?.getLong("id") ?: 0L
+                val initialMode = entry.arguments?.getString("mode")
+                val initialPreset = entry.arguments?.getString("preset")
+                val context = LocalContext.current.applicationContext
+                val scope = rememberCoroutineScope()
+                val project = viewModel<ProjectViewModel>(
+                    factory = viewModelFactory {
+                        initializer {
+                            projectViewModel(
+                                context, container, projectId, createSavedStateHandle(),
+                                initialMode = initialMode,
+                                initialPreset = initialPreset,
+                                onModeChanged = { simple -> scope.launch { container.appearanceRepository.setLastSimpleMode(simple) } },
+                            )
+                        }
+                    },
+                )
+                val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
+                val modelList by container.modelManager.observeModels().collectAsStateWithLifecycle(initialValue = emptyList())
+                val readyModels = modelList.filter { it.status == ModelDownloadStatus.READY }.map { it.spec.model }.toSet()
+                val defaultNrModel by container.noiseReductionPreferences.defaultModel.collectAsStateWithLifecycle(
+                    initialValue = DefaultNoiseReductionModel,
+                )
+                ProjectScreen(
+                    projectId = projectId,
+                    viewModel = project,
+                    export = export,
+                    exportForm = viewModel<ExportViewModel>(
+                        factory = viewModelFactory {
+                            initializer { ExportViewModel(container.exportPreferences, container::exportCodecs) }
+                        },
+                    ),
+                    onExport = { container.exportCoordinator.start(listOf(it)) },
+                    onCancelExport = container.exportCoordinator::cancel,
+                    onExportSeen = container.exportCoordinator::acknowledge,
+                    onBack = { navController.popBackStack() },
+                    onOpenModels = { navController.navigate(VocaRoutes.MODELS) { launchSingleTop = true } },
+                    readyModels = readyModels,
+                    defaultNrModel = defaultNrModel,
+                    onSelectDefaultNrModel = { model ->
+                        scope.launch { container.noiseReductionPreferences.setDefaultModel(model) }
+                    },
+                )
+            }
+            composable(route = VocaRoutes.CONVERT) {
+                val convert = viewModel<ConvertViewModel>(
+                    factory = viewModelFactory {
+                        initializer {
+                            ConvertViewModel(startExport = container.exportCoordinator::start, savedState = createSavedStateHandle())
+                        }
+                    },
+                )
+                val export by container.exportCoordinator.state.collectAsStateWithLifecycle()
+                val context = LocalContext.current.applicationContext
+                LaunchedEffect(shared.forConverter) {
+                    val uris = shared.forConverter
+                    if (uris.isEmpty()) return@LaunchedEffect
+                    convert.add(
+                        uris.map {
+                            val uri = it.toUri()
+                            ConvertFile(it, context.documentName(uri) ?: uri.lastPathSegment.orEmpty())
+                        },
+                    )
+                    share.converterTook(uris)
+                }
+                ConvertScreen(
+                    viewModel = convert,
+                    form = viewModel<ExportViewModel>(
+                        factory = viewModelFactory {
+                            initializer { ExportViewModel(container.exportPreferences, container::exportCodecs) }
+                        },
+                    ),
+                    export = export,
+                    batchReport = batchReport,
+                    onCancel = container.exportCoordinator::cancel,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(route = VocaRoutes.SETTINGS) {
@@ -174,32 +370,13 @@ fun VocaNavGraph(
             composable(route = VocaRoutes.SETTINGS_STORAGE) {
                 StorageSettingsScreen(
                     audioFileManager = container.audioFileManager,
-                    processingCoordinator = container.studioProcessing,
-                    sessionRepository = container.sessionRepository,
+                    projectRepository = container.projectRepository,
                     recordingController = container.recordingController,
                     onBack = { navController.popBackStack() },
                 )
             }
             composable(route = VocaRoutes.SETTINGS_ABOUT) {
                 AboutSettingsScreen(onBack = { navController.popBackStack() })
-            }
-            composable(route = VocaRoutes.HISTORY) {
-                HistoryScreen(
-                    sessionRepository = container.sessionRepository,
-                    practiceSessionRepository = container.practiceSessionRepository,
-                    projectRepository = container.projectRepository,
-                    onOpenRecording = { session ->
-                        if (session.mode == SessionMode.PRACTICE.name) {
-                            navController.navigate(VocaRoutes.practiceReview(session.id))
-                        } else {
-                            navController.navigate(VocaRoutes.recordSessionStudio(session.id))
-                        }
-                    },
-                    onOpenPracticeSession = { practiceSessionId ->
-                        navController.navigate(VocaRoutes.sessionReview(practiceSessionId))
-                    },
-                    onBack = { navController.popBackStack() },
-                )
             }
             composable(route = VocaRoutes.MODELS) {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -213,111 +390,42 @@ fun VocaNavGraph(
                     )
                 }
             }
-            composable(
-                route = VocaRoutes.PRACTICE_PROJECT_EDITOR_PATTERN,
-                arguments = listOf(
-                    navArgument(VocaRoutes.ARG_PROJECT_ID) {
-                        type = NavType.LongType
-                        defaultValue = 0L
-                    },
-                ),
-            ) { backStackEntry ->
-                val projectId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PROJECT_ID) ?: 0L
-                ProjectEditorScreen(
-                    projectId = projectId,
-                    container = container,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-            }
-            composable(
-                route = VocaRoutes.PROJECT_PAGES_PATTERN,
-                arguments = listOf(
-                    navArgument(VocaRoutes.ARG_PROJECT_ID) {
-                        type = NavType.LongType
-                    },
-                ),
-            ) { backStackEntry ->
-                val projectId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PROJECT_ID) ?: 0L
-                PageOverviewScreen(
-                    projectId = projectId,
-                    container = container,
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenPage = { pageId -> navController.navigate(VocaRoutes.practiceSession(projectId, pageId)) },
-                )
-            }
-            composable(
-                route = VocaRoutes.PRACTICE_SESSION_PATTERN,
-                arguments = listOf(
-                    navArgument(VocaRoutes.ARG_PROJECT_ID) { type = NavType.LongType },
-                    navArgument(VocaRoutes.ARG_PAGE_ID) {
-                        type = NavType.LongType
-                        defaultValue = 0L
-                    },
-                ),
-            ) { backStackEntry ->
-                val projectId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PROJECT_ID) ?: 0L
-                val pageId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_PAGE_ID)?.takeIf { it > 0L }
-                WorkspaceScreen(
-                    projectId = projectId,
-                    pageId = pageId,
-                    container = container,
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenTake = { recordingId -> navController.navigate(VocaRoutes.practiceReview(recordingId)) },
-                    onOpenSessionReview = { practiceSessionId ->
-                        navController.navigate(VocaRoutes.sessionReview(practiceSessionId))
-                    },
-                )
-            }
-            composable(
-                route = VocaRoutes.SESSION_REVIEW_PATTERN,
-                arguments = listOf(navArgument(VocaRoutes.ARG_SESSION_ID) { type = NavType.LongType }),
-            ) { backStackEntry ->
-                SessionReviewScreen(
-                    sessionId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_SESSION_ID) ?: 0L,
-                    container = container,
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenTake = { recordingId -> navController.navigate(VocaRoutes.practiceReview(recordingId)) },
-                )
-            }
-            composable(
-                route = VocaRoutes.PRACTICE_REVIEW_PATTERN,
-                arguments = listOf(
-                    navArgument(VocaRoutes.ARG_SESSION_ID) {
-                        type = NavType.LongType
-                    },
-                ),
-            ) { backStackEntry ->
-                val sessionId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_SESSION_ID) ?: 0L
-                PracticeReviewScreen(
-                    sessionId = sessionId,
-                    container = container,
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenInStudio = { studioSessionId ->
-                        navController.navigate(VocaRoutes.recordSessionStudio(studioSessionId))
-                    },
-                )
-            }
-            composable(
-                route = VocaRoutes.RECORD_SESSION_STUDIO_PATTERN,
-                arguments = listOf(
-                    navArgument(VocaRoutes.ARG_SESSION_ID) {
-                        type = NavType.LongType
-                        defaultValue = 0L
-                    },
-                ),
-            ) { backStackEntry ->
-                val sessionId = backStackEntry.arguments?.getLong(VocaRoutes.ARG_SESSION_ID) ?: 0L
-                RecordStudioSessionScreen(
-                    sessionId = sessionId,
-                    container = container,
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenModelManager = {
-                        navController.navigate(VocaRoutes.MODELS) {
-                            launchSingleTop = true
-                        }
-                    },
-                )
-            }
+        }
         }
     }
 }
+
+private fun projectViewModel(
+    context: Context,
+    container: AppContainer,
+    projectId: Long,
+    session: SavedStateHandle,
+    initialMode: String? = null,
+    initialPreset: String? = null,
+    onModeChanged: (Boolean) -> Unit = {},
+) = ProjectViewModel(
+    session = session,
+    projectId = projectId,
+    repository = container.projectRepository,
+    newPlayback = { scope ->
+        lateinit var controller: PlaybackController
+        val focus = SystemAudioFocus(context) { controller.onFocusLost() }
+        controller = PlaybackController(null, focus, scope, sourceFactory = { PendingPlayback(AudioEnginePort()) }) { onNoisy ->
+            registerNoisyReceiver(context.applicationContext, onNoisy)
+        }
+        controller
+    },
+    preparePcm = container.pcmCacheProvider::ensure,
+    autoLevel = { file, preset -> AutoLevel.compute(file, preset) },
+    noiseReduction = container.noiseReduction,
+    levels = { file -> withContext(Dispatchers.IO) { waveformDisplayLevels(waveformPeaks(file, WaveformBars)) } },
+    titleOf = { projectTitle(context, it) },
+    initialMode = initialMode,
+    initialPreset = initialPreset,
+    onModeChanged = onModeChanged,
+    processedLevels = { file, graph ->
+        withContext(Dispatchers.Default) {
+            waveformProcessed(file, graph, File(context.cacheDir, "pcm"), bars = 360)
+        }
+    },
+)

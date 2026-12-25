@@ -7,27 +7,19 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        PracticePresetEntity::class,
-        ProjectEntity::class,
-        RecordingSessionEntity::class,
-        TimelineMarkerEntity::class,
+        AudioAssetEntity::class,
+        ProjectGroupEntity::class,
+        EffectProjectEntity::class,
+        PendingDeleteEntity::class,
         DownloadedModelEntity::class,
-        ProjectPageEntity::class,
-        PageToolEntity::class,
-        PracticeSessionEntity::class,
+        UserPresetEntity::class,
     ],
-    version = 3,
+    version = 6,
     exportSchema = true,
 )
 abstract class VocaDatabase : RoomDatabase() {
-    abstract fun practicePresetDao(): PracticePresetDao
-    abstract fun projectDao(): ProjectDao
-    abstract fun recordingSessionDao(): RecordingSessionDao
-    abstract fun timelineMarkerDao(): TimelineMarkerDao
+    abstract fun libraryDao(): LibraryDao
     abstract fun downloadedModelDao(): DownloadedModelDao
-    abstract fun projectPageDao(): ProjectPageDao
-    abstract fun pageToolDao(): PageToolDao
-    abstract fun practiceSessionDao(): PracticeSessionDao
 
     companion object {
         fun build(context: Context): VocaDatabase =

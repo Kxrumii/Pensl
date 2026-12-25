@@ -1,0 +1,25 @@
+# Preset bawaan Pendar (multi-node DAG, D-089). Sama persis dengan CreativePresets.pendar() di Kotlin.
+# Dipakai scripts/dengar.py dan engine_render --graph.
+node 1 pitch:semitones=7,cents=0,mix=0
+node 2 chorus:rateHz=0.40,depthMs=3.4,mix=1,width=0.70,voices=3,lowCutHz=120,highCutHz=7500
+node 3 mix:gain0=1,gain1=1,gain2=1,gain3=1
+node 4 shimmer:size=0.8,decayS=8,damping=0.3,amount=0.88,direction=0,mix=1,algorithm=0,duck=0,lowCutHz=100,highCutHz=18000,interval=2,holdOnly=1,feed=0.5
+node 5 mix:gain0=0.85,gain1=1.35,gain2=1,gain3=1
+node 6 saturation:driveDb=6,toneHz=12000,outputDb=0,mix=0,type=0
+node 7 eq3:lowFreq=250,lowGainDb=0,midFreq=1000,midGainDb=0,midQ=0.8,highFreq=4000,highGainDb=0
+node 8 mix:gain0=0.5,gain1=0.5,gain2=1,gain3=1
+node 9 limiter:ceilingDb=-1,releaseMs=50
+node 10 output
+edge 0 1 0
+edge 1 2 0
+edge 0 3 0
+edge 2 3 1
+edge 3 4 0
+edge 2 5 0
+edge 4 5 1
+edge 5 6 0
+edge 6 7 0
+edge 0 8 0
+edge 7 8 1
+edge 8 9 0
+edge 9 10 0

@@ -2,10 +2,11 @@ package id.voca.audio.core.data.local
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import id.voca.audio.core.preset.EffectPresets
+import id.voca.engine.StudioPresetId
 
 /**
- * Migrasi skema Room. Semuanya additive: tabel dan kolom lama tidak diubah atau dihapus supaya
- * rekaman, project, dan marker yang sudah ada tetap utuh.
+ * Migrasi skema Room. v3 ke v5 mempertahankan identitas model NR sebelum tabel latihan dihapus.
  */
 object VocaMigrations {
 
@@ -67,7 +68,120 @@ object VocaMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /**
+     * v3 ke v4. Id project sama dengan id rekaman asal; audio dicatat sekali per nama berkas dengan id rekaman
+     * pertamanya. Rekaman tanpa judul (semua rekaman latihan v1) diberi nama dari project latihan dan nomor
+     * take-nya, karena tabel project dibuang. Preset Studio dan pemakaian Noise Reduction dicatat di project, lalu nama berkas hasil Studio masuk `pending_deletes` (dihapus oleh `LegacyCleanup`).
+     * Nama turunan `_studio.wav` ikut didaftarkan untuk hasil yang tertulis tetapi belum sempat dicatat.
+     */
+    val MIGRATION_3_4: Migration = migrateLibrary(4)
+
+    /** Lewati v4 agar pilihan model NR masih tersedia ketika project dibentuk. */
+    val MIGRATION_3_5: Migration = migrateLibrary(5)
+
+    /** v4 hanya menyimpan status NR. Project aktif dengan model null perlu memilih model. */
+    val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            addEditorSchema(db)
+        }
+    }
+
+    /** v5 ke v6: tabel grup proyek satu tingkat dan kolom nullable `groupId` pada `effect_projects`. */
+    val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `project_groups` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "ALTER TABLE `effect_projects` ADD COLUMN `groupId` INTEGER DEFAULT NULL " +
+                    "REFERENCES `project_groups`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_effect_projects_groupId` ON `effect_projects` (`groupId`)")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6)
+
+    private fun migrateLibrary(targetVersion: Int): Migration = object : Migration(3, targetVersion) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `audio_assets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`origin` TEXT NOT NULL, `fileName` TEXT NOT NULL, `sampleRateHz` INTEGER NOT NULL, " +
+                    "`channelCount` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_audio_assets_fileName` ON `audio_assets` (`fileName`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `effect_projects` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`assetId` INTEGER NOT NULL, `title` TEXT NOT NULL, `presetId` TEXT NOT NULL, " +
+                    "`nrEnabled` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`assetId`) REFERENCES `audio_assets`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_effect_projects_assetId` ON `effect_projects` (`assetId`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `pending_deletes` (`fileName` TEXT NOT NULL, PRIMARY KEY(`fileName`))")
+
+            db.execSQL(
+                "INSERT INTO `audio_assets` (`id`, `origin`, `fileName`, `sampleRateHz`, `channelCount`, " +
+                    "`durationMs`, `createdAt`) SELECT `id`, 'RECORDING', `rawAudioFileName`, `sampleRateHz`, " +
+                    "`channelCount`, `recordedAudioDurationMs`, `startedAt` FROM `recording_sessions` " +
+                    "WHERE `id` IN (SELECT MIN(`id`) FROM `recording_sessions` GROUP BY `rawAudioFileName`)",
+            )
+            val presetCases = StudioPresetId.entries.joinToString(" ") {
+                "WHEN '${it.name}' THEN '${EffectPresets.fromLegacy(it.name)}'"
+            }
+            db.execSQL(
+                "INSERT INTO `effect_projects` (`id`, `assetId`, `title`, `presetId`, `nrEnabled`, `createdAt`, " +
+                    "`updatedAt`) SELECT r.`id`, " +
+                    "(SELECT MIN(f.`id`) FROM `recording_sessions` f WHERE f.`rawAudioFileName` = r.`rawAudioFileName`), " +
+                    "CASE WHEN TRIM(r.`title`) <> '' THEN r.`title` ELSE COALESCE((" +
+                    "SELECT TRIM(p.`title`) || CASE WHEN r.`takeIndex` IS NULL THEN '' ELSE ' · Take ' || r.`takeIndex` END " +
+                    "FROM `projects` p WHERE p.`id` = COALESCE(r.`projectId`, " +
+                    "(SELECT s.`projectId` FROM `practice_sessions` s WHERE s.`id` = r.`sessionId`)) " +
+                    "AND TRIM(p.`title`) <> ''), '') END, " +
+                    "CASE r.`appliedDspPreset` $presetCases ELSE '${EffectPresets.fromLegacy(null)}' END, " +
+                    "CASE WHEN r.`appliedDenoiserModelId` IS NULL THEN 0 ELSE 1 END, r.`startedAt`, r.`endedAt` " +
+                    "FROM `recording_sessions` r",
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO `pending_deletes` (`fileName`) SELECT `studioAudioFileName` " +
+                    "FROM `recording_sessions` WHERE `studioAudioFileName` IS NOT NULL",
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO `pending_deletes` (`fileName`) " +
+                    "SELECT substr(`rawAudioFileName`, 1, length(`rawAudioFileName`) - 8) || '_studio.wav' " +
+                    "FROM `recording_sessions` WHERE substr(`rawAudioFileName`, -8) = '_raw.wav'",
+            )
+
+            if (targetVersion == 5) {
+                addEditorSchema(db)
+                db.execSQL(
+                    "UPDATE `effect_projects` SET `nrModel` = (" +
+                        "SELECT `appliedDenoiserModelId` FROM `recording_sessions` " +
+                        "WHERE `recording_sessions`.`id` = `effect_projects`.`id` " +
+                        "AND `appliedDenoiserModelId` IN ('GTCRN_SIMPLE', 'DPDFNET_BASELINE', " +
+                        "'DPDFNET2_48K', 'DPDFNET8_16K', 'MF2_48K_INT8'))",
+                )
+            }
+
+            // Anak dulu, baru induk.
+            listOf(
+                "timeline_markers", "page_tools", "project_pages", "recording_sessions", "practice_sessions",
+                "projects", "practice_presets",
+            ).forEach { db.execSQL("DROP TABLE `$it`") }
+        }
+    }
+
+    private fun addEditorSchema(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `effect_projects` ADD COLUMN `document` TEXT")
+        db.execSQL("ALTER TABLE `effect_projects` ADD COLUMN `nrModel` TEXT")
+        db.execSQL("ALTER TABLE `effect_projects` ADD COLUMN `revision` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `pending_deletes` ADD COLUMN `requiresConfirmation` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE `pending_deletes` SET `requiresConfirmation` = 1")
+        db.execSQL(
+            "CREATE TABLE `user_presets` (`name` TEXT NOT NULL, `document` TEXT NOT NULL, PRIMARY KEY(`name`))",
+        )
+    }
 
     private fun backfillDefaultPages(db: SupportSQLiteDatabase) {
         db.execSQL(

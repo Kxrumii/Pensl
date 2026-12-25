@@ -1,6 +1,6 @@
 # Logo VOCA
 
-Logo berupa piringan hitam yang dilihat miring seperti lubang hitam: cincin cahaya di belakang, cakram beralur di depan, dan titik merah sebagai tombol rekam. Alasan pemilihannya ada di keputusan D-065 di VOCA-Vault.
+Logo berupa piringan hitam yang dilihat miring seperti lubang hitam: cincin cahaya di belakang, cakram beralur di depan, dan titik merah sebagai tombol rekam. Berkas SVG di direktori ini merupakan arsip logo VOCA 1.0, sedangkan `pensl-mark-pencil.png` dan `pensl-mark-chalk.png` adalah mark Pensl 2.0.
 
 | Berkas | Isi |
 | --- | --- |

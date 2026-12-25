@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_video_unnamed">Video</string>
+    <string name="import_video_title">Impor audio dari video?</string>
+    <string name="import_video_body">Pensl memakai audio dari %1$s dan menyimpan video utuh (%2$s) sebagai sumber.</string>
+    <string name="import_video_keep">Simpan video dan impor</string>
+</resources>

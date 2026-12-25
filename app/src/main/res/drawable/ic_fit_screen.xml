@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M4.2,8.8 C4.2,6.2 4.3,4.9 4.5,4.5 C5.0,4.3 6.5,4.2 8.8,4.3" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.07" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M15.2,4.3 C17.6,4.2 19.0,4.3 19.5,4.5 C19.8,5.0 19.8,6.4 19.7,8.8" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.07" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M19.8,15.2 C19.8,17.6 19.7,19.0 19.4,19.5 C18.9,19.7 17.5,19.8 15.1,19.7" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.07" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M8.8,19.7 C6.4,19.8 5.0,19.7 4.5,19.4 C4.3,18.9 4.2,17.5 4.3,15.1" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.07" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M4.2,8.8 C4.2,6.2 4.3,4.9 4.5,4.5 C5.0,4.3 6.5,4.2 8.8,4.3" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.95" />
+    <path android:pathData="M15.2,4.3 C17.6,4.2 19.0,4.3 19.5,4.5 C19.8,5.0 19.8,6.4 19.7,8.8" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.95" />
+    <path android:pathData="M19.8,15.2 C19.8,17.6 19.7,19.0 19.4,19.5 C18.9,19.7 17.5,19.8 15.1,19.7" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.95" />
+    <path android:pathData="M8.8,19.7 C6.4,19.8 5.0,19.7 4.5,19.4 C4.3,18.9 4.2,17.5 4.3,15.1" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.95" />
+</vector>

@@ -61,12 +61,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import id.voca.audio.ui.theme.ResolvedStyle
+import id.voca.audio.ui.theme.SketchDivider
 import id.voca.audio.ui.theme.VocaTokens
+import id.voca.audio.ui.theme.sketchBorder
 
 private val MinTouch = 48.dp
 
-/** Tombol utama. Bentuk mengikuti gaya: Studio membulat, Paper hampir persegi. */
+/** Tombol utama dengan bingkai goresan pensil/kapur ekspresif. */
 @Composable
 fun VocaButton(
     onClick: () -> Unit,
@@ -75,17 +76,30 @@ fun VocaButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val extras = VocaTokens.extras
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = MinTouch),
+        modifier = modifier
+            .heightIn(min = MinTouch)
+            .sketchBorder(
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (enabled) 0.72f else 0.25f),
+                dark = extras.dark,
+                strokeWidth = 1.4.dp,
+                cornerRadius = 8.dp,
+                seed = 7,
+            ),
         enabled = enabled,
-        shape = VocaTokens.extras.buttonShape,
+        shape = extras.buttonShape,
         contentPadding = contentPadding,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
         content = content,
     )
 }
 
-/** Tombol sekunder dengan garis tepi. Di Paper garisnya setegas tinta, di Studio garis tipis. */
+/** Tombol sekunder dengan garis tepi goresan pensil/kapur. */
 @Composable
 fun VocaOutlinedButton(
     onClick: () -> Unit,
@@ -95,17 +109,21 @@ fun VocaOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val extras = VocaTokens.extras
-    val borderColor = if (extras.style == ResolvedStyle.PAPER) {
-        MaterialTheme.colorScheme.onBackground
-    } else {
-        MaterialTheme.colorScheme.outline
-    }
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 1f else 0.38f)
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = MinTouch),
+        modifier = modifier
+            .heightIn(min = MinTouch)
+            .sketchBorder(
+                color = borderColor,
+                dark = extras.dark,
+                strokeWidth = 1.35.dp,
+                cornerRadius = 8.dp,
+                seed = 13,
+            ),
         enabled = enabled,
         shape = extras.buttonShape,
-        border = BorderStroke(1.dp, borderColor.copy(alpha = if (enabled) 1f else 0.38f)),
+        border = BorderStroke(0.dp, Color.Transparent),
         contentPadding = contentPadding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
         content = content,
@@ -113,7 +131,7 @@ fun VocaOutlinedButton(
 }
 
 /**
- * Wadah isi. Studio: permukaan terisi dengan sudut besar. Paper: datar dengan garis tipis.
+ * Wadah isi dengan permukaan semi-transparan dan bingkai goresan pensil/kapur organik.
  * Bila [onClick] diisi, seluruh panel bisa diketuk (target sentuh minimal 48 dp).
  */
 @Composable
@@ -121,12 +139,14 @@ fun VocaPanel(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    seed: Int = 3,
+    hatched: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val extras = VocaTokens.extras
     val scheme = MaterialTheme.colorScheme
     val shape = extras.panelShape
-    val container = if (extras.panelFilled) scheme.surfaceContainerLow else Color.Transparent
+    val container = scheme.surfaceContainerLow.copy(alpha = if (extras.dark) 0.72f else 0.65f)
     val clickable = if (onClick != null) {
         Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
     } else {
@@ -136,53 +156,45 @@ fun VocaPanel(
         modifier = modifier
             .clip(shape)
             .background(container, shape)
-            .border(1.dp, scheme.outlineVariant, shape)
+            .sketchBorder(
+                color = scheme.outline,
+                dark = extras.dark,
+                strokeWidth = 1.3.dp,
+                cornerRadius = 8.dp,
+                seed = seed,
+                hatched = hatched,
+                hatchColor = scheme.secondary,
+            )
             .then(clickable)
             .padding(contentPadding),
         content = content,
     )
 }
 
-/**
- * Label bagian. Studio: huruf kapital kecil dengan jarak antarhuruf. Paper: judul serif
- * dengan garis di bawahnya.
- */
+/** Label bagian dengan font tulisan tangan dan garis pembatas sketsa di bawahnya. */
 @Composable
 fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    val extras = VocaTokens.extras
     val scheme = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = if (extras.style == ResolvedStyle.PAPER) 8.dp else 0.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (extras.style == ResolvedStyle.STUDIO) {
-                Text(
-                    text = text.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            } else {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleLarge,
+                color = scheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             trailing?.invoke()
         }
-        if (extras.style == ResolvedStyle.PAPER) {
-            HorizontalDivider(color = scheme.onBackground, thickness = 1.dp)
-        }
+        SketchDivider(color = scheme.outline, thickness = 1.3.dp, seed = text.hashCode())
     }
 }
 
@@ -308,7 +320,7 @@ fun VocaTopBar(
         },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onBackground,
         ),
     )

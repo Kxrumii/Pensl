@@ -335,6 +335,8 @@ class SherpaSpeechDenoiser(private val context: Context) {
             )
         } catch (c: kotlinx.coroutines.CancellationException) {
             throw c
+        } catch (io: java.io.IOException) {
+            throw io  // penyimpanan penuh atau berkas rusak bukan kegagalan model; renderer yang menjelaskannya
         } catch (t: Throwable) {
             val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
             Log.e(TAG, "Sherpa streaming failed model=${options.model.fileName}", t)

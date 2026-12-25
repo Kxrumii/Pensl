@@ -18,13 +18,14 @@ import java.io.File
  * Pengendali terpadu untuk AudioCaptureEngine 48 kHz dan MicrophoneRecordingService.
  */
 class RecordingSessionController(
-    context: Context,
+    private val captureEngine: CaptureSource,
+    private val service: RecordingServicePort,
     scope: CoroutineScope,
-) {
-    private val appContext = context.applicationContext
-    private val captureEngine = AudioCaptureEngine(appContext, scope)
+) : RecorderPort {
+    constructor(context: Context, scope: CoroutineScope) :
+        this(AudioCaptureEngine(context.applicationContext, scope), MicrophoneServicePort(context), scope)
 
-    val state: StateFlow<CaptureState> = captureEngine.state
+    override val state: StateFlow<CaptureState> = captureEngine.state
 
     private val _serviceWarning = MutableStateFlow<UiText?>(null)
 
@@ -33,14 +34,14 @@ class RecordingSessionController(
      * (rekaman tetap berjalan selama layar terbuka, tetapi bisa terhenti di latar belakang), dan
      * mikrofon dibisukan sistem karena dipakai aplikasi lain (rekaman tetap jalan, tetapi hening).
      */
-    val recordingWarning: StateFlow<UiText?> =
+    override val recordingWarning: StateFlow<UiText?> =
         combine(_serviceWarning, state.map { it.micSilenced }.distinctUntilChanged()) { service, silenced ->
             service ?: if (silenced) UiText.of(R.string.recording_mic_silenced) else null
         }.stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
         scope.launch {
-            MicrophoneRecordingService.startFailures.collect { showServiceWarning() }
+            service.startFailures.collect { showServiceWarning() }
         }
     }
 
@@ -48,43 +49,47 @@ class RecordingSessionController(
     fun inUseFileNames(): Set<String> =
         setOfNotNull(state.value.activeFile?.name, state.value.lastRecordedFile?.name)
 
-    fun start(targetFile: File) {
+    override fun start(targetFile: File) {
         _serviceWarning.value = null
-        MicrophoneRecordingService.start(appContext).onFailure { showServiceWarning() }
-        captureEngine.startRecording(targetFile)
+        captureEngine.startRecording(targetFile) { service.stop() }
+        // Service hanya dimulai kalau perekaman benar-benar jalan, supaya tidak ada notifikasi tanpa rekaman.
+        if (!state.value.isRecording) return
+        service.start().onFailure { showServiceWarning() }
+        // Bisa saja sudah berhenti sendiri sebelum service sempat dimulai.
+        if (!state.value.isRecording) service.stop()
     }
 
     private fun showServiceWarning() {
         _serviceWarning.value = UiText.of(R.string.recording_service_start_failed)
     }
 
-    fun pause() {
+    override fun pause() {
         captureEngine.pauseRecording()
         if (state.value.isRecording) {
-            runCatching { MicrophoneRecordingService.updatePaused(appContext, paused = true) }
+            service.updatePaused(true)
         }
     }
 
-    fun resume() {
+    override fun resume() {
         captureEngine.resumeRecording()
         if (state.value.isRecording) {
-            runCatching { MicrophoneRecordingService.updatePaused(appContext, paused = false) }
+            service.updatePaused(false)
         }
     }
 
-    suspend fun stop(): CapturedAudioResult? {
+    override suspend fun stop(): CapturedAudioResult? {
         return try {
             captureEngine.stopRecordingWithResult()
         } finally {
-            MicrophoneRecordingService.stop(appContext)
+            service.stop()
         }
     }
 
-    suspend fun cancelAndDelete() {
+    override suspend fun cancelAndDelete() {
         try {
             captureEngine.cancelAndDelete()
         } finally {
-            MicrophoneRecordingService.stop(appContext)
+            service.stop()
         }
     }
 }

@@ -134,7 +134,9 @@ class AiModelManager(
             val file = audioFileManager.resolveModelFile(spec.model.fileName)
             val isPresent = file.exists() && file.length() > 0L
 
-            if (isPresent) {
+            if (isPresent && !verifySha256(file, spec.sha256)) {
+                markFailed(spec, ModelDownloadError.ChecksumMismatch)
+            } else if (isPresent) {
                 modelDao.upsert(
                     DownloadedModelEntity(
                         modelId = spec.model.name,
@@ -289,22 +291,6 @@ class AiModelManager(
         deleted
     }
 
-    internal fun computeSha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        file.inputStream().use { input ->
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString(separator = "") { "%02x".format(Locale.US, it) }
-    }
-
-    private fun verifySha256(file: File, expectedSha256: String): Boolean =
-        computeSha256(file).equals(expectedSha256, ignoreCase = true)
-
     private suspend fun markNotDownloaded(spec: AiModelSpec) {
         modelDao.upsert(
             DownloadedModelEntity(
@@ -417,3 +403,23 @@ sealed interface ModelDownloadError {
         }
     }
 }
+
+internal fun computeSha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    file.inputStream().use { input ->
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().joinToString(separator = "") { "%02x".format(Locale.US, it) }
+}
+
+internal fun verifySha256(file: File, expectedSha256: String): Boolean =
+    try {
+        file.isFile && file.length() > 0L && computeSha256(file).equals(expectedSha256, ignoreCase = true)
+    } catch (_: java.io.IOException) {
+        false
+    }

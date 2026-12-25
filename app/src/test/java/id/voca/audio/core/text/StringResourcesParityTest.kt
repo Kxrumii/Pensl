@@ -79,4 +79,24 @@ class StringResourcesParityTest {
             .map { "$it: id=${id.getValue(it)} en=${en.getValue(it)}" }
         assertEquals("Argumen plurals tidak sama", emptyList<String>(), mismatches)
     }
+
+    @Test
+    fun no_text_points_at_the_removed_history_screen() {
+        val stale = listOf("src/main/res/values/strings.xml", "src/main/res/values-in/strings.xml")
+            .flatMap { load(it).entries }
+            .filter { "History" in it.value || "Riwayat" in it.value }
+            .map { it.key }
+
+        assertEquals(emptyList<String>(), stale)
+    }
+
+    @Test
+    fun no_text_points_at_the_removed_automatic_cleanup() {
+        val stale = listOf("src/main/res/values/strings.xml", "src/main/res/values-in/strings.xml")
+            .flatMap { load(it).entries }
+            .filter { "Clean up automatically" in it.value || "Bersihkan otomatis" in it.value }
+            .map { it.key }
+
+        assertEquals(emptyList<String>(), stale)
+    }
 }

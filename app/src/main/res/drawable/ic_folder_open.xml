@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="sketch_pass" android:translateX="0.5" android:translateY="0.4">
+        <path android:pathData="M3.8,6.8 C4.0,5.6 4.8,5.0 6.1,5.1 L9.6,5.2 L11.4,7.4 L18.3,7.3 C19.5,7.4 20.1,8.1 20.0,9.4 L19.9,17.2 C20.0,18.5 19.2,19.1 17.9,19.0 L5.8,19.1 C4.5,19.0 3.9,18.2 4.0,16.9 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.04" android:strokeAlpha="0.28" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M3.8,6.8 C4.0,5.6 4.8,5.0 6.1,5.1 L9.6,5.2 L11.4,7.4 L18.3,7.3 C19.5,7.4 20.1,8.1 20.0,9.4 L19.9,17.2 C20.0,18.5 19.2,19.1 17.9,19.0 L5.8,19.1 C4.5,19.0 3.9,18.2 4.0,16.9 Z" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.9" />
+</vector>

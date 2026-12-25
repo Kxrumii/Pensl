@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="graph_fit">Lihat semua</string>
+    <string name="graph_zoom_in">Perbesar</string>
+    <string name="graph_zoom_out">Perkecil</string>
+    <string name="graph_zoom_percent">%1$d%%</string>
+    <string name="graph_focus">Fokus ke node terpilih</string>
+    <string name="graph_connect_from">Hubungkan dari %1$s</string>
+    <string name="graph_connect_to">Hubungkan ke %1$s</string>
+    <string name="graph_select_input">Pilih masukan untuk %1$s</string>
+    <string name="graph_cancel_connection">Batal sambungkan</string>
+    <string name="graph_choose_output">Pilih port keluaran terlebih dahulu</string>
+    <string name="graph_input_port">Masukan %1$s</string>
+    <string name="graph_mix_input">%1$s, slot %2$d</string>
+    <string name="graph_route">%1$s → %2$s</string>
+    <string name="graph_route_mix">%1$s → %2$s, slot %3$d · %4$d%%</string>
+    <string name="graph_insert">Sisipkan efek</string>
+    <string name="graph_disconnect">Putuskan</string>
+    <string name="graph_disconnected">Belum terhubung</string>
+    <string name="graph_bypassed">Bypass</string>
+    <string name="graph_no_inputs_available">Tidak ada masukan yang cocok</string>
+    <string name="graph_connection_missing">Node ini sudah tidak tersedia.</string>
+    <string name="graph_connection_cycle">Kabel ini akan membuat siklus. Hubungkan ke node di jalur lain.</string>
+    <string name="graph_connection_occupied">Masukan ini sudah terpakai. Putuskan kabelnya sebelum menyambung lagi.</string>
+    <string name="graph_connection_nr">Noise Reduction harus menjadi satu-satunya efek yang terhubung langsung ke Sumber.</string>
+    <string name="graph_connection_port">Pilih keluaran dan masukan yang tersedia.</string>
+    <string name="graph_id_label">%1$s (%2$d)</string>
+</resources>

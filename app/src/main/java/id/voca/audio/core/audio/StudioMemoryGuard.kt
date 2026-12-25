@@ -1,10 +1,9 @@
 package id.voca.audio.core.audio
 
 /**
- * Cek awal sebelum Studio memuat rekaman ke memori. Sejak pemrosesan per potongan (#27), guard hanya
- * dipakai di jalur lama yang masih memuat seluruh rekaman (MossFormer2).
+ * Cek awal sebelum rekaman dimuat seluruhnya ke memori. Hanya MossFormer2 yang masih melakukannya.
  *
- * Jalur lama menyimpan audio sebagai `FloatArray`
+ * Audio disimpan sebagai `FloatArray`
  * dan beberapa salinannya hidup bersamaan (mentah, hasil denoiser, salinan kerja DSP, cache), jadi
  * rekaman panjang bisa memicu OutOfMemoryError di perangkat dengan heap kecil.
  *
@@ -46,11 +45,3 @@ object StudioMemoryGuard {
         )
     }
 }
-
-/** Dilempar sebelum rekaman dimuat bila estimasi memorinya melebihi batas aman perangkat. */
-class StudioInputTooLongException(
-    val actualDurationMs: Long,
-    val maxDurationMs: Long,
-) : IllegalStateException(
-    "Rekaman ${actualDurationMs / 1_000L} detik melebihi batas aman ${maxDurationMs / 1_000L} detik",
-)

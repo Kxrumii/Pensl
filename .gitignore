@@ -31,3 +31,6 @@ setup-repo.sh
 # === Native Binary AARs (fetched via scripts/fetch_native_aars.sh) ===
 app/libs/*.aar
 !app/libs/.gitkeep
+
+# === Local Knowledge Base (kept locally, not tracked in Git) ===
+VOCA-Vault/
